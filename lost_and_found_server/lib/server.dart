@@ -7,7 +7,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart';
 
 import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
-import 'src/services/email/mailgun_email_service.dart';
+import 'src/services/email/smtp_email_service.dart';
 import 'src/web/routes/app_config_route.dart';
 import 'src/web/routes/root.dart';
 
@@ -86,7 +86,7 @@ void _sendRegistrationCode(
   required String verificationCode,
   required Transaction? transaction,
 }) {
-  final mailgun = MailgunEmailService.fromSession(session);
+  final smtp = SmtpEmailService.fromSession(session);
 
   final isDevelopment =
       Serverpod.instance.runMode.toString().toLowerCase().endsWith('development');
@@ -96,17 +96,17 @@ void _sendRegistrationCode(
     session.log('[EmailIdp] Registration code ($email): $verificationCode');
   }
 
-  if (mailgun == null) {
+  if (smtp == null) {
     if (isDevelopment) {
       session.log(
-        '[Mailgun] Not configured; no email sent. Set mailgunApiKey/mailgunDomain/mailgunFrom (or MAILGUN_* equivalents) in config/passwords.yaml.',
+        '[SMTP] Not configured; no email sent. Set smtpHost/smtpPort/smtpUsername/smtpPassword/smtpFrom (or SMTP_* equivalents) in config/passwords.yaml.',
       );
     }
     return;
   }
 
   unawaited(
-    mailgun
+    smtp
         .sendText(
           to: email,
           subject: 'Your verification code',
@@ -115,11 +115,12 @@ void _sendRegistrationCode(
               'If you did not request this, you can ignore this email.',
         )
         .catchError((Object error, StackTrace stackTrace) {
-      session.log(
-        'Mailgun failed to send registration code to $email: $error',
-        level: LogLevel.error,
-        stackTrace: stackTrace,
-      );
+      // Avoid using Session.log here; the request may have completed.
+      try {
+        stderr.writeln(
+          '[SMTP] Failed to send registration code to $email: $error\n$stackTrace',
+        );
+      } catch (_) {}
     }),
   );
 }
@@ -131,7 +132,7 @@ void _sendPasswordResetCode(
   required String verificationCode,
   required Transaction? transaction,
 }) {
-  final mailgun = MailgunEmailService.fromSession(session);
+  final smtp = SmtpEmailService.fromSession(session);
 
   final isDevelopment =
       Serverpod.instance.runMode.toString().toLowerCase().endsWith('development');
@@ -140,17 +141,17 @@ void _sendPasswordResetCode(
     session.log('[EmailIdp] Password reset code ($email): $verificationCode');
   }
 
-  if (mailgun == null) {
+  if (smtp == null) {
     if (isDevelopment) {
       session.log(
-        '[Mailgun] Not configured; no email sent. Set mailgunApiKey/mailgunDomain/mailgunFrom (or MAILGUN_* equivalents) in config/passwords.yaml.',
+        '[SMTP] Not configured; no email sent. Set smtpHost/smtpPort/smtpUsername/smtpPassword/smtpFrom (or SMTP_* equivalents) in config/passwords.yaml.',
       );
     }
     return;
   }
 
   unawaited(
-    mailgun
+    smtp
         .sendText(
           to: email,
           subject: 'Password reset code',
@@ -159,11 +160,11 @@ void _sendPasswordResetCode(
               'If you did not request this, you can ignore this email.',
         )
         .catchError((Object error, StackTrace stackTrace) {
-      session.log(
-        'Mailgun failed to send password reset code to $email: $error',
-        level: LogLevel.error,
-        stackTrace: stackTrace,
-      );
+      try {
+        stderr.writeln(
+          '[SMTP] Failed to send password reset code to $email: $error\n$stackTrace',
+        );
+      } catch (_) {}
     }),
   );
 }
