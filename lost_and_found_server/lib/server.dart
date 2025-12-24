@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:serverpod/serverpod.dart';
@@ -6,6 +7,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart';
 
 import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
+import 'src/services/email/mailgun_email_service.dart';
 import 'src/web/routes/app_config_route.dart';
 import 'src/web/routes/root.dart';
 
@@ -84,9 +86,42 @@ void _sendRegistrationCode(
   required String verificationCode,
   required Transaction? transaction,
 }) {
-  // NOTE: Here you call your mail service to send the verification code to
-  // the user. For testing, we will just log the verification code.
-  session.log('[EmailIdp] Registration code ($email): $verificationCode');
+  final mailgun = MailgunEmailService.fromSession(session);
+
+  final isDevelopment =
+      Serverpod.instance.runMode.toString().toLowerCase().endsWith('development');
+
+  // In development, always log the code (useful when email isn't configured).
+  if (isDevelopment) {
+    session.log('[EmailIdp] Registration code ($email): $verificationCode');
+  }
+
+  if (mailgun == null) {
+    if (isDevelopment) {
+      session.log(
+        '[Mailgun] Not configured; no email sent. Set mailgunApiKey/mailgunDomain/mailgunFrom (or MAILGUN_* equivalents) in config/passwords.yaml.',
+      );
+    }
+    return;
+  }
+
+  unawaited(
+    mailgun
+        .sendText(
+          to: email,
+          subject: 'Your verification code',
+          text:
+              'Your Lost & Found verification code is: $verificationCode\n\n'
+              'If you did not request this, you can ignore this email.',
+        )
+        .catchError((Object error, StackTrace stackTrace) {
+      session.log(
+        'Mailgun failed to send registration code to $email: $error',
+        level: LogLevel.error,
+        stackTrace: stackTrace,
+      );
+    }),
+  );
 }
 
 void _sendPasswordResetCode(
@@ -96,7 +131,39 @@ void _sendPasswordResetCode(
   required String verificationCode,
   required Transaction? transaction,
 }) {
-  // NOTE: Here you call your mail service to send the verification code to
-  // the user. For testing, we will just log the verification code.
-  session.log('[EmailIdp] Password reset code ($email): $verificationCode');
+  final mailgun = MailgunEmailService.fromSession(session);
+
+  final isDevelopment =
+      Serverpod.instance.runMode.toString().toLowerCase().endsWith('development');
+
+  if (isDevelopment) {
+    session.log('[EmailIdp] Password reset code ($email): $verificationCode');
+  }
+
+  if (mailgun == null) {
+    if (isDevelopment) {
+      session.log(
+        '[Mailgun] Not configured; no email sent. Set mailgunApiKey/mailgunDomain/mailgunFrom (or MAILGUN_* equivalents) in config/passwords.yaml.',
+      );
+    }
+    return;
+  }
+
+  unawaited(
+    mailgun
+        .sendText(
+          to: email,
+          subject: 'Password reset code',
+          text:
+              'Your Lost & Found password reset code is: $verificationCode\n\n'
+              'If you did not request this, you can ignore this email.',
+        )
+        .catchError((Object error, StackTrace stackTrace) {
+      session.log(
+        'Mailgun failed to send password reset code to $email: $error',
+        level: LogLevel.error,
+        stackTrace: stackTrace,
+      );
+    }),
+  );
 }
