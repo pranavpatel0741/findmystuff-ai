@@ -200,22 +200,6 @@ class _SignInScreenState extends State<SignInScreen> {
                                 },
                               ),
                             ),
-                            
-                            const SizedBox(height: 30),
-                            const Divider(),
-                            const SizedBox(height: 20),
-                            
-                            // Demo Mode
-                             TextButton(
-                              onPressed: () => context.go('/app/dashboard'), 
-                              child: Text(
-                                'Explore Demo Mode',
-                                style: GoogleFonts.inter(
-                                  color: AppTheme.primaryColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
