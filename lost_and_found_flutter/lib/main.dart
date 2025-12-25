@@ -43,20 +43,7 @@ void main() async {
 
   client.auth.initialize();
 
-  runApp(const MyApp());
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Serverpod Demo',
-      theme: ThemeData(primarySwatch: Colors.blue),
-      home: const MyHomePage(title: 'Serverpod Example'),
-    );
-  }
+  runApp(const MyHomePage(title: 'Lost & Found'));
 }
 
 class MyHomePage extends StatelessWidget {

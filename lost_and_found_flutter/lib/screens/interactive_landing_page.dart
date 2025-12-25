@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../config/theme.dart';
 import '../widgets/particle_network_bg.dart';
 import '../widgets/navigation_bar.dart';
+import '../widgets/footer.dart';
 
 class InteractiveLandingPage extends StatefulWidget {
   const InteractiveLandingPage({super.key});
@@ -69,6 +70,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
                 _buildStorySection(),
                 _buildFeaturesSection(),
                 _buildFinalSection(),
+                const LandingFooter(),
               ],
             ),
           ),

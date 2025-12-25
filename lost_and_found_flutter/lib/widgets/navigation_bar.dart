@@ -102,7 +102,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
         const SizedBox(width: AppTheme.spaceLG),
         _buildNavLink(context, 'How It Works', '/how-it-works'),
         const SizedBox(width: AppTheme.spaceLG),
-        _buildNavLink(context, 'Contact', '/contact'),
+        
       ],
     );
   }
@@ -187,7 +187,6 @@ class MobileNavigationDrawer extends StatelessWidget {
             _buildDrawerItem(context, 'About', '/about', Icons.info_outline),
             _buildDrawerItem(context, 'Features', '/features', Icons.star_outline),
             _buildDrawerItem(context, 'How It Works', '/how-it-works', Icons.help_outline),
-            _buildDrawerItem(context, 'Contact', '/contact', Icons.email_outlined),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.all(AppTheme.spaceMD),

@@ -4,7 +4,6 @@ import 'screens/interactive_landing_page.dart';  // New interactive page
 import 'screens/about_page.dart';
 import 'screens/features_page.dart';
 import 'screens/how_it_works_page.dart';
-import 'screens/contact_page.dart';
 import 'screens/app_dashboard_page.dart';
 import 'screens/report_lost_item_page.dart';
 import 'screens/report_found_item_page.dart';
@@ -33,10 +32,6 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/how-it-works',
       builder: (context, state) => const HowItWorksPage(),
-    ),
-    GoRoute(
-      path: '/contact',
-      builder: (context, state) => const ContactPage(),
     ),
     GoRoute(
       path: '/login',
