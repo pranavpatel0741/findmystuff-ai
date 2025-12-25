@@ -1,0 +1,277 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../config/theme.dart';
+
+/// Widget for capturing and managing multiple photos
+class PhotoCaptureWidget extends StatefulWidget {
+  final int maxPhotos;
+  final Function(List<XFile>) onPhotosChanged;
+  final List<XFile>? initialPhotos;
+
+  const PhotoCaptureWidget({
+    super.key,
+    this.maxPhotos = 4,
+    required this.onPhotosChanged,
+    this.initialPhotos,
+  });
+
+  @override
+  State<PhotoCaptureWidget> createState() => _PhotoCaptureWidgetState();
+}
+
+class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
+  final ImagePicker _picker = ImagePicker();
+  List<XFile> _photos = [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialPhotos != null) {
+      _photos = List.from(widget.initialPhotos!);
+    }
+  }
+
+  // Remove compress method since XFile handles it differently on web
+
+  Future<void> _addPhoto(ImageSource source) async {
+    if (_photos.length >= widget.maxPhotos) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Maximum ${widget.maxPhotos} photos allowed')),
+        );
+      }
+      return;
+    }
+
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+
+      if (image != null) {
+        setState(() {
+          _photos.add(image);
+        });
+        widget.onPhotosChanged(_photos);
+      }
+    } catch (e) {
+      debugPrint('Error picking image: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to capture photo')),
+        );
+      }
+    }
+  }
+
+  void _removePhoto(int index) {
+    setState(() {
+      _photos.removeAt(index);
+    });
+    widget.onPhotosChanged(_photos);
+  }
+
+  void _showPhotoOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take Photo'),
+              onTap: () {
+                Navigator.pop(context);
+                _addPhoto(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from Gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _addPhoto(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Photos (${_photos.length}/${widget.maxPhotos})',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            if (_photos.length < widget.maxPhotos)
+              TextButton.icon(
+                onPressed: _showPhotoOptions,
+                icon: const Icon(Icons.add_a_photo),
+                label: const Text('Add Photo'),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.spaceMD),
+        if (_photos.isEmpty)
+          Container(
+            height: 150,
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300, width: 2),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              color: Colors.grey.shade50,
+            ),
+            child: InkWell(
+              onTap: _showPhotoOptions,
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 48,
+                      color: Colors.grey.shade400,
+                    ),
+                    const SizedBox(height: AppTheme.spaceSM),
+                    Text(
+                      'Add photos of the item',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.spaceXS),
+                    Text(
+                      'Up to ${widget.maxPhotos} photos',
+                      style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: AppTheme.spaceMD,
+              mainAxisSpacing: AppTheme.spaceMD,
+              childAspectRatio: 1,
+            ),
+            itemCount: _photos.length + (_photos.length < widget.maxPhotos ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == _photos.length) {
+                return Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300, width: 2),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                    color: Colors.grey.shade50,
+                  ),
+                  child: InkWell(
+                    onTap: _showPhotoOptions,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.add_a_photo,
+                          size: 40,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: AppTheme.spaceXS),
+                        Text(
+                          'Add Photo',
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              return Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                    child: Image.network(
+                      _photos[index].path,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.grey.shade300,
+                          child: const Icon(Icons.image),
+                        );
+                      },
+                    ),
+                  ),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white, size: 20),
+                        onPressed: () => _removePhoto(index),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (index == 0)
+                    Positioned(
+                      bottom: 4,
+                      left: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Text(
+                          'Main',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+}

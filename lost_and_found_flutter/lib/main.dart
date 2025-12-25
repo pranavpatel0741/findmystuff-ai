@@ -4,8 +4,8 @@ import 'package:serverpod_flutter/serverpod_flutter.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import 'config/app_config.dart';
-import 'screens/greetings_screen.dart';
-import 'screens/sign_in_screen.dart';
+import 'config/theme.dart';
+import 'routes.dart';
 
 /// Sets up a global client object that can be used to talk to the server from
 /// anywhere in our app. The client is generated from your server code
@@ -33,8 +33,8 @@ void main() async {
   // This ensures the app always uses the correct API URL,
   // no matter which environment it is running in.
   final config = await AppConfig.loadConfig();
-  final serverUrl = serverUrlFromEnv.isEmpty
-      ? config.apiUrl ?? 'http://$localhost:8080/'
+  serverUrl = serverUrlFromEnv.isEmpty
+      ? config.apiUrl ?? 'http://localhost:8080/'
       : serverUrlFromEnv;
 
   client = Client(serverUrl)
@@ -66,16 +66,11 @@ class MyHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      
-      body: SignInScreen(
-        child: GreetingsScreen(
-          onSignOut: () async {
-            await client.auth.signOutDevice();
-          },
-        ),
-        ),
-      // ),
+    return MaterialApp.router(
+      title: 'Lost & Found',
+      theme: AppTheme.lightTheme,
+      routerConfig: router,
+      debugShowCheckedModeBanner: false,
     );
   }
 }

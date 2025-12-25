@@ -1,0 +1,408 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../config/theme.dart';
+
+/// Main app dashboard/home page after authentication
+class AppDashboardPage extends StatefulWidget {
+  const AppDashboardPage({super.key});
+
+  @override
+  State<AppDashboardPage> createState() => _AppDashboardPageState();
+}
+
+class _AppDashboardPageState extends State<AppDashboardPage> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final isMobile = AppTheme.isMobile(context);
+    
+    return Scaffold(
+      appBar: AppBar(
+        title: InkWell(
+          onTap: () => context.go('/'),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  height: 40,
+                  width: 40,
+                ),
+              ),
+              const SizedBox(width: AppTheme.spaceSM),
+              Text(
+                'AgentGuard',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () {
+              context.go('/app/profile');
+            },
+          ),
+        ],
+      ),
+      body: Row(
+        children: [
+          if (!isMobile)
+            NavigationRail(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: (index) {
+                setState(() {
+                  _selectedIndex = index;
+                });
+                _navigateToPage(index);
+              },
+              labelType: NavigationRailLabelType.all,
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard),
+                  label: Text('Dashboard'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.search_outlined),
+                  selectedIcon: Icon(Icons.search),
+                  label: Text('Search'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.add_circle_outline),
+                  selectedIcon: Icon(Icons.add_circle),
+                  label: Text('Report Lost'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.add_box_outlined),
+                  selectedIcon: Icon(Icons.add_box),
+                  label: Text('Report Found'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.history_outlined),
+                  selectedIcon: Icon(Icons.history),
+                  label: Text('My Reports'),
+                ),
+              ],
+            ),
+          const VerticalDivider(thickness: 1, width: 1),
+          Expanded(
+            child: _buildDashboardContent(context),
+          ),
+        ],
+      ),
+      bottomNavigationBar: isMobile
+          ? NavigationBar(
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: (index) {
+                setState(() {
+                  _selectedIndex = index;
+                });
+                _navigateToPage(index);
+              },
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard),
+                  label: 'Dashboard',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.search_outlined),
+                  selectedIcon: Icon(Icons.search),
+                  label: 'Search',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.add_circle_outline),
+                  selectedIcon: Icon(Icons.add_circle),
+                  label: 'Report',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.history_outlined),
+                  selectedIcon: Icon(Icons.history),
+                  label: 'History',
+                ),
+              ],
+            )
+          : null,
+    );
+  }
+  
+  void _navigateToPage(int index) {
+    switch (index) {
+      case 0:
+        context.go('/app/dashboard');
+        break;
+      case 1:
+        context.go('/app/search');
+        break;
+      case 2:
+        context.go('/app/report-lost');
+        break;
+      case 3:
+        if (AppTheme.isMobile(context)) {
+          // Show modal to choose lost or found
+          _showReportTypeDialog();
+        } else {
+          context.go('/app/report-found');
+        }
+        break;
+      case 4:
+        context.go('/app/my-reports');
+        break;
+    }
+  }
+  
+  void _showReportTypeDialog() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.add_circle, color: AppTheme.primaryColor),
+              title: const Text('Report Lost Item'),
+              subtitle: const Text('I lost something'),
+              onTap: () {
+                Navigator.pop(context);
+                context.go('/app/report-lost');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.add_box, color: AppTheme.accentColor),
+              title: const Text('Report Found Item'),
+              subtitle: const Text('I found something'),
+              onTap: () {
+                Navigator.pop(context);
+                context.go('/app/report-found');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  
+  Widget _buildDashboardContent(BuildContext context) {
+    return SingleChildScrollView(
+      padding: AppTheme.getResponsivePadding(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: AppTheme.spaceXL),
+          Text(
+            'Dashboard',
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+          ),
+          const SizedBox(height: AppTheme.spaceXL),
+          _buildQuickActions(context),
+          const SizedBox(height: AppTheme.space2XL),
+          _buildRecentActivity(context),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildQuickActions(BuildContext context) {
+    final isMobile = AppTheme.isMobile(context);
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Quick Actions',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: AppTheme.spaceLG),
+        if (isMobile)
+          Column(
+            children: [
+              _buildActionCard(
+                context,
+                icon: Icons.add_circle,
+                title: 'Report Lost Item',
+                description: 'I lost something',
+                color: AppTheme.primaryColor,
+                onTap: () => context.go('/app/report-lost'),
+              ),
+              const SizedBox(height: AppTheme.spaceMD),
+              _buildActionCard(
+                context,
+                icon: Icons.add_box,
+                title: 'Report Found Item',
+                description: 'I found something',
+                color: AppTheme.accentColor,
+                onTap: () => context.go('/app/report-found'),
+              ),
+              const SizedBox(height: AppTheme.spaceMD),
+              _buildActionCard(
+                context,
+                icon: Icons.search,
+                title: 'Search Lost Items',
+                description: 'Find what you\'re looking for',
+                color: AppTheme.secondaryColor,
+                onTap: () => context.go('/app/search'),
+              ),
+            ],
+          )
+        else
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionCard(
+                  context,
+                  icon: Icons.add_circle,
+                  title: 'Report Lost Item',
+                  description: 'I lost something',
+                  color: AppTheme.primaryColor,
+                  onTap: () => context.go('/app/report-lost'),
+                ),
+              ),
+              const SizedBox(width: AppTheme.spaceLG),
+              Expanded(
+                child: _buildActionCard(
+                  context,
+                  icon: Icons.add_box,
+                  title: 'Report Found Item',
+                  description: 'I found something',
+                  color: AppTheme.accentColor,
+                  onTap: () => context.go('/app/report-found'),
+                ),
+              ),
+              const SizedBox(width: AppTheme.spaceLG),
+              Expanded(
+                child: _buildActionCard(
+                  context,
+                  icon: Icons.search,
+                  title: 'Search Lost Items',
+                  description: 'Find what you\'re looking for',
+                  color: AppTheme.secondaryColor,
+                  onTap: () => context.go('/app/search'),
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+  
+  Widget _buildActionCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String description,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+      child: Container(
+        padding: const EdgeInsets.all(AppTheme.spaceLG),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+          border: Border.all(color: color.withOpacity(0.3), width: 2),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(AppTheme.spaceMD),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              ),
+              child: Icon(icon, color: Colors.white, size: 32),
+            ),
+            const SizedBox(width: AppTheme.spaceMD),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios, size: 16, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+  
+  Widget _buildRecentActivity(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Recent Activity',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            TextButton(
+              onPressed: () => context.go('/app/my-reports'),
+              child: const Text('View All'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.spaceLG),
+        Container(
+          padding: const EdgeInsets.all(AppTheme.space2XL),
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+          ),
+          child: Center(
+            child: Column(
+              children: [
+                Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
+                const SizedBox(height: AppTheme.spaceMD),
+                Text(
+                  'No recent activity',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppTheme.textSecondary,
+                      ),
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                Text(
+                  'Your reports will appear here',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.textLight,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

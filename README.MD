@@ -30,7 +30,18 @@ The server requires a PostgreSQL database, which is configured via Docker.
     docker compose up --build --detach
     ```
 
-### 2. Start the Server
+### 2. Build Flutter App and Save in Server
+
+1. Navigate to Flutter directory:
+```bash 
+cd ost_and_found_flutter
+flutter build web --base-href /app/ --wasm -o ../lost_and_found_server/web/app
+```
+2. Build and Save Flutter app:
+```bash 
+flutter build web --base-href /app/ --wasm -o ../lost_and_found_server/web/app
+```
+### 3. Start the Server
 
 Once the database is running, you can start the Serverpod server.
 
@@ -46,7 +57,7 @@ Once the database is running, you can start the Serverpod server.
 
 The server will be accessible at `http://localhost:8080`.
 
-### 3. Run the Flutter App
+### 4. Run the Flutter App
 
 Now you can run the Flutter application to connect to the server.
 
