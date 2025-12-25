@@ -12,30 +12,10 @@ import 'screens/search_lost_items_page.dart';
 import 'screens/my_reports_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/sign_in_screen.dart';
-import 'main.dart';
 
 /// GoRouter configuration for the application
 final GoRouter router = GoRouter(
   initialLocation: '/',
-  refreshListenable: client.auth.authInfoListenable,
-  redirect: (BuildContext context, GoRouterState state) {
-    final isAuthenticated = client.auth.isAuthenticated;
-    final isGoingToLogin = state.matchedLocation == '/login';
-    final isGoingToAppRoute = state.matchedLocation.startsWith('/app');
-    
-    // If user is not authenticated and trying to access app routes, redirect to login
-    if (!isAuthenticated && isGoingToAppRoute) {
-      return '/login';
-    }
-    
-    // If user is authenticated and trying to access login, redirect to dashboard
-    if (isAuthenticated && isGoingToLogin) {
-      return '/app/dashboard';
-    }
-    
-    // No redirect needed
-    return null;
-  },
   routes: [
     // Landing pages (public, no authentication required)
     GoRoute(
@@ -97,3 +77,5 @@ final GoRouter router = GoRouter(
   ],
   errorBuilder: (context, state) => const InteractiveLandingPage(),
 );
+
+/// Wrapper widget that requires authentication
