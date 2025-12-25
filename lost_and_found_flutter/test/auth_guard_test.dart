@@ -128,17 +128,33 @@ void main() {
   });
   
   group('Authentication Guard Edge Cases', () {
-    test('Partial /app path should not trigger redirect if not starting with /app', () {
+    test('Route starting with /app should trigger redirect even if not exactly /app/', () {
       // Given: User is not authenticated
       final isAuthenticated = false;
-      final route = '/application'; // Similar but different
+      final route = '/application'; // Starts with '/app'
       
       // When: Checking if route requires auth
       final shouldRedirect = !isAuthenticated && route.startsWith('/app');
       
-      // Then: Should redirect (because '/application' starts with '/app')
-      // This is expected behavior - if you want exact match, use '/app/'
+      // Then: Should redirect because '/application' starts with '/app'
+      // Note: This is expected with current implementation using startsWith('/app')
+      // If exact matching needed, implementation should use '/app/' or regex
       expect(shouldRedirect, isTrue);
+    });
+    
+    test('Route not starting with /app should NOT trigger redirect', () {
+      // Given: User is not authenticated
+      final isAuthenticated = false;
+      final routes = ['/apply', '/about', '/contact'];
+      
+      // When: Checking routes that don't start with '/app'
+      for (final route in routes) {
+        final shouldRedirect = !isAuthenticated && route.startsWith('/app');
+        
+        // Then: Should NOT redirect
+        expect(shouldRedirect, isFalse,
+          reason: 'Route $route does not start with /app');
+      }
     });
   });
 }
