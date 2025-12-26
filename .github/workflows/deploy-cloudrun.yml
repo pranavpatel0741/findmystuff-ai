@@ -46,7 +46,9 @@ jobs:
             SERVERPOD_PASSWORD_emailSecretHashPepper=sp-email-pepper:latest
             SERVERPOD_PASSWORD_jwtHmacSha512PrivateKey=sp-jwt-private:latest
             SERVERPOD_PASSWORD_jwtRefreshTokenHashPepper=sp-jwt-pepper:latest
-      
+
+            SERVERPOD_PASSWORD_SMTP_SSL=sp-smtp-ssl:latest
+            SERVERPOD_PASSWORD_SMTP_ALLOW_INSECURE=sp-smtp-allow-insecure:latest
             SERVERPOD_PASSWORD_SMTP_HOST=sp-smtp-host:latest
             SERVERPOD_PASSWORD_SMTP_PORT=sp-smtp-port:latest
             SERVERPOD_PASSWORD_SMTP_USERNAME=sp-smtp-username:latest
