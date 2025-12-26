@@ -34,11 +34,6 @@ jobs:
       
           env_vars: |-
             SERVERPOD_RUN_MODE=production
-            SERVERPOD_DATABASE_IS_UNIX_SOCKET=true
-            SERVERPOD_DATABASE_HOST=/cloudsql/${{ vars.CLOUDSQL_CONN }}/.s.PGSQL.5432
-            SERVERPOD_DATABASE_PORT=5432
-            SERVERPOD_DATABASE_NAME=lost-and-found
-            SERVERPOD_DATABASE_USER=postgres
       
           secrets: |-
             SERVERPOD_PASSWORD_database=sp-db-password:latest
@@ -54,3 +49,6 @@ jobs:
             SERVERPOD_PASSWORD_SMTP_USERNAME=sp-smtp-username:latest
             SERVERPOD_PASSWORD_SMTP_PASSWORD=sp-smtp-password:latest
             SERVERPOD_PASSWORD_SMTP_FROM=sp-smtp-from:latest
+
+            sessionLogs: 
+              consoleEnabled: true
