@@ -38,7 +38,7 @@ jobs:
             SERVERPOD_DATABASE_HOST=/cloudsql/${{ vars.CLOUDSQL_CONN }}
             SERVERPOD_DATABASE_PORT=5432
             SERVERPOD_DATABASE_NAME=lost-and-found
-            SERVERPOD_DATABASE_USER=Dhrumil
+            SERVERPOD_DATABASE_USER=postgres
       
           secrets: |-
             SERVERPOD_PASSWORD_database=sp-db-password:latest
