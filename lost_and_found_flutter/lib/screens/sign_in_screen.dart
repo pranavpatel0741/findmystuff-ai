@@ -32,7 +32,7 @@ class _SignInScreenState extends State<SignInScreen> {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-    
+
     client.auth.authInfoListenable.addListener(_updateSignedInState);
     _isSignedIn = client.auth.isAuthenticated;
   }
@@ -41,7 +41,7 @@ class _SignInScreenState extends State<SignInScreen> {
   void dispose() {
     _scrollController.dispose();
     client.auth.authInfoListenable.removeListener(_updateSignedInState);
-    
+
     _nameCtrl.dispose();
     _cityCtrl.dispose();
     _stateCtrl.dispose();
@@ -71,34 +71,55 @@ class _SignInScreenState extends State<SignInScreen> {
                   children: [
                     const Text('Complete your profile'),
                     const SizedBox(height: 16),
-                    TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
-                    TextField(controller: _cityCtrl, decoration: const InputDecoration(labelText: 'City')),
-                    TextField(controller: _stateCtrl, decoration: const InputDecoration(labelText: 'State')),
-                    TextField(controller: _countryCtrl, decoration: const InputDecoration(labelText: 'Country')),
+                    TextField(
+                      controller: _nameCtrl,
+                      decoration: const InputDecoration(labelText: 'Name'),
+                    ),
+                    TextField(
+                      controller: _cityCtrl,
+                      decoration: const InputDecoration(labelText: 'City'),
+                    ),
+                    TextField(
+                      controller: _stateCtrl,
+                      decoration: const InputDecoration(labelText: 'State'),
+                    ),
+                    TextField(
+                      controller: _countryCtrl,
+                      decoration: const InputDecoration(labelText: 'Country'),
+                    ),
                     if (_profileError != null) ...[
                       const SizedBox(height: 12),
-                      Text(_profileError!, style: const TextStyle(color: Colors.red)),
+                      Text(
+                        _profileError!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
                     ],
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _savingProfile ? null : () async {
-                        setState(() { _savingProfile = true; _profileError = null; });
-                        try {
-                          await client.userProfile.upsertMyProfile(
-                            name: _nameCtrl.text.trim(),
-                            city: _cityCtrl.text.trim(),
-                            state: _stateCtrl.text.trim(),
-                            country: _countryCtrl.text.trim(),
-                          );
-                          if (!mounted) return;
-                          context.go('/dashboard');
-                        } catch (e) {
-                          if (!mounted) return;
-                          setState(() => _profileError = e.toString());
-                        } finally {
-                          if (mounted) setState(() => _savingProfile = false);
-                        }
-                      },
+                      onPressed: _savingProfile
+                          ? null
+                          : () async {
+                              setState(() {
+                                _savingProfile = true;
+                                _profileError = null;
+                              });
+                              try {
+                                await client.userProfile.upsertMyProfile(
+                                  name: _nameCtrl.text.trim(),
+                                  city: _cityCtrl.text.trim(),
+                                  state: _stateCtrl.text.trim(),
+                                  country: _countryCtrl.text.trim(),
+                                );
+                                if (!mounted) return;
+                                context.go('/dashboard');
+                              } catch (e) {
+                                if (!mounted) return;
+                                setState(() => _profileError = e.toString());
+                              } finally {
+                                if (mounted)
+                                  setState(() => _savingProfile = false);
+                              }
+                            },
                       child: Text(_savingProfile ? 'Saving...' : 'Continue'),
                     ),
                   ],
@@ -122,7 +143,7 @@ class _SignInScreenState extends State<SignInScreen> {
               scrollController: _scrollController,
             ),
           ),
-          
+
           // 2. Back Button (Top Left)
           Positioned(
             top: 40,
@@ -133,20 +154,27 @@ class _SignInScreenState extends State<SignInScreen> {
                 child: GestureDetector(
                   onTap: () => context.go('/'),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.8),
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
-                         BoxShadow(
+                        BoxShadow(
                           color: Colors.black.withOpacity(0.1),
                           blurRadius: 10,
-                        )
+                        ),
                       ],
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.arrow_back, size: 18, color: AppTheme.primaryColor),
+                        Icon(
+                          Icons.arrow_back,
+                          size: 18,
+                          color: AppTheme.primaryColor,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Back to Home',
@@ -179,11 +207,11 @@ class _SignInScreenState extends State<SignInScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                       boxShadow: [
-                         BoxShadow(
+                        BoxShadow(
                           color: AppTheme.primaryColor.withOpacity(0.4),
                           blurRadius: 40,
                           spreadRadius: -10,
-                        )
+                        ),
                       ],
                     ),
                     child: ClipRRect(
@@ -193,7 +221,10 @@ class _SignInScreenState extends State<SignInScreen> {
                         fit: BoxFit.contain,
                       ),
                     ),
-                  ).animate().scale(duration: 800.ms, curve: Curves.easeOutBack),
+                  ).animate().scale(
+                    duration: 800.ms,
+                    curve: Curves.easeOutBack,
+                  ),
 
                   // Frosted Glass Card
                   ClipRRect(
@@ -204,7 +235,9 @@ class _SignInScreenState extends State<SignInScreen> {
                         constraints: const BoxConstraints(maxWidth: 420),
                         padding: const EdgeInsets.all(40),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.65), // More translucent for frost effect
+                          color: Colors.white.withOpacity(
+                            0.65,
+                          ), // More translucent for frost effect
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: Colors.white.withOpacity(0.4),
@@ -249,25 +282,30 @@ class _SignInScreenState extends State<SignInScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppTheme.primaryColor,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
                                   ),
                                 ),
                               ),
                               child: SignInWidget(
                                 client: client,
                                 onAuthenticated: () async {
-                                final profile = await client.userProfile.getMyProfile();
-                                if (!mounted) return;
+                                  final profile = await client.userProfile
+                                      .getMyProfile();
+                                  if (!mounted) return;
 
-                                if (profile == null) {
-                                  setState(() => _needsProfile = true);
-                                  return;
-                                }
-                              },
+                                  if (profile == null) {
+                                    setState(() => _needsProfile = true);
+                                    return;
+                                  }
+                                },
                               ),
                             ),
-                            
+
                             const SizedBox(height: 30),
                             const Divider(),
                             const SizedBox(height: 20),
@@ -276,7 +314,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       ),
                     ),
                   ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.1, end: 0),
-                  
+
                   const SizedBox(height: 40),
                 ],
               ),

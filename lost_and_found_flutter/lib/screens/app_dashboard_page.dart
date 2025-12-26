@@ -20,7 +20,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
   @override
   Widget build(BuildContext context) {
     final isMobile = AppTheme.isMobile(context);
-    
+
     return Scaffold(
       appBar: AppBar(
         title: InkWell(
@@ -146,7 +146,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           : null,
     );
   }
-  
+
   void _navigateToPage(int index) {
     switch (index) {
       case 0:
@@ -171,7 +171,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
         break;
     }
   }
-  
+
   void _showReportTypeDialog() {
     showModalBottomSheet(
       context: context,
@@ -180,7 +180,10 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.add_circle, color: AppTheme.primaryColor),
+              leading: const Icon(
+                Icons.add_circle,
+                color: AppTheme.primaryColor,
+              ),
               title: const Text('Report Lost Item'),
               subtitle: const Text('I lost something'),
               onTap: () {
@@ -202,7 +205,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
       ),
     );
   }
-  
+
   Widget _buildDashboardContent(BuildContext context) {
     return SingleChildScrollView(
       padding: AppTheme.getResponsivePadding(context),
@@ -213,8 +216,8 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           Text(
             'Dashboard',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: AppTheme.spaceXL),
           _buildQuickActions(context),
@@ -224,18 +227,18 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
       ),
     );
   }
-  
+
   Widget _buildQuickActions(BuildContext context) {
     final isMobile = AppTheme.isMobile(context);
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Quick Actions',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: AppTheme.spaceLG),
         if (isMobile)
@@ -309,7 +312,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
       ],
     );
   }
-  
+
   Widget _buildActionCard(
     BuildContext context, {
     required IconData icon,
@@ -346,15 +349,15 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     description,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
+                      color: AppTheme.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -365,7 +368,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
       ),
     );
   }
-  
+
   Widget _buildRecentActivity(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,8 +379,8 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
             Text(
               'Recent Activity',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                fontWeight: FontWeight.w600,
+              ),
             ),
             TextButton(
               onPressed: () => context.go('/my-reports'),
@@ -400,15 +403,15 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                 Text(
                   'No recent activity',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: AppTheme.spaceSM),
                 Text(
                   'Your reports will appear here',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.textLight,
-                      ),
+                    color: AppTheme.textLight,
+                  ),
                 ),
               ],
             ),

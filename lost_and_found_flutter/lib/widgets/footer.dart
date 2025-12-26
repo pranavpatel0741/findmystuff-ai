@@ -8,7 +8,7 @@ class LandingFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = AppTheme.isMobile(context);
-    
+
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.textPrimary,
@@ -47,7 +47,7 @@ class LandingFooter extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildMobileLayout(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +60,7 @@ class LandingFooter extends StatelessWidget {
       ],
     );
   }
-  
+
   Widget _buildDesktopLayout(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +80,7 @@ class LandingFooter extends StatelessWidget {
       ],
     );
   }
-  
+
   Widget _buildBrandSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +121,7 @@ class LandingFooter extends StatelessWidget {
       ],
     );
   }
-  
+
   Widget _buildQuickLinks(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +141,7 @@ class LandingFooter extends StatelessWidget {
       ],
     );
   }
-  
+
   Widget _buildContactInfo(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,13 +154,21 @@ class LandingFooter extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppTheme.spaceMD),
-        _buildContactItem(context, Icons.email_outlined, 'support@lostandfound.com'),
+        _buildContactItem(
+          context,
+          Icons.email_outlined,
+          'support@lostandfound.com',
+        ),
         _buildContactItem(context, Icons.phone_outlined, '+1 (555) 123-4567'),
-        _buildContactItem(context, Icons.location_on_outlined, 'San Francisco, CA'),
+        _buildContactItem(
+          context,
+          Icons.location_on_outlined,
+          'San Francisco, CA',
+        ),
       ],
     );
   }
-  
+
   Widget _buildFooterLink(BuildContext context, String label) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTheme.spaceSM),
@@ -175,7 +183,7 @@ class LandingFooter extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildContactItem(BuildContext context, IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTheme.spaceSM),
@@ -199,7 +207,7 @@ class LandingFooter extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildBottomRow(BuildContext context) {
     return Column(
       children: [

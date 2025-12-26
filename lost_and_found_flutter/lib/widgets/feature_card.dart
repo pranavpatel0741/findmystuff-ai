@@ -30,8 +30,7 @@ class _FeatureCardState extends State<FeatureCard> {
       onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        transform: Matrix4.identity()
-          ..translate(0.0, _isHovered ? -8.0 : 0.0),
+        transform: Matrix4.identity()..translate(0.0, _isHovered ? -8.0 : 0.0),
         child: Container(
           padding: const EdgeInsets.all(AppTheme.spaceXL),
           decoration: BoxDecoration(
@@ -64,7 +63,9 @@ class _FeatureCardState extends State<FeatureCard> {
                   gradient: LinearGradient(
                     colors: [
                       widget.iconColor ?? AppTheme.primaryColor,
-                      (widget.iconColor ?? AppTheme.primaryColor).withOpacity(0.7),
+                      (widget.iconColor ?? AppTheme.primaryColor).withOpacity(
+                        0.7,
+                      ),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -129,8 +130,7 @@ class _EmojiFeatureCardState extends State<EmojiFeatureCard> {
       onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        transform: Matrix4.identity()
-          ..translate(0.0, _isHovered ? -8.0 : 0.0),
+        transform: Matrix4.identity()..translate(0.0, _isHovered ? -8.0 : 0.0),
         child: Container(
           padding: const EdgeInsets.all(AppTheme.spaceXL),
           decoration: BoxDecoration(

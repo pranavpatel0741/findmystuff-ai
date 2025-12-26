@@ -99,7 +99,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
 
   Widget _buildHeroSection() {
     final isMobile = AppTheme.isMobile(context);
-    
+
     return SizedBox(
       height: MediaQuery.of(context).size.height,
       child: Center(
@@ -109,12 +109,15 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Big Logo
-               Container(
+              Container(
                 padding: EdgeInsets.all(isMobile ? 20 : 30),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white.withOpacity(0.1),
-                  border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3), width: 1),
+                  border: Border.all(
+                    color: AppTheme.primaryColor.withOpacity(0.3),
+                    width: 1,
+                  ),
                 ),
                 child: Image.asset(
                   'assets/images/logo.png',
@@ -122,23 +125,24 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
                   height: isMobile ? 120 : 180,
                 ),
               ).animate().scale(duration: 1.seconds, curve: Curves.easeOutBack),
-              
+
               const SizedBox(height: 40),
-  
+
               // Morphing Text
               Text(
                 'AGENTGUARD',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.montserrat( // Hyround uses similiar clean sans
+                style: GoogleFonts.montserrat(
+                  // Hyround uses similiar clean sans
                   fontSize: isMobile ? 40 : 64,
                   fontWeight: FontWeight.w900,
                   letterSpacing: isMobile ? 2 : 4,
                   color: AppTheme.darkColor,
                 ),
               ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.3, end: 0),
-  
+
               const SizedBox(height: 20),
-  
+
               Text(
                 'THE FUTURE OF LOST & FOUND',
                 textAlign: TextAlign.center,
@@ -148,39 +152,47 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
                   color: AppTheme.textSecondary,
                 ),
               ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.3, end: 0),
-  
+
               const SizedBox(height: 60),
-  
+
               // Pulsing "Enter" Button
               InkWell(
-                onTap: () => _scrollToSection(1),
-                borderRadius: BorderRadius.circular(50),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
+                    onTap: () => _scrollToSection(1),
                     borderRadius: BorderRadius.circular(50),
-                    border: Border.all(color: AppTheme.primaryColor, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.2),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      )
-                    ],
-                  ),
-                  child: Text(
-                    'DISCOVER',
-                    style: TextStyle(
-                      color: AppTheme.primaryColor,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 40,
+                        vertical: 15,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(50),
+                        border: Border.all(
+                          color: AppTheme.primaryColor,
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryColor.withOpacity(0.2),
+                            blurRadius: 20,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        'DISCOVER',
+                        style: TextStyle(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              )
-              .animate(onPlay: (controller) => controller.repeat(reverse: true))
-              .scaleXY(begin: 1, end: 1.05, duration: 1.seconds),
+                  )
+                  .animate(
+                    onPlay: (controller) => controller.repeat(reverse: true),
+                  )
+                  .scaleXY(begin: 1, end: 1.05, duration: 1.seconds),
             ],
           ),
         ),
@@ -194,7 +206,9 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
     // Content Widget
     final content = Column(
       mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: isMobile ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: isMobile
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         Text(
           'INTELLIGENT\nMATCHING',
@@ -206,9 +220,9 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             color: AppTheme.darkColor,
           ),
         ).animate().fadeIn().slideX(begin: -0.2),
-        
+
         const SizedBox(height: 30),
-        
+
         Text(
           'Our advanced AI analyzes patterns, connecting lost items with their owners instantly. Like a neural network, every data point finds its connection.',
           textAlign: isMobile ? TextAlign.center : TextAlign.start,
@@ -225,14 +239,14 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
       height: MediaQuery.of(context).size.height,
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 40),
       child: Center(
-        child: isMobile 
-          ? content // Full width on mobile
-          : Row(
-              children: [
-                Expanded(child: content),
-                const Expanded(child: SizedBox()), // Space for particles
-              ],
-            ),
+        child: isMobile
+            ? content // Full width on mobile
+            : Row(
+                children: [
+                  Expanded(child: content),
+                  const Expanded(child: SizedBox()), // Space for particles
+                ],
+              ),
       ),
     );
   }
@@ -268,7 +282,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
       ),
     );
   }
-  
+
   Widget _buildGlassCard(String title, String desc, IconData icon) {
     return Container(
       padding: const EdgeInsets.all(30),
@@ -329,7 +343,10 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             ElevatedButton(
               onPressed: () => context.go('/dashboard'),
               style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 25),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 50,
+                  vertical: 25,
+                ),
                 backgroundColor: AppTheme.primaryColor,
                 elevation: 10,
                 shape: RoundedRectangleBorder(
@@ -361,7 +378,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
             blurRadius: 10,
-          )
+          ),
         ],
       ),
       child: Row(

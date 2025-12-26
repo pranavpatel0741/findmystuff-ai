@@ -128,7 +128,7 @@ class ItemsEndpoint extends Endpoint {
     String reportType,
   ) async {
     try {
-      print(
+      session.log(
         '📸 Uploading ${reportType.toUpperCase()} item with ${photoBase64List.length} photos...',
       );
 
@@ -159,12 +159,12 @@ class ItemsEndpoint extends Endpoint {
       final savedItem = await Item.db.insertRow(session, item);
       visionAgent.dispose();
 
-      print(
+      session.log(
         '✅ ${reportType.toUpperCase()} item saved with ID: ${savedItem.id}',
       );
       return savedItem;
     } catch (e) {
-      print('❌ Upload failed: $e');
+      session.log('❌ Upload failed: $e', level: LogLevel.error);
       throw Exception('Failed to upload item: $e');
     }
   }
@@ -172,22 +172,22 @@ class ItemsEndpoint extends Endpoint {
   /// Test Vision Agent
   Future<String> testVisionAgent(Session session) async {
     try {
-      print('🧪 Testing Vision Agent...');
+      session.log('🧪 Testing Vision Agent...');
 
       final geminiKey = session.serverpod.getPassword('geminiApiKey');
       if (geminiKey == null) {
         return '❌ ERROR: Gemini API key not found in config';
       }
 
-      print('✅ Gemini API key found: ${geminiKey.substring(0, 10)}...');
+      session.log('✅ Gemini API key found: ${geminiKey.substring(0, 10)}...');
 
       final visionAgent = VisionAgent(apiKey: geminiKey);
 
-      print('Testing embedding generation...');
+      session.log('Testing embedding generation...');
       final embedding = await visionAgent.generateEmbedding(
         'black Nike backpack with red logo',
       );
-      print('✅ Embedding generated: ${embedding.length} dimensions');
+      session.log('✅ Embedding generated: ${embedding.length} dimensions');
 
       visionAgent.dispose();
 
@@ -196,7 +196,7 @@ class ItemsEndpoint extends Endpoint {
           'Embedding size: ${embedding.length} dimensions\n'
           'Gemini API: Connected';
     } catch (e) {
-      print('❌ Test failed: $e');
+      session.log('❌ Test failed: $e', level: LogLevel.error);
       return '❌ ERROR: $e';
     }
   }
@@ -204,7 +204,7 @@ class ItemsEndpoint extends Endpoint {
   /// Test Vision Agent with image
   Future<String> testVisionWithImage(Session session, String imageUrl) async {
     try {
-      print('🧪 Testing Vision Agent with image...');
+      session.log('🧪 Testing Vision Agent with image...');
 
       final geminiKey = session.serverpod.getPassword('geminiApiKey');
       if (geminiKey == null) {
@@ -213,7 +213,7 @@ class ItemsEndpoint extends Endpoint {
 
       final visionAgent = VisionAgent(apiKey: geminiKey);
 
-      print('Analyzing image: $imageUrl');
+      session.log('Analyzing image: $imageUrl');
       final analysis = await visionAgent.analyzePhotos([imageUrl]);
 
       visionAgent.dispose();
@@ -236,7 +236,7 @@ Hidden Details:
 ${analysis.hiddenDetails.entries.map((e) => '  • ${e.key}: ${e.value}').join('\n')}
 ''';
     } catch (e) {
-      print('❌ Test failed: $e');
+      session.log('❌ Test failed: $e', level: LogLevel.error);
       return '❌ ERROR: $e';
     }
   }

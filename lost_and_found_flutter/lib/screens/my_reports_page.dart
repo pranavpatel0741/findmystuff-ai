@@ -66,7 +66,7 @@ class _MyReportsPageState extends State<MyReportsPage>
       ),
     );
   }
-  
+
   Widget _buildLostItemsList() {
     return _buildEmptyState(
       icon: Icons.search_off,
@@ -76,7 +76,7 @@ class _MyReportsPageState extends State<MyReportsPage>
       onAction: () => context.go('/report-lost'),
     );
   }
-  
+
   Widget _buildFoundItemsList() {
     return _buildEmptyState(
       icon: Icons.inbox_outlined,
@@ -86,7 +86,7 @@ class _MyReportsPageState extends State<MyReportsPage>
       onAction: () => context.go('/report-found'),
     );
   }
-  
+
   Widget _buildEmptyState({
     required IconData icon,
     required String title,
@@ -109,17 +109,17 @@ class _MyReportsPageState extends State<MyReportsPage>
             Text(
               title,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppTheme.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: AppTheme.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTheme.spaceSM),
             Text(
               message,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textLight,
-                  ),
+                color: AppTheme.textLight,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTheme.spaceXL),
@@ -133,7 +133,7 @@ class _MyReportsPageState extends State<MyReportsPage>
       ),
     );
   }
-  
+
   // Example of how items would be displayed when there is data
   Widget _buildItemCard({
     required String title,

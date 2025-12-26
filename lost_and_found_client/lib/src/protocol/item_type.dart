@@ -14,7 +14,8 @@ import 'package:serverpod_client/serverpod_client.dart' as _i1;
 
 enum ItemType implements _i1.SerializableModel {
   lost,
-  found;
+  found
+  ;
 
   static ItemType fromJson(String name) {
     switch (name) {

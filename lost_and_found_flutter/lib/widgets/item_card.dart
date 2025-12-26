@@ -27,7 +27,7 @@ class ItemCard extends StatelessWidget {
       case 'active':
         return Colors.green;
       case 'claimed':
-        return  Colors.orange;
+        return Colors.orange;
       case 'matched':
         return AppTheme.accentColor;
       case 'closed':
@@ -57,7 +57,11 @@ class ItemCard extends StatelessWidget {
                         return Container(
                           color: Colors.grey.shade200,
                           child: const Center(
-                            child: Icon(Icons.image, size: 48, color: Colors.grey),
+                            child: Icon(
+                              Icons.image,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
                           ),
                         );
                       },
@@ -69,7 +73,7 @@ class ItemCard extends StatelessWidget {
                       ),
                     ),
             ),
-            
+
             // Content
             Padding(
               padding: const EdgeInsets.all(AppTheme.spaceMD),
@@ -101,18 +105,18 @@ class ItemCard extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: AppTheme.spaceXS),
-                  
+
                   // Title
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: AppTheme.spaceXS),
-                  
+
                   // Category
                   Row(
                     children: [
@@ -125,13 +129,13 @@ class ItemCard extends StatelessWidget {
                       Text(
                         category,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.textSecondary,
-                            ),
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppTheme.spaceXS),
-                  
+
                   // Location
                   Row(
                     children: [
@@ -144,7 +148,8 @@ class ItemCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           location,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
                                 color: AppTheme.textSecondary,
                               ),
                           maxLines: 1,
@@ -154,7 +159,7 @@ class ItemCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppTheme.spaceXS),
-                  
+
                   // Date
                   Row(
                     children: [
@@ -167,8 +172,8 @@ class ItemCard extends StatelessWidget {
                       Text(
                         date,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.textSecondary,
-                            ),
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
                     ],
                   ),

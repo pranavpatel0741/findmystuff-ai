@@ -11,18 +11,18 @@ class VisionAgent {
   /// Analyze multiple photos and extract comprehensive details
   Future<VisionAnalysis> analyzePhotos(List<String> photoBase64List) async {
     try {
-      print('🔍 Vision Agent: Analyzing ${photoBase64List.length} photos...');
+      // // print('🔍 Vision Agent: Analyzing ${photoBase64List.length} photos...');
 
       // Build image content for Gemini (handle URLs and base64)
       final imageContents = <Map<String, dynamic>>[];
       for (var data in photoBase64List) {
         if (data.startsWith('http://') || data.startsWith('https://')) {
           // It's a URL - download and convert to base64
-          print('📥 Downloading image from URL...');
+          // print('📥 Downloading image from URL...');
           final response = await _client.get(Uri.parse(data));
           if (response.statusCode == 200) {
             final base64Image = base64Encode(response.bodyBytes);
-            print('✅ Image downloaded (${response.bodyBytes.length} bytes)');
+            // print('✅ Image downloaded (${response.bodyBytes.length} bytes)');
             imageContents.add({
               'inline_data': {
                 'mime_type': 'image/jpeg',
@@ -94,8 +94,8 @@ Return ONLY valid JSON, no markdown.
       );
 
       if (response.statusCode != 200) {
-        print('❌ Gemini API error: ${response.statusCode}');
-        print('Response: ${response.body}');
+        // print('❌ Gemini API error: ${response.statusCode}');
+        // print('Response: ${response.body}');
         throw Exception('Gemini API error: ${response.statusCode}');
       }
 
@@ -115,7 +115,7 @@ Return ONLY valid JSON, no markdown.
       }
       cleanJson = cleanJson.trim();
 
-      print('📊 Analysis JSON: $cleanJson');
+      // print('📊 Analysis JSON: $cleanJson');
 
       final analysisJson = jsonDecode(cleanJson);
 
@@ -131,10 +131,10 @@ Return ONLY valid JSON, no markdown.
         ),
       );
 
-      print('✅ Vision analysis complete: ${analysis.itemType}');
+      // print('✅ Vision analysis complete: ${analysis.itemType}');
       return analysis;
     } catch (e) {
-      print('❌ Vision analysis failed: $e');
+      // print('❌ Vision analysis failed: $e');
       throw Exception('Vision analysis failed: $e');
     }
   }
@@ -142,7 +142,7 @@ Return ONLY valid JSON, no markdown.
   /// Generate text embedding for semantic search
   Future<List<double>> generateEmbedding(String text) async {
     try {
-      print('🧠 Generating embedding...');
+      // print('🧠 Generating embedding...');
 
       final response = await _client.post(
         Uri.parse(
@@ -160,17 +160,17 @@ Return ONLY valid JSON, no markdown.
       );
 
       if (response.statusCode != 200) {
-        print('❌ Embedding API error: ${response.statusCode}');
+        // print('❌ Embedding API error: ${response.statusCode}');
         throw Exception('Embedding API error: ${response.statusCode}');
       }
 
       final data = jsonDecode(response.body);
       final embedding = data['embedding']['values'] as List;
-      print('✅ Embedding generated: ${embedding.length} dimensions');
+      // print('✅ Embedding generated: ${embedding.length} dimensions');
 
       return embedding.map((v) => (v as num).toDouble()).toList();
     } catch (e) {
-      print('❌ Embedding generation failed: $e');
+      // print('❌ Embedding generation failed: $e');
       throw Exception('Embedding generation failed: $e');
     }
   }

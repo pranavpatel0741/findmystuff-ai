@@ -28,16 +28,17 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
 
   Future<void> _loadItemDetails() async {
     setState(() => _isLoading = true);
-    
+
     // Mock data - backend will load real data
     await Future.delayed(const Duration(seconds: 1));
-    
+
     setState(() {
       _itemData = {
         'id': widget.itemId,
         'title': 'Lost iPhone 13 Pro',
         'category': 'Electronics',
-        'description': 'Black iPhone 13 Pro with a cracked screen protector. Has a blue case with a cat sticker on the back. Last seen in the library on the 2nd floor near the study area.',
+        'description':
+            'Black iPhone 13 Pro with a cracked screen protector. Has a blue case with a cat sticker on the back. Last seen in the library on the 2nd floor near the study area.',
         'location': 'Library - 2nd Floor Study Area',
         'date': '2025-12-20',
         'photoUrls': [], // Will have real URLs from backend
@@ -96,8 +97,9 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: _getStatusColor(_itemData!['status'])
-                                  .withOpacity(0.1),
+                              color: _getStatusColor(
+                                _itemData!['status'],
+                              ).withOpacity(0.1),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: _getStatusColor(_itemData!['status']),
@@ -159,10 +161,10 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                       // Title
                       Text(
                         _itemData!['title'],
-                        style:
-                            Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                       const SizedBox(height: AppTheme.spaceXL),
 
@@ -186,8 +188,9 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                               height: 200,
                               decoration: BoxDecoration(
                                 color: Colors.grey.shade200,
-                                borderRadius:
-                                    BorderRadius.circular(AppTheme.radiusMD),
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusMD,
+                                ),
                               ),
                               child: Center(
                                 child: Column(
@@ -247,8 +250,8 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                       Text(
                         'Description',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: AppTheme.spaceMD),
                       Text(

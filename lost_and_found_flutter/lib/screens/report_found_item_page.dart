@@ -58,7 +58,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
       }
 
       setState(() => _isSubmitting = true);
-      
+
       try {
         await ApiService().reportFoundItem(
           title: _titleController.text,
@@ -68,9 +68,9 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
           dateLostFound: _selectedDate,
           photos: _photos,
         );
-        
+
         setState(() => _isSubmitting = false);
-        
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -78,7 +78,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
               backgroundColor: AppTheme.accentColor,
             ),
           );
-          
+
           context.go('/dashboard');
         }
       } catch (e) {
@@ -135,18 +135,18 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                   Text(
                     'Tell us what you found',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: AppTheme.spaceSM),
                   Text(
                     'Help reunite this item with its owner by providing detailed information',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
+                      color: AppTheme.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: AppTheme.space2XL),
-                  
+
                   // Form fields
                   TextFormField(
                     controller: _titleController,
@@ -163,7 +163,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                     },
                   ),
                   const SizedBox(height: AppTheme.spaceLG),
-                  
+
                   DropdownButtonFormField<String>(
                     value: _selectedCategory,
                     decoration: const InputDecoration(
@@ -183,7 +183,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                     },
                   ),
                   const SizedBox(height: AppTheme.spaceLG),
-                  
+
                   TextFormField(
                     controller: _descriptionController,
                     decoration: const InputDecoration(
@@ -201,7 +201,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                     },
                   ),
                   const SizedBox(height: AppTheme.spaceLG),
-                  
+
                   TextFormField(
                     controller: _locationController,
                     decoration: const InputDecoration(
@@ -217,7 +217,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                     },
                   ),
                   const SizedBox(height: AppTheme.spaceLG),
-                  
+
                   // Photo capture
                   PhotoCaptureWidget(
                     maxPhotos: 4,
@@ -226,13 +226,15 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                     },
                   ),
                   const SizedBox(height: AppTheme.spaceLG),
-                  
+
                   InkWell(
                     onTap: () async {
                       final date = await showDatePicker(
                         context: context,
                         initialDate: _selectedDate,
-                        firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                        firstDate: DateTime.now().subtract(
+                          const Duration(days: 365),
+                        ),
                         lastDate: DateTime.now(),
                       );
                       if (date != null) {
@@ -252,7 +254,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                     ),
                   ),
                   const SizedBox(height: AppTheme.space2XL),
-                  
+
                   // Submit button
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : _submitReport,
@@ -267,7 +269,9 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           )
                         : const Text('Submit Report'),

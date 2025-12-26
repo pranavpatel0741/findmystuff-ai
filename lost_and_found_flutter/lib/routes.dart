@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'screens/interactive_landing_page.dart';  // New interactive page
+import 'screens/interactive_landing_page.dart'; // New interactive page
 import 'screens/about_page.dart';
 import 'screens/features_page.dart';
 import 'screens/how_it_works_page.dart';
@@ -42,16 +42,19 @@ final GoRouter router = GoRouter(
       ),
     ),
     GoRoute(
-    path: '/report-lost',
-    builder: (context, state) => const SignInScreen(child: ReportLostItemPage()),
+      path: '/report-lost',
+      builder: (context, state) =>
+          const SignInScreen(child: ReportLostItemPage()),
     ),
     GoRoute(
       path: '/report-found',
-      builder: (context, state) => const SignInScreen(child: ReportFoundItemPage()),
+      builder: (context, state) =>
+          const SignInScreen(child: ReportFoundItemPage()),
     ),
     GoRoute(
       path: '/search',
-      builder: (context, state) => const SignInScreen(child: SearchLostItemsPage()),
+      builder: (context, state) =>
+          const SignInScreen(child: SearchLostItemsPage()),
     ),
     GoRoute(
       path: '/my-reports',
@@ -61,7 +64,7 @@ final GoRouter router = GoRouter(
       path: '/profile',
       builder: (context, state) => const SignInScreen(child: ProfilePage()),
     ),
-    ],
+  ],
   errorBuilder: (context, state) => const InteractiveLandingPage(),
 );
 

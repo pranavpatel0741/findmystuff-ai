@@ -11,7 +11,8 @@ class ParticleNetworkBackground extends StatefulWidget {
   });
 
   @override
-  State<ParticleNetworkBackground> createState() => _ParticleNetworkBackgroundState();
+  State<ParticleNetworkBackground> createState() =>
+      _ParticleNetworkBackgroundState();
 }
 
 class _ParticleNetworkBackgroundState extends State<ParticleNetworkBackground>
@@ -43,14 +44,18 @@ class _ParticleNetworkBackgroundState extends State<ParticleNetworkBackground>
   void _initParticles() {
     // Increased particle count for better density
     for (int i = 0; i < 120; i++) {
-      _particles.add(Particle(
-        x: _random.nextDouble(),
-        y: _random.nextDouble(),
-        vx: (_random.nextDouble() - 0.5) * 0.5,
-        vy: (_random.nextDouble() - 0.5) * 0.5,
-        depth: _random.nextDouble(), // 0.0 (far) to 1.0 (near)
-        color: _random.nextBool() ? AppTheme.primaryColor : AppTheme.accentColor,
-      ));
+      _particles.add(
+        Particle(
+          x: _random.nextDouble(),
+          y: _random.nextDouble(),
+          vx: (_random.nextDouble() - 0.5) * 0.5,
+          vy: (_random.nextDouble() - 0.5) * 0.5,
+          depth: _random.nextDouble(), // 0.0 (far) to 1.0 (near)
+          color: _random.nextBool()
+              ? AppTheme.primaryColor
+              : AppTheme.accentColor,
+        ),
+      );
     }
   }
 
@@ -120,7 +125,7 @@ class AdvancedNetworkPainter extends CustomPainter {
     // Pre-calculate common values
     final double connectionDist = 180.0;
     final double mouseRadius = 250.0;
-    
+
     // Gradient Paint Cache
     final Paint linePaint = Paint()
       ..strokeWidth = 1.0
@@ -159,20 +164,24 @@ class AdvancedNetworkPainter extends CustomPainter {
       // Boundary Wrapping
       if (p.x < 0) p.x = 1;
       if (p.x > 1) p.x = 0;
-      if (p.y < 0) p.y = 1; // Logic handled by parallax offset, but good for base state
+      if (p.y < 0)
+        p.y = 1; // Logic handled by parallax offset, but good for base state
       if (p.y > 1) p.y = 0;
 
       // 2. Draw Connections
       for (var j = i + 1; j < particles.length; j++) {
         var p2 = particles[j];
-        
+
         // Calculate screen positions for p2
         double screenX2 = p2.x * size.width;
-        double parallaxY2 = (p2.y * size.height) - (scrollOffset * 0.5 * p2.depth);
+        double parallaxY2 =
+            (p2.y * size.height) - (scrollOffset * 0.5 * p2.depth);
         double screenY2 = parallaxY2 % size.height;
         if (screenY2 < 0) screenY2 += size.height;
 
-        double dist = sqrt(pow(screenX - screenX2, 2) + pow(screenY - screenY2, 2));
+        double dist = sqrt(
+          pow(screenX - screenX2, 2) + pow(screenY - screenY2, 2),
+        );
 
         if (dist < connectionDist) {
           // Depth check: only connect if close in depth too?
@@ -185,22 +194,32 @@ class AdvancedNetworkPainter extends CustomPainter {
           // Color blending
           // We'll use p.color for simplicity, or mixing?
           linePaint.color = p.color.withOpacity(opacity);
-          
+
           if (opacity > 0.05) {
-             canvas.drawLine(Offset(screenX, screenY), Offset(screenX2, screenY2), linePaint);
+            canvas.drawLine(
+              Offset(screenX, screenY),
+              Offset(screenX2, screenY2),
+              linePaint,
+            );
           }
         }
       }
 
       // 3. Draw Particle
       // Size depends on depth (Perspective)
-      double radius = (p.depth * 4) + 1; 
+      double radius = (p.depth * 4) + 1;
       // Opacity depends on depth
-      dotPaint.color = p.color.withOpacity(0.3 + (p.depth * 0.5)); // Far objects are fainter
-      
+      dotPaint.color = p.color.withOpacity(
+        0.3 + (p.depth * 0.5),
+      ); // Far objects are fainter
+
       // Draw glow
       if (p.depth > 0.8) {
-        canvas.drawCircle(Offset(screenX, screenY), radius * 2, Paint()..color = p.color.withOpacity(0.1));
+        canvas.drawCircle(
+          Offset(screenX, screenY),
+          radius * 2,
+          Paint()..color = p.color.withOpacity(0.1),
+        );
       }
       canvas.drawCircle(Offset(screenX, screenY), radius, dotPaint);
     }

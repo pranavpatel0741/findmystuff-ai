@@ -7,21 +7,23 @@ class AppTheme {
   static const Color primaryColor = Color(0xFFF39C12); // Orange
   static const Color primaryDark = Color(0xFFE67E22);
   static const Color accentColor = Color(0xFF16A085); // Teal
-  static const Color secondaryColor = Color(0xFF16A085); // Teal as secondary (to fix error)
-  static const Color accentLight = Color(0xFF48C9B0); 
+  static const Color secondaryColor = Color(
+    0xFF16A085,
+  ); // Teal as secondary (to fix error)
+  static const Color accentLight = Color(0xFF48C9B0);
   static const Color secondaryAccent = Color(0xFF3498DB);
-  
+
   // Neutral Colors
   static const Color darkColor = Color(0xFF2C3E50); // Dark blue-gray from logo
   static const Color textPrimary = Color(0xFF2C3E50);
   static const Color textSecondary = Color(0xFF7F8C8D);
   static const Color textLight = Color(0xFF95A5A6);
-  
+
   // Background Colors
   static const Color backgroundColor = Color(0xFFF8F9FA);
   static const Color surfaceColor = Color(0xFFFFFFFF);
   static const Color cardColor = Color(0xFFFFFFFF);
-  
+
   // Status Colors
   static const Color successColor = Color(0xFF16A085); // Use teal for success
   static const Color errorColor = Color(0xFFE74C3C);
@@ -132,7 +134,7 @@ class AppTheme {
         brightness: Brightness.light,
       ),
       scaffoldBackgroundColor: backgroundColor,
-      
+
       // AppBar Theme
       appBarTheme: AppBarTheme(
         backgroundColor: surfaceColor,
@@ -145,7 +147,7 @@ class AppTheme {
           color: textPrimary,
         ),
       ),
-      
+
       // Card Theme
       cardTheme: CardThemeData(
         color: cardColor,
@@ -154,7 +156,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(radiusMD),
         ),
       ),
-      
+
       // Elevated Button Theme
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -174,7 +176,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       // Text Button Theme
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
@@ -185,7 +187,7 @@ class AppTheme {
           ),
         ),
       ),
-      
+
       // Input Decoration Theme
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -219,7 +221,7 @@ class AppTheme {
           color: textLight,
         ),
       ),
-      
+
       // Text Theme - Consistent typography
       textTheme: TextTheme(
         displayLarge: GoogleFonts.poppins(

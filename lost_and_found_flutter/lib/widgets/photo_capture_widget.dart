@@ -114,8 +114,8 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
             Text(
               'Photos (${_photos.length}/${widget.maxPhotos})',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                fontWeight: FontWeight.w600,
+              ),
             ),
             if (_photos.length < widget.maxPhotos)
               TextButton.icon(
@@ -177,7 +177,8 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
               mainAxisSpacing: AppTheme.spaceMD,
               childAspectRatio: 1,
             ),
-            itemCount: _photos.length + (_photos.length < widget.maxPhotos ? 1 : 0),
+            itemCount:
+                _photos.length + (_photos.length < widget.maxPhotos ? 1 : 0),
             itemBuilder: (context, index) {
               if (index == _photos.length) {
                 return Container(
@@ -234,7 +235,11 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white, size: 20),
+                        icon: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                         onPressed: () => _removePhoto(index),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(

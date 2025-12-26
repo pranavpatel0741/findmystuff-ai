@@ -10,7 +10,7 @@ class HowItWorksPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = AppTheme.isMobile(context);
-    
+
     return Scaffold(
       body: Column(
         children: [
@@ -31,7 +31,7 @@ class HowItWorksPage extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildHeroSection(BuildContext context, bool isMobile) {
     return Container(
       decoration: BoxDecoration(
@@ -50,22 +50,23 @@ class HowItWorksPage extends StatelessWidget {
             children: [
               Text(
                 'How It Works',
-                style: (isMobile
-                        ? Theme.of(context).textTheme.displaySmall
-                        : Theme.of(context).textTheme.displayMedium)
-                    ?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+                style:
+                    (isMobile
+                            ? Theme.of(context).textTheme.displaySmall
+                            : Theme.of(context).textTheme.displayMedium)
+                        ?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppTheme.spaceLG),
               Text(
                 'Simple steps to recover lost items or help others',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Colors.white.withOpacity(0.95),
-                      fontWeight: FontWeight.w400,
-                    ),
+                  color: Colors.white.withOpacity(0.95),
+                  fontWeight: FontWeight.w400,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -74,7 +75,7 @@ class HowItWorksPage extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildLostItemsFlow(BuildContext context, bool isMobile) {
     return Container(
       color: AppTheme.backgroundColor,
@@ -89,12 +90,13 @@ class HowItWorksPage extends StatelessWidget {
             children: [
               Text(
                 'Lost Something?',
-                style: (isMobile
-                        ? Theme.of(context).textTheme.headlineMedium
-                        : Theme.of(context).textTheme.displaySmall)
-                    ?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style:
+                    (isMobile
+                            ? Theme.of(context).textTheme.headlineMedium
+                            : Theme.of(context).textTheme.displaySmall)
+                        ?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppTheme.spaceXL),
@@ -133,7 +135,7 @@ class HowItWorksPage extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildFoundItemsFlow(BuildContext context, bool isMobile) {
     return Container(
       padding: EdgeInsets.symmetric(
@@ -147,12 +149,13 @@ class HowItWorksPage extends StatelessWidget {
             children: [
               Text(
                 'Found Something?',
-                style: (isMobile
-                        ? Theme.of(context).textTheme.headlineMedium
-                        : Theme.of(context).textTheme.displaySmall)
-                    ?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style:
+                    (isMobile
+                            ? Theme.of(context).textTheme.headlineMedium
+                            : Theme.of(context).textTheme.displaySmall)
+                        ?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppTheme.spaceXL),
@@ -191,7 +194,7 @@ class HowItWorksPage extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildStep(
     BuildContext context,
     bool isMobile,
@@ -233,9 +236,9 @@ class HowItWorksPage extends StatelessWidget {
               child: Text(
                 '$number',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
@@ -253,8 +256,8 @@ class HowItWorksPage extends StatelessWidget {
                       child: Text(
                         title,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],
@@ -263,9 +266,9 @@ class HowItWorksPage extends StatelessWidget {
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.textSecondary,
-                        height: 1.6,
-                      ),
+                    color: AppTheme.textSecondary,
+                    height: 1.6,
+                  ),
                 ),
               ],
             ),

@@ -16,7 +16,8 @@ enum ItemStatus implements _i1.SerializableModel {
   active,
   claimed,
   matched,
-  closed;
+  closed
+  ;
 
   static ItemStatus fromJson(String name) {
     switch (name) {

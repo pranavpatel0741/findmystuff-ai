@@ -18,7 +18,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
   Widget build(BuildContext context) {
     // Use mobile menu for Tablet and Mobile (overflow protection)
     final showMobileMenu = !AppTheme.isDesktop(context);
-    
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.95),
@@ -40,14 +40,14 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
                 // Logo
                 _buildLogo(context),
                 const Spacer(),
-                
+
                 // Desktop Navigation (Hide on Tablet/Mobile)
                 if (!showMobileMenu) ...[
                   _buildDesktopNavigation(context),
                   const SizedBox(width: AppTheme.spaceLG),
                   _buildCTAButton(context),
                 ],
-                
+
                 // Mobile/Tablet Menu Button
                 if (showMobileMenu)
                   IconButton(
@@ -63,7 +63,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
       ),
     );
   }
-  
+
   Widget _buildLogo(BuildContext context) {
     return InkWell(
       onTap: () => context.go('/'),
@@ -81,7 +81,8 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
           const SizedBox(width: AppTheme.spaceSM),
           Text(
             'AgentGuard',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith( // Increased font size
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              // Increased font size
               fontWeight: FontWeight.bold,
               color: AppTheme.primaryColor,
             ),
@@ -90,7 +91,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
       ),
     );
   }
-  
+
   Widget _buildDesktopNavigation(BuildContext context) {
     return Row(
       children: [
@@ -102,14 +103,13 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
         const SizedBox(width: AppTheme.spaceLG),
         _buildNavLink(context, 'How It Works', '/how-it-works'),
         const SizedBox(width: AppTheme.spaceLG),
-        
       ],
     );
   }
-  
+
   Widget _buildNavLink(BuildContext context, String label, String route) {
     final isActive = GoRouterState.of(context).matchedLocation == route;
-    
+
     return InkWell(
       onTap: () {
         context.go(route);
@@ -132,7 +132,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
       ),
     );
   }
-  
+
   Widget _buildCTAButton(BuildContext context) {
     return ElevatedButton(
       onPressed: () => context.go('/dashboard'),
@@ -185,8 +185,18 @@ class MobileNavigationDrawer extends StatelessWidget {
             const Divider(),
             _buildDrawerItem(context, 'Home', '/', Icons.home_outlined),
             _buildDrawerItem(context, 'About', '/about', Icons.info_outline),
-            _buildDrawerItem(context, 'Features', '/features', Icons.star_outline),
-            _buildDrawerItem(context, 'How It Works', '/how-it-works', Icons.help_outline),
+            _buildDrawerItem(
+              context,
+              'Features',
+              '/features',
+              Icons.star_outline,
+            ),
+            _buildDrawerItem(
+              context,
+              'How It Works',
+              '/how-it-works',
+              Icons.help_outline,
+            ),
             const Spacer(),
             Padding(
               padding: const EdgeInsets.all(AppTheme.spaceMD),
@@ -200,10 +210,15 @@ class MobileNavigationDrawer extends StatelessWidget {
       ),
     );
   }
-  
-  Widget _buildDrawerItem(BuildContext context, String label, String route, IconData icon) {
+
+  Widget _buildDrawerItem(
+    BuildContext context,
+    String label,
+    String route,
+    IconData icon,
+  ) {
     final isActive = GoRouterState.of(context).matchedLocation == route;
-    
+
     return ListTile(
       leading: Icon(
         icon,

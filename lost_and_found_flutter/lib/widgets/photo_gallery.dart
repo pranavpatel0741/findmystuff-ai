@@ -75,7 +75,7 @@ class _PhotoGalleryState extends State<PhotoGallery> {
           ),
         ),
         const SizedBox(height: AppTheme.spaceMD),
-        
+
         // Thumbnail strip
         if (widget.photoUrls.length > 1)
           SizedBox(
@@ -106,7 +106,9 @@ class _PhotoGalleryState extends State<PhotoGallery> {
                       borderRadius: BorderRadius.circular(AppTheme.radiusSM),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppTheme.radiusSM - 2),
+                      borderRadius: BorderRadius.circular(
+                        AppTheme.radiusSM - 2,
+                      ),
                       child: Image.network(
                         widget.photoUrls[index],
                         fit: BoxFit.cover,
@@ -117,7 +119,7 @@ class _PhotoGalleryState extends State<PhotoGallery> {
               },
             ),
           ),
-        
+
         // Photo counter
         if (widget.photoUrls.length > 1)
           Padding(
@@ -125,8 +127,8 @@ class _PhotoGalleryState extends State<PhotoGallery> {
             child: Text(
               '${_currentIndex + 1} / ${widget.photoUrls.length}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
+                color: AppTheme.textSecondary,
+              ),
             ),
           ),
       ],

@@ -16,7 +16,8 @@ enum ClaimStatus implements _i1.SerializableModel {
   pending,
   approved,
   rejected,
-  completed;
+  completed
+  ;
 
   static ClaimStatus fromJson(String name) {
     switch (name) {

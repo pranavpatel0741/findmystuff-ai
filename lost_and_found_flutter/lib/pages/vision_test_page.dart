@@ -19,7 +19,7 @@ class _VisionTestPageState extends State<VisionTestPage> {
 
   Future<void> _pickImage() async {
     final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-    
+
     if (image != null) {
       setState(() {
         _image = File(image.path);
@@ -30,7 +30,7 @@ class _VisionTestPageState extends State<VisionTestPage> {
 
   Future<void> _analyzeImage() async {
     if (_image == null) return;
-    
+
     setState(() {
       _loading = true;
       _result = null;
@@ -40,10 +40,12 @@ class _VisionTestPageState extends State<VisionTestPage> {
       // Convert image to base64
       final bytes = await _image!.readAsBytes();
       final base64Image = base64Encode(bytes);
-      
+
       // Call Vision Agent endpoint
       final response = await http.post(
-        Uri.parse('http://localhost:8080/items/testVisionWithImage?imageUrl=$base64Image'),
+        Uri.parse(
+          'http://localhost:8080/items/testVisionWithImage?imageUrl=$base64Image',
+        ),
         headers: {'Content-Type': 'application/json'},
       );
 
@@ -77,7 +79,7 @@ class _VisionTestPageState extends State<VisionTestPage> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
-            
+
             // Image preview
             if (_image != null)
               Container(
@@ -106,9 +108,9 @@ class _VisionTestPageState extends State<VisionTestPage> {
                   ),
                 ),
               ),
-            
+
             const SizedBox(height: 20),
-            
+
             // Pick Image Button
             ElevatedButton.icon(
               onPressed: _pickImage,
@@ -120,9 +122,9 @@ class _VisionTestPageState extends State<VisionTestPage> {
                 foregroundColor: Colors.white,
               ),
             ),
-            
+
             const SizedBox(height: 10),
-            
+
             // Analyze Button
             ElevatedButton.icon(
               onPressed: _image == null || _loading ? null : _analyzeImage,
@@ -143,9 +145,9 @@ class _VisionTestPageState extends State<VisionTestPage> {
                 foregroundColor: Colors.white,
               ),
             ),
-            
+
             const SizedBox(height: 30),
-            
+
             // Result display
             if (_result != null)
               Container(
@@ -165,7 +167,9 @@ class _VisionTestPageState extends State<VisionTestPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _result!.contains('SUCCESS') ? '✅ Analysis Result' : '❌ Error',
+                      _result!.contains('SUCCESS')
+                          ? '✅ Analysis Result'
+                          : '❌ Error',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,

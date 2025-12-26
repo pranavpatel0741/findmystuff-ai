@@ -81,15 +81,15 @@ class ProfilePage extends StatelessWidget {
                   'John Doe',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 Text(
                   'john.doe@example.com',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: AppTheme.space2XL),
 
@@ -97,11 +97,21 @@ class ProfilePage extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildStatCard(context, '0', 'Lost Items', Colors.red),
+                      child: _buildStatCard(
+                        context,
+                        '0',
+                        'Lost Items',
+                        Colors.red,
+                      ),
                     ),
                     const SizedBox(width: AppTheme.spaceMD),
                     Expanded(
-                      child: _buildStatCard(context, '0', 'Found Items', Colors.green),
+                      child: _buildStatCard(
+                        context,
+                        '0',
+                        'Found Items',
+                        Colors.green,
+                      ),
                     ),
                   ],
                 ),
@@ -125,7 +135,7 @@ class ProfilePage extends StatelessWidget {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                         leading: const Icon(Icons.security),
+                        leading: const Icon(Icons.security),
                         title: const Text('Security'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () {},
@@ -134,11 +144,11 @@ class ProfilePage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppTheme.spaceLG),
-                
-                 Card(
+
+                Card(
                   child: Column(
                     children: [
-                       ListTile(
+                      ListTile(
                         leading: const Icon(Icons.help_outline),
                         title: const Text('Help & Support'),
                         trailing: const Icon(Icons.chevron_right),
@@ -147,10 +157,13 @@ class ProfilePage extends StatelessWidget {
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.logout, color: Colors.red),
-                        title: const Text('Sign Out', style: TextStyle(color: Colors.red)),
-                         onTap: () {
-                           context.go('/');
-                         },
+                        title: const Text(
+                          'Sign Out',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                        onTap: () {
+                          context.go('/');
+                        },
                       ),
                     ],
                   ),
@@ -163,7 +176,12 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildStatCard(BuildContext context, String value, String label, Color color) {
+  Widget _buildStatCard(
+    BuildContext context,
+    String value,
+    String label,
+    Color color,
+  ) {
     return Card(
       elevation: 2,
       child: Padding(
@@ -173,16 +191,16 @@ class ProfilePage extends StatelessWidget {
             Text(
               value,
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
+                color: AppTheme.textSecondary,
+              ),
             ),
           ],
         ),

@@ -16,14 +16,14 @@ class ApiService {
     for (var i = 0; i < photos.length; i++) {
       print('📷 Compressing photo ${i + 1}/${photos.length}...');
       final bytes = await photos[i].readAsBytes();
-      
+
       // Decode image
       img.Image? image = img.decodeImage(bytes);
       if (image == null) {
         print('❌ Failed to decode image ${i + 1}');
         continue;
       }
-      
+
       // Resize if too large (max 1024px on longest side)
       if (image.width > 1024 || image.height > 1024) {
         image = img.copyResize(
@@ -32,13 +32,15 @@ class ApiService {
           height: image.height > image.width ? 1024 : null,
         );
       }
-      
+
       // Compress to JPEG with 85% quality
       final compressedBytes = img.encodeJpg(image, quality: 85);
       final base64Image = base64Encode(compressedBytes);
       photoBase64List.add(base64Image);
-      
-      print('✅ Photo ${i + 1}: ${(bytes.length / 1024 / 1024).toStringAsFixed(2)} MB → ${(compressedBytes.length / 1024 / 1024).toStringAsFixed(2)} MB');
+
+      print(
+        '✅ Photo ${i + 1}: ${(bytes.length / 1024 / 1024).toStringAsFixed(2)} MB → ${(compressedBytes.length / 1024 / 1024).toStringAsFixed(2)} MB',
+      );
     }
     return photoBase64List;
   }
@@ -53,10 +55,10 @@ class ApiService {
     required List<XFile> photos,
   }) async {
     print('🚀 REPORT FOUND ITEM - Using Vision Agent');
-    
+
     try {
       final photoBase64List = await _convertPhotosToBase64(photos);
-      
+
       final response = await http.post(
         Uri.parse('$baseUrl/items/uploadItemWithVision'),
         headers: {'Content-Type': 'application/json'},
@@ -68,7 +70,7 @@ class ApiService {
           'reportType': 'found',
         }),
       );
-      
+
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
         print('✅ Found item analyzed!');
@@ -97,10 +99,10 @@ class ApiService {
     required List<XFile> photos,
   }) async {
     print('🚀 REPORT LOST ITEM - Using Vision Agent');
-    
+
     try {
       final photoBase64List = await _convertPhotosToBase64(photos);
-      
+
       final response = await http.post(
         Uri.parse('$baseUrl/items/uploadItemWithVision'),
         headers: {'Content-Type': 'application/json'},
@@ -112,7 +114,7 @@ class ApiService {
           'reportType': 'lost',
         }),
       );
-      
+
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
         print('✅ Lost item analyzed!');
@@ -137,35 +139,70 @@ class ApiService {
     List<XFile>? photos,
   }) async {
     await Future.delayed(const Duration(seconds: 2));
-    return {'success': true, 'claimId': DateTime.now().millisecondsSinceEpoch, 'message': 'Claim submitted'};
+    return {
+      'success': true,
+      'claimId': DateTime.now().millisecondsSinceEpoch,
+      'message': 'Claim submitted',
+    };
   }
 
-  Future<List<Map<String, dynamic>>> searchItems({String? query, String? category, String? location}) async {
+  Future<List<Map<String, dynamic>>> searchItems({
+    String? query,
+    String? category,
+    String? location,
+  }) async {
     await Future.delayed(const Duration(seconds: 1));
-    return List.generate(5, (index) => {
-      'id': index, 'title': 'Sample Item ${index + 1}', 'category': category ?? 'Electronics',
-      'location': location ?? 'Library', 'date': DateTime.now().subtract(Duration(days: index)).toIso8601String(),
-      'photoUrl': null, 'status': index == 0 ? 'active' : 'claimed', 'description': 'Sample description',
-    });
+    return List.generate(
+      5,
+      (index) => {
+        'id': index,
+        'title': 'Sample Item ${index + 1}',
+        'category': category ?? 'Electronics',
+        'location': location ?? 'Library',
+        'date': DateTime.now()
+            .subtract(Duration(days: index))
+            .toIso8601String(),
+        'photoUrl': null,
+        'status': index == 0 ? 'active' : 'claimed',
+        'description': 'Sample description',
+      },
+    );
   }
 
   Future<List<Map<String, dynamic>>> getMyReports() async {
     await Future.delayed(const Duration(seconds: 1));
-    return List.generate(3, (index) => {
-      'id': index, 'type': index % 2 == 0 ? 'lost' : 'found',
-      'title': index % 2 == 0 ? 'My Lost Item' : 'My Found Item', 'category': 'Electronics',
-      'location': 'Library', 'date': DateTime.now().subtract(Duration(days: index)).toIso8601String(),
-      'photoUrl': null, 'status': ['active', 'claimed', 'matched'][index % 3], 'description': 'Item description',
-    });
+    return List.generate(
+      3,
+      (index) => {
+        'id': index,
+        'type': index % 2 == 0 ? 'lost' : 'found',
+        'title': index % 2 == 0 ? 'My Lost Item' : 'My Found Item',
+        'category': 'Electronics',
+        'location': 'Library',
+        'date': DateTime.now()
+            .subtract(Duration(days: index))
+            .toIso8601String(),
+        'photoUrl': null,
+        'status': ['active', 'claimed', 'matched'][index % 3],
+        'description': 'Item description',
+      },
+    );
   }
 
   Future<Map<String, dynamic>> getItemDetails(int itemId) async {
     await Future.delayed(const Duration(milliseconds: 500));
     return {
-      'id': itemId, 'title': 'Sample Item', 'category': 'Electronics',
-      'description': 'Detailed description', 'location': 'Library - 2nd Floor',
-      'date': DateTime.now().subtract(const Duration(days: 2)).toIso8601String(),
-      'photoUrls': [], 'status': 'active', 'contactInfo': 'Contact via app',
+      'id': itemId,
+      'title': 'Sample Item',
+      'category': 'Electronics',
+      'description': 'Detailed description',
+      'location': 'Library - 2nd Floor',
+      'date': DateTime.now()
+          .subtract(const Duration(days: 2))
+          .toIso8601String(),
+      'photoUrls': [],
+      'status': 'active',
+      'contactInfo': 'Contact via app',
     };
   }
 }

@@ -11,7 +11,7 @@ class FeaturesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = AppTheme.isMobile(context);
-    
+
     return Scaffold(
       body: Column(
         children: [
@@ -31,7 +31,7 @@ class FeaturesPage extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildHeroSection(BuildContext context, bool isMobile) {
     return Container(
       decoration: BoxDecoration(
@@ -50,22 +50,23 @@ class FeaturesPage extends StatelessWidget {
             children: [
               Text(
                 'Powerful Features',
-                style: (isMobile
-                        ? Theme.of(context).textTheme.displaySmall
-                        : Theme.of(context).textTheme.displayMedium)
-                    ?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+                style:
+                    (isMobile
+                            ? Theme.of(context).textTheme.displaySmall
+                            : Theme.of(context).textTheme.displayMedium)
+                        ?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppTheme.spaceLG),
               Text(
                 'Everything you need to find what\'s lost and return what\'s found',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Colors.white.withOpacity(0.95),
-                      fontWeight: FontWeight.w400,
-                    ),
+                  color: Colors.white.withOpacity(0.95),
+                  fontWeight: FontWeight.w400,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -74,7 +75,7 @@ class FeaturesPage extends StatelessWidget {
       ),
     );
   }
-  
+
   Widget _buildFeaturesGrid(BuildContext context, bool isMobile) {
     return Container(
       color: AppTheme.backgroundColor,
@@ -90,7 +91,12 @@ class FeaturesPage extends StatelessWidget {
           child: isMobile
               ? Column(
                   children: _buildFeatureCards()
-                      .expand((card) => [card, const SizedBox(height: AppTheme.spaceLG)])
+                      .expand(
+                        (card) => [
+                          card,
+                          const SizedBox(height: AppTheme.spaceLG),
+                        ],
+                      )
                       .toList(),
                 )
               : GridView.count(
@@ -106,7 +112,7 @@ class FeaturesPage extends StatelessWidget {
       ),
     );
   }
-  
+
   List<Widget> _buildFeatureCards() {
     return const [
       FeatureCard(

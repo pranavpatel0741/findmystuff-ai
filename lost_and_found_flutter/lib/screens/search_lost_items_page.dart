@@ -52,7 +52,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
   @override
   Widget build(BuildContext context) {
     final isMobile = AppTheme.isMobile(context);
-    
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -113,7 +113,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
                   onChanged: (value) => setState(() {}),
                 ),
                 const SizedBox(height: AppTheme.spaceMD),
-                
+
                 // Photo upload
                 PhotoCaptureWidget(
                   maxPhotos: 1,
@@ -122,7 +122,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
                   },
                 ),
                 const SizedBox(height: AppTheme.spaceMD),
-                
+
                 if (isMobile)
                   Column(
                     children: [
@@ -142,7 +142,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
               ],
             ),
           ),
-          
+
           // Results
           Expanded(
             child: _buildSearchResults(),
@@ -151,7 +151,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
       ),
     );
   }
-  
+
   Widget _buildCategoryDropdown() {
     return DropdownButtonFormField<String>(
       value: _selectedCategory,
@@ -176,7 +176,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
       },
     );
   }
-  
+
   Widget _buildLocationDropdown() {
     return DropdownButtonFormField<String>(
       value: _selectedLocation,
@@ -201,7 +201,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
       },
     );
   }
-  
+
   Widget _buildSearchResults() {
     return Center(
       child: Padding(
@@ -218,15 +218,15 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
             Text(
               'No items found',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
+                color: AppTheme.textSecondary,
+              ),
             ),
             const SizedBox(height: AppTheme.spaceSM),
             Text(
               'Try adjusting your search filters',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textLight,
-                  ),
+                color: AppTheme.textLight,
+              ),
             ),
           ],
         ),
