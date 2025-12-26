@@ -2,38 +2,25 @@
 FROM dart:3.8.0 AS build
 WORKDIR /app
 COPY . .
-
-# Install dependencies and compile the server executable
 RUN dart pub get
-RUN dart compile exe bin/main.dart -o bin/server
+RUN dart compile exe bin/main.dart -o /app/server
 
-# Final stage
-FROM alpine:latest
+# Runtime stage (glibc-based)
+FROM debian:bookworm-slim
+WORKDIR /app
 
-# Environment variables
-ENV runmode=production
-ENV serverid=default
-ENV logging=normal
-ENV role=monolith
+# (Optional but recommended for HTTPS / cert validation)
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
 
-# Copy runtime dependencies
-COPY --from=build /runtime/ /
+COPY --from=build /app/server /app/server
+COPY --from=build /app/config/ /app/config/
+COPY --from=build /app/web/ /app/web/
+COPY --from=build /app/migrations/ /app/migrations/
+COPY --from=build /app/lib/src/generated/protocol.yaml /app/lib/src/generated/protocol.yaml
 
-# Copy compiled server executable
-COPY --from=build /app/bin/server server
-
-# Copy configuration files and resources
-COPY --from=build /app/config/ config/
-COPY --from=build /app/web/ web/
-COPY --from=build /app/migrations/ migrations/
-
-# This file is required to enable the endpoint log filter in Insights.
-COPY --from=build /app/lib/src/generated/protocol.yaml lib/src/generated/protocol.yaml
-
-# Expose ports
+# Cloud Run sends traffic to PORT (default 8080)
 EXPOSE 8080
-EXPOSE 8081
-EXPOSE 8082
 
-# Define the entrypoint command
-ENTRYPOINT ./server --mode=$runmode --server-id=$serverid --logging=$logging --role=$role
+# Use shell form if you want env var expansion; or hardcode args if you don't.
+ENTRYPOINT ["/bin/sh", "-c", "/app/server --mode=${runmode:-production} --server-id=${serverid:-default} --logging=${logging:-normal} --role=${role:-monolith}"]
