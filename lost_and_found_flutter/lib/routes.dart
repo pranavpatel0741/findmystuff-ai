@@ -33,43 +33,35 @@ final GoRouter router = GoRouter(
       path: '/how-it-works',
       builder: (context, state) => const HowItWorksPage(),
     ),
+
+    // App routes (authentication required)
     GoRoute(
-      path: '/login',
+      path: '/Dashboard',
       builder: (context, state) => const SignInScreen(
         child: AppDashboardPage(),
       ),
     ),
-    
-    // App routes (authentication required)
     GoRoute(
-      path: '/app',
-      redirect: (context, state) => '/app/dashboard',
+    path: '/report-lost',
+    builder: (context, state) => const SignInScreen(child: ReportLostItemPage()),
     ),
     GoRoute(
-      path: '/app/dashboard',
-      builder: (context, state) => const AppDashboardPage(),
+      path: '/report-found',
+      builder: (context, state) => const SignInScreen(child: ReportFoundItemPage()),
     ),
     GoRoute(
-      path: '/app/search',
-      builder: (context, state) => const SearchLostItemsPage(),
+      path: '/search',
+      builder: (context, state) => const SignInScreen(child: SearchLostItemsPage()),
     ),
     GoRoute(
-      path: '/app/report-lost',
-      builder: (context, state) => const ReportLostItemPage(),
+      path: '/my-reports',
+      builder: (context, state) => const SignInScreen(child: MyReportsPage()),
     ),
     GoRoute(
-      path: '/app/report-found',
-      builder: (context, state) => const ReportFoundItemPage(),
+      path: '/profile',
+      builder: (context, state) => const SignInScreen(child: ProfilePage()),
     ),
-    GoRoute(
-      path: '/app/my-reports',
-      builder: (context, state) => const MyReportsPage(),
-    ),
-    GoRoute(
-      path: '/app/profile',
-      builder: (context, state) => const ProfilePage(),
-    ),
-  ],
+    ],
   errorBuilder: (context, state) => const InteractiveLandingPage(),
 );
 

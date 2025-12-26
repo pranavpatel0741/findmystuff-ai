@@ -327,7 +327,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             ),
             const SizedBox(height: 40),
             ElevatedButton(
-              onPressed: () => context.go('/app'),
+              onPressed: () => context.go('/dashboard'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 25),
                 backgroundColor: AppTheme.primaryColor,

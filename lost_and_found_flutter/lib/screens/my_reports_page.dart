@@ -47,7 +47,7 @@ class _MyReportsPageState extends State<MyReportsPage>
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/app/dashboard'),
+          onPressed: () => context.go('/dashboard'),
         ),
         bottom: TabBar(
           controller: _tabController,
@@ -73,7 +73,7 @@ class _MyReportsPageState extends State<MyReportsPage>
       title: 'No lost items reported',
       message: 'Items you report as lost will appear here',
       actionLabel: 'Report Lost Item',
-      onAction: () => context.go('/app/report-lost'),
+      onAction: () => context.go('/report-lost'),
     );
   }
   
@@ -83,7 +83,7 @@ class _MyReportsPageState extends State<MyReportsPage>
       title: 'No found items reported',
       message: 'Items you report as found will appear here',
       actionLabel: 'Report Found Item',
-      onAction: () => context.go('/app/report-found'),
+      onAction: () => context.go('/report-found'),
     );
   }
   

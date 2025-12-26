@@ -1,0 +1,12 @@
+class: UserProfile
+table: user_profile
+fields:
+  authUserId: UuidValue
+  name: String
+  city: String
+  state: String
+  country: String
+indexes:
+  user_profile_auth_user_id_unique:
+    fields: authUserId
+    unique: true

@@ -79,7 +79,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
             ),
           );
           
-          context.go('/app/dashboard');
+          context.go('/dashboard');
         }
       } catch (e) {
         setState(() => _isSubmitting = false);
@@ -115,7 +115,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/app/dashboard'),
+          onPressed: () => context.go('/dashboard'),
         ),
       ),
       body: SingleChildScrollView(

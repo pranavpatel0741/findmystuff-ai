@@ -8,5 +8,6 @@ emailIdp:
   - finishPasswordReset:
 jwtRefresh:
   - refreshAccessToken:
-greeting:
-  - hello:
+userProfile:
+  - getMyProfile:
+  - upsertMyProfile:

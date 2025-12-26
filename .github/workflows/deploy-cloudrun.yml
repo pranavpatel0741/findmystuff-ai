@@ -1,0 +1,31 @@
+name: Deploy to Cloud Run
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: ${{ vars.CLOUD_RUN_API_SERVICE }}
+          region: ${{ vars.GCP_REGION }}
+          source: ./lost_and_found_server
+          flags: >-
+            --add-cloudsql-instances=${{ vars.CLOUDSQL_CONN }}
+            --service-account=${{ vars.RUNTIME_SA_EMAIL }}
+            --allow-unauthenticated

@@ -34,7 +34,7 @@ The server requires a PostgreSQL database, which is configured via Docker.
 
 1. Navigate to Flutter directory:
 ```bash 
-cd ost_and_found_flutter
+cd lost_and_found_flutter
 ```
 2. Build and Save Flutter app:
 ```bash 

@@ -20,6 +20,13 @@ class SignInScreen extends StatefulWidget {
 class _SignInScreenState extends State<SignInScreen> {
   late ScrollController _scrollController;
   bool _isSignedIn = false;
+  final _nameCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
+  final _stateCtrl = TextEditingController();
+  final _countryCtrl = TextEditingController();
+  bool _needsProfile = false;
+  bool _savingProfile = false;
+  String? _profileError;
 
   @override
   void initState() {
@@ -34,6 +41,12 @@ class _SignInScreenState extends State<SignInScreen> {
   void dispose() {
     _scrollController.dispose();
     client.auth.authInfoListenable.removeListener(_updateSignedInState);
+    
+    _nameCtrl.dispose();
+    _cityCtrl.dispose();
+    _stateCtrl.dispose();
+    _countryCtrl.dispose();
+
     super.dispose();
   }
 
@@ -46,9 +59,57 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isSignedIn) {
-      return Scaffold(
-        body: widget.child,
-      );
+      if (_needsProfile) {
+        return Scaffold(
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Complete your profile'),
+                    const SizedBox(height: 16),
+                    TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
+                    TextField(controller: _cityCtrl, decoration: const InputDecoration(labelText: 'City')),
+                    TextField(controller: _stateCtrl, decoration: const InputDecoration(labelText: 'State')),
+                    TextField(controller: _countryCtrl, decoration: const InputDecoration(labelText: 'Country')),
+                    if (_profileError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_profileError!, style: const TextStyle(color: Colors.red)),
+                    ],
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _savingProfile ? null : () async {
+                        setState(() { _savingProfile = true; _profileError = null; });
+                        try {
+                          await client.userProfile.upsertMyProfile(
+                            name: _nameCtrl.text.trim(),
+                            city: _cityCtrl.text.trim(),
+                            state: _stateCtrl.text.trim(),
+                            country: _countryCtrl.text.trim(),
+                          );
+                          if (!mounted) return;
+                          context.go('/dashboard');
+                        } catch (e) {
+                          if (!mounted) return;
+                          setState(() => _profileError = e.toString());
+                        } finally {
+                          if (mounted) setState(() => _savingProfile = false);
+                        }
+                      },
+                      child: Text(_savingProfile ? 'Saving...' : 'Continue'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      return widget.child;
     }
 
     return Scaffold(
@@ -195,27 +256,21 @@ class _SignInScreenState extends State<SignInScreen> {
                               ),
                               child: SignInWidget(
                                 client: client,
-                                onAuthenticated: () {
-                                   context.go('/app/dashboard');
-                                },
+                                onAuthenticated: () async {
+                                final profile = await client.userProfile.getMyProfile();
+                                if (!mounted) return;
+
+                                if (profile == null) {
+                                  setState(() => _needsProfile = true);
+                                  return;
+                                }
+                              },
                               ),
                             ),
                             
                             const SizedBox(height: 30),
                             const Divider(),
                             const SizedBox(height: 20),
-                            
-                            // Demo Mode
-                             TextButton(
-                              onPressed: () => context.go('/app/dashboard'), 
-                              child: Text(
-                                'Explore Demo Mode',
-                                style: GoogleFonts.inter(
-                                  color: AppTheme.primaryColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),

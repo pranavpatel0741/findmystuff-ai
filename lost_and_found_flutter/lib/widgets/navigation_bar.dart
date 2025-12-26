@@ -135,7 +135,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
   
   Widget _buildCTAButton(BuildContext context) {
     return ElevatedButton(
-      onPressed: () => context.go('/login'),
+      onPressed: () => context.go('/dashboard'),
       style: ElevatedButton.styleFrom(
         padding: const EdgeInsets.symmetric(
           horizontal: AppTheme.spaceLG,
@@ -191,7 +191,7 @@ class MobileNavigationDrawer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(AppTheme.spaceMD),
               child: ElevatedButton(
-                onPressed: () => context.go('/login'),
+                onPressed: () => context.go('/dashboard'),
                 child: const Text('Get Started'),
               ),
             ),

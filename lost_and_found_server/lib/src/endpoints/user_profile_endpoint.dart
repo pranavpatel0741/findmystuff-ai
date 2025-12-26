@@ -1,0 +1,62 @@
+import 'package:serverpod/serverpod.dart';
+import '../generated/protocol.dart';
+
+class UserProfileEndpoint extends Endpoint {
+  Future<UserProfile?> getMyProfile(Session session) async {
+    final userIdentifier = session.authenticated?.userIdentifier;
+    if (userIdentifier == null) return null;
+
+    final UuidValue authUserId;
+    try {
+      authUserId = UuidValue.fromString(userIdentifier.toString());
+    } catch (_) {
+      return null;
+    }
+
+    return UserProfile.db.findFirstRow(
+      session,
+      where: (p) => p.authUserId.equals(authUserId),
+    );
+  }
+
+  Future<UserProfile> upsertMyProfile(
+    Session session, {
+    required String name,
+    required String city,
+    required String state,
+    required String country,
+  }) async {
+    final userIdentifier = session.authenticated?.userIdentifier;
+    if (userIdentifier == null) throw Exception('Unauthorized');
+
+    final UuidValue authUserId;
+    try {
+      authUserId = UuidValue.fromString(userIdentifier.toString());
+    } catch (_) {
+      throw Exception('Unauthorized');
+    }
+
+    final existing = await UserProfile.db.findFirstRow(
+      session,
+      where: (p) => p.authUserId.equals(authUserId),
+    );
+
+    final profile = (existing ??
+        UserProfile(
+          authUserId: authUserId,
+          name: name,
+          city: city,
+          state: state,
+          country: country,
+        ))
+      ..name = name
+      ..city = city
+      ..state = state
+      ..country = country;
+
+    if (existing == null) {
+      return UserProfile.db.insertRow(session, profile);
+    }
+    return UserProfile.db.updateRow(session, profile);
+  }
+}

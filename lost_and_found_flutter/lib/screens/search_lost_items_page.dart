@@ -71,7 +71,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/app/dashboard'),
+          onPressed: () => context.go('/dashboard'),
         ),
       ),
       body: Column(

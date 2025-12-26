@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import '../config/theme.dart';
+import '../main.dart';
 
 /// Main app dashboard/home page after authentication
 class AppDashboardPage extends StatefulWidget {
@@ -48,9 +50,19 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           IconButton(
             icon: const Icon(Icons.person_outline),
             onPressed: () {
-              context.go('/app/profile');
+              context.go('/profile');
             },
           ),
+          const SizedBox(width: AppTheme.spaceSM),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await client.auth.signOutDevice(); // clears local auth + tokens
+              if (!context.mounted) return;
+              context.go('/'); // back to landing
+            },
+          ),
+          const SizedBox(width: AppTheme.spaceSM),
         ],
       ),
       body: Row(
@@ -138,24 +150,24 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
   void _navigateToPage(int index) {
     switch (index) {
       case 0:
-        context.go('/app/dashboard');
+        context.go('/dashboard');
         break;
       case 1:
-        context.go('/app/search');
+        context.go('/search');
         break;
       case 2:
-        context.go('/app/report-lost');
+        context.go('/report-lost');
         break;
       case 3:
         if (AppTheme.isMobile(context)) {
           // Show modal to choose lost or found
           _showReportTypeDialog();
         } else {
-          context.go('/app/report-found');
+          context.go('/report-found');
         }
         break;
       case 4:
-        context.go('/app/my-reports');
+        context.go('/my-reports');
         break;
     }
   }
@@ -173,7 +185,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
               subtitle: const Text('I lost something'),
               onTap: () {
                 Navigator.pop(context);
-                context.go('/app/report-lost');
+                context.go('/report-lost');
               },
             ),
             ListTile(
@@ -182,7 +194,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
               subtitle: const Text('I found something'),
               onTap: () {
                 Navigator.pop(context);
-                context.go('/app/report-found');
+                context.go('/report-found');
               },
             ),
           ],
@@ -235,7 +247,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                 title: 'Report Lost Item',
                 description: 'I lost something',
                 color: AppTheme.primaryColor,
-                onTap: () => context.go('/app/report-lost'),
+                onTap: () => context.go('/report-lost'),
               ),
               const SizedBox(height: AppTheme.spaceMD),
               _buildActionCard(
@@ -244,7 +256,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                 title: 'Report Found Item',
                 description: 'I found something',
                 color: AppTheme.accentColor,
-                onTap: () => context.go('/app/report-found'),
+                onTap: () => context.go('/report-found'),
               ),
               const SizedBox(height: AppTheme.spaceMD),
               _buildActionCard(
@@ -253,7 +265,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                 title: 'Search Lost Items',
                 description: 'Find what you\'re looking for',
                 color: AppTheme.secondaryColor,
-                onTap: () => context.go('/app/search'),
+                onTap: () => context.go('/search'),
               ),
             ],
           )
@@ -267,7 +279,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                   title: 'Report Lost Item',
                   description: 'I lost something',
                   color: AppTheme.primaryColor,
-                  onTap: () => context.go('/app/report-lost'),
+                  onTap: () => context.go('/report-lost'),
                 ),
               ),
               const SizedBox(width: AppTheme.spaceLG),
@@ -278,7 +290,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                   title: 'Report Found Item',
                   description: 'I found something',
                   color: AppTheme.accentColor,
-                  onTap: () => context.go('/app/report-found'),
+                  onTap: () => context.go('/report-found'),
                 ),
               ),
               const SizedBox(width: AppTheme.spaceLG),
@@ -289,7 +301,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                   title: 'Search Lost Items',
                   description: 'Find what you\'re looking for',
                   color: AppTheme.secondaryColor,
-                  onTap: () => context.go('/app/search'),
+                  onTap: () => context.go('/search'),
                 ),
               ),
             ],
@@ -368,7 +380,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                   ),
             ),
             TextButton(
-              onPressed: () => context.go('/app/my-reports'),
+              onPressed: () => context.go('/my-reports'),
               child: const Text('View All'),
             ),
           ],

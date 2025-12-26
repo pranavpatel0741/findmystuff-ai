@@ -13,6 +13,7 @@
 import 'package:serverpod/serverpod.dart' as _i1;
 import '../auth/email_idp_endpoint.dart' as _i2;
 import '../auth/jwt_refresh_endpoint.dart' as _i3;
+import '../endpoints/user_profile_endpoint.dart' as _i4;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _i5;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
@@ -32,6 +33,12 @@ class Endpoints extends _i1.EndpointDispatch {
         ..initialize(
           server,
           'jwtRefresh',
+          null,
+        ),
+      'userProfile': _i4.UserProfileEndpoint()
+        ..initialize(
+          server,
+          'userProfile',
           null,
         ),
     };
@@ -225,6 +232,59 @@ class Endpoints extends _i1.EndpointDispatch {
                   .refreshAccessToken(
                     session,
                     refreshToken: params['refreshToken'],
+                  ),
+        ),
+      },
+    );
+    connectors['userProfile'] = _i1.EndpointConnector(
+      name: 'userProfile',
+      endpoint: endpoints['userProfile']!,
+      methodConnectors: {
+        'getMyProfile': _i1.MethodConnector(
+          name: 'getMyProfile',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['userProfile'] as _i4.UserProfileEndpoint)
+                  .getMyProfile(session),
+        ),
+        'upsertMyProfile': _i1.MethodConnector(
+          name: 'upsertMyProfile',
+          params: {
+            'name': _i1.ParameterDescription(
+              name: 'name',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'city': _i1.ParameterDescription(
+              name: 'city',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'state': _i1.ParameterDescription(
+              name: 'state',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'country': _i1.ParameterDescription(
+              name: 'country',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['userProfile'] as _i4.UserProfileEndpoint)
+                  .upsertMyProfile(
+                    session,
+                    name: params['name'],
+                    city: params['city'],
+                    state: params['state'],
+                    country: params['country'],
                   ),
         ),
       },
