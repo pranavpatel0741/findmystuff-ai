@@ -28,5 +28,5 @@ jobs:
           flags: >-
             --add-cloudsql-instances=${{ vars.CLOUDSQL_CONN }}
             --service-account=${{ vars.RUNTIME_SA_EMAIL }}
-            --build-service-account=projects/${{ vars.GCP_PROJECT_ID }}/serviceAccounts/634880164762@cloudbuild.gserviceaccount.com
+            --build-service-account=projects/${{ vars.GCP_PROJECT_ID }}/serviceAccounts/cloudrun-build@lost-and-found-482321.iam.gserviceaccount.com
             --allow-unauthenticated
