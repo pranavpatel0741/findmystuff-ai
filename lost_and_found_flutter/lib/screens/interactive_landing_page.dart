@@ -28,8 +28,21 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
   void _onScroll() {
     // Update active dot based on scroll position
     final height = MediaQuery.of(context).size.height;
-    final section = (_scrollController.offset / (height * 0.5)).round();
-    if (section != _currentSection) {
+    final offset = _scrollController.offset;
+
+    // Define section boundaries
+    int section = 0;
+    if (offset < height * 0.5) {
+      section = 0; // Hero
+    } else if (offset < height * 1.5) {
+      section = 1; // Story
+    } else if (offset < height * 2.5) {
+      section = 2; // Features
+    } else {
+      section = 3; // Final
+    }
+
+    if (section != _currentSection && section < 4) {
       setState(() {
         _currentSection = section;
       });
@@ -44,8 +57,27 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
 
   void _scrollToSection(int index) {
     final height = MediaQuery.of(context).size.height;
+    double targetOffset;
+
+    switch (index) {
+      case 0:
+        targetOffset = 0; // Hero section
+        break;
+      case 1:
+        targetOffset = height; // Story section
+        break;
+      case 2:
+        targetOffset = height * 2; // Features section
+        break;
+      case 3:
+        targetOffset = height * 3; // Final section
+        break;
+      default:
+        targetOffset = 0;
+    }
+
     _scrollController.animateTo(
-      index * height,
+      targetOffset,
       duration: const Duration(milliseconds: 1000),
       curve: Curves.easeInOutCubic,
     );
