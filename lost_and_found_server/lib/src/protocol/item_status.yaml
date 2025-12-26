@@ -1,0 +1,6 @@
+enum: ItemStatus
+values:
+  - active
+  - claimed
+  - matched
+  - closed

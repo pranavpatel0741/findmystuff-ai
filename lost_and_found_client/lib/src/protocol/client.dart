@@ -16,8 +16,11 @@ import 'package:serverpod_client/serverpod_client.dart' as _i2;
 import 'dart:async' as _i3;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _i4;
-import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i5;
-import 'protocol.dart' as _i6;
+import 'package:lost_and_found_client/src/protocol/item.dart' as _i5;
+import 'package:lost_and_found_client/src/protocol/item_type.dart' as _i6;
+import 'package:lost_and_found_client/src/protocol/item_status.dart' as _i7;
+import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i8;
+import 'protocol.dart' as _i9;
 
 /// By extending [EmailIdpBaseEndpoint], the email identity provider endpoints
 /// are made available on the server and enable the corresponding sign-in widget
@@ -234,25 +237,165 @@ class EndpointJwtRefresh extends _i4.EndpointRefreshJwtTokens {
 }
 
 /// {@category Endpoint}
+class EndpointItems extends _i2.EndpointRef {
+  EndpointItems(_i2.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'items';
+
+  /// Report a lost item
+  _i3.Future<_i5.Item> reportLost({
+    required String title,
+    required String description,
+    required String category,
+    required String location,
+    required DateTime dateLostFound,
+    List<String>? imageUrls,
+  }) => caller.callServerEndpoint<_i5.Item>(
+    'items',
+    'reportLost',
+    {
+      'title': title,
+      'description': description,
+      'category': category,
+      'location': location,
+      'dateLostFound': dateLostFound,
+      'imageUrls': imageUrls,
+    },
+  );
+
+  /// Report a found item
+  _i3.Future<_i5.Item> reportFound({
+    required String title,
+    required String description,
+    required String category,
+    required String location,
+    required DateTime dateLostFound,
+    List<String>? imageUrls,
+  }) => caller.callServerEndpoint<_i5.Item>(
+    'items',
+    'reportFound',
+    {
+      'title': title,
+      'description': description,
+      'category': category,
+      'location': location,
+      'dateLostFound': dateLostFound,
+      'imageUrls': imageUrls,
+    },
+  );
+
+  /// Search items with filters
+  _i3.Future<List<_i5.Item>> search({
+    _i6.ItemType? type,
+    String? category,
+    String? location,
+    _i7.ItemStatus? status,
+    required int limit,
+    required int offset,
+  }) => caller.callServerEndpoint<List<_i5.Item>>(
+    'items',
+    'search',
+    {
+      'type': type,
+      'category': category,
+      'location': location,
+      'status': status,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  /// Get a single item by ID
+  _i3.Future<_i5.Item?> getById(int id) => caller.callServerEndpoint<_i5.Item?>(
+    'items',
+    'getById',
+    {'id': id},
+  );
+
+  /// Get all reports by current user
+  _i3.Future<List<_i5.Item>> getMyReports() =>
+      caller.callServerEndpoint<List<_i5.Item>>(
+        'items',
+        'getMyReports',
+        {},
+      );
+
+  /// Update item status
+  _i3.Future<_i5.Item> updateStatus(
+    int id,
+    _i7.ItemStatus newStatus,
+  ) => caller.callServerEndpoint<_i5.Item>(
+    'items',
+    'updateStatus',
+    {
+      'id': id,
+      'newStatus': newStatus,
+    },
+  );
+
+  /// Delete an item (only by owner)
+  _i3.Future<bool> deleteItem(int id) => caller.callServerEndpoint<bool>(
+    'items',
+    'deleteItem',
+    {'id': id},
+  );
+
+  /// Upload item with AI vision analysis - handles BOTH lost and found
+  _i3.Future<_i5.Item> uploadItemWithVision(
+    String itemType,
+    List<String> photoBase64List,
+    String location,
+    String finderContact,
+    String reportType,
+  ) => caller.callServerEndpoint<_i5.Item>(
+    'items',
+    'uploadItemWithVision',
+    {
+      'itemType': itemType,
+      'photoBase64List': photoBase64List,
+      'location': location,
+      'finderContact': finderContact,
+      'reportType': reportType,
+    },
+  );
+
+  /// Test Vision Agent
+  _i3.Future<String> testVisionAgent() => caller.callServerEndpoint<String>(
+    'items',
+    'testVisionAgent',
+    {},
+  );
+
+  /// Test Vision Agent with image
+  _i3.Future<String> testVisionWithImage(String imageUrl) =>
+      caller.callServerEndpoint<String>(
+        'items',
+        'testVisionWithImage',
+        {'imageUrl': imageUrl},
+      );
+}
+
+/// {@category Endpoint}
 class EndpointUserProfile extends _i2.EndpointRef {
   EndpointUserProfile(_i2.EndpointCaller caller) : super(caller);
 
   @override
   String get name => 'userProfile';
 
-  _i3.Future<_i5.UserProfile?> getMyProfile() =>
-      caller.callServerEndpoint<_i5.UserProfile?>(
+  _i3.Future<_i8.UserProfile?> getMyProfile() =>
+      caller.callServerEndpoint<_i8.UserProfile?>(
         'userProfile',
         'getMyProfile',
         {},
       );
 
-  _i3.Future<_i5.UserProfile> upsertMyProfile({
+  _i3.Future<_i8.UserProfile> upsertMyProfile({
     required String name,
     required String city,
     required String state,
     required String country,
-  }) => caller.callServerEndpoint<_i5.UserProfile>(
+  }) => caller.callServerEndpoint<_i8.UserProfile>(
     'userProfile',
     'upsertMyProfile',
     {
@@ -295,7 +438,7 @@ class Client extends _i2.ServerpodClientShared {
     bool? disconnectStreamsOnLostInternetConnection,
   }) : super(
          host,
-         _i6.Protocol(),
+         _i9.Protocol(),
          securityContext: securityContext,
          streamingConnectionTimeout: streamingConnectionTimeout,
          connectionTimeout: connectionTimeout,
@@ -306,6 +449,7 @@ class Client extends _i2.ServerpodClientShared {
        ) {
     emailIdp = EndpointEmailIdp(this);
     jwtRefresh = EndpointJwtRefresh(this);
+    items = EndpointItems(this);
     userProfile = EndpointUserProfile(this);
     modules = Modules(this);
   }
@@ -313,6 +457,8 @@ class Client extends _i2.ServerpodClientShared {
   late final EndpointEmailIdp emailIdp;
 
   late final EndpointJwtRefresh jwtRefresh;
+
+  late final EndpointItems items;
 
   late final EndpointUserProfile userProfile;
 
@@ -322,6 +468,7 @@ class Client extends _i2.ServerpodClientShared {
   Map<String, _i2.EndpointRef> get endpointRefLookup => {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
+    'items': items,
     'userProfile': userProfile,
   };
 

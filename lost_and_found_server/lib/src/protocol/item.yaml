@@ -1,0 +1,23 @@
+class: Item
+table: items
+fields:
+  type: ItemType
+  title: String
+  description: String
+  category: String
+  location: String
+  dateLostFound: DateTime
+  status: ItemStatus
+  reporterId: int
+  imageUrls: List<String>?, !persist
+  createdAt: DateTime?, scope=serverOnly
+  updatedAt: DateTime?, scope=serverOnly
+indexes:
+  items_type_idx:
+    fields: type
+  items_status_idx:
+    fields: status
+  items_reporter_idx:
+    fields: reporterId
+  items_created_idx:
+    fields: createdAt

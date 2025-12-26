@@ -11,11 +11,22 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _i1;
-import 'user_profile.dart' as _i2;
+import 'claim.dart' as _i2;
+import 'claim_status.dart' as _i3;
+import 'item.dart' as _i4;
+import 'item_status.dart' as _i5;
+import 'item_type.dart' as _i6;
+import 'user_profile.dart' as _i7;
+import 'package:lost_and_found_client/src/protocol/item.dart' as _i8;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
-    as _i3;
+    as _i9;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
-    as _i4;
+    as _i10;
+export 'claim.dart';
+export 'claim_status.dart';
+export 'item.dart';
+export 'item_status.dart';
+export 'item_type.dart';
 export 'user_profile.dart';
 export 'client.dart';
 
@@ -53,24 +64,80 @@ class Protocol extends _i1.SerializationManager {
       }
     }
 
-    if (t == _i2.UserProfile) {
-      return _i2.UserProfile.fromJson(data) as T;
+    if (t == _i2.Claim) {
+      return _i2.Claim.fromJson(data) as T;
     }
-    if (t == _i1.getType<_i2.UserProfile?>()) {
-      return (data != null ? _i2.UserProfile.fromJson(data) : null) as T;
+    if (t == _i3.ClaimStatus) {
+      return _i3.ClaimStatus.fromJson(data) as T;
+    }
+    if (t == _i4.Item) {
+      return _i4.Item.fromJson(data) as T;
+    }
+    if (t == _i5.ItemStatus) {
+      return _i5.ItemStatus.fromJson(data) as T;
+    }
+    if (t == _i6.ItemType) {
+      return _i6.ItemType.fromJson(data) as T;
+    }
+    if (t == _i7.UserProfile) {
+      return _i7.UserProfile.fromJson(data) as T;
+    }
+    if (t == _i1.getType<_i2.Claim?>()) {
+      return (data != null ? _i2.Claim.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i3.ClaimStatus?>()) {
+      return (data != null ? _i3.ClaimStatus.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i4.Item?>()) {
+      return (data != null ? _i4.Item.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i5.ItemStatus?>()) {
+      return (data != null ? _i5.ItemStatus.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i6.ItemType?>()) {
+      return (data != null ? _i6.ItemType.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i7.UserProfile?>()) {
+      return (data != null ? _i7.UserProfile.fromJson(data) : null) as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
+    }
+    if (t == _i1.getType<List<String>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<String>(e)).toList()
+              : null)
+          as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
+    }
+    if (t == _i1.getType<List<String>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<String>(e)).toList()
+              : null)
+          as T;
+    }
+    if (t == List<_i8.Item>) {
+      return (data as List).map((e) => deserialize<_i8.Item>(e)).toList() as T;
     }
     try {
-      return _i3.Protocol().deserialize<T>(data, t);
+      return _i9.Protocol().deserialize<T>(data, t);
     } on _i1.DeserializationTypeNotFoundException catch (_) {}
     try {
-      return _i4.Protocol().deserialize<T>(data, t);
+      return _i10.Protocol().deserialize<T>(data, t);
     } on _i1.DeserializationTypeNotFoundException catch (_) {}
     return super.deserialize<T>(data, t);
   }
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
-      _i2.UserProfile => 'UserProfile',
+      _i2.Claim => 'Claim',
+      _i3.ClaimStatus => 'ClaimStatus',
+      _i4.Item => 'Item',
+      _i5.ItemStatus => 'ItemStatus',
+      _i6.ItemType => 'ItemType',
+      _i7.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -88,14 +155,24 @@ class Protocol extends _i1.SerializationManager {
     }
 
     switch (data) {
-      case _i2.UserProfile():
+      case _i2.Claim():
+        return 'Claim';
+      case _i3.ClaimStatus():
+        return 'ClaimStatus';
+      case _i4.Item():
+        return 'Item';
+      case _i5.ItemStatus():
+        return 'ItemStatus';
+      case _i6.ItemType():
+        return 'ItemType';
+      case _i7.UserProfile():
         return 'UserProfile';
     }
-    className = _i3.Protocol().getClassNameForObject(data);
+    className = _i9.Protocol().getClassNameForObject(data);
     if (className != null) {
       return 'serverpod_auth_idp.$className';
     }
-    className = _i4.Protocol().getClassNameForObject(data);
+    className = _i10.Protocol().getClassNameForObject(data);
     if (className != null) {
       return 'serverpod_auth_core.$className';
     }
@@ -108,16 +185,31 @@ class Protocol extends _i1.SerializationManager {
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName == 'Claim') {
+      return deserialize<_i2.Claim>(data['data']);
+    }
+    if (dataClassName == 'ClaimStatus') {
+      return deserialize<_i3.ClaimStatus>(data['data']);
+    }
+    if (dataClassName == 'Item') {
+      return deserialize<_i4.Item>(data['data']);
+    }
+    if (dataClassName == 'ItemStatus') {
+      return deserialize<_i5.ItemStatus>(data['data']);
+    }
+    if (dataClassName == 'ItemType') {
+      return deserialize<_i6.ItemType>(data['data']);
+    }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i2.UserProfile>(data['data']);
+      return deserialize<_i7.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       data['className'] = dataClassName.substring(19);
-      return _i3.Protocol().deserializeByClassName(data);
+      return _i9.Protocol().deserializeByClassName(data);
     }
     if (dataClassName.startsWith('serverpod_auth_core.')) {
       data['className'] = dataClassName.substring(20);
-      return _i4.Protocol().deserializeByClassName(data);
+      return _i10.Protocol().deserializeByClassName(data);
     }
     return super.deserializeByClassName(data);
   }

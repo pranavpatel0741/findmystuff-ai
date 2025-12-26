@@ -1,0 +1,13 @@
+class: Claim
+table: claims
+fields:
+  itemId: int
+  claimerId: int
+  status: ClaimStatus
+  notes: String
+  createdAt: DateTime?, scope=serverOnly
+indexes:
+  claims_item_idx:
+    fields: itemId
+  claims_claimer_idx:
+    fields: claimerId

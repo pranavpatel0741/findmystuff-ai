@@ -16,7 +16,18 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _i3;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _i4;
-import 'user_profile.dart' as _i5;
+import 'claim.dart' as _i5;
+import 'claim_status.dart' as _i6;
+import 'item.dart' as _i7;
+import 'item_status.dart' as _i8;
+import 'item_type.dart' as _i9;
+import 'user_profile.dart' as _i10;
+import 'package:lost_and_found_server/src/generated/item.dart' as _i11;
+export 'claim.dart';
+export 'claim_status.dart';
+export 'item.dart';
+export 'item_status.dart';
+export 'item_type.dart';
 export 'user_profile.dart';
 
 class Protocol extends _i1.SerializationManagerServer {
@@ -27,6 +38,238 @@ class Protocol extends _i1.SerializationManagerServer {
   static final Protocol _instance = Protocol._();
 
   static final List<_i2.TableDefinition> targetTableDefinitions = [
+    _i2.TableDefinition(
+      name: 'claims',
+      dartName: 'Claim',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'claims_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'itemId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'claimerId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'status',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'protocol:ClaimStatus',
+        ),
+        _i2.ColumnDefinition(
+          name: 'notes',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _i2.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'claims_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'claims_item_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'itemId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'claims_claimer_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'claimerId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _i2.TableDefinition(
+      name: 'items',
+      dartName: 'Item',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'items_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'type',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'protocol:ItemType',
+        ),
+        _i2.ColumnDefinition(
+          name: 'title',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _i2.ColumnDefinition(
+          name: 'description',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _i2.ColumnDefinition(
+          name: 'category',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _i2.ColumnDefinition(
+          name: 'location',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _i2.ColumnDefinition(
+          name: 'dateLostFound',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _i2.ColumnDefinition(
+          name: 'status',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'protocol:ItemStatus',
+        ),
+        _i2.ColumnDefinition(
+          name: 'reporterId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'updatedAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'items_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'items_type_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'type',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'items_status_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'status',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'items_reporter_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'reporterId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'items_created_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'createdAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
     _i2.TableDefinition(
       name: 'user_profile',
       dartName: 'UserProfile',
@@ -134,11 +377,62 @@ class Protocol extends _i1.SerializationManagerServer {
       }
     }
 
-    if (t == _i5.UserProfile) {
-      return _i5.UserProfile.fromJson(data) as T;
+    if (t == _i5.Claim) {
+      return _i5.Claim.fromJson(data) as T;
     }
-    if (t == _i1.getType<_i5.UserProfile?>()) {
-      return (data != null ? _i5.UserProfile.fromJson(data) : null) as T;
+    if (t == _i6.ClaimStatus) {
+      return _i6.ClaimStatus.fromJson(data) as T;
+    }
+    if (t == _i7.Item) {
+      return _i7.Item.fromJson(data) as T;
+    }
+    if (t == _i8.ItemStatus) {
+      return _i8.ItemStatus.fromJson(data) as T;
+    }
+    if (t == _i9.ItemType) {
+      return _i9.ItemType.fromJson(data) as T;
+    }
+    if (t == _i10.UserProfile) {
+      return _i10.UserProfile.fromJson(data) as T;
+    }
+    if (t == _i1.getType<_i5.Claim?>()) {
+      return (data != null ? _i5.Claim.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i6.ClaimStatus?>()) {
+      return (data != null ? _i6.ClaimStatus.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i7.Item?>()) {
+      return (data != null ? _i7.Item.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i8.ItemStatus?>()) {
+      return (data != null ? _i8.ItemStatus.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i9.ItemType?>()) {
+      return (data != null ? _i9.ItemType.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i10.UserProfile?>()) {
+      return (data != null ? _i10.UserProfile.fromJson(data) : null) as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
+    }
+    if (t == _i1.getType<List<String>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<String>(e)).toList()
+              : null)
+          as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
+    }
+    if (t == _i1.getType<List<String>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<String>(e)).toList()
+              : null)
+          as T;
+    }
+    if (t == List<_i11.Item>) {
+      return (data as List).map((e) => deserialize<_i11.Item>(e)).toList() as T;
     }
     try {
       return _i3.Protocol().deserialize<T>(data, t);
@@ -154,7 +448,12 @@ class Protocol extends _i1.SerializationManagerServer {
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
-      _i5.UserProfile => 'UserProfile',
+      _i5.Claim => 'Claim',
+      _i6.ClaimStatus => 'ClaimStatus',
+      _i7.Item => 'Item',
+      _i8.ItemStatus => 'ItemStatus',
+      _i9.ItemType => 'ItemType',
+      _i10.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -172,7 +471,17 @@ class Protocol extends _i1.SerializationManagerServer {
     }
 
     switch (data) {
-      case _i5.UserProfile():
+      case _i5.Claim():
+        return 'Claim';
+      case _i6.ClaimStatus():
+        return 'ClaimStatus';
+      case _i7.Item():
+        return 'Item';
+      case _i8.ItemStatus():
+        return 'ItemStatus';
+      case _i9.ItemType():
+        return 'ItemType';
+      case _i10.UserProfile():
         return 'UserProfile';
     }
     className = _i2.Protocol().getClassNameForObject(data);
@@ -196,8 +505,23 @@ class Protocol extends _i1.SerializationManagerServer {
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName == 'Claim') {
+      return deserialize<_i5.Claim>(data['data']);
+    }
+    if (dataClassName == 'ClaimStatus') {
+      return deserialize<_i6.ClaimStatus>(data['data']);
+    }
+    if (dataClassName == 'Item') {
+      return deserialize<_i7.Item>(data['data']);
+    }
+    if (dataClassName == 'ItemStatus') {
+      return deserialize<_i8.ItemStatus>(data['data']);
+    }
+    if (dataClassName == 'ItemType') {
+      return deserialize<_i9.ItemType>(data['data']);
+    }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i5.UserProfile>(data['data']);
+      return deserialize<_i10.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod.')) {
       data['className'] = dataClassName.substring(10);
@@ -235,8 +559,12 @@ class Protocol extends _i1.SerializationManagerServer {
       }
     }
     switch (t) {
-      case _i5.UserProfile:
-        return _i5.UserProfile.t;
+      case _i5.Claim:
+        return _i5.Claim.t;
+      case _i7.Item:
+        return _i7.Item.t;
+      case _i10.UserProfile:
+        return _i10.UserProfile.t;
     }
     return null;
   }

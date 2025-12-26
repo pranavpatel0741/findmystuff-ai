@@ -8,6 +8,17 @@ emailIdp:
   - finishPasswordReset:
 jwtRefresh:
   - refreshAccessToken:
+items:
+  - reportLost:
+  - reportFound:
+  - search:
+  - getById:
+  - getMyReports:
+  - updateStatus:
+  - deleteItem:
+  - uploadItemWithVision:
+  - testVisionAgent:
+  - testVisionWithImage:
 userProfile:
   - getMyProfile:
   - upsertMyProfile:

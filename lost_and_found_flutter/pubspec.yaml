@@ -35,6 +35,8 @@ dependencies:
   flutter_animate: ^4.5.0
   google_fonts: ^6.2.1
   image_picker: ^1.1.2
+  http: ^1.2.2
+  image: ^4.0.17
  
 
 dev_dependencies:

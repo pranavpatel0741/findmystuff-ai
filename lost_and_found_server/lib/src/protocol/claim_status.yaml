@@ -1,0 +1,6 @@
+enum: ClaimStatus
+values:
+  - pending
+  - approved
+  - rejected
+  - completed
