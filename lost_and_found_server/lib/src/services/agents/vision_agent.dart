@@ -27,7 +27,7 @@ class VisionAgent {
               'inline_data': {
                 'mime_type': 'image/jpeg',
                 'data': base64Image,
-              }
+              },
             });
           } else {
             throw Exception('Failed to download image: ${response.statusCode}');
@@ -38,7 +38,7 @@ class VisionAgent {
             'inline_data': {
               'mime_type': 'image/jpeg',
               'data': data,
-            }
+            },
           });
         }
       }
@@ -73,7 +73,9 @@ Return ONLY valid JSON, no markdown.
 ''';
 
       final response = await _client.post(
-        Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=$apiKey'),
+        Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=$apiKey',
+        ),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'contents': [
@@ -81,13 +83,13 @@ Return ONLY valid JSON, no markdown.
               'parts': [
                 {'text': prompt},
                 ...imageContents,
-              ]
-            }
+              ],
+            },
           ],
           'generationConfig': {
             'temperature': 0.4,
             'maxOutputTokens': 2048,
-          }
+          },
         }),
       );
 
@@ -124,7 +126,9 @@ Return ONLY valid JSON, no markdown.
         material: analysisJson['material'] ?? 'unknown',
         uniqueFeatures: List<String>.from(analysisJson['uniqueFeatures'] ?? []),
         damageMarks: List<String>.from(analysisJson['damageMarks'] ?? []),
-        hiddenDetails: Map<String, dynamic>.from(analysisJson['hiddenDetails'] ?? {}),
+        hiddenDetails: Map<String, dynamic>.from(
+          analysisJson['hiddenDetails'] ?? {},
+        ),
       );
 
       print('✅ Vision analysis complete: ${analysis.itemType}');
@@ -141,11 +145,15 @@ Return ONLY valid JSON, no markdown.
       print('🧠 Generating embedding...');
 
       final response = await _client.post(
-        Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=$apiKey'),
+        Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=$apiKey',
+        ),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'content': {
-            'parts': [{'text': text}]
+            'parts': [
+              {'text': text},
+            ],
           },
           'taskType': 'RETRIEVAL_DOCUMENT',
         }),
@@ -159,7 +167,7 @@ Return ONLY valid JSON, no markdown.
       final data = jsonDecode(response.body);
       final embedding = data['embedding']['values'] as List;
       print('✅ Embedding generated: ${embedding.length} dimensions');
-      
+
       return embedding.map((v) => (v as num).toDouble()).toList();
     } catch (e) {
       print('❌ Embedding generation failed: $e');

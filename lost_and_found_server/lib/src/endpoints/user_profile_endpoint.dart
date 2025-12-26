@@ -41,18 +41,19 @@ class UserProfileEndpoint extends Endpoint {
       where: (p) => p.authUserId.equals(authUserId),
     );
 
-    final profile = (existing ??
-        UserProfile(
-          authUserId: authUserId,
-          name: name,
-          city: city,
-          state: state,
-          country: country,
-        ))
-      ..name = name
-      ..city = city
-      ..state = state
-      ..country = country;
+    final profile =
+        (existing ??
+              UserProfile(
+                authUserId: authUserId,
+                name: name,
+                city: city,
+                state: state,
+                country: country,
+              ))
+          ..name = name
+          ..city = city
+          ..state = state
+          ..country = country;
 
     if (existing == null) {
       return UserProfile.db.insertRow(session, profile);

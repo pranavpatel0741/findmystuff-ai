@@ -19,22 +19,22 @@ class VisionAnalysis {
   });
 
   Map<String, dynamic> toJson() => {
-        'itemType': itemType,
-        'brand': brand,
-        'color': color,
-        'material': material,
-        'uniqueFeatures': uniqueFeatures,
-        'damageMarks': damageMarks,
-        'hiddenDetails': hiddenDetails,
-      };
+    'itemType': itemType,
+    'brand': brand,
+    'color': color,
+    'material': material,
+    'uniqueFeatures': uniqueFeatures,
+    'damageMarks': damageMarks,
+    'hiddenDetails': hiddenDetails,
+  };
 
   factory VisionAnalysis.fromJson(Map<String, dynamic> json) => VisionAnalysis(
-        itemType: json['itemType'] ?? '',
-        brand: json['brand'] ?? '',
-        color: json['color'] ?? '',
-        material: json['material'] ?? '',
-        uniqueFeatures: List<String>.from(json['uniqueFeatures'] ?? []),
-        damageMarks: List<String>.from(json['damageMarks'] ?? []),
-        hiddenDetails: Map<String, dynamic>.from(json['hiddenDetails'] ?? {}),
-      );
+    itemType: json['itemType'] ?? '',
+    brand: json['brand'] ?? '',
+    color: json['color'] ?? '',
+    material: json['material'] ?? '',
+    uniqueFeatures: List<String>.from(json['uniqueFeatures'] ?? []),
+    damageMarks: List<String>.from(json['damageMarks'] ?? []),
+    hiddenDetails: Map<String, dynamic>.from(json['hiddenDetails'] ?? {}),
+  );
 }

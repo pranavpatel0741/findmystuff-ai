@@ -88,8 +88,10 @@ void _sendRegistrationCode(
 }) {
   final smtp = SmtpEmailService.fromSession(session);
 
-  final isDevelopment =
-      Serverpod.instance.runMode.toString().toLowerCase().endsWith('development');
+  final isDevelopment = Serverpod.instance.runMode
+      .toString()
+      .toLowerCase()
+      .endsWith('development');
 
   // In development, always log the code (useful when email isn't configured).
   if (isDevelopment) {
@@ -115,13 +117,13 @@ void _sendRegistrationCode(
               'If you did not request this, you can ignore this email.',
         )
         .catchError((Object error, StackTrace stackTrace) {
-      // Avoid using Session.log here; the request may have completed.
-      try {
-        stderr.writeln(
-          '[SMTP] Failed to send registration code to $email: $error\n$stackTrace',
-        );
-      } catch (_) {}
-    }),
+          // Avoid using Session.log here; the request may have completed.
+          try {
+            stderr.writeln(
+              '[SMTP] Failed to send registration code to $email: $error\n$stackTrace',
+            );
+          } catch (_) {}
+        }),
   );
 }
 
@@ -134,8 +136,10 @@ void _sendPasswordResetCode(
 }) {
   final smtp = SmtpEmailService.fromSession(session);
 
-  final isDevelopment =
-      Serverpod.instance.runMode.toString().toLowerCase().endsWith('development');
+  final isDevelopment = Serverpod.instance.runMode
+      .toString()
+      .toLowerCase()
+      .endsWith('development');
 
   if (isDevelopment) {
     session.log('[EmailIdp] Password reset code ($email): $verificationCode');
@@ -160,11 +164,11 @@ void _sendPasswordResetCode(
               'If you did not request this, you can ignore this email.',
         )
         .catchError((Object error, StackTrace stackTrace) {
-      try {
-        stderr.writeln(
-          '[SMTP] Failed to send password reset code to $email: $error\n$stackTrace',
-        );
-      } catch (_) {}
-    }),
+          try {
+            stderr.writeln(
+              '[SMTP] Failed to send password reset code to $email: $error\n$stackTrace',
+            );
+          } catch (_) {}
+        }),
   );
 }

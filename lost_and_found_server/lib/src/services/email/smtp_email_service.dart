@@ -11,15 +11,15 @@ class SmtpEmailService {
     required String from,
     String? username,
     String? password,
-  })  : _from = from,
-        _server = SmtpServer(
-          host,
-          port: port,
-          username: username,
-          password: password,
-          ssl: ssl,
-          allowInsecure: allowInsecure,
-        );
+  }) : _from = from,
+       _server = SmtpServer(
+         host,
+         port: port,
+         username: username,
+         password: password,
+         ssl: ssl,
+         allowInsecure: allowInsecure,
+       );
 
   final String _from;
   final SmtpServer _server;
@@ -33,8 +33,11 @@ class SmtpEmailService {
     String? password = _getPassword(passwords, 'smtpPassword', 'SMTP_PASSWORD');
     String? from = _getPassword(passwords, 'smtpFrom', 'SMTP_FROM');
     String? sslStr = _getPassword(passwords, 'smtpSsl', 'SMTP_SSL');
-    String? allowInsecureStr =
-        _getPassword(passwords, 'smtpAllowInsecure', 'SMTP_ALLOW_INSECURE');
+    String? allowInsecureStr = _getPassword(
+      passwords,
+      'smtpAllowInsecure',
+      'SMTP_ALLOW_INSECURE',
+    );
 
     host = host?.trim();
     from = from?.trim();
