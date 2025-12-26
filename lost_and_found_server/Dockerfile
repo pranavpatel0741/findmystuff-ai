@@ -23,4 +23,4 @@ COPY --from=build /app/lib/src/generated/protocol.yaml /app/lib/src/generated/pr
 EXPOSE 8080
 
 # Use shell form if you want env var expansion; or hardcode args if you don't.
-ENTRYPOINT ["/bin/sh", "-c", "/app/server --mode=${runmode:-production} --server-id=${serverid:-default} --logging=${logging:-normal} --role=${role:-monolith}"]
+ENTRYPOINT ["/bin/sh", "-c", "/app/server --mode=${runmode:-production} --server-id=${serverid:-default} --logging=${logging:-verbos} --role=${role:-serverless}"]
