@@ -35,7 +35,7 @@ jobs:
           env_vars: |-
             SERVERPOD_RUN_MODE=production
             SERVERPOD_DATABASE_IS_UNIX_SOCKET=true
-            SERVERPOD_DATABASE_HOST=/cloudsql/${{ vars.CLOUDSQL_CONN }}
+            SERVERPOD_DATABASE_HOST=/cloudsql/${{ vars.CLOUDSQL_CONN }}/.s.PGSQL.5432
             SERVERPOD_DATABASE_PORT=5432
             SERVERPOD_DATABASE_NAME=lost-and-found
             SERVERPOD_DATABASE_USER=Dhrumil
