@@ -33,7 +33,7 @@ webServer:
 # If you are connecting on a public IP (e.g. on AWS or Google Cloud Run), you
 # connect on the public IP of the database e.g. database.examplepod.com.
 database:
-  host: /cloudsql/lost-and-found-482321:us-central1:lost-and-found/.s.PGSQL.5432
+  host: /cloudsql/lost-and-found-482321:us-central1:lost-and-found
   port: 5432
   name: lost-and-found
   user: Dhrumil
