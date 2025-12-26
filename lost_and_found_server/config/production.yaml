@@ -10,6 +10,7 @@ apiServer:
   publicHost: api.examplepod.com
   publicPort: 443
   publicScheme: https
+  host: 0.0.0.0
 
 # Configuration for the Insights server.
 insightsServer:
@@ -17,6 +18,7 @@ insightsServer:
   publicHost: insights.examplepod.com
   publicPort: 443
   publicScheme: https
+  host: 0.0.0.0
 
 # Configuration for the web server.
 webServer:
@@ -24,6 +26,7 @@ webServer:
   publicHost: app.examplepod.com
   publicPort: 443
   publicScheme: https
+  host: 0.0.0.0
 
 # This is the database setup for your servers. The default for the Google Cloud
 # Engine Terraform configuration is to connect on a private IP address.
