@@ -37,8 +37,8 @@ jobs:
             SERVERPOD_DATABASE_IS_UNIX_SOCKET=true
             SERVERPOD_DATABASE_HOST=/cloudsql/${{ vars.CLOUDSQL_CONN }}/.s.PGSQL.5432
             SERVERPOD_DATABASE_PORT=5432
-            SERVERPOD_DATABASE_NAME=lost_and_found
-            SERVERPOD_DATABASE_USER=serverpod
+            SERVERPOD_DATABASE_NAME=lost-and-found
+            SERVERPOD_DATABASE_USER=Dhrumil
       
           secrets: |-
             SERVERPOD_PASSWORD_database=sp-db-password:latest
