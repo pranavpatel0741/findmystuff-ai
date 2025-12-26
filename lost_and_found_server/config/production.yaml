@@ -32,8 +32,8 @@ webServer:
 database:
   host: /cloudsql/lost-and-found-482321:us-central1:lost-and-found/.s.PGSQL.5432
   port: 5432
-  name: Dhrumil
-  user: lost-and-found
+  name: lost_and_found
+  user: Dhrumil
   isUnixSocket: true
   requireSsl: false
   #isUnixSocket: true # defaults to false
