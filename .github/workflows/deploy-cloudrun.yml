@@ -28,4 +28,13 @@ jobs:
           flags: >-
             --add-cloudsql-instances=${{ vars.CLOUDSQL_CONN }}
             --service-account=${{ vars.RUNTIME_SA_EMAIL }}
+            --build-service-account=projects/${{ vars.GCP_PROJECT_ID }}/serviceAccounts/cloudrun-build@lost-and-found-482321.iam.gserviceaccount.com
             --allow-unauthenticated
+            --set-env-vars=SERVERPOD_RUN_MODE=production
+            --set-env-vars=SERVERPOD_API_SERVER_PORT=8080
+            --set-env-vars=SERVERPOD_DATABASE_IS_UNIX_SOCKET=true
+            --set-env-vars=SERVERPOD_DATABASE_HOST=/cloudsql/${{ vars.CLOUDSQL_CONN }}/.s.PGSQL.5432
+            --set-env-vars=SERVERPOD_DATABASE_PORT=5432
+            --set-env-vars=SERVERPOD_DATABASE_NAME=${{ vars.SERVERPOD_DB_NAME }}
+            --set-env-vars=SERVERPOD_DATABASE_USER=${{ vars.SERVERPOD_DB_USER }}
+            --set-env-vars=SERVERPOD_PASSWORD_database=${{ secrets.SERVERPOD_DB_PASSWORD }}
