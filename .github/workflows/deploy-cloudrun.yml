@@ -34,6 +34,8 @@ jobs:
       
           env_vars: |-
             SERVERPOD_RUN_MODE=production
+            SERVERPOD_SERVER_ROLE=serverless
+            SERVERPOD_LOGGING_MODE=verbose
       
           secrets: |-
             SERVERPOD_PASSWORD_database=sp-db-password:latest

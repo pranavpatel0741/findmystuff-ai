@@ -19,8 +19,6 @@ COPY --from=build /app/web/ /app/web/
 COPY --from=build /app/migrations/ /app/migrations/
 COPY --from=build /app/lib/src/generated/protocol.yaml /app/lib/src/generated/protocol.yaml
 
-# Cloud Run sends traffic to PORT (default 8080)
-EXPOSE 8080
 
 # Use shell form if you want env var expansion; or hardcode args if you don't.
-ENTRYPOINT ["/bin/sh", "-c", "/app/server --mode=${runmode:-production} --server-id=${serverid:-default} --logging=${logging:-verbose} --role=${role:-serverless}"]
+ENTRYPOINT ["/bin/sh", "-c", "export SERVERPOD_API_SERVER_PORT=${PORT:-8080}; exec /app/server"]
