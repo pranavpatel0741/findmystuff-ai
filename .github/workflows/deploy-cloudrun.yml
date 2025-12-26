@@ -50,5 +50,4 @@ jobs:
             SERVERPOD_PASSWORD_SMTP_PASSWORD=sp-smtp-password:latest
             SERVERPOD_PASSWORD_SMTP_FROM=sp-smtp-from:latest
 
-            sessionLogs: 
-              consoleEnabled: true
+            
