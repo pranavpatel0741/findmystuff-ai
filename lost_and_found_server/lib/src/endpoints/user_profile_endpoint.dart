@@ -22,6 +22,7 @@ class UserProfileEndpoint extends Endpoint {
   Future<UserProfile> upsertMyProfile(
     Session session, {
     required String name,
+    String? fullAddress,
     required String city,
     required String state,
     required String country,
@@ -46,11 +47,13 @@ class UserProfileEndpoint extends Endpoint {
               UserProfile(
                 authUserId: authUserId,
                 name: name,
+                fullAddress: fullAddress,
                 city: city,
                 state: state,
                 country: country,
               ))
           ..name = name
+          ..fullAddress = fullAddress
           ..city = city
           ..state = state
           ..country = country;

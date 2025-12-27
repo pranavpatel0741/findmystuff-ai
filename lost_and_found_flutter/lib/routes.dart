@@ -36,7 +36,7 @@ final GoRouter router = GoRouter(
 
     // App routes (authentication required)
     GoRoute(
-      path: '/Dashboard',
+      path: '/dashboard',
       builder: (context, state) => const SignInScreen(
         child: AppDashboardPage(),
       ),

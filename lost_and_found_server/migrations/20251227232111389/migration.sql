@@ -1,28 +1,17 @@
 BEGIN;
 
 --
--- ACTION CREATE TABLE
+-- ACTION ALTER TABLE
 --
-CREATE TABLE "user_profile" (
-    "id" bigserial PRIMARY KEY,
-    "authUserId" uuid NOT NULL,
-    "name" text NOT NULL,
-    "city" text NOT NULL,
-    "state" text NOT NULL,
-    "country" text NOT NULL
-);
-
--- Indexes
-CREATE UNIQUE INDEX "user_profile_auth_user_id_unique" ON "user_profile" USING btree ("authUserId");
-
+ALTER TABLE "user_profile" ADD COLUMN "fullAddress" text;
 
 --
 -- MIGRATION VERSION FOR lost_and_found
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('lost_and_found', '20251225195320872', now())
+    VALUES ('lost_and_found', '20251227232111389', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20251225195320872', "timestamp" = now();
+    DO UPDATE SET "version" = '20251227232111389', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod

@@ -18,6 +18,7 @@ abstract class UserProfile
     this.id,
     required this.authUserId,
     required this.name,
+    this.fullAddress,
     required this.city,
     required this.state,
     required this.country,
@@ -27,6 +28,7 @@ abstract class UserProfile
     int? id,
     required _i1.UuidValue authUserId,
     required String name,
+    String? fullAddress,
     required String city,
     required String state,
     required String country,
@@ -39,6 +41,7 @@ abstract class UserProfile
         jsonSerialization['authUserId'],
       ),
       name: jsonSerialization['name'] as String,
+      fullAddress: jsonSerialization['fullAddress'] as String?,
       city: jsonSerialization['city'] as String,
       state: jsonSerialization['state'] as String,
       country: jsonSerialization['country'] as String,
@@ -56,6 +59,8 @@ abstract class UserProfile
 
   String name;
 
+  String? fullAddress;
+
   String city;
 
   String state;
@@ -72,6 +77,7 @@ abstract class UserProfile
     int? id,
     _i1.UuidValue? authUserId,
     String? name,
+    String? fullAddress,
     String? city,
     String? state,
     String? country,
@@ -83,6 +89,7 @@ abstract class UserProfile
       if (id != null) 'id': id,
       'authUserId': authUserId.toJson(),
       'name': name,
+      if (fullAddress != null) 'fullAddress': fullAddress,
       'city': city,
       'state': state,
       'country': country,
@@ -96,6 +103,7 @@ abstract class UserProfile
       if (id != null) 'id': id,
       'authUserId': authUserId.toJson(),
       'name': name,
+      if (fullAddress != null) 'fullAddress': fullAddress,
       'city': city,
       'state': state,
       'country': country,
@@ -139,6 +147,7 @@ class _UserProfileImpl extends UserProfile {
     int? id,
     required _i1.UuidValue authUserId,
     required String name,
+    String? fullAddress,
     required String city,
     required String state,
     required String country,
@@ -146,6 +155,7 @@ class _UserProfileImpl extends UserProfile {
          id: id,
          authUserId: authUserId,
          name: name,
+         fullAddress: fullAddress,
          city: city,
          state: state,
          country: country,
@@ -159,6 +169,7 @@ class _UserProfileImpl extends UserProfile {
     Object? id = _Undefined,
     _i1.UuidValue? authUserId,
     String? name,
+    Object? fullAddress = _Undefined,
     String? city,
     String? state,
     String? country,
@@ -167,6 +178,7 @@ class _UserProfileImpl extends UserProfile {
       id: id is int? ? id : this.id,
       authUserId: authUserId ?? this.authUserId,
       name: name ?? this.name,
+      fullAddress: fullAddress is String? ? fullAddress : this.fullAddress,
       city: city ?? this.city,
       state: state ?? this.state,
       country: country ?? this.country,
@@ -186,6 +198,11 @@ class UserProfileUpdateTable extends _i1.UpdateTable<UserProfileTable> {
 
   _i1.ColumnValue<String, String> name(String value) => _i1.ColumnValue(
     table.name,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> fullAddress(String? value) => _i1.ColumnValue(
+    table.fullAddress,
     value,
   );
 
@@ -216,6 +233,10 @@ class UserProfileTable extends _i1.Table<int?> {
       'name',
       this,
     );
+    fullAddress = _i1.ColumnString(
+      'fullAddress',
+      this,
+    );
     city = _i1.ColumnString(
       'city',
       this,
@@ -236,6 +257,8 @@ class UserProfileTable extends _i1.Table<int?> {
 
   late final _i1.ColumnString name;
 
+  late final _i1.ColumnString fullAddress;
+
   late final _i1.ColumnString city;
 
   late final _i1.ColumnString state;
@@ -247,6 +270,7 @@ class UserProfileTable extends _i1.Table<int?> {
     id,
     authUserId,
     name,
+    fullAddress,
     city,
     state,
     country,

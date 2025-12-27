@@ -8,6 +8,9 @@ emailIdp:
   - finishPasswordReset:
 jwtRefresh:
   - refreshAccessToken:
+googlePlaces:
+  - search:
+  - getDetails:
 items:
   - reportLost:
   - reportFound:

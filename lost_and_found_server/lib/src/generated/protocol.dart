@@ -18,13 +18,19 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _i4;
 import 'claim.dart' as _i5;
 import 'claim_status.dart' as _i6;
-import 'item.dart' as _i7;
-import 'item_status.dart' as _i8;
-import 'item_type.dart' as _i9;
-import 'user_profile.dart' as _i10;
-import 'package:lost_and_found_server/src/generated/item.dart' as _i11;
+import 'google_place_details.dart' as _i7;
+import 'google_place_prediction.dart' as _i8;
+import 'item.dart' as _i9;
+import 'item_status.dart' as _i10;
+import 'item_type.dart' as _i11;
+import 'user_profile.dart' as _i12;
+import 'package:lost_and_found_server/src/generated/google_place_prediction.dart'
+    as _i13;
+import 'package:lost_and_found_server/src/generated/item.dart' as _i14;
 export 'claim.dart';
 export 'claim_status.dart';
+export 'google_place_details.dart';
+export 'google_place_prediction.dart';
 export 'item.dart';
 export 'item_status.dart';
 export 'item_type.dart';
@@ -296,6 +302,12 @@ class Protocol extends _i1.SerializationManagerServer {
           dartType: 'String',
         ),
         _i2.ColumnDefinition(
+          name: 'fullAddress',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
           name: 'city',
           columnType: _i2.ColumnType.text,
           isNullable: false,
@@ -383,17 +395,23 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i6.ClaimStatus) {
       return _i6.ClaimStatus.fromJson(data) as T;
     }
-    if (t == _i7.Item) {
-      return _i7.Item.fromJson(data) as T;
+    if (t == _i7.GooglePlaceDetails) {
+      return _i7.GooglePlaceDetails.fromJson(data) as T;
     }
-    if (t == _i8.ItemStatus) {
-      return _i8.ItemStatus.fromJson(data) as T;
+    if (t == _i8.GooglePlacePrediction) {
+      return _i8.GooglePlacePrediction.fromJson(data) as T;
     }
-    if (t == _i9.ItemType) {
-      return _i9.ItemType.fromJson(data) as T;
+    if (t == _i9.Item) {
+      return _i9.Item.fromJson(data) as T;
     }
-    if (t == _i10.UserProfile) {
-      return _i10.UserProfile.fromJson(data) as T;
+    if (t == _i10.ItemStatus) {
+      return _i10.ItemStatus.fromJson(data) as T;
+    }
+    if (t == _i11.ItemType) {
+      return _i11.ItemType.fromJson(data) as T;
+    }
+    if (t == _i12.UserProfile) {
+      return _i12.UserProfile.fromJson(data) as T;
     }
     if (t == _i1.getType<_i5.Claim?>()) {
       return (data != null ? _i5.Claim.fromJson(data) : null) as T;
@@ -401,17 +419,24 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i1.getType<_i6.ClaimStatus?>()) {
       return (data != null ? _i6.ClaimStatus.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i7.Item?>()) {
-      return (data != null ? _i7.Item.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i7.GooglePlaceDetails?>()) {
+      return (data != null ? _i7.GooglePlaceDetails.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i8.ItemStatus?>()) {
-      return (data != null ? _i8.ItemStatus.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i8.GooglePlacePrediction?>()) {
+      return (data != null ? _i8.GooglePlacePrediction.fromJson(data) : null)
+          as T;
     }
-    if (t == _i1.getType<_i9.ItemType?>()) {
-      return (data != null ? _i9.ItemType.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i9.Item?>()) {
+      return (data != null ? _i9.Item.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i10.UserProfile?>()) {
-      return (data != null ? _i10.UserProfile.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i10.ItemStatus?>()) {
+      return (data != null ? _i10.ItemStatus.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i11.ItemType?>()) {
+      return (data != null ? _i11.ItemType.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i12.UserProfile?>()) {
+      return (data != null ? _i12.UserProfile.fromJson(data) : null) as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
@@ -420,6 +445,12 @@ class Protocol extends _i1.SerializationManagerServer {
       return (data != null
               ? (data as List).map((e) => deserialize<String>(e)).toList()
               : null)
+          as T;
+    }
+    if (t == List<_i13.GooglePlacePrediction>) {
+      return (data as List)
+              .map((e) => deserialize<_i13.GooglePlacePrediction>(e))
+              .toList()
           as T;
     }
     if (t == List<String>) {
@@ -431,8 +462,8 @@ class Protocol extends _i1.SerializationManagerServer {
               : null)
           as T;
     }
-    if (t == List<_i11.Item>) {
-      return (data as List).map((e) => deserialize<_i11.Item>(e)).toList() as T;
+    if (t == List<_i14.Item>) {
+      return (data as List).map((e) => deserialize<_i14.Item>(e)).toList() as T;
     }
     try {
       return _i3.Protocol().deserialize<T>(data, t);
@@ -450,10 +481,12 @@ class Protocol extends _i1.SerializationManagerServer {
     return switch (type) {
       _i5.Claim => 'Claim',
       _i6.ClaimStatus => 'ClaimStatus',
-      _i7.Item => 'Item',
-      _i8.ItemStatus => 'ItemStatus',
-      _i9.ItemType => 'ItemType',
-      _i10.UserProfile => 'UserProfile',
+      _i7.GooglePlaceDetails => 'GooglePlaceDetails',
+      _i8.GooglePlacePrediction => 'GooglePlacePrediction',
+      _i9.Item => 'Item',
+      _i10.ItemStatus => 'ItemStatus',
+      _i11.ItemType => 'ItemType',
+      _i12.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -475,13 +508,17 @@ class Protocol extends _i1.SerializationManagerServer {
         return 'Claim';
       case _i6.ClaimStatus():
         return 'ClaimStatus';
-      case _i7.Item():
+      case _i7.GooglePlaceDetails():
+        return 'GooglePlaceDetails';
+      case _i8.GooglePlacePrediction():
+        return 'GooglePlacePrediction';
+      case _i9.Item():
         return 'Item';
-      case _i8.ItemStatus():
+      case _i10.ItemStatus():
         return 'ItemStatus';
-      case _i9.ItemType():
+      case _i11.ItemType():
         return 'ItemType';
-      case _i10.UserProfile():
+      case _i12.UserProfile():
         return 'UserProfile';
     }
     className = _i2.Protocol().getClassNameForObject(data);
@@ -511,17 +548,23 @@ class Protocol extends _i1.SerializationManagerServer {
     if (dataClassName == 'ClaimStatus') {
       return deserialize<_i6.ClaimStatus>(data['data']);
     }
+    if (dataClassName == 'GooglePlaceDetails') {
+      return deserialize<_i7.GooglePlaceDetails>(data['data']);
+    }
+    if (dataClassName == 'GooglePlacePrediction') {
+      return deserialize<_i8.GooglePlacePrediction>(data['data']);
+    }
     if (dataClassName == 'Item') {
-      return deserialize<_i7.Item>(data['data']);
+      return deserialize<_i9.Item>(data['data']);
     }
     if (dataClassName == 'ItemStatus') {
-      return deserialize<_i8.ItemStatus>(data['data']);
+      return deserialize<_i10.ItemStatus>(data['data']);
     }
     if (dataClassName == 'ItemType') {
-      return deserialize<_i9.ItemType>(data['data']);
+      return deserialize<_i11.ItemType>(data['data']);
     }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i10.UserProfile>(data['data']);
+      return deserialize<_i12.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod.')) {
       data['className'] = dataClassName.substring(10);
@@ -561,10 +604,10 @@ class Protocol extends _i1.SerializationManagerServer {
     switch (t) {
       case _i5.Claim:
         return _i5.Claim.t;
-      case _i7.Item:
-        return _i7.Item.t;
-      case _i10.UserProfile:
-        return _i10.UserProfile.t;
+      case _i9.Item:
+        return _i9.Item.t;
+      case _i12.UserProfile:
+        return _i12.UserProfile.t;
     }
     return null;
   }

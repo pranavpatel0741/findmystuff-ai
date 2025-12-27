@@ -17,10 +17,14 @@ import 'package:serverpod/serverpod.dart' as _i2;
 import 'dart:async' as _i3;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _i4;
-import 'package:lost_and_found_server/src/generated/item.dart' as _i5;
-import 'package:lost_and_found_server/src/generated/item_type.dart' as _i6;
-import 'package:lost_and_found_server/src/generated/item_status.dart' as _i7;
-import 'package:lost_and_found_server/src/generated/user_profile.dart' as _i8;
+import 'package:lost_and_found_server/src/generated/google_place_prediction.dart'
+    as _i5;
+import 'package:lost_and_found_server/src/generated/google_place_details.dart'
+    as _i6;
+import 'package:lost_and_found_server/src/generated/item.dart' as _i7;
+import 'package:lost_and_found_server/src/generated/item_type.dart' as _i8;
+import 'package:lost_and_found_server/src/generated/item_status.dart' as _i9;
+import 'package:lost_and_found_server/src/generated/user_profile.dart' as _i10;
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/generated/endpoints.dart';
 export 'package:serverpod_test/serverpod_test_public_exports.dart';
@@ -132,6 +136,8 @@ class TestEndpoints {
 
   late final _JwtRefreshEndpoint jwtRefresh;
 
+  late final _GooglePlacesEndpoint googlePlaces;
+
   late final _ItemsEndpoint items;
 
   late final _UserProfileEndpoint userProfile;
@@ -149,6 +155,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     jwtRefresh = _JwtRefreshEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    googlePlaces = _GooglePlacesEndpoint(
       endpoints,
       serializationManager,
     );
@@ -453,6 +463,79 @@ class _JwtRefreshEndpoint {
   }
 }
 
+class _GooglePlacesEndpoint {
+  _GooglePlacesEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _i2.EndpointDispatch _endpointDispatch;
+
+  final _i2.SerializationManager _serializationManager;
+
+  _i3.Future<List<_i5.GooglePlacePrediction>> search(
+    _i1.TestSessionBuilder sessionBuilder,
+    String input,
+  ) async {
+    return _i1.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _i1.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'googlePlaces',
+            method: 'search',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'googlePlaces',
+          methodName: 'search',
+          parameters: _i1.testObjectToJson({'input': input}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _i3.Future<List<_i5.GooglePlacePrediction>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _i3.Future<_i6.GooglePlaceDetails> getDetails(
+    _i1.TestSessionBuilder sessionBuilder,
+    String placeId,
+  ) async {
+    return _i1.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _i1.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'googlePlaces',
+            method: 'getDetails',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'googlePlaces',
+          methodName: 'getDetails',
+          parameters: _i1.testObjectToJson({'placeId': placeId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _i3.Future<_i6.GooglePlaceDetails>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
 class _ItemsEndpoint {
   _ItemsEndpoint(
     this._endpointDispatch,
@@ -463,7 +546,7 @@ class _ItemsEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i5.Item> reportLost(
+  _i3.Future<_i7.Item> reportLost(
     _i1.TestSessionBuilder sessionBuilder, {
     required String title,
     required String description,
@@ -498,7 +581,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i5.Item>);
+                as _i3.Future<_i7.Item>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -506,7 +589,7 @@ class _ItemsEndpoint {
     });
   }
 
-  _i3.Future<_i5.Item> reportFound(
+  _i3.Future<_i7.Item> reportFound(
     _i1.TestSessionBuilder sessionBuilder, {
     required String title,
     required String description,
@@ -541,7 +624,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i5.Item>);
+                as _i3.Future<_i7.Item>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -549,12 +632,12 @@ class _ItemsEndpoint {
     });
   }
 
-  _i3.Future<List<_i5.Item>> search(
+  _i3.Future<List<_i7.Item>> search(
     _i1.TestSessionBuilder sessionBuilder, {
-    _i6.ItemType? type,
+    _i8.ItemType? type,
     String? category,
     String? location,
-    _i7.ItemStatus? status,
+    _i9.ItemStatus? status,
     required int limit,
     required int offset,
   }) async {
@@ -584,7 +667,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i5.Item>>);
+                as _i3.Future<List<_i7.Item>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -592,7 +675,7 @@ class _ItemsEndpoint {
     });
   }
 
-  _i3.Future<_i5.Item?> getById(
+  _i3.Future<_i7.Item?> getById(
     _i1.TestSessionBuilder sessionBuilder,
     int id,
   ) async {
@@ -615,7 +698,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i5.Item?>);
+                as _i3.Future<_i7.Item?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -623,7 +706,7 @@ class _ItemsEndpoint {
     });
   }
 
-  _i3.Future<List<_i5.Item>> getMyReports(
+  _i3.Future<List<_i7.Item>> getMyReports(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -645,7 +728,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i5.Item>>);
+                as _i3.Future<List<_i7.Item>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -653,10 +736,10 @@ class _ItemsEndpoint {
     });
   }
 
-  _i3.Future<_i5.Item> updateStatus(
+  _i3.Future<_i7.Item> updateStatus(
     _i1.TestSessionBuilder sessionBuilder,
     int id,
-    _i7.ItemStatus newStatus,
+    _i9.ItemStatus newStatus,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -680,7 +763,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i5.Item>);
+                as _i3.Future<_i7.Item>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -719,7 +802,7 @@ class _ItemsEndpoint {
     });
   }
 
-  _i3.Future<_i5.Item> uploadItemWithVision(
+  _i3.Future<_i7.Item> uploadItemWithVision(
     _i1.TestSessionBuilder sessionBuilder,
     String itemType,
     List<String> photoBase64List,
@@ -752,7 +835,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i5.Item>);
+                as _i3.Future<_i7.Item>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -832,7 +915,7 @@ class _UserProfileEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i8.UserProfile?> getMyProfile(
+  _i3.Future<_i10.UserProfile?> getMyProfile(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -854,7 +937,7 @@ class _UserProfileEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i8.UserProfile?>);
+                as _i3.Future<_i10.UserProfile?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -862,9 +945,10 @@ class _UserProfileEndpoint {
     });
   }
 
-  _i3.Future<_i8.UserProfile> upsertMyProfile(
+  _i3.Future<_i10.UserProfile> upsertMyProfile(
     _i1.TestSessionBuilder sessionBuilder, {
     required String name,
+    String? fullAddress,
     required String city,
     required String state,
     required String country,
@@ -882,6 +966,7 @@ class _UserProfileEndpoint {
           methodName: 'upsertMyProfile',
           parameters: _i1.testObjectToJson({
             'name': name,
+            'fullAddress': fullAddress,
             'city': city,
             'state': state,
             'country': country,
@@ -893,7 +978,7 @@ class _UserProfileEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i8.UserProfile>);
+                as _i3.Future<_i10.UserProfile>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

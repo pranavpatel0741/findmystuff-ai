@@ -30,6 +30,45 @@ language plpgsql
 volatile;
 
 --
+-- Class Claim as table claims
+--
+CREATE TABLE "claims" (
+    "id" bigserial PRIMARY KEY,
+    "itemId" bigint NOT NULL,
+    "claimerId" bigint NOT NULL,
+    "status" text NOT NULL,
+    "notes" text NOT NULL,
+    "createdAt" timestamp without time zone
+);
+
+-- Indexes
+CREATE INDEX "claims_item_idx" ON "claims" USING btree ("itemId");
+CREATE INDEX "claims_claimer_idx" ON "claims" USING btree ("claimerId");
+
+--
+-- Class Item as table items
+--
+CREATE TABLE "items" (
+    "id" bigserial PRIMARY KEY,
+    "type" text NOT NULL,
+    "title" text NOT NULL,
+    "description" text NOT NULL,
+    "category" text NOT NULL,
+    "location" text NOT NULL,
+    "dateLostFound" timestamp without time zone NOT NULL,
+    "status" text NOT NULL,
+    "reporterId" bigint NOT NULL,
+    "createdAt" timestamp without time zone,
+    "updatedAt" timestamp without time zone
+);
+
+-- Indexes
+CREATE INDEX "items_type_idx" ON "items" USING btree ("type");
+CREATE INDEX "items_status_idx" ON "items" USING btree ("status");
+CREATE INDEX "items_reporter_idx" ON "items" USING btree ("reporterId");
+CREATE INDEX "items_created_idx" ON "items" USING btree ("createdAt");
+
+--
 -- Class UserProfile as table user_profile
 --
 CREATE TABLE "user_profile" (
@@ -608,9 +647,9 @@ ALTER TABLE ONLY "serverpod_auth_core_session"
 -- MIGRATION VERSION FOR lost_and_found
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('lost_and_found', '20251225195320872', now())
+    VALUES ('lost_and_found', '20251227192904773', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20251225195320872', "timestamp" = now();
+    DO UPDATE SET "version" = '20251227192904773', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod

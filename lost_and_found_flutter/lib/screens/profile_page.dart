@@ -117,57 +117,6 @@ class ProfilePage extends StatelessWidget {
                 ),
                 const SizedBox(height: AppTheme.spaceXL),
 
-                // Settings List
-                Card(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.person_outline),
-                        title: const Text('Edit Profile'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {},
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.notifications_outlined),
-                        title: const Text('Notifications'),
-                        trailing: const Switch(value: true, onChanged: null),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.security),
-                        title: const Text('Security'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {},
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppTheme.spaceLG),
-
-                Card(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.help_outline),
-                        title: const Text('Help & Support'),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () {},
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.logout, color: Colors.red),
-                        title: const Text(
-                          'Sign Out',
-                          style: TextStyle(color: Colors.red),
-                        ),
-                        onTap: () {
-                          context.go('/');
-                        },
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),

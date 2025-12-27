@@ -1,0 +1,4 @@
+class: GooglePlacePrediction
+fields:
+  description: String
+  placeId: String

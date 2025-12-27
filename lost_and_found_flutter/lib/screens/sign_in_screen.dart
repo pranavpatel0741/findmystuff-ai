@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lost_and_found_client/lost_and_found_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../config/theme.dart';
@@ -21,11 +22,13 @@ class _SignInScreenState extends State<SignInScreen> {
   late ScrollController _scrollController;
   bool _isSignedIn = false;
   final _nameCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
   final _stateCtrl = TextEditingController();
   final _countryCtrl = TextEditingController();
   bool _needsProfile = false;
   bool _savingProfile = false;
+  bool _addressDetailsFilled = false;
   String? _profileError;
 
   @override
@@ -43,6 +46,7 @@ class _SignInScreenState extends State<SignInScreen> {
     client.auth.authInfoListenable.removeListener(_updateSignedInState);
 
     _nameCtrl.dispose();
+    _addressCtrl.dispose();
     _cityCtrl.dispose();
     _stateCtrl.dispose();
     _countryCtrl.dispose();
@@ -61,71 +65,298 @@ class _SignInScreenState extends State<SignInScreen> {
     if (_isSignedIn) {
       if (_needsProfile) {
         return Scaffold(
-          body: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Complete your profile'),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _nameCtrl,
-                      decoration: const InputDecoration(labelText: 'Name'),
-                    ),
-                    TextField(
-                      controller: _cityCtrl,
-                      decoration: const InputDecoration(labelText: 'City'),
-                    ),
-                    TextField(
-                      controller: _stateCtrl,
-                      decoration: const InputDecoration(labelText: 'State'),
-                    ),
-                    TextField(
-                      controller: _countryCtrl,
-                      decoration: const InputDecoration(labelText: 'Country'),
-                    ),
-                    if (_profileError != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        _profileError!,
-                        style: const TextStyle(color: Colors.red),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _savingProfile
-                          ? null
-                          : () async {
-                              setState(() {
-                                _savingProfile = true;
-                                _profileError = null;
-                              });
-                              try {
-                                await client.userProfile.upsertMyProfile(
-                                  name: _nameCtrl.text.trim(),
-                                  city: _cityCtrl.text.trim(),
-                                  state: _stateCtrl.text.trim(),
-                                  country: _countryCtrl.text.trim(),
-                                );
-                                if (!mounted) return;
-                                context.go('/dashboard');
-                              } catch (e) {
-                                if (!mounted) return;
-                                setState(() => _profileError = e.toString());
-                              } finally {
-                                if (mounted)
-                                  setState(() => _savingProfile = false);
-                              }
-                            },
-                      child: Text(_savingProfile ? 'Saving...' : 'Continue'),
-                    ),
-                  ],
+          extendBodyBehindAppBar: true,
+          body: Stack(
+            children: [
+              // Background
+              Positioned.fill(
+                child: ParticleNetworkBackground(
+                  scrollController: _scrollController,
                 ),
               ),
-            ),
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        padding: const EdgeInsets.all(40),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.75),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.6),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 20,
+                              spreadRadius: 5,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Complete Profile',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.darkColor,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Please provide your details to continue.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.inter(
+                                fontSize: 15,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                            TextField(
+                              controller: _nameCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Full Name',
+                                prefixIcon: Icon(Icons.person_outline),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Autocomplete<GooglePlacePrediction>(
+                              optionsBuilder: (TextEditingValue textEditingValue) async {
+                                if (textEditingValue.text.length < 3) {
+                                  return const Iterable<GooglePlacePrediction>.empty();
+                                }
+                                try {
+                                  final predictions = await client.googlePlaces.search(textEditingValue.text);
+                                  return predictions;
+                                } catch (e) {
+                                  debugPrint('Error fetching places: $e');
+                                  return const Iterable<GooglePlacePrediction>.empty();
+                                }
+                              },
+                              displayStringForOption: (GooglePlacePrediction option) => option.description,
+                              onSelected: (GooglePlacePrediction selection) async {
+                                _addressCtrl.text = selection.description;
+                                try {
+                                  final details = await client.googlePlaces.getDetails(selection.placeId);
+                                  setState(() {
+                                    if (details.city != null) _cityCtrl.text = details.city!;
+                                    if (details.state != null) _stateCtrl.text = details.state!;
+                                    if (details.country != null) _countryCtrl.text = details.country!;
+                                    _addressDetailsFilled = true;
+                                  });
+                                } catch (e) {
+                                  debugPrint('Error fetching place details: $e');
+                                }
+                              },
+                              fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
+                                return TextField(
+                                  controller: textEditingController,
+                                  focusNode: focusNode,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Address',
+                                    prefixIcon: Icon(Icons.location_on_outlined),
+                                    hintText: 'Start typing your address...',
+                                  ),
+                                  onChanged: (value) {
+                                    if (_addressDetailsFilled) {
+                                      setState(() {
+                                        _addressDetailsFilled = false;
+                                      });
+                                    }
+                                  },
+                                );
+                              },
+                              optionsViewBuilder: (context, onSelected, options) {
+                                return Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Material(
+                                    elevation: 4.0,
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Container(
+                                      width: 340, // Adjust width as needed
+                                      constraints: const BoxConstraints(maxHeight: 250),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: ListView.builder(
+                                        padding: EdgeInsets.zero,
+                                        shrinkWrap: true,
+                                        itemCount: options.length,
+                                        itemBuilder: (BuildContext context, int index) {
+                                          final option = options.elementAt(index);
+                                          return ListTile(
+                                            leading: const Icon(Icons.location_on, size: 20, color: AppTheme.textSecondary),
+                                            title: Text(option.description, style: GoogleFonts.inter(fontSize: 14)),
+                                            onTap: () => onSelected(option),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 20),
+                            AnimatedCrossFade(
+                              firstChild: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primaryColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.check_circle, color: AppTheme.successColor),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Location Details',
+                                            style: GoogleFonts.poppins(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 12,
+                                              color: AppTheme.textSecondary,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${_cityCtrl.text}, ${_stateCtrl.text}, ${_countryCtrl.text}',
+                                            style: GoogleFonts.inter(
+                                              fontWeight: FontWeight.w500,
+                                              color: AppTheme.darkColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined, size: 20),
+                                      color: AppTheme.primaryColor,
+                                      onPressed: () => setState(() => _addressDetailsFilled = false),
+                                      tooltip: 'Edit Details',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              secondChild: Column(
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _cityCtrl,
+                                          decoration: const InputDecoration(labelText: 'City'),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _stateCtrl,
+                                          decoration: const InputDecoration(labelText: 'State'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  TextField(
+                                    controller: _countryCtrl,
+                                    decoration: const InputDecoration(labelText: 'Country'),
+                                  ),
+                                ],
+                              ),
+                              crossFadeState: _addressDetailsFilled
+                                  ? CrossFadeState.showFirst
+                                  : CrossFadeState.showSecond,
+                              duration: 300.ms,
+                            ),
+                            if (_profileError != null) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.errorColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 20),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _profileError!,
+                                        style: const TextStyle(color: AppTheme.errorColor, fontSize: 13),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 32),
+                            ElevatedButton(
+                              onPressed: _savingProfile
+                                  ? null
+                                  : () async {
+                                      setState(() {
+                                        _savingProfile = true;
+                                        _profileError = null;
+                                      });
+                                      try {
+                                        await client.userProfile.upsertMyProfile(
+                                          name: _nameCtrl.text.trim(),
+                                          fullAddress: _addressCtrl.text.trim(),
+                                          city: _cityCtrl.text.trim(),
+                                          state: _stateCtrl.text.trim(),
+                                          country: _countryCtrl.text.trim(),
+                                        );
+                                        if (!mounted) return;
+                                        setState(() => _needsProfile = false);
+                                        context.go('/dashboard');
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        setState(() => _profileError = e.toString());
+                                      } finally {
+                                        if (mounted)
+                                          setState(() => _savingProfile = false);
+                                      }
+                                    },
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: _savingProfile
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text('Save & Continue'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       }

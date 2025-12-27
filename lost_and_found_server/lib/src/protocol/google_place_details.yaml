@@ -1,0 +1,8 @@
+class: GooglePlaceDetails
+fields:
+  formattedAddress: String
+  city: String?
+  state: String?
+  country: String?
+  lat: double?
+  lng: double?
