@@ -19,9 +19,12 @@ items:
   - getMyReports:
   - updateStatus:
   - deleteItem:
+  - searchWithMatching:
+  - getMatchingSuggestions:
   - uploadItemWithVision:
   - testVisionAgent:
   - testVisionWithImage:
+  - testMatchingAgent:
 userProfile:
   - getMyProfile:
   - upsertMyProfile:

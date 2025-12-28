@@ -60,7 +60,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
       setState(() => _isSubmitting = true);
 
       try {
-        await ApiService().reportFoundItem(
+        final result = await ApiService().reportFoundItem(
           title: _titleController.text,
           category: _selectedCategory,
           description: _descriptionController.text,
@@ -72,14 +72,12 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
         setState(() => _isSubmitting = false);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Found item reported successfully!'),
-              backgroundColor: AppTheme.accentColor,
-            ),
-          );
-
-          context.go('/dashboard');
+          // Navigate to matching results page
+          context.push('/matching-results', extra: {
+            'reportedItem': result['item'],
+            'analysis': result['analysis'],
+            'matchingSuggestions': result['matchingSuggestions'] ?? [],
+          });
         }
       } catch (e) {
         setState(() => _isSubmitting = false);

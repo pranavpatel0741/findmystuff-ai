@@ -71,18 +71,22 @@ class ApiService {
         }),
       );
 
-      if (response.statusCode == 200) {
-        final result = jsonDecode(response.body);
-        print('✅ Found item analyzed!');
-        return {
-          'success': true,
-          'itemId': result['id'],
-          'message': 'Item analyzed successfully',
-          'analysis': result,
-        };
-      } else {
-        throw Exception('Server error: ${response.statusCode}');
-      }
+        if (response.statusCode == 200) {
+          final result = jsonDecode(response.body) as Map<String, dynamic>;
+          print('✅ Found item analyzed!');
+          
+          // Fetch matching suggestions
+          final itemId = result['item']['id'] as int;
+          final suggestions = await getMatchingSuggestions(itemId);
+          
+          // Return the whole response with suggestions
+          return {
+            ...result,
+            'matchingSuggestions': suggestions,
+          };
+        } else {
+          throw Exception('Server error: ${response.statusCode}');
+        }
     } catch (e) {
       print('❌ Error: $e');
       rethrow;
@@ -115,18 +119,22 @@ class ApiService {
         }),
       );
 
-      if (response.statusCode == 200) {
-        final result = jsonDecode(response.body);
-        print('✅ Lost item analyzed!');
-        return {
-          'success': true,
-          'itemId': result['id'],
-          'message': 'Item analyzed successfully',
-          'analysis': result,
-        };
-      } else {
-        throw Exception('Server error: ${response.statusCode}');
-      }
+        if (response.statusCode == 200) {
+          final result = jsonDecode(response.body) as Map<String, dynamic>;
+          print('✅ Lost item analyzed!');
+          
+          // Fetch matching suggestions
+          final itemId = result['item']['id'] as int;
+          final suggestions = await getMatchingSuggestions(itemId);
+          
+          // Return the whole response with suggestions
+          return {
+            ...result,
+            'matchingSuggestions': suggestions,
+          };
+        } else {
+          throw Exception('Server error: ${response.statusCode}');
+        }
     } catch (e) {
       print('❌ Error: $e');
       rethrow;
@@ -151,22 +159,53 @@ class ApiService {
     String? category,
     String? location,
   }) async {
-    await Future.delayed(const Duration(seconds: 1));
-    return List.generate(
-      5,
-      (index) => {
-        'id': index,
-        'title': 'Sample Item ${index + 1}',
-        'category': category ?? 'Electronics',
-        'location': location ?? 'Library',
-        'date': DateTime.now()
-            .subtract(Duration(days: index))
-            .toIso8601String(),
-        'photoUrl': null,
-        'status': index == 0 ? 'active' : 'claimed',
-        'description': 'Sample description',
-      },
-    );
+    try {
+      print('🔍 Searching with Matching Agent: "$query"');
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/items/searchWithMatching'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'searchQuery': query ?? '',
+          'limit': 10,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> items = jsonDecode(response.body);
+        print('✅ Found ${items.length} matching items');
+        return items.cast<Map<String, dynamic>>();
+      } else {
+        throw Exception('Search failed: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('❌ Search error: $e');
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getMatchingSuggestions(int itemId) async {
+    try {
+      print('🔍 Getting matching suggestions for item $itemId');
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/items/getMatchingSuggestions'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'itemId': itemId}),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> suggestions = jsonDecode(response.body);
+        print('✅ Found ${suggestions.length} potential matches');
+        return suggestions.cast<Map<String, dynamic>>();
+      } else {
+        print('⚠️  No suggestions available');
+        return [];
+      }
+    } catch (e) {
+      print('❌ Suggestion error: $e');
+      return [];
+    }
   }
 
   Future<List<Map<String, dynamic>>> getMyReports() async {

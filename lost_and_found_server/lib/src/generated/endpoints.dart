@@ -515,6 +515,50 @@ class Endpoints extends _i1.EndpointDispatch {
                 params['id'],
               ),
         ),
+        'searchWithMatching': _i1.MethodConnector(
+          name: 'searchWithMatching',
+          params: {
+            'searchQuery': _i1.ParameterDescription(
+              name: 'searchQuery',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'limit': _i1.ParameterDescription(
+              name: 'limit',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['items'] as _i5.ItemsEndpoint).searchWithMatching(
+                    session,
+                    params['searchQuery'],
+                    limit: params['limit'],
+                  ),
+        ),
+        'getMatchingSuggestions': _i1.MethodConnector(
+          name: 'getMatchingSuggestions',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['items'] as _i5.ItemsEndpoint)
+                  .getMatchingSuggestions(
+                    session,
+                    params['itemId'],
+                  ),
+        ),
         'uploadItemWithVision': _i1.MethodConnector(
           name: 'uploadItemWithVision',
           params: {
@@ -585,6 +629,25 @@ class Endpoints extends _i1.EndpointDispatch {
                   (endpoints['items'] as _i5.ItemsEndpoint).testVisionWithImage(
                     session,
                     params['imageUrl'],
+                  ),
+        ),
+        'testMatchingAgent': _i1.MethodConnector(
+          name: 'testMatchingAgent',
+          params: {
+            'query': _i1.ParameterDescription(
+              name: 'query',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['items'] as _i5.ItemsEndpoint).testMatchingAgent(
+                    session,
+                    params['query'],
                   ),
         ),
       },

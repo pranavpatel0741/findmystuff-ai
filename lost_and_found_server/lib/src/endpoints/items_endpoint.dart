@@ -1,6 +1,9 @@
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
+import 'dart:convert';
 import '../services/agents/vision_agent.dart';
+import '../services/agents/agent_types.dart';
+import '../services/agents/matching_agent.dart';
 
 class ItemsEndpoint extends Endpoint {
   /// Report a lost item
@@ -13,6 +16,10 @@ class ItemsEndpoint extends Endpoint {
     required DateTime dateLostFound,
     List<String>? imageUrls,
   }) async {
+    // TODO: Fix user tracking - userIdentifier is UUID string but reporterId expects int
+    // Temporary workaround: use fixed ID until schema is migrated to support UUID
+    final userId = 1; // session.authenticated?.userIdentifier is a UUID string
+
     final item = Item(
       type: ItemType.lost,
       title: title,
@@ -21,7 +28,7 @@ class ItemsEndpoint extends Endpoint {
       location: location,
       dateLostFound: dateLostFound,
       status: ItemStatus.active,
-      reporterId: 1,
+      reporterId: userId,
       imageUrls: imageUrls,
     );
 
@@ -38,6 +45,10 @@ class ItemsEndpoint extends Endpoint {
     required DateTime dateLostFound,
     List<String>? imageUrls,
   }) async {
+    // TODO: Fix user tracking - userIdentifier is UUID string but reporterId expects int
+    // Temporary workaround: use fixed ID until schema is migrated to support UUID  
+    final userId = 1; // session.authenticated?.userIdentifier is a UUID string
+
     final item = Item(
       type: ItemType.found,
       title: title,
@@ -46,7 +57,7 @@ class ItemsEndpoint extends Endpoint {
       location: location,
       dateLostFound: dateLostFound,
       status: ItemStatus.active,
-      reporterId: 1,
+      reporterId: userId,
       imageUrls: imageUrls,
     );
 
@@ -118,8 +129,91 @@ class ItemsEndpoint extends Endpoint {
     return true;
   }
 
+  /// Search items using Matching Agent (semantic search)
+  Future<List<Item>> searchWithMatching(
+    Session session,
+    String searchQuery, {
+    int limit = 10,
+  }) async {
+    try {
+      session.log('🔍 Semantic search: "$searchQuery"');
+      
+      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      if (geminiKey == null || geminiKey.isEmpty) {
+        throw Exception('Gemini API key not configured');
+      }
+
+      final matchingAgent = MatchingAgent(
+        session: session,
+        geminiApiKey: geminiKey,
+      );
+
+      final results = await matchingAgent.findSimilarItems(
+        searchQuery: searchQuery,
+        limit: limit,
+      );
+
+      session.log('✅ Found ${results.length} matching items');
+      return results;
+    } catch (e) {
+      session.log('❌ Search failed: $e', level: LogLevel.error);
+      rethrow;
+    }
+  }
+
+  /// Get matching suggestions after reporting an item
+  Future<List<Item>> getMatchingSuggestions(
+    Session session,
+    int itemId,
+  ) async {
+    try {
+      session.log('🔍 Getting matching suggestions for item #$itemId');
+      
+      // Get the uploaded item
+      final item = await Item.db.findById(session, itemId);
+      if (item == null) {
+        throw Exception('Item not found');
+      }
+
+      // Search for opposite type (if reporting lost, find found items and vice versa)
+      final oppositeType = item.type == ItemType.lost ? ItemType.found : ItemType.lost;
+
+      // Use the item's description as search query
+      final searchQuery = '${item.title} ${item.description}';
+
+      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      if (geminiKey == null || geminiKey.isEmpty) {
+        session.log('⚠️  Gemini API key not configured, returning empty suggestions');
+        return [];
+      }
+
+      final matchingAgent = MatchingAgent(
+        session: session,
+        geminiApiKey: geminiKey,
+      );
+
+      final allMatches = await matchingAgent.findSimilarItems(
+        searchQuery: searchQuery,
+        limit: 20,
+      );
+
+      // Filter to only opposite type
+      final suggestions = allMatches
+          .where((m) => m.type == oppositeType)
+          .take(5)
+          .toList();
+
+      session.log('✅ Found ${suggestions.length} potential matches (${oppositeType.name} items)');
+      return suggestions;
+    } catch (e) {
+      session.log('❌ Failed to get suggestions: $e', level: LogLevel.error);
+      return [];
+    }
+  }
+
   /// Upload item with AI vision analysis - handles BOTH lost and found
-  Future<Item> uploadItemWithVision(
+  /// Returns a map with the saved Item and the Vision analysis details.
+  Future<Map<String, dynamic>> uploadItemWithVision(
     Session session,
     String itemType,
     List<String> photoBase64List,
@@ -132,13 +226,45 @@ class ItemsEndpoint extends Endpoint {
         '📸 Uploading ${reportType.toUpperCase()} item with ${photoBase64List.length} photos...',
       );
 
-      final geminiKey = session.serverpod.getPassword('geminiApiKey');
-      if (geminiKey == null) {
+      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      if (geminiKey == null || geminiKey.isEmpty) {
         throw Exception('Gemini API key not configured');
       }
 
       final visionAgent = VisionAgent(apiKey: geminiKey);
       final analysis = await visionAgent.analyzePhotos(photoBase64List);
+      
+      // Log the analysis details
+      session.log('');
+      session.log('🔍 VISION AGENT ANALYSIS RESULTS:');
+      session.log('  📦 Item Type: ${analysis.itemType}');
+      session.log('  🏷️  Brand: ${analysis.brand}');
+      session.log('  🎨 Color: ${analysis.color}');
+      session.log('  🧵 Material: ${analysis.material}');
+      if (analysis.uniqueFeatures.isNotEmpty) {
+        session.log('  ✨ Unique Features:');
+        for (var feature in analysis.uniqueFeatures) {
+          session.log('     • $feature');
+        }
+      }
+      if (analysis.damageMarks.isNotEmpty) {
+        session.log('  ⚠️  Damage Marks:');
+        for (var damage in analysis.damageMarks) {
+          session.log('     • $damage');
+        }
+      }
+      if (analysis.hiddenDetails.isNotEmpty) {
+        session.log('  🔐 Hidden Details:');
+        analysis.hiddenDetails.forEach((key, value) {
+          session.log('     • $key: $value');
+        });
+      }
+      session.log('');
+      
+      // TODO: Fix user tracking - userIdentifier is UUID string but reporterId expects int
+      // Temporary workaround: use fixed ID until schema is migrated to support UUID
+      final userId = 1; // session.authenticated?.userIdentifier is a UUID string
+
       final searchText =
           '${analysis.itemType} ${analysis.brand} ${analysis.color} ${analysis.uniqueFeatures.join(' ')}';
       // Generate embedding for future semantic search
@@ -152,7 +278,7 @@ class ItemsEndpoint extends Endpoint {
         location: location,
         dateLostFound: DateTime.now(),
         status: ItemStatus.active,
-        reporterId: 1,
+        reporterId: userId,
         imageUrls: photoBase64List,
       );
 
@@ -162,7 +288,20 @@ class ItemsEndpoint extends Endpoint {
       session.log(
         '✅ ${reportType.toUpperCase()} item saved with ID: ${savedItem.id}',
       );
-      return savedItem;
+
+      // Return both the saved item and the raw analysis for the frontend.
+      return {
+        'item': savedItem,
+        'analysis': {
+          'itemType': analysis.itemType,
+          'brand': analysis.brand,
+          'color': analysis.color,
+          'material': analysis.material,
+          'uniqueFeatures': analysis.uniqueFeatures,
+          'damageMarks': analysis.damageMarks,
+          'hiddenDetails': analysis.hiddenDetails,
+        },
+      };
     } catch (e) {
       session.log('❌ Upload failed: $e', level: LogLevel.error);
       throw Exception('Failed to upload item: $e');
@@ -174,8 +313,8 @@ class ItemsEndpoint extends Endpoint {
     try {
       session.log('🧪 Testing Vision Agent...');
 
-      final geminiKey = session.serverpod.getPassword('geminiApiKey');
-      if (geminiKey == null) {
+      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      if (geminiKey == null || geminiKey.isEmpty) {
         return '❌ ERROR: Gemini API key not found in config';
       }
 
@@ -206,8 +345,8 @@ class ItemsEndpoint extends Endpoint {
     try {
       session.log('🧪 Testing Vision Agent with image...');
 
-      final geminiKey = session.serverpod.getPassword('geminiApiKey');
-      if (geminiKey == null) {
+      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      if (geminiKey == null || geminiKey.isEmpty) {
         return '❌ ERROR: Gemini API key not found';
       }
 
@@ -239,5 +378,54 @@ ${analysis.hiddenDetails.entries.map((e) => '  • ${e.key}: ${e.value}').join('
       session.log('❌ Test failed: $e', level: LogLevel.error);
       return '❌ ERROR: $e';
     }
+  }
+  /// Test Matching Agent
+  Future<String> testMatchingAgent(Session session, String query) async {
+    try {
+      print('🧪 Testing Matching Agent with query: "$query"');
+      
+      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      if (geminiKey == null || geminiKey.isEmpty) {
+        return '❌ ERROR: Gemini API key not found';
+      }
+
+      final matchingAgent = MatchingAgent(
+        session: session,
+        geminiApiKey: geminiKey,
+      );
+
+      final results = await matchingAgent.findSimilarItems(
+        searchQuery: query,
+        limit: 5,
+      );
+
+      return 'Matching Agent Test: Found ${results.length} items for "$query"';
+    } catch (e) {
+      return 'ERROR: $e';
+    }
+  }
+
+  /// Helper method to get password from passwords.yaml or environment variable
+  static String? _getPassword(dynamic passwords, String key1, String key2) {
+    String? value;
+    try {
+      value = (passwords as dynamic).getString(key1) as String?;
+    } catch (_) {
+      try {
+        value = (passwords as dynamic)[key1] as String?;
+      } catch (_) {}
+    }
+
+    if (value != null && value.isNotEmpty) return value;
+
+    try {
+      value = (passwords as dynamic).getString(key2) as String?;
+    } catch (_) {
+      try {
+        value = (passwords as dynamic)[key2] as String?;
+      } catch (_) {}
+    }
+
+    return value;
   }
 }

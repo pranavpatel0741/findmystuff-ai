@@ -23,10 +23,11 @@ import 'google_place_prediction.dart' as _i8;
 import 'item.dart' as _i9;
 import 'item_status.dart' as _i10;
 import 'item_type.dart' as _i11;
-import 'user_profile.dart' as _i12;
+import 'match_confirmation.dart' as _i12;
+import 'user_profile.dart' as _i13;
 import 'package:lost_and_found_server/src/generated/google_place_prediction.dart'
-    as _i13;
-import 'package:lost_and_found_server/src/generated/item.dart' as _i14;
+    as _i14;
+import 'package:lost_and_found_server/src/generated/item.dart' as _i15;
 export 'claim.dart';
 export 'claim_status.dart';
 export 'google_place_details.dart';
@@ -34,6 +35,7 @@ export 'google_place_prediction.dart';
 export 'item.dart';
 export 'item_status.dart';
 export 'item_type.dart';
+export 'match_confirmation.dart';
 export 'user_profile.dart';
 
 class Protocol extends _i1.SerializationManagerServer {
@@ -82,7 +84,43 @@ class Protocol extends _i1.SerializationManagerServer {
           dartType: 'String',
         ),
         _i2.ColumnDefinition(
+          name: 'description',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'proofPhotos',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<String>?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'contactEmail',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'contactPhone',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'rejectionReason',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
           name: 'createdAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'updatedAt',
           columnType: _i2.ColumnType.timestampWithoutTimeZone,
           isNullable: true,
           dartType: 'DateTime?',
@@ -123,6 +161,19 @@ class Protocol extends _i1.SerializationManagerServer {
             _i2.IndexElementDefinition(
               type: _i2.IndexElementDefinitionType.column,
               definition: 'claimerId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'claims_status_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'status',
             ),
           ],
           type: 'btree',
@@ -277,6 +328,106 @@ class Protocol extends _i1.SerializationManagerServer {
       managed: true,
     ),
     _i2.TableDefinition(
+      name: 'match_confirmations',
+      dartName: 'MatchConfirmation',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'match_confirmations_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'lostItemId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'foundItemId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'loserUserId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'finderUserId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'matchRequestId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'confirmedAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _i2.ColumnDefinition(
+          name: 'notes',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'match_confirmations_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'match_confirmations_lost_item_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'lostItemId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'match_confirmations_found_item_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'foundItemId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _i2.TableDefinition(
       name: 'user_profile',
       dartName: 'UserProfile',
       schema: 'public',
@@ -410,8 +561,11 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i11.ItemType) {
       return _i11.ItemType.fromJson(data) as T;
     }
-    if (t == _i12.UserProfile) {
-      return _i12.UserProfile.fromJson(data) as T;
+    if (t == _i12.MatchConfirmation) {
+      return _i12.MatchConfirmation.fromJson(data) as T;
+    }
+    if (t == _i13.UserProfile) {
+      return _i13.UserProfile.fromJson(data) as T;
     }
     if (t == _i1.getType<_i5.Claim?>()) {
       return (data != null ? _i5.Claim.fromJson(data) : null) as T;
@@ -435,8 +589,11 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i1.getType<_i11.ItemType?>()) {
       return (data != null ? _i11.ItemType.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i12.UserProfile?>()) {
-      return (data != null ? _i12.UserProfile.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i12.MatchConfirmation?>()) {
+      return (data != null ? _i12.MatchConfirmation.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i13.UserProfile?>()) {
+      return (data != null ? _i13.UserProfile.fromJson(data) : null) as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
@@ -447,9 +604,9 @@ class Protocol extends _i1.SerializationManagerServer {
               : null)
           as T;
     }
-    if (t == List<_i13.GooglePlacePrediction>) {
+    if (t == List<_i14.GooglePlacePrediction>) {
       return (data as List)
-              .map((e) => deserialize<_i13.GooglePlacePrediction>(e))
+              .map((e) => deserialize<_i14.GooglePlacePrediction>(e))
               .toList()
           as T;
     }
@@ -462,8 +619,14 @@ class Protocol extends _i1.SerializationManagerServer {
               : null)
           as T;
     }
-    if (t == List<_i14.Item>) {
-      return (data as List).map((e) => deserialize<_i14.Item>(e)).toList() as T;
+    if (t == List<_i15.Item>) {
+      return (data as List).map((e) => deserialize<_i15.Item>(e)).toList() as T;
+    }
+    if (t == Map<String, dynamic>) {
+      return (data as Map).map(
+            (k, v) => MapEntry(deserialize<String>(k), deserialize<dynamic>(v)),
+          )
+          as T;
     }
     try {
       return _i3.Protocol().deserialize<T>(data, t);
@@ -486,7 +649,8 @@ class Protocol extends _i1.SerializationManagerServer {
       _i9.Item => 'Item',
       _i10.ItemStatus => 'ItemStatus',
       _i11.ItemType => 'ItemType',
-      _i12.UserProfile => 'UserProfile',
+      _i12.MatchConfirmation => 'MatchConfirmation',
+      _i13.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -518,7 +682,9 @@ class Protocol extends _i1.SerializationManagerServer {
         return 'ItemStatus';
       case _i11.ItemType():
         return 'ItemType';
-      case _i12.UserProfile():
+      case _i12.MatchConfirmation():
+        return 'MatchConfirmation';
+      case _i13.UserProfile():
         return 'UserProfile';
     }
     className = _i2.Protocol().getClassNameForObject(data);
@@ -563,8 +729,11 @@ class Protocol extends _i1.SerializationManagerServer {
     if (dataClassName == 'ItemType') {
       return deserialize<_i11.ItemType>(data['data']);
     }
+    if (dataClassName == 'MatchConfirmation') {
+      return deserialize<_i12.MatchConfirmation>(data['data']);
+    }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i12.UserProfile>(data['data']);
+      return deserialize<_i13.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod.')) {
       data['className'] = dataClassName.substring(10);
@@ -606,8 +775,10 @@ class Protocol extends _i1.SerializationManagerServer {
         return _i5.Claim.t;
       case _i9.Item:
         return _i9.Item.t;
-      case _i12.UserProfile:
-        return _i12.UserProfile.t;
+      case _i12.MatchConfirmation:
+        return _i12.MatchConfirmation.t;
+      case _i13.UserProfile:
+        return _i13.UserProfile.t;
     }
     return null;
   }

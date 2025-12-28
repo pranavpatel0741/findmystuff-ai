@@ -367,14 +367,36 @@ class EndpointItems extends _i2.EndpointRef {
     {'id': id},
   );
 
+  /// Search items using Matching Agent (semantic search)
+  _i3.Future<List<_i7.Item>> searchWithMatching(
+    String searchQuery, {
+    required int limit,
+  }) => caller.callServerEndpoint<List<_i7.Item>>(
+    'items',
+    'searchWithMatching',
+    {
+      'searchQuery': searchQuery,
+      'limit': limit,
+    },
+  );
+
+  /// Get matching suggestions after reporting an item
+  _i3.Future<List<_i7.Item>> getMatchingSuggestions(int itemId) =>
+      caller.callServerEndpoint<List<_i7.Item>>(
+        'items',
+        'getMatchingSuggestions',
+        {'itemId': itemId},
+      );
+
   /// Upload item with AI vision analysis - handles BOTH lost and found
-  _i3.Future<_i7.Item> uploadItemWithVision(
+  /// Returns a map with the saved Item and the Vision analysis details.
+  _i3.Future<Map<String, dynamic>> uploadItemWithVision(
     String itemType,
     List<String> photoBase64List,
     String location,
     String finderContact,
     String reportType,
-  ) => caller.callServerEndpoint<_i7.Item>(
+  ) => caller.callServerEndpoint<Map<String, dynamic>>(
     'items',
     'uploadItemWithVision',
     {
@@ -399,6 +421,14 @@ class EndpointItems extends _i2.EndpointRef {
         'items',
         'testVisionWithImage',
         {'imageUrl': imageUrl},
+      );
+
+  /// Test Matching Agent
+  _i3.Future<String> testMatchingAgent(String query) =>
+      caller.callServerEndpoint<String>(
+        'items',
+        'testMatchingAgent',
+        {'query': query},
       );
 }
 

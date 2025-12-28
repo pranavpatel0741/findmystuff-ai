@@ -60,7 +60,7 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
       setState(() => _isSubmitting = true);
 
       try {
-        await ApiService().reportLostItem(
+        final result = await ApiService().reportLostItem(
           title: _titleController.text,
           category: _selectedCategory,
           description: _descriptionController.text,
@@ -72,14 +72,12 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
         setState(() => _isSubmitting = false);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Lost item reported successfully!'),
-              backgroundColor: AppTheme.accentColor,
-            ),
-          );
-
-          context.go('/dashboard');
+          // Navigate to matching results page
+          context.push('/matching-results', extra: {
+            'reportedItem': result['item'],
+            'analysis': result['analysis'],
+            'matchingSuggestions': result['matchingSuggestions'] ?? [],
+          });
         }
       } catch (e) {
         setState(() => _isSubmitting = false);

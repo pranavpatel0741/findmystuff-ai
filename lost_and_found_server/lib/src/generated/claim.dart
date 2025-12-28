@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/serverpod.dart' as _i1;
 import 'claim_status.dart' as _i2;
+import 'package:lost_and_found_server/src/generated/protocol.dart' as _i3;
 
 abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
   Claim._({
@@ -20,7 +21,13 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required this.claimerId,
     required this.status,
     required this.notes,
+    this.description,
+    this.proofPhotos,
+    this.contactEmail,
+    this.contactPhone,
+    this.rejectionReason,
     this.createdAt,
+    this.updatedAt,
   });
 
   factory Claim({
@@ -29,7 +36,13 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required int claimerId,
     required _i2.ClaimStatus status,
     required String notes,
+    String? description,
+    List<String>? proofPhotos,
+    String? contactEmail,
+    String? contactPhone,
+    String? rejectionReason,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) = _ClaimImpl;
 
   factory Claim.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -39,9 +52,21 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       claimerId: jsonSerialization['claimerId'] as int,
       status: _i2.ClaimStatus.fromJson((jsonSerialization['status'] as String)),
       notes: jsonSerialization['notes'] as String,
+      description: jsonSerialization['description'] as String?,
+      proofPhotos: jsonSerialization['proofPhotos'] == null
+          ? null
+          : _i3.Protocol().deserialize<List<String>>(
+              jsonSerialization['proofPhotos'],
+            ),
+      contactEmail: jsonSerialization['contactEmail'] as String?,
+      contactPhone: jsonSerialization['contactPhone'] as String?,
+      rejectionReason: jsonSerialization['rejectionReason'] as String?,
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
+      updatedAt: jsonSerialization['updatedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['updatedAt']),
     );
   }
 
@@ -60,7 +85,19 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   String notes;
 
+  String? description;
+
+  List<String>? proofPhotos;
+
+  String? contactEmail;
+
+  String? contactPhone;
+
+  String? rejectionReason;
+
   DateTime? createdAt;
+
+  DateTime? updatedAt;
 
   @override
   _i1.Table<int?> get table => t;
@@ -74,7 +111,13 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     int? claimerId,
     _i2.ClaimStatus? status,
     String? notes,
+    String? description,
+    List<String>? proofPhotos,
+    String? contactEmail,
+    String? contactPhone,
+    String? rejectionReason,
     DateTime? createdAt,
+    DateTime? updatedAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -85,7 +128,13 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'claimerId': claimerId,
       'status': status.toJson(),
       'notes': notes,
+      if (description != null) 'description': description,
+      if (proofPhotos != null) 'proofPhotos': proofPhotos?.toJson(),
+      if (contactEmail != null) 'contactEmail': contactEmail,
+      if (contactPhone != null) 'contactPhone': contactPhone,
+      if (rejectionReason != null) 'rejectionReason': rejectionReason,
       if (createdAt != null) 'createdAt': createdAt?.toJson(),
+      if (updatedAt != null) 'updatedAt': updatedAt?.toJson(),
     };
   }
 
@@ -98,6 +147,11 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'claimerId': claimerId,
       'status': status.toJson(),
       'notes': notes,
+      if (description != null) 'description': description,
+      if (proofPhotos != null) 'proofPhotos': proofPhotos?.toJson(),
+      if (contactEmail != null) 'contactEmail': contactEmail,
+      if (contactPhone != null) 'contactPhone': contactPhone,
+      if (rejectionReason != null) 'rejectionReason': rejectionReason,
     };
   }
 
@@ -140,14 +194,26 @@ class _ClaimImpl extends Claim {
     required int claimerId,
     required _i2.ClaimStatus status,
     required String notes,
+    String? description,
+    List<String>? proofPhotos,
+    String? contactEmail,
+    String? contactPhone,
+    String? rejectionReason,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) : super._(
          id: id,
          itemId: itemId,
          claimerId: claimerId,
          status: status,
          notes: notes,
+         description: description,
+         proofPhotos: proofPhotos,
+         contactEmail: contactEmail,
+         contactPhone: contactPhone,
+         rejectionReason: rejectionReason,
          createdAt: createdAt,
+         updatedAt: updatedAt,
        );
 
   /// Returns a shallow copy of this [Claim]
@@ -160,7 +226,13 @@ class _ClaimImpl extends Claim {
     int? claimerId,
     _i2.ClaimStatus? status,
     String? notes,
+    Object? description = _Undefined,
+    Object? proofPhotos = _Undefined,
+    Object? contactEmail = _Undefined,
+    Object? contactPhone = _Undefined,
+    Object? rejectionReason = _Undefined,
     Object? createdAt = _Undefined,
+    Object? updatedAt = _Undefined,
   }) {
     return Claim(
       id: id is int? ? id : this.id,
@@ -168,7 +240,17 @@ class _ClaimImpl extends Claim {
       claimerId: claimerId ?? this.claimerId,
       status: status ?? this.status,
       notes: notes ?? this.notes,
+      description: description is String? ? description : this.description,
+      proofPhotos: proofPhotos is List<String>?
+          ? proofPhotos
+          : this.proofPhotos?.map((e0) => e0).toList(),
+      contactEmail: contactEmail is String? ? contactEmail : this.contactEmail,
+      contactPhone: contactPhone is String? ? contactPhone : this.contactPhone,
+      rejectionReason: rejectionReason is String?
+          ? rejectionReason
+          : this.rejectionReason,
       createdAt: createdAt is DateTime? ? createdAt : this.createdAt,
+      updatedAt: updatedAt is DateTime? ? updatedAt : this.updatedAt,
     );
   }
 }
@@ -198,9 +280,45 @@ class ClaimUpdateTable extends _i1.UpdateTable<ClaimTable> {
     value,
   );
 
+  _i1.ColumnValue<String, String> description(String? value) => _i1.ColumnValue(
+    table.description,
+    value,
+  );
+
+  _i1.ColumnValue<List<String>, List<String>> proofPhotos(
+    List<String>? value,
+  ) => _i1.ColumnValue(
+    table.proofPhotos,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> contactEmail(String? value) =>
+      _i1.ColumnValue(
+        table.contactEmail,
+        value,
+      );
+
+  _i1.ColumnValue<String, String> contactPhone(String? value) =>
+      _i1.ColumnValue(
+        table.contactPhone,
+        value,
+      );
+
+  _i1.ColumnValue<String, String> rejectionReason(String? value) =>
+      _i1.ColumnValue(
+        table.rejectionReason,
+        value,
+      );
+
   _i1.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
       _i1.ColumnValue(
         table.createdAt,
+        value,
+      );
+
+  _i1.ColumnValue<DateTime, DateTime> updatedAt(DateTime? value) =>
+      _i1.ColumnValue(
+        table.updatedAt,
         value,
       );
 }
@@ -225,8 +343,32 @@ class ClaimTable extends _i1.Table<int?> {
       'notes',
       this,
     );
+    description = _i1.ColumnString(
+      'description',
+      this,
+    );
+    proofPhotos = _i1.ColumnSerializable<List<String>>(
+      'proofPhotos',
+      this,
+    );
+    contactEmail = _i1.ColumnString(
+      'contactEmail',
+      this,
+    );
+    contactPhone = _i1.ColumnString(
+      'contactPhone',
+      this,
+    );
+    rejectionReason = _i1.ColumnString(
+      'rejectionReason',
+      this,
+    );
     createdAt = _i1.ColumnDateTime(
       'createdAt',
+      this,
+    );
+    updatedAt = _i1.ColumnDateTime(
+      'updatedAt',
       this,
     );
   }
@@ -241,7 +383,19 @@ class ClaimTable extends _i1.Table<int?> {
 
   late final _i1.ColumnString notes;
 
+  late final _i1.ColumnString description;
+
+  late final _i1.ColumnSerializable<List<String>> proofPhotos;
+
+  late final _i1.ColumnString contactEmail;
+
+  late final _i1.ColumnString contactPhone;
+
+  late final _i1.ColumnString rejectionReason;
+
   late final _i1.ColumnDateTime createdAt;
+
+  late final _i1.ColumnDateTime updatedAt;
 
   @override
   List<_i1.Column> get columns => [
@@ -250,7 +404,13 @@ class ClaimTable extends _i1.Table<int?> {
     claimerId,
     status,
     notes,
+    description,
+    proofPhotos,
+    contactEmail,
+    contactPhone,
+    rejectionReason,
     createdAt,
+    updatedAt,
   ];
 }
 

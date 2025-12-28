@@ -1,0 +1,15 @@
+class: MatchConfirmation
+table: match_confirmations
+fields:
+  lostItemId: int, scope=all
+  foundItemId: int, scope=all
+  loserUserId: int, scope=all
+  finderUserId: int, scope=all
+  matchRequestId: int?, scope=all
+  confirmedAt: DateTime, scope=all
+  notes: String?, scope=all
+indexes:
+  match_confirmations_lost_item_idx:
+    fields: lostItemId
+  match_confirmations_found_item_idx:
+    fields: foundItemId

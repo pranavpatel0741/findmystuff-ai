@@ -11,6 +11,8 @@ import 'screens/search_lost_items_page.dart';
 import 'screens/my_reports_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/sign_in_screen.dart';
+import 'screens/matching_results_page.dart';
+import 'screens/item_comparison_page.dart';
 
 /// GoRouter configuration for the application
 final GoRouter router = GoRouter(
@@ -63,6 +65,32 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/profile',
       builder: (context, state) => const SignInScreen(child: ProfilePage()),
+    ),
+    GoRoute(
+      path: '/matching-results',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>;
+        return SignInScreen(
+          child: MatchingResultsPage(
+            reportedItem: extra['reportedItem'],
+            analysis: extra['analysis'],
+            matchingSuggestions: extra['matchingSuggestions']?.cast<Map<String, dynamic>>() ?? [],
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/compare',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>;
+        return SignInScreen(
+          child: ItemComparisonPage(
+            myItem: extra['myItem'],
+            theirItem: extra['theirItem'],
+            myAnalysis: extra['myAnalysis'],
+          ),
+        );
+      },
     ),
   ],
   errorBuilder: (context, state) => const InteractiveLandingPage(),

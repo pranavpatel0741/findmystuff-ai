@@ -5,9 +5,17 @@ fields:
   claimerId: int
   status: ClaimStatus
   notes: String
+  description: String?, scope=all  # Claimant's description for verification
+  proofPhotos: List<String>?, scope=all  # Base64 proof photos
+  contactEmail: String?, scope=all
+  contactPhone: String?, scope=all
+  rejectionReason: String?, scope=all
   createdAt: DateTime?, scope=serverOnly
+  updatedAt: DateTime?, scope=serverOnly
 indexes:
   claims_item_idx:
     fields: itemId
   claims_claimer_idx:
     fields: claimerId
+  claims_status_idx:
+    fields: status
