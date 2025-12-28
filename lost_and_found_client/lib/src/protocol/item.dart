@@ -27,6 +27,8 @@ abstract class Item implements _i1.SerializableModel {
     required this.status,
     required this.reporterId,
     this.imageUrls,
+    this.aiAnalysis,
+    this.embedding,
   });
 
   factory Item({
@@ -40,6 +42,8 @@ abstract class Item implements _i1.SerializableModel {
     required _i3.ItemStatus status,
     required int reporterId,
     List<String>? imageUrls,
+    String? aiAnalysis,
+    List<double>? embedding,
   }) = _ItemImpl;
 
   factory Item.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -59,6 +63,12 @@ abstract class Item implements _i1.SerializableModel {
           ? null
           : _i4.Protocol().deserialize<List<String>>(
               jsonSerialization['imageUrls'],
+            ),
+      aiAnalysis: jsonSerialization['aiAnalysis'] as String?,
+      embedding: jsonSerialization['embedding'] == null
+          ? null
+          : _i4.Protocol().deserialize<List<double>>(
+              jsonSerialization['embedding'],
             ),
     );
   }
@@ -86,6 +96,10 @@ abstract class Item implements _i1.SerializableModel {
 
   List<String>? imageUrls;
 
+  String? aiAnalysis;
+
+  List<double>? embedding;
+
   /// Returns a shallow copy of this [Item]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -100,6 +114,8 @@ abstract class Item implements _i1.SerializableModel {
     _i3.ItemStatus? status,
     int? reporterId,
     List<String>? imageUrls,
+    String? aiAnalysis,
+    List<double>? embedding,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -115,6 +131,8 @@ abstract class Item implements _i1.SerializableModel {
       'status': status.toJson(),
       'reporterId': reporterId,
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
+      if (aiAnalysis != null) 'aiAnalysis': aiAnalysis,
+      if (embedding != null) 'embedding': embedding?.toJson(),
     };
   }
 
@@ -138,6 +156,8 @@ class _ItemImpl extends Item {
     required _i3.ItemStatus status,
     required int reporterId,
     List<String>? imageUrls,
+    String? aiAnalysis,
+    List<double>? embedding,
   }) : super._(
          id: id,
          type: type,
@@ -149,6 +169,8 @@ class _ItemImpl extends Item {
          status: status,
          reporterId: reporterId,
          imageUrls: imageUrls,
+         aiAnalysis: aiAnalysis,
+         embedding: embedding,
        );
 
   /// Returns a shallow copy of this [Item]
@@ -166,6 +188,8 @@ class _ItemImpl extends Item {
     _i3.ItemStatus? status,
     int? reporterId,
     Object? imageUrls = _Undefined,
+    Object? aiAnalysis = _Undefined,
+    Object? embedding = _Undefined,
   }) {
     return Item(
       id: id is int? ? id : this.id,
@@ -180,6 +204,10 @@ class _ItemImpl extends Item {
       imageUrls: imageUrls is List<String>?
           ? imageUrls
           : this.imageUrls?.map((e0) => e0).toList(),
+      aiAnalysis: aiAnalysis is String? ? aiAnalysis : this.aiAnalysis,
+      embedding: embedding is List<double>?
+          ? embedding
+          : this.embedding?.map((e0) => e0).toList(),
     );
   }
 }

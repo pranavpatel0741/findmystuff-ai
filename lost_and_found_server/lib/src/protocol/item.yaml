@@ -10,6 +10,8 @@ fields:
   status: ItemStatus
   reporterId: int
   imageUrls: List<String>?, !persist
+  aiAnalysis: String?, scope=all  # JSON from Vision Agent
+  embedding: List<double>?, scope=all  # 768-dim vector for semantic search
   createdAt: DateTime?, scope=serverOnly
   updatedAt: DateTime?, scope=serverOnly
 indexes:

@@ -27,6 +27,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required this.status,
     required this.reporterId,
     this.imageUrls,
+    this.aiAnalysis,
+    this.embedding,
     this.createdAt,
     this.updatedAt,
   });
@@ -42,6 +44,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required _i3.ItemStatus status,
     required int reporterId,
     List<String>? imageUrls,
+    String? aiAnalysis,
+    List<double>? embedding,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _ItemImpl;
@@ -63,6 +67,12 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
           ? null
           : _i4.Protocol().deserialize<List<String>>(
               jsonSerialization['imageUrls'],
+            ),
+      aiAnalysis: jsonSerialization['aiAnalysis'] as String?,
+      embedding: jsonSerialization['embedding'] == null
+          ? null
+          : _i4.Protocol().deserialize<List<double>>(
+              jsonSerialization['embedding'],
             ),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
@@ -98,6 +108,10 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   List<String>? imageUrls;
 
+  String? aiAnalysis;
+
+  List<double>? embedding;
+
   DateTime? createdAt;
 
   DateTime? updatedAt;
@@ -119,6 +133,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     _i3.ItemStatus? status,
     int? reporterId,
     List<String>? imageUrls,
+    String? aiAnalysis,
+    List<double>? embedding,
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -136,6 +152,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'status': status.toJson(),
       'reporterId': reporterId,
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
+      if (aiAnalysis != null) 'aiAnalysis': aiAnalysis,
+      if (embedding != null) 'embedding': embedding?.toJson(),
       if (createdAt != null) 'createdAt': createdAt?.toJson(),
       if (updatedAt != null) 'updatedAt': updatedAt?.toJson(),
     };
@@ -155,6 +173,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'status': status.toJson(),
       'reporterId': reporterId,
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
+      if (aiAnalysis != null) 'aiAnalysis': aiAnalysis,
+      if (embedding != null) 'embedding': embedding?.toJson(),
     };
   }
 
@@ -202,6 +222,8 @@ class _ItemImpl extends Item {
     required _i3.ItemStatus status,
     required int reporterId,
     List<String>? imageUrls,
+    String? aiAnalysis,
+    List<double>? embedding,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : super._(
@@ -215,6 +237,8 @@ class _ItemImpl extends Item {
          status: status,
          reporterId: reporterId,
          imageUrls: imageUrls,
+         aiAnalysis: aiAnalysis,
+         embedding: embedding,
          createdAt: createdAt,
          updatedAt: updatedAt,
        );
@@ -234,6 +258,8 @@ class _ItemImpl extends Item {
     _i3.ItemStatus? status,
     int? reporterId,
     Object? imageUrls = _Undefined,
+    Object? aiAnalysis = _Undefined,
+    Object? embedding = _Undefined,
     Object? createdAt = _Undefined,
     Object? updatedAt = _Undefined,
   }) {
@@ -250,6 +276,10 @@ class _ItemImpl extends Item {
       imageUrls: imageUrls is List<String>?
           ? imageUrls
           : this.imageUrls?.map((e0) => e0).toList(),
+      aiAnalysis: aiAnalysis is String? ? aiAnalysis : this.aiAnalysis,
+      embedding: embedding is List<double>?
+          ? embedding
+          : this.embedding?.map((e0) => e0).toList(),
       createdAt: createdAt is DateTime? ? createdAt : this.createdAt,
       updatedAt: updatedAt is DateTime? ? updatedAt : this.updatedAt,
     );
@@ -303,6 +333,17 @@ class ItemUpdateTable extends _i1.UpdateTable<ItemTable> {
     value,
   );
 
+  _i1.ColumnValue<String, String> aiAnalysis(String? value) => _i1.ColumnValue(
+    table.aiAnalysis,
+    value,
+  );
+
+  _i1.ColumnValue<List<double>, List<double>> embedding(List<double>? value) =>
+      _i1.ColumnValue(
+        table.embedding,
+        value,
+      );
+
   _i1.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
       _i1.ColumnValue(
         table.createdAt,
@@ -353,6 +394,14 @@ class ItemTable extends _i1.Table<int?> {
       'reporterId',
       this,
     );
+    aiAnalysis = _i1.ColumnString(
+      'aiAnalysis',
+      this,
+    );
+    embedding = _i1.ColumnSerializable<List<double>>(
+      'embedding',
+      this,
+    );
     createdAt = _i1.ColumnDateTime(
       'createdAt',
       this,
@@ -381,6 +430,10 @@ class ItemTable extends _i1.Table<int?> {
 
   late final _i1.ColumnInt reporterId;
 
+  late final _i1.ColumnString aiAnalysis;
+
+  late final _i1.ColumnSerializable<List<double>> embedding;
+
   late final _i1.ColumnDateTime createdAt;
 
   late final _i1.ColumnDateTime updatedAt;
@@ -396,6 +449,8 @@ class ItemTable extends _i1.Table<int?> {
     dateLostFound,
     status,
     reporterId,
+    aiAnalysis,
+    embedding,
     createdAt,
     updatedAt,
   ];

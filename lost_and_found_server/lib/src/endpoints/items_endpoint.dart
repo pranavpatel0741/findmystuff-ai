@@ -267,8 +267,21 @@ class ItemsEndpoint extends Endpoint {
 
       final searchText =
           '${analysis.itemType} ${analysis.brand} ${analysis.color} ${analysis.uniqueFeatures.join(' ')}';
-      // Generate embedding for future semantic search
-      await visionAgent.generateEmbedding(searchText);
+      
+      // Generate embedding for semantic search
+      final embedding = await visionAgent.generateEmbedding(searchText);
+      session.log('🔢 Generated ${embedding.length}-dim embedding for semantic search');
+
+      // Prepare AI analysis as JSON
+      final analysisMap = {
+        'itemType': analysis.itemType,
+        'brand': analysis.brand,
+        'color': analysis.color,
+        'material': analysis.material,
+        'uniqueFeatures': analysis.uniqueFeatures,
+        'damageMarks': analysis.damageMarks,
+        'hiddenDetails': analysis.hiddenDetails,
+      };
 
       final item = Item(
         type: reportType == 'lost' ? ItemType.lost : ItemType.found,
@@ -280,6 +293,8 @@ class ItemsEndpoint extends Endpoint {
         status: ItemStatus.active,
         reporterId: userId,
         imageUrls: photoBase64List,
+        aiAnalysis: jsonEncode(analysisMap),  // Save AI analysis as JSON
+        embedding: embedding,  // Save 768-dim vector
       );
 
       final savedItem = await Item.db.insertRow(session, item);

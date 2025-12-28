@@ -136,6 +136,15 @@ class Protocol extends _i1.SerializationManager {
               : null)
           as T;
     }
+    if (t == List<double>) {
+      return (data as List).map((e) => deserialize<double>(e)).toList() as T;
+    }
+    if (t == _i1.getType<List<double>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<double>(e)).toList()
+              : null)
+          as T;
+    }
     if (t == List<_i11.GooglePlacePrediction>) {
       return (data as List)
               .map((e) => deserialize<_i11.GooglePlacePrediction>(e))
