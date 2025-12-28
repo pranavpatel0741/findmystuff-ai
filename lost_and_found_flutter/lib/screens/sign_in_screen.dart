@@ -8,6 +8,7 @@ import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../config/theme.dart';
 import '../main.dart';
+import '../services/google_places_service.dart';
 import '../widgets/particle_network_bg.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class SignInScreen extends StatefulWidget {
 
 class _SignInScreenState extends State<SignInScreen> {
   late ScrollController _scrollController;
+  late final GooglePlacesService _places;
   bool _isSignedIn = false;
   final _nameCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
@@ -35,6 +37,7 @@ class _SignInScreenState extends State<SignInScreen> {
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _places = GooglePlacesService(client);
 
     client.auth.authInfoListenable.addListener(_updateSignedInState);
     _isSignedIn = client.auth.isAuthenticated;
@@ -131,81 +134,113 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                             const SizedBox(height: 20),
                             Autocomplete<GooglePlacePrediction>(
-                              optionsBuilder: (TextEditingValue textEditingValue) async {
-                                if (textEditingValue.text.length < 3) {
-                                  return const Iterable<GooglePlacePrediction>.empty();
-                                }
-                                try {
-                                  final predictions = await client.googlePlaces.search(textEditingValue.text);
-                                  return predictions;
-                                } catch (e) {
-                                  debugPrint('Error fetching places: $e');
-                                  return const Iterable<GooglePlacePrediction>.empty();
-                                }
-                              },
-                              displayStringForOption: (GooglePlacePrediction option) => option.description,
-                              onSelected: (GooglePlacePrediction selection) async {
-                                _addressCtrl.text = selection.description;
-                                try {
-                                  final details = await client.googlePlaces.getDetails(selection.placeId);
-                                  setState(() {
-                                    if (details.city != null) _cityCtrl.text = details.city!;
-                                    if (details.state != null) _stateCtrl.text = details.state!;
-                                    if (details.country != null) _countryCtrl.text = details.country!;
-                                    _addressDetailsFilled = true;
-                                  });
-                                } catch (e) {
-                                  debugPrint('Error fetching place details: $e');
-                                }
-                              },
-                              fieldViewBuilder: (context, textEditingController, focusNode, onFieldSubmitted) {
-                                return TextField(
-                                  controller: textEditingController,
-                                  focusNode: focusNode,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Address',
-                                    prefixIcon: Icon(Icons.location_on_outlined),
-                                    hintText: 'Start typing your address...',
-                                  ),
-                                  onChanged: (value) {
-                                    if (_addressDetailsFilled) {
-                                      setState(() {
-                                        _addressDetailsFilled = false;
-                                      });
-                                    }
+                              optionsBuilder:
+                                  (TextEditingValue textEditingValue) async {
+                                    return _places.searchPredictions(
+                                      textEditingValue.text,
+                                    );
                                   },
-                                );
-                              },
-                              optionsViewBuilder: (context, onSelected, options) {
-                                return Align(
-                                  alignment: Alignment.topLeft,
-                                  child: Material(
-                                    elevation: 4.0,
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      width: 340, // Adjust width as needed
-                                      constraints: const BoxConstraints(maxHeight: 250),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
+                              displayStringForOption:
+                                  (GooglePlacePrediction option) =>
+                                      option.description,
+                              onSelected:
+                                  (GooglePlacePrediction selection) async {
+                                    _addressCtrl.text = selection.description;
+                                    final details = await _places
+                                        .getDetailsSafe(selection.placeId);
+                                    if (!mounted) return;
+                                    if (details == null) return;
+                                    setState(() {
+                                      if (details.city != null) {
+                                        _cityCtrl.text = details.city!;
+                                      }
+                                      if (details.state != null) {
+                                        _stateCtrl.text = details.state!;
+                                      }
+                                      if (details.country != null) {
+                                        _countryCtrl.text = details.country!;
+                                      }
+                                      _addressDetailsFilled = true;
+                                    });
+                                  },
+                              fieldViewBuilder:
+                                  (
+                                    context,
+                                    textEditingController,
+                                    focusNode,
+                                    onFieldSubmitted,
+                                  ) {
+                                    return TextField(
+                                      controller: textEditingController,
+                                      focusNode: focusNode,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Address',
+                                        prefixIcon: Icon(
+                                          Icons.location_on_outlined,
+                                        ),
+                                        hintText:
+                                            'Start typing your address...',
+                                      ),
+                                      onChanged: (value) {
+                                        if (_addressDetailsFilled) {
+                                          setState(() {
+                                            _addressDetailsFilled = false;
+                                          });
+                                        }
+                                      },
+                                    );
+                                  },
+                              optionsViewBuilder:
+                                  (context, onSelected, options) {
+                                    return Align(
+                                      alignment: Alignment.topLeft,
+                                      child: Material(
+                                        elevation: 4.0,
                                         borderRadius: BorderRadius.circular(12),
+                                        child: Container(
+                                          width: 340, // Adjust width as needed
+                                          constraints: const BoxConstraints(
+                                            maxHeight: 250,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: ListView.builder(
+                                            padding: EdgeInsets.zero,
+                                            shrinkWrap: true,
+                                            itemCount: options.length,
+                                            itemBuilder:
+                                                (
+                                                  BuildContext context,
+                                                  int index,
+                                                ) {
+                                                  final option = options
+                                                      .elementAt(index);
+                                                  return ListTile(
+                                                    leading: const Icon(
+                                                      Icons.location_on,
+                                                      size: 20,
+                                                      color: AppTheme
+                                                          .textSecondary,
+                                                    ),
+                                                    title: Text(
+                                                      option.description,
+                                                      style: GoogleFonts.inter(
+                                                        fontSize: 14,
+                                                      ),
+                                                    ),
+                                                    onTap: () =>
+                                                        onSelected(option),
+                                                  );
+                                                },
+                                          ),
+                                        ),
                                       ),
-                                      child: ListView.builder(
-                                        padding: EdgeInsets.zero,
-                                        shrinkWrap: true,
-                                        itemCount: options.length,
-                                        itemBuilder: (BuildContext context, int index) {
-                                          final option = options.elementAt(index);
-                                          return ListTile(
-                                            leading: const Icon(Icons.location_on, size: 20, color: AppTheme.textSecondary),
-                                            title: Text(option.description, style: GoogleFonts.inter(fontSize: 14)),
-                                            onTap: () => onSelected(option),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
+                                    );
+                                  },
                             ),
                             const SizedBox(height: 20),
                             AnimatedCrossFade(
@@ -214,15 +249,23 @@ class _SignInScreenState extends State<SignInScreen> {
                                 decoration: BoxDecoration(
                                   color: AppTheme.primaryColor.withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+                                  border: Border.all(
+                                    color: AppTheme.primaryColor.withOpacity(
+                                      0.2,
+                                    ),
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.check_circle, color: AppTheme.successColor),
+                                    const Icon(
+                                      Icons.check_circle,
+                                      color: AppTheme.successColor,
+                                    ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             'Location Details',
@@ -243,9 +286,14 @@ class _SignInScreenState extends State<SignInScreen> {
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.edit_outlined, size: 20),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 20,
+                                      ),
                                       color: AppTheme.primaryColor,
-                                      onPressed: () => setState(() => _addressDetailsFilled = false),
+                                      onPressed: () => setState(
+                                        () => _addressDetailsFilled = false,
+                                      ),
                                       tooltip: 'Edit Details',
                                     ),
                                   ],
@@ -258,14 +306,18 @@ class _SignInScreenState extends State<SignInScreen> {
                                       Expanded(
                                         child: TextField(
                                           controller: _cityCtrl,
-                                          decoration: const InputDecoration(labelText: 'City'),
+                                          decoration: const InputDecoration(
+                                            labelText: 'City',
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 16),
                                       Expanded(
                                         child: TextField(
                                           controller: _stateCtrl,
-                                          decoration: const InputDecoration(labelText: 'State'),
+                                          decoration: const InputDecoration(
+                                            labelText: 'State',
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -273,7 +325,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                   const SizedBox(height: 16),
                                   TextField(
                                     controller: _countryCtrl,
-                                    decoration: const InputDecoration(labelText: 'Country'),
+                                    decoration: const InputDecoration(
+                                      labelText: 'Country',
+                                    ),
                                   ),
                                 ],
                               ),
@@ -292,12 +346,19 @@ class _SignInScreenState extends State<SignInScreen> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.error_outline, color: AppTheme.errorColor, size: 20),
+                                    const Icon(
+                                      Icons.error_outline,
+                                      color: AppTheme.errorColor,
+                                      size: 20,
+                                    ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         _profileError!,
-                                        style: const TextStyle(color: AppTheme.errorColor, fontSize: 13),
+                                        style: const TextStyle(
+                                          color: AppTheme.errorColor,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -314,26 +375,34 @@ class _SignInScreenState extends State<SignInScreen> {
                                         _profileError = null;
                                       });
                                       try {
-                                        await client.userProfile.upsertMyProfile(
-                                          name: _nameCtrl.text.trim(),
-                                          fullAddress: _addressCtrl.text.trim(),
-                                          city: _cityCtrl.text.trim(),
-                                          state: _stateCtrl.text.trim(),
-                                          country: _countryCtrl.text.trim(),
-                                        );
+                                        await client.userProfile
+                                            .upsertMyProfile(
+                                              name: _nameCtrl.text.trim(),
+                                              fullAddress: _addressCtrl.text
+                                                  .trim(),
+                                              city: _cityCtrl.text.trim(),
+                                              state: _stateCtrl.text.trim(),
+                                              country: _countryCtrl.text.trim(),
+                                            );
                                         if (!mounted) return;
                                         setState(() => _needsProfile = false);
                                         context.go('/dashboard');
                                       } catch (e) {
                                         if (!mounted) return;
-                                        setState(() => _profileError = e.toString());
+                                        setState(
+                                          () => _profileError = e.toString(),
+                                        );
                                       } finally {
                                         if (mounted)
-                                          setState(() => _savingProfile = false);
+                                          setState(
+                                            () => _savingProfile = false,
+                                          );
                                       }
                                     },
                               style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
