@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
+import '../main.dart';
 
 /// My Reports Page - History of user's reports
 class MyReportsPage extends StatefulWidget {
@@ -57,33 +59,61 @@ class _MyReportsPageState extends State<MyReportsPage>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildLostItemsList(),
-          _buildFoundItemsList(),
-        ],
+      body: FutureBuilder<List<Item>>(
+        future: client.items.getMyReports(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+
+          final allItems = snapshot.data ?? [];
+          final lostItems = allItems.where((i) => i.type == ItemType.lost).toList();
+          final foundItems = allItems.where((i) => i.type == ItemType.found).toList();
+
+          return TabBarView(
+            controller: _tabController,
+            children: [
+              _buildItemsList(lostItems, true),
+              _buildItemsList(foundItems, false),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildLostItemsList() {
-    return _buildEmptyState(
-      icon: Icons.search_off,
-      title: 'No lost items reported',
-      message: 'Items you report as lost will appear here',
-      actionLabel: 'Report Lost Item',
-      onAction: () => context.go('/report-lost'),
-    );
-  }
+  Widget _buildItemsList(List<Item> items, bool isLost) {
+    if (items.isEmpty) {
+      if (isLost) {
+        return _buildEmptyState(
+          icon: Icons.search_off,
+          title: 'No lost items reported',
+          message: 'Items you report as lost will appear here',
+          actionLabel: 'Report Lost Item',
+          onAction: () => context.go('/report-lost'),
+        );
+      } else {
+        return _buildEmptyState(
+          icon: Icons.inbox_outlined,
+          title: 'No found items reported',
+          message: 'Items you report as found will appear here',
+          actionLabel: 'Report Found Item',
+          onAction: () => context.go('/report-found'),
+        );
+      }
+    }
 
-  Widget _buildFoundItemsList() {
-    return _buildEmptyState(
-      icon: Icons.inbox_outlined,
-      title: 'No found items reported',
-      message: 'Items you report as found will appear here',
-      actionLabel: 'Report Found Item',
-      onAction: () => context.go('/report-found'),
+    return ListView.builder(
+      padding: AppTheme.getResponsivePadding(context),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return _buildItemCard(item);
+      },
     );
   }
 
@@ -134,15 +164,11 @@ class _MyReportsPageState extends State<MyReportsPage>
     );
   }
 
-  // Example of how items would be displayed when there is data
-  Widget _buildItemCard({
-    required String title,
-    required String category,
-    required String location,
-    required String date,
-    required String status,
-    Color statusColor = AppTheme.accentColor,
-  }) {
+  Widget _buildItemCard(Item item) {
+    Color statusColor = AppTheme.accentColor;
+    if (item.status == ItemStatus.claimed) statusColor = Colors.green;
+    if (item.status == ItemStatus.closed) statusColor = Colors.grey;
+
     return Card(
       margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
       child: ListTile(
@@ -150,25 +176,28 @@ class _MyReportsPageState extends State<MyReportsPage>
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(0.1),
+            color: (item.type == ItemType.lost ? Colors.red : Colors.green).withOpacity(0.1),
             borderRadius: BorderRadius.circular(AppTheme.radiusSM),
           ),
           child: Icon(
-            Icons.inventory_2_outlined,
-            color: AppTheme.primaryColor,
+            item.type == ItemType.lost ? Icons.search : Icons.check_circle,
+            color: item.type == ItemType.lost ? Colors.red : Colors.green,
           ),
         ),
         title: Text(
-          title,
+          item.title,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 4),
-            Text('$category • $location'),
+            Text('${item.category} • ${item.location}'),
             const SizedBox(height: 2),
-            Text(date, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+            Text(
+              item.dateLostFound.toString().split(' ')[0],
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
+            ),
           ],
         ),
         trailing: Container(
@@ -181,7 +210,7 @@ class _MyReportsPageState extends State<MyReportsPage>
             borderRadius: BorderRadius.circular(AppTheme.radiusSM),
           ),
           child: Text(
-            status,
+            item.status.name.toUpperCase(),
             style: TextStyle(
               color: statusColor,
               fontSize: 12,
@@ -190,7 +219,7 @@ class _MyReportsPageState extends State<MyReportsPage>
           ),
         ),
         onTap: () {
-          // View item details
+          // TODO: Navigate to item details
         },
       ),
     );

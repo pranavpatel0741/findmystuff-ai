@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
+import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../main.dart';
 
@@ -389,33 +390,95 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           ],
         ),
         const SizedBox(height: AppTheme.spaceLG),
-        Container(
-          padding: const EdgeInsets.all(AppTheme.space2XL),
-          decoration: BoxDecoration(
-            color: Colors.grey[100],
-            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-          ),
-          child: Center(
-            child: Column(
-              children: [
-                Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
-                const SizedBox(height: AppTheme.spaceMD),
-                Text(
-                  'No recent activity',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppTheme.textSecondary,
+        FutureBuilder(
+          future: client.items.getMyReports(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            
+            if (snapshot.hasError) {
+              return Container(
+                padding: const EdgeInsets.all(AppTheme.spaceMD),
+                decoration: BoxDecoration(
+                  color: Colors.red[50],
+                  borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                ),
+                child: Text('Error: ${snapshot.error}'),
+              );
+            }
+
+            final items = snapshot.data;
+            if (items == null || items.isEmpty) {
+              return Container(
+                padding: const EdgeInsets.all(AppTheme.space2XL),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+                ),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
+                      const SizedBox(height: AppTheme.spaceMD),
+                      Text(
+                        'No recent activity',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spaceSM),
+                      Text(
+                        'Your reports will appear here',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.textLight,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: AppTheme.spaceSM),
-                Text(
-                  'Your reports will appear here',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textLight,
+              );
+            }
+
+            // Show top 3 recent items
+            return Column(
+              children: items.take(3).map((item) => Card(
+                margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
+                child: ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: (item.type == ItemType.lost ? Colors.red : Colors.green).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      item.type == ItemType.lost ? Icons.search : Icons.check_circle,
+                      color: item.type == ItemType.lost ? Colors.red : Colors.green,
+                    ),
+                  ),
+                  title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(
+                    '${item.category} • ${item.location}\n${item.dateLostFound.toString().split(' ')[0]}',
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      item.status.name.toUpperCase(),
+                      style: const TextStyle(
+                        color: Colors.blue,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
-          ),
+              )).toList(),
+            );
+          },
         ),
       ],
     );
