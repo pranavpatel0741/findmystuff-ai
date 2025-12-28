@@ -82,28 +82,24 @@ class LandingFooter extends StatelessWidget {
   }
 
   Widget _buildBrandSection(BuildContext context) {
+    final isMobile = AppTheme.isMobile(context);
+    final logoSize = isMobile ? 44.0 : 64.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-              ),
-              child: const Icon(
-                Icons.search,
-                color: Colors.white,
-                size: 24,
-              ),
+            Image.asset(
+              'assets/images/logo.png',
+              width: logoSize,
+              height: logoSize,
+              fit: BoxFit.contain,
             ),
             const SizedBox(width: AppTheme.spaceSM),
             Text(
-              'Lost & Found',
+              'AgentGuard',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: Colors.white,

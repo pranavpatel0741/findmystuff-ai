@@ -1,34 +1,26 @@
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
-import '../widgets/navigation_bar.dart';
 import '../widgets/footer.dart';
 import '../widgets/feature_card.dart';
+import '../widgets/landing_shell.dart';
 
 /// Features page
-class FeaturesPage extends StatelessWidget {
+class FeaturesPage extends StatefulWidget {
   const FeaturesPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final isMobile = AppTheme.isMobile(context);
+  State<FeaturesPage> createState() => _FeaturesPageState();
+}
 
-    return Scaffold(
-      body: Column(
-        children: [
-          const LandingNavigationBar(),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  _buildHeroSection(context, isMobile),
-                  _buildFeaturesGrid(context, isMobile),
-                  const LandingFooter(),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+class _FeaturesPageState extends State<FeaturesPage> {
+  @override
+  Widget build(BuildContext context) {
+    return LandingShell(
+      childrenBuilder: (context, scrollController, isMobile) => [
+        _buildHeroSection(context, isMobile),
+        _buildFeaturesGrid(context, isMobile),
+        const LandingFooter(),
+      ],
     );
   }
 
@@ -78,7 +70,7 @@ class FeaturesPage extends StatelessWidget {
 
   Widget _buildFeaturesGrid(BuildContext context, bool isMobile) {
     return Container(
-      color: AppTheme.backgroundColor,
+      color: Colors.transparent,
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? AppTheme.spaceMD : AppTheme.space3XL,
         vertical: isMobile ? AppTheme.space3XL : AppTheme.space3XL * 1.5,

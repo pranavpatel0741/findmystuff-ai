@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:ui';
 import '../config/theme.dart';
 import '../widgets/particle_network_bg.dart';
 import '../widgets/navigation_bar.dart';
@@ -19,32 +19,73 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
   final ScrollController _scrollController = ScrollController();
   int _currentSection = 0;
 
+  final GlobalKey _scrollViewKey = GlobalKey();
+  final List<GlobalKey> _sectionKeys = List.generate(4, (_) => GlobalKey());
+  Size? _lastLayoutSize;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _updateActiveSection();
+    });
   }
 
   void _onScroll() {
-    // Update active dot based on scroll position
-    final height = MediaQuery.of(context).size.height;
-    final offset = _scrollController.offset;
+    _updateActiveSection();
+  }
 
-    // Define section boundaries
-    int section = 0;
-    if (offset < height * 0.5) {
-      section = 0; // Hero
-    } else if (offset < height * 1.5) {
-      section = 1; // Story
-    } else if (offset < height * 2.5) {
-      section = 2; // Features
-    } else {
-      section = 3; // Final
+  void _updateActiveSection() {
+    if (!mounted) return;
+    if (!_scrollController.hasClients) return;
+    final scrollViewCtx = _scrollViewKey.currentContext;
+    if (scrollViewCtx == null) return;
+    final scrollViewRenderObject = scrollViewCtx.findRenderObject();
+    if (scrollViewRenderObject == null) return;
+
+    final viewportHeight = MediaQuery.of(context).size.height;
+    final probeY = _scrollController.offset + viewportHeight * 0.33;
+
+    final positions = <double>[];
+    for (final key in _sectionKeys) {
+      final ctx = key.currentContext;
+      if (ctx == null) {
+        positions.add(double.nan);
+        continue;
+      }
+      final renderObject = ctx.findRenderObject();
+      if (renderObject is! RenderBox) {
+        positions.add(double.nan);
+        continue;
+      }
+
+      final dyInViewport = renderObject
+          .localToGlobal(Offset.zero, ancestor: scrollViewRenderObject)
+          .dy;
+      positions.add(_scrollController.offset + dyInViewport);
     }
 
-    if (section != _currentSection && section < 4) {
+    // If we can't measure, fall back to the previous section.
+    if (positions.any((p) => p.isNaN)) return;
+
+    int nextSection = 0;
+    for (var i = 0; i < positions.length; i++) {
+      final start = positions[i];
+      final end = (i + 1 < positions.length)
+          ? positions[i + 1]
+          : double.infinity;
+      if (probeY >= start && probeY < end) {
+        nextSection = i;
+        break;
+      }
+    }
+
+    if (nextSection != _currentSection) {
       setState(() {
-        _currentSection = section;
+        _currentSection = nextSection;
       });
     }
   }
@@ -56,28 +97,21 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
   }
 
   void _scrollToSection(int index) {
-    final height = MediaQuery.of(context).size.height;
-    double targetOffset;
-
-    switch (index) {
-      case 0:
-        targetOffset = 0; // Hero section
-        break;
-      case 1:
-        targetOffset = height; // Story section
-        break;
-      case 2:
-        targetOffset = height * 2; // Features section
-        break;
-      case 3:
-        targetOffset = height * 3; // Final section
-        break;
-      default:
-        targetOffset = 0;
+    final ctx = _sectionKeys[index].currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 1000),
+        curve: Curves.easeInOutCubic,
+        alignment: 0,
+      );
+      return;
     }
 
+    // Fallback (should be rare, e.g., during first frame).
+    final height = MediaQuery.of(context).size.height;
     _scrollController.animateTo(
-      targetOffset,
+      height * index,
       duration: const Duration(milliseconds: 1000),
       curve: Curves.easeInOutCubic,
     );
@@ -85,6 +119,15 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    if (_lastLayoutSize != size) {
+      _lastLayoutSize = size;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _updateActiveSection();
+      });
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       drawer: const MobileNavigationDrawer(),
@@ -95,13 +138,20 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
 
           // 2. Scrollable Content
           SingleChildScrollView(
+            key: _scrollViewKey,
             controller: _scrollController,
             child: Column(
               children: [
-                _buildHeroSection(),
-                _buildStorySection(),
-                _buildFeaturesSection(),
-                _buildFinalSection(),
+                KeyedSubtree(key: _sectionKeys[0], child: _buildHeroSection()),
+                KeyedSubtree(key: _sectionKeys[1], child: _buildStorySection()),
+                KeyedSubtree(
+                  key: _sectionKeys[2],
+                  child: _buildFeaturesSection(),
+                ),
+                KeyedSubtree(
+                  key: _sectionKeys[3],
+                  child: _buildFinalSection(),
+                ),
                 const LandingFooter(),
               ],
             ),
@@ -316,42 +366,51 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
   }
 
   Widget _buildGlassCard(String title, String desc, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(30),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.7),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.8)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 50, color: AppTheme.accentColor),
-          const SizedBox(height: 20),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: const EdgeInsets.all(AppTheme.spaceXL),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.72),
+            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+            border: Border.all(
+              color: AppTheme.textLight.withOpacity(0.25),
+              width: 1.5,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            desc,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              height: 1.5,
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 48, color: AppTheme.accentColor),
+              const SizedBox(height: AppTheme.spaceLG),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              Text(
+                desc,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppTheme.textSecondary,
+                  height: 1.6,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     ).animate().fadeIn().scale();
   }

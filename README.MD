@@ -72,4 +72,4 @@ Now you can run the Flutter application to connect to the server.
 
 ## Development Notes
 
--   **Generating Code:** If you modify the protocol files in `lost_and_found_server/lib/src/protocol`, you need to regenerate the Dart// filepath: /Users/dhrumil/code/lost_and_found/README.MD
+-   **Generating Code:** If you modify the protocol files in `lost_and_found_server/lib/src/protocol`, you need to regenerate the Dart.

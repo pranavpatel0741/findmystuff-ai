@@ -1,34 +1,28 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
-import '../widgets/navigation_bar.dart';
 import '../widgets/footer.dart';
+import '../widgets/landing_shell.dart';
 
 /// How It Works page
-class HowItWorksPage extends StatelessWidget {
+class HowItWorksPage extends StatefulWidget {
   const HowItWorksPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final isMobile = AppTheme.isMobile(context);
+  State<HowItWorksPage> createState() => _HowItWorksPageState();
+}
 
-    return Scaffold(
-      body: Column(
-        children: [
-          const LandingNavigationBar(),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  _buildHeroSection(context, isMobile),
-                  _buildLostItemsFlow(context, isMobile),
-                  _buildFoundItemsFlow(context, isMobile),
-                  const LandingFooter(),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+class _HowItWorksPageState extends State<HowItWorksPage> {
+  @override
+  Widget build(BuildContext context) {
+    return LandingShell(
+      childrenBuilder: (context, scrollController, isMobile) => [
+        _buildHeroSection(context, isMobile),
+        _buildLostItemsFlow(context, isMobile),
+        _buildFoundItemsFlow(context, isMobile),
+        const LandingFooter(),
+      ],
     );
   }
 
@@ -78,7 +72,7 @@ class HowItWorksPage extends StatelessWidget {
 
   Widget _buildLostItemsFlow(BuildContext context, bool isMobile) {
     return Container(
-      color: AppTheme.backgroundColor,
+      color: Colors.transparent,
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? AppTheme.spaceMD : AppTheme.space3XL,
         vertical: isMobile ? AppTheme.space3XL : AppTheme.space3XL * 1.5,
@@ -204,76 +198,87 @@ class HowItWorksPage extends StatelessWidget {
     IconData icon,
     Color color,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(AppTheme.spaceXL),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Step Number Circle
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [color, color.withOpacity(0.7)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.72),
+            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+            border: Border.all(
+              color: AppTheme.textLight.withOpacity(0.25),
+              width: 1.5,
             ),
-            child: Center(
-              child: Text(
-                '$number',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(AppTheme.spaceXL),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Step Number Circle
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [color, color.withOpacity(0.7)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusFull),
+                ),
+                child: Center(
+                  child: Text(
+                    '$number',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: AppTheme.spaceLG),
-          // Content
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              const SizedBox(width: AppTheme.spaceLG),
+              // Content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(icon, color: color, size: 24),
-                    const SizedBox(width: AppTheme.spaceSM),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
+                    Row(
+                      children: [
+                        Icon(icon, color: color, size: 24),
+                        const SizedBox(width: AppTheme.spaceSM),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTheme.spaceSM),
+                    Text(
+                      description,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: AppTheme.textSecondary,
+                        height: 1.6,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppTheme.spaceSM),
-                Text(
-                  description,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppTheme.textSecondary,
-                    height: 1.6,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

@@ -605,10 +605,6 @@ class _SignInScreenState extends State<SignInScreen> {
                                 },
                               ),
                             ),
-
-                            const SizedBox(height: 30),
-                            const Divider(),
-                            const SizedBox(height: 20),
                           ],
                         ),
                       ),
