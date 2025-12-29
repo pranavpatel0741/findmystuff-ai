@@ -30,4 +30,6 @@ serverpod:
     # Unfortunately, we can't use the `-o` flag directly because of an error
     # that happens on windows. Issue is tracked in the flutter
     # repository here: https://github.com/flutter/flutter/issues/157886
-    flutter_build: cd ../lost_and_found_flutter && flutter build web --base-href /app/ --wasm && rm -rf ../lost_and_found_server/web/app && mv build/web/ ../lost_and_found_server/web/app
+    # NOTE: We intentionally do not use `--wasm` here because some Flutter web
+    # plugins (including image picking) may not be available under WASM builds.
+    flutter_build: cd ../lost_and_found_flutter && flutter build web --base-href /app/ && rm -rf ../lost_and_found_server/web/app && mv build/web/ ../lost_and_found_server/web/app

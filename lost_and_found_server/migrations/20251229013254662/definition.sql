@@ -38,12 +38,19 @@ CREATE TABLE "claims" (
     "claimerId" bigint NOT NULL,
     "status" text NOT NULL,
     "notes" text NOT NULL,
-    "createdAt" timestamp without time zone
+    "description" text,
+    "proofPhotos" json,
+    "contactEmail" text,
+    "contactPhone" text,
+    "rejectionReason" text,
+    "createdAt" timestamp without time zone,
+    "updatedAt" timestamp without time zone
 );
 
 -- Indexes
 CREATE INDEX "claims_item_idx" ON "claims" USING btree ("itemId");
 CREATE INDEX "claims_claimer_idx" ON "claims" USING btree ("claimerId");
+CREATE INDEX "claims_status_idx" ON "claims" USING btree ("status");
 
 --
 -- Class Item as table items
@@ -58,6 +65,8 @@ CREATE TABLE "items" (
     "dateLostFound" timestamp without time zone NOT NULL,
     "status" text NOT NULL,
     "reporterId" bigint NOT NULL,
+    "aiAnalysis" text,
+    "embedding" json,
     "createdAt" timestamp without time zone,
     "updatedAt" timestamp without time zone
 );
@@ -67,6 +76,24 @@ CREATE INDEX "items_type_idx" ON "items" USING btree ("type");
 CREATE INDEX "items_status_idx" ON "items" USING btree ("status");
 CREATE INDEX "items_reporter_idx" ON "items" USING btree ("reporterId");
 CREATE INDEX "items_created_idx" ON "items" USING btree ("createdAt");
+
+--
+-- Class MatchConfirmation as table match_confirmations
+--
+CREATE TABLE "match_confirmations" (
+    "id" bigserial PRIMARY KEY,
+    "lostItemId" bigint NOT NULL,
+    "foundItemId" bigint NOT NULL,
+    "loserUserId" bigint NOT NULL,
+    "finderUserId" bigint NOT NULL,
+    "matchRequestId" bigint,
+    "confirmedAt" timestamp without time zone NOT NULL,
+    "notes" text
+);
+
+-- Indexes
+CREATE INDEX "match_confirmations_lost_item_idx" ON "match_confirmations" USING btree ("lostItemId");
+CREATE INDEX "match_confirmations_found_item_idx" ON "match_confirmations" USING btree ("foundItemId");
 
 --
 -- Class UserProfile as table user_profile
@@ -648,9 +675,9 @@ ALTER TABLE ONLY "serverpod_auth_core_session"
 -- MIGRATION VERSION FOR lost_and_found
 --
 INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
-    VALUES ('lost_and_found', '20251227232111389', now())
+    VALUES ('lost_and_found', '20251229013254662', now())
     ON CONFLICT ("module")
-    DO UPDATE SET "version" = '20251227232111389', "timestamp" = now();
+    DO UPDATE SET "version" = '20251229013254662', "timestamp" = now();
 
 --
 -- MIGRATION VERSION FOR serverpod

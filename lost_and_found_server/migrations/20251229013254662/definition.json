@@ -229,6 +229,20 @@
         },
         {
           "__className__": "serverpod.ColumnDefinition",
+          "name": "aiAnalysis",
+          "columnType": 0,
+          "isNullable": true,
+          "dartType": "String?"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "embedding",
+          "columnType": 8,
+          "isNullable": true,
+          "dartType": "List<double>?"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
           "name": "createdAt",
           "columnType": 4,
           "isNullable": true,
@@ -457,6 +471,13 @@
           "columnType": 0,
           "isNullable": false,
           "dartType": "String"
+        },
+        {
+          "__className__": "serverpod.ColumnDefinition",
+          "name": "fullAddress",
+          "columnType": 0,
+          "isNullable": true,
+          "dartType": "String?"
         },
         {
           "__className__": "serverpod.ColumnDefinition",
@@ -3198,7 +3219,7 @@
     {
       "__className__": "serverpod.DatabaseMigrationVersion",
       "module": "lost_and_found",
-      "version": "20251228200736492"
+      "version": "20251229013254662"
     },
     {
       "__className__": "serverpod.DatabaseMigrationVersion",
