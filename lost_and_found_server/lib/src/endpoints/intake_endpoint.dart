@@ -28,6 +28,7 @@ class IntakeEndpoint extends Endpoint {
     required List<IntakeFlag> flags,
     required String location,
     int? intakeMillis,
+    String? contentsPhoto,
   }) async {
     if (photos.length < minPhotos || photos.length > maxPhotos) {
       throw IntakeRejected(reason: 'Add $minPhotos to $maxPhotos photos.');
@@ -44,6 +45,9 @@ class IntakeEndpoint extends Endpoint {
     }
 
     final images = [for (final photo in photos) _image(photo)];
+    // A photo of what is inside: never published, and the source of the
+    // hardest question to fake.
+    final contents = contentsPhoto == null ? null : _image(contentsPhoto);
 
     final item = await ScopedSession(session, scope: SessionScope.claimant)
         .insertOwnItem(
@@ -59,6 +63,7 @@ class IntakeEndpoint extends Endpoint {
             intakeMillis: intakeMillis,
           ),
           sharpImages: images,
+          contentsImage: contents,
         );
 
     await session.serverpod.futureCallWithDelay(

@@ -1,0 +1,7 @@
+# The questions a claimant must answer. Open-ended, from a fixed set.
+class: ChallengeView
+fields:
+  claimId: int
+  questions: List<String>
+  # True when the item cannot be verified by questions; staff follow up.
+  unverifiable: bool

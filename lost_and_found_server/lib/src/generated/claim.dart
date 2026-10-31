@@ -12,61 +12,44 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/serverpod.dart' as _i1;
 import 'claim_status.dart' as _i2;
-import 'package:lost_and_found_server/src/generated/protocol.dart' as _i3;
 
 abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
   Claim._({
     this.id,
     required this.itemId,
-    required this.claimerId,
+    required this.reportId,
+    required this.claimantId,
+    required this.openedAt,
     required this.status,
-    required this.notes,
-    this.description,
-    this.proofPhotos,
-    this.contactEmail,
-    this.contactPhone,
-    this.rejectionReason,
-    this.createdAt,
-    this.updatedAt,
+    required this.reportPredatesListing,
+    required this.retryAllowed,
   });
 
   factory Claim({
     int? id,
     required int itemId,
-    required int claimerId,
+    required int reportId,
+    required _i1.UuidValue claimantId,
+    required DateTime openedAt,
     required _i2.ClaimStatus status,
-    required String notes,
-    String? description,
-    List<String>? proofPhotos,
-    String? contactEmail,
-    String? contactPhone,
-    String? rejectionReason,
-    DateTime? createdAt,
-    DateTime? updatedAt,
+    required bool reportPredatesListing,
+    required bool retryAllowed,
   }) = _ClaimImpl;
 
   factory Claim.fromJson(Map<String, dynamic> jsonSerialization) {
     return Claim(
       id: jsonSerialization['id'] as int?,
       itemId: jsonSerialization['itemId'] as int,
-      claimerId: jsonSerialization['claimerId'] as int,
+      reportId: jsonSerialization['reportId'] as int,
+      claimantId: _i1.UuidValueJsonExtension.fromJson(
+        jsonSerialization['claimantId'],
+      ),
+      openedAt: _i1.DateTimeJsonExtension.fromJson(
+        jsonSerialization['openedAt'],
+      ),
       status: _i2.ClaimStatus.fromJson((jsonSerialization['status'] as String)),
-      notes: jsonSerialization['notes'] as String,
-      description: jsonSerialization['description'] as String?,
-      proofPhotos: jsonSerialization['proofPhotos'] == null
-          ? null
-          : _i3.Protocol().deserialize<List<String>>(
-              jsonSerialization['proofPhotos'],
-            ),
-      contactEmail: jsonSerialization['contactEmail'] as String?,
-      contactPhone: jsonSerialization['contactPhone'] as String?,
-      rejectionReason: jsonSerialization['rejectionReason'] as String?,
-      createdAt: jsonSerialization['createdAt'] == null
-          ? null
-          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
-      updatedAt: jsonSerialization['updatedAt'] == null
-          ? null
-          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['updatedAt']),
+      reportPredatesListing: jsonSerialization['reportPredatesListing'] as bool,
+      retryAllowed: jsonSerialization['retryAllowed'] as bool,
     );
   }
 
@@ -79,25 +62,17 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   int itemId;
 
-  int claimerId;
+  int reportId;
+
+  _i1.UuidValue claimantId;
+
+  DateTime openedAt;
 
   _i2.ClaimStatus status;
 
-  String notes;
+  bool reportPredatesListing;
 
-  String? description;
-
-  List<String>? proofPhotos;
-
-  String? contactEmail;
-
-  String? contactPhone;
-
-  String? rejectionReason;
-
-  DateTime? createdAt;
-
-  DateTime? updatedAt;
+  bool retryAllowed;
 
   @override
   _i1.Table<int?> get table => t;
@@ -108,16 +83,12 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
   Claim copyWith({
     int? id,
     int? itemId,
-    int? claimerId,
+    int? reportId,
+    _i1.UuidValue? claimantId,
+    DateTime? openedAt,
     _i2.ClaimStatus? status,
-    String? notes,
-    String? description,
-    List<String>? proofPhotos,
-    String? contactEmail,
-    String? contactPhone,
-    String? rejectionReason,
-    DateTime? createdAt,
-    DateTime? updatedAt,
+    bool? reportPredatesListing,
+    bool? retryAllowed,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -125,34 +96,18 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       '__className__': 'Claim',
       if (id != null) 'id': id,
       'itemId': itemId,
-      'claimerId': claimerId,
+      'reportId': reportId,
+      'claimantId': claimantId.toJson(),
+      'openedAt': openedAt.toJson(),
       'status': status.toJson(),
-      'notes': notes,
-      if (description != null) 'description': description,
-      if (proofPhotos != null) 'proofPhotos': proofPhotos?.toJson(),
-      if (contactEmail != null) 'contactEmail': contactEmail,
-      if (contactPhone != null) 'contactPhone': contactPhone,
-      if (rejectionReason != null) 'rejectionReason': rejectionReason,
-      if (createdAt != null) 'createdAt': createdAt?.toJson(),
-      if (updatedAt != null) 'updatedAt': updatedAt?.toJson(),
+      'reportPredatesListing': reportPredatesListing,
+      'retryAllowed': retryAllowed,
     };
   }
 
   @override
   Map<String, dynamic> toJsonForProtocol() {
-    return {
-      '__className__': 'Claim',
-      if (id != null) 'id': id,
-      'itemId': itemId,
-      'claimerId': claimerId,
-      'status': status.toJson(),
-      'notes': notes,
-      if (description != null) 'description': description,
-      if (proofPhotos != null) 'proofPhotos': proofPhotos?.toJson(),
-      if (contactEmail != null) 'contactEmail': contactEmail,
-      if (contactPhone != null) 'contactPhone': contactPhone,
-      if (rejectionReason != null) 'rejectionReason': rejectionReason,
-    };
+    return {};
   }
 
   static ClaimInclude include() {
@@ -191,29 +146,21 @@ class _ClaimImpl extends Claim {
   _ClaimImpl({
     int? id,
     required int itemId,
-    required int claimerId,
+    required int reportId,
+    required _i1.UuidValue claimantId,
+    required DateTime openedAt,
     required _i2.ClaimStatus status,
-    required String notes,
-    String? description,
-    List<String>? proofPhotos,
-    String? contactEmail,
-    String? contactPhone,
-    String? rejectionReason,
-    DateTime? createdAt,
-    DateTime? updatedAt,
+    required bool reportPredatesListing,
+    required bool retryAllowed,
   }) : super._(
          id: id,
          itemId: itemId,
-         claimerId: claimerId,
+         reportId: reportId,
+         claimantId: claimantId,
+         openedAt: openedAt,
          status: status,
-         notes: notes,
-         description: description,
-         proofPhotos: proofPhotos,
-         contactEmail: contactEmail,
-         contactPhone: contactPhone,
-         rejectionReason: rejectionReason,
-         createdAt: createdAt,
-         updatedAt: updatedAt,
+         reportPredatesListing: reportPredatesListing,
+         retryAllowed: retryAllowed,
        );
 
   /// Returns a shallow copy of this [Claim]
@@ -223,34 +170,23 @@ class _ClaimImpl extends Claim {
   Claim copyWith({
     Object? id = _Undefined,
     int? itemId,
-    int? claimerId,
+    int? reportId,
+    _i1.UuidValue? claimantId,
+    DateTime? openedAt,
     _i2.ClaimStatus? status,
-    String? notes,
-    Object? description = _Undefined,
-    Object? proofPhotos = _Undefined,
-    Object? contactEmail = _Undefined,
-    Object? contactPhone = _Undefined,
-    Object? rejectionReason = _Undefined,
-    Object? createdAt = _Undefined,
-    Object? updatedAt = _Undefined,
+    bool? reportPredatesListing,
+    bool? retryAllowed,
   }) {
     return Claim(
       id: id is int? ? id : this.id,
       itemId: itemId ?? this.itemId,
-      claimerId: claimerId ?? this.claimerId,
+      reportId: reportId ?? this.reportId,
+      claimantId: claimantId ?? this.claimantId,
+      openedAt: openedAt ?? this.openedAt,
       status: status ?? this.status,
-      notes: notes ?? this.notes,
-      description: description is String? ? description : this.description,
-      proofPhotos: proofPhotos is List<String>?
-          ? proofPhotos
-          : this.proofPhotos?.map((e0) => e0).toList(),
-      contactEmail: contactEmail is String? ? contactEmail : this.contactEmail,
-      contactPhone: contactPhone is String? ? contactPhone : this.contactPhone,
-      rejectionReason: rejectionReason is String?
-          ? rejectionReason
-          : this.rejectionReason,
-      createdAt: createdAt is DateTime? ? createdAt : this.createdAt,
-      updatedAt: updatedAt is DateTime? ? updatedAt : this.updatedAt,
+      reportPredatesListing:
+          reportPredatesListing ?? this.reportPredatesListing,
+      retryAllowed: retryAllowed ?? this.retryAllowed,
     );
   }
 }
@@ -263,10 +199,23 @@ class ClaimUpdateTable extends _i1.UpdateTable<ClaimTable> {
     value,
   );
 
-  _i1.ColumnValue<int, int> claimerId(int value) => _i1.ColumnValue(
-    table.claimerId,
+  _i1.ColumnValue<int, int> reportId(int value) => _i1.ColumnValue(
+    table.reportId,
     value,
   );
+
+  _i1.ColumnValue<_i1.UuidValue, _i1.UuidValue> claimantId(
+    _i1.UuidValue value,
+  ) => _i1.ColumnValue(
+    table.claimantId,
+    value,
+  );
+
+  _i1.ColumnValue<DateTime, DateTime> openedAt(DateTime value) =>
+      _i1.ColumnValue(
+        table.openedAt,
+        value,
+      );
 
   _i1.ColumnValue<_i2.ClaimStatus, _i2.ClaimStatus> status(
     _i2.ClaimStatus value,
@@ -275,52 +224,16 @@ class ClaimUpdateTable extends _i1.UpdateTable<ClaimTable> {
     value,
   );
 
-  _i1.ColumnValue<String, String> notes(String value) => _i1.ColumnValue(
-    table.notes,
+  _i1.ColumnValue<bool, bool> reportPredatesListing(bool value) =>
+      _i1.ColumnValue(
+        table.reportPredatesListing,
+        value,
+      );
+
+  _i1.ColumnValue<bool, bool> retryAllowed(bool value) => _i1.ColumnValue(
+    table.retryAllowed,
     value,
   );
-
-  _i1.ColumnValue<String, String> description(String? value) => _i1.ColumnValue(
-    table.description,
-    value,
-  );
-
-  _i1.ColumnValue<List<String>, List<String>> proofPhotos(
-    List<String>? value,
-  ) => _i1.ColumnValue(
-    table.proofPhotos,
-    value,
-  );
-
-  _i1.ColumnValue<String, String> contactEmail(String? value) =>
-      _i1.ColumnValue(
-        table.contactEmail,
-        value,
-      );
-
-  _i1.ColumnValue<String, String> contactPhone(String? value) =>
-      _i1.ColumnValue(
-        table.contactPhone,
-        value,
-      );
-
-  _i1.ColumnValue<String, String> rejectionReason(String? value) =>
-      _i1.ColumnValue(
-        table.rejectionReason,
-        value,
-      );
-
-  _i1.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
-      _i1.ColumnValue(
-        table.createdAt,
-        value,
-      );
-
-  _i1.ColumnValue<DateTime, DateTime> updatedAt(DateTime? value) =>
-      _i1.ColumnValue(
-        table.updatedAt,
-        value,
-      );
 }
 
 class ClaimTable extends _i1.Table<int?> {
@@ -330,8 +243,16 @@ class ClaimTable extends _i1.Table<int?> {
       'itemId',
       this,
     );
-    claimerId = _i1.ColumnInt(
-      'claimerId',
+    reportId = _i1.ColumnInt(
+      'reportId',
+      this,
+    );
+    claimantId = _i1.ColumnUuid(
+      'claimantId',
+      this,
+    );
+    openedAt = _i1.ColumnDateTime(
+      'openedAt',
       this,
     );
     status = _i1.ColumnEnum(
@@ -339,36 +260,12 @@ class ClaimTable extends _i1.Table<int?> {
       this,
       _i1.EnumSerialization.byName,
     );
-    notes = _i1.ColumnString(
-      'notes',
+    reportPredatesListing = _i1.ColumnBool(
+      'reportPredatesListing',
       this,
     );
-    description = _i1.ColumnString(
-      'description',
-      this,
-    );
-    proofPhotos = _i1.ColumnSerializable<List<String>>(
-      'proofPhotos',
-      this,
-    );
-    contactEmail = _i1.ColumnString(
-      'contactEmail',
-      this,
-    );
-    contactPhone = _i1.ColumnString(
-      'contactPhone',
-      this,
-    );
-    rejectionReason = _i1.ColumnString(
-      'rejectionReason',
-      this,
-    );
-    createdAt = _i1.ColumnDateTime(
-      'createdAt',
-      this,
-    );
-    updatedAt = _i1.ColumnDateTime(
-      'updatedAt',
+    retryAllowed = _i1.ColumnBool(
+      'retryAllowed',
       this,
     );
   }
@@ -377,40 +274,28 @@ class ClaimTable extends _i1.Table<int?> {
 
   late final _i1.ColumnInt itemId;
 
-  late final _i1.ColumnInt claimerId;
+  late final _i1.ColumnInt reportId;
+
+  late final _i1.ColumnUuid claimantId;
+
+  late final _i1.ColumnDateTime openedAt;
 
   late final _i1.ColumnEnum<_i2.ClaimStatus> status;
 
-  late final _i1.ColumnString notes;
+  late final _i1.ColumnBool reportPredatesListing;
 
-  late final _i1.ColumnString description;
-
-  late final _i1.ColumnSerializable<List<String>> proofPhotos;
-
-  late final _i1.ColumnString contactEmail;
-
-  late final _i1.ColumnString contactPhone;
-
-  late final _i1.ColumnString rejectionReason;
-
-  late final _i1.ColumnDateTime createdAt;
-
-  late final _i1.ColumnDateTime updatedAt;
+  late final _i1.ColumnBool retryAllowed;
 
   @override
   List<_i1.Column> get columns => [
     id,
     itemId,
-    claimerId,
+    reportId,
+    claimantId,
+    openedAt,
     status,
-    notes,
-    description,
-    proofPhotos,
-    contactEmail,
-    contactPhone,
-    rejectionReason,
-    createdAt,
-    updatedAt,
+    reportPredatesListing,
+    retryAllowed,
   ];
 }
 

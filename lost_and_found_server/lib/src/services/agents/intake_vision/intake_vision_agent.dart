@@ -49,6 +49,27 @@ class IntakeVisionAgent {
     return VisionAttributes.fromModel(json, frameCount: photos.length);
   }
 
+  /// Lists what is visible in the finder's photo of the inside of the item.
+  Future<List<String>> readContents(Uint8List photo) async {
+    final json = await _model.generateJson(
+      model: modelId,
+      system: intakeContentsPrompt,
+      schema: intakeContentsSchema,
+      parts: [
+        {
+          'inline_data': {
+            'mime_type': _mimeType(photo),
+            'data': base64Encode(photo),
+          },
+        },
+      ],
+    );
+    return [
+      for (final c in (json['contents'] as List? ?? const []))
+        if (c is String && c.trim().isNotEmpty) c.trim(),
+    ];
+  }
+
   static String _mimeType(Uint8List bytes) =>
       bytes.length > 1 && bytes[0] == 0x89 && bytes[1] == 0x50
       ? 'image/png'

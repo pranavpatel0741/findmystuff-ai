@@ -117,6 +117,16 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
       unverifiable: attributes.unverifiable,
     );
 
+    // What the finder photographed inside: read once, sealed, never shown.
+    final contentsPhoto = await sealedContentsPhoto(session, job.itemId);
+    if (contentsPhoto != null) {
+      await recordContents(
+        session,
+        job.itemId,
+        await agent.readContents(contentsPhoto),
+      );
+    }
+
     // The public image comes from a frame with no legible personal details.
     final safe = [
       for (final (i, photo) in photos.indexed)

@@ -1,0 +1,51 @@
+import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
+import 'package:serverpod_auth_idp_server/providers/email.dart'
+    show EmailAccount;
+
+/// Who may review claims and sign releases: the emails listed in the
+/// `adminEmails` password (config/passwords.yaml or the matching
+/// environment variable), separated by commas or spaces.
+Set<String> adminEmailsFrom(String? raw) => {
+  for (final e in (raw ?? '').split(RegExp(r'[,\s]+')))
+    if (e.trim().isNotEmpty) e.trim().toLowerCase(),
+};
+
+/// Gives Serverpod's admin scope to each of [accounts] (email to auth user)
+/// whose email is in [adminEmails], and takes it away from the rest. A
+/// changed scope reaches the user's app the next time their sign-in
+/// refreshes.
+Future<void> applyAdminList(
+  Session session, {
+  required Map<String, UuidValue> accounts,
+  required Set<String> adminEmails,
+}) async {
+  const users = AuthUsers();
+  for (final MapEntry(key: email, value: id) in accounts.entries) {
+    final user = await users.get(session, authUserId: id);
+    final scopes = {
+      for (final name in user.scopeNames) Scope(name),
+    };
+    final isAdmin = scopes.contains(Scope.admin);
+    final shouldBe = adminEmails.contains(email.toLowerCase());
+    if (isAdmin == shouldBe) continue;
+    final updated = {...scopes};
+    if (shouldBe) {
+      updated.add(Scope.admin);
+    } else {
+      updated.remove(Scope.admin);
+    }
+    await users.update(session, authUserId: id, scopes: updated);
+  }
+}
+
+/// Brings every email account in line with the admin list. Run at start-up,
+/// so editing the list and restarting the server is enough.
+Future<void> syncAdminScopes(Session session, Set<String> adminEmails) async {
+  final accounts = await EmailAccount.db.find(session);
+  await applyAdminList(
+    session,
+    accounts: {for (final a in accounts) a.email: a.authUserId},
+    adminEmails: adminEmails,
+  );
+}

@@ -8,6 +8,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
 import 'src/services/email/smtp_email_service.dart';
+import 'src/services/admins.dart';
 import 'src/services/intake_vision_call.dart';
 import 'src/web/routes/app_config_route.dart';
 import 'src/web/routes/root.dart';
@@ -33,6 +34,20 @@ void run(List<String> args) async {
       EmailIdpConfigFromPasswords(
         sendRegistrationVerificationCode: _sendRegistrationCode,
         sendPasswordResetVerificationCode: _sendPasswordResetCode,
+        // Staff on the admin list can review claims from their first
+        // sign-in.
+        onAfterAccountCreated:
+            (
+              session, {
+              required email,
+              required authUserId,
+              required emailAccountId,
+              required transaction,
+            }) => applyAdminList(
+              session,
+              accounts: {email: authUserId},
+              adminEmails: adminEmailsFrom(pod.getPassword('adminEmails')),
+            ),
       ),
     ],
   );
@@ -81,6 +96,17 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+
+  // Keep the admin scope in line with the admin email list.
+  final session = await pod.createSession(enableLogging: false);
+  try {
+    await syncAdminScopes(
+      session,
+      adminEmailsFrom(pod.getPassword('adminEmails')),
+    );
+  } finally {
+    await session.close();
+  }
 }
 
 void _sendRegistrationCode(

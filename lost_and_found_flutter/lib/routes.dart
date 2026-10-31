@@ -12,6 +12,8 @@ import 'screens/my_reports_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/sign_in_screen.dart';
 import 'screens/search_results_page.dart';
+import 'screens/challenge_page.dart';
+import 'screens/admin_claims_page.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 /// GoRouter configuration for the application
@@ -65,6 +67,16 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/profile',
       builder: (context, state) => const SignInScreen(child: ProfilePage()),
+    ),
+    GoRoute(
+      path: '/claim',
+      builder: (context, state) => SignInScreen(
+        child: ChallengePage(challenge: state.extra as ChallengeView),
+      ),
+    ),
+    GoRoute(
+      path: '/admin',
+      builder: (context, state) => const SignInScreen(child: AdminClaimsPage()),
     ),
     GoRoute(
       path: '/results',

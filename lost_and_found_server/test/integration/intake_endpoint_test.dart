@@ -140,6 +140,35 @@ void main() {
           [_photo(1), _photo(2), _photo(3)],
         );
       });
+      test(
+        'keeps a photo of the contents private, apart from the rest',
+        () async {
+          final id = await endpoints.intake.submitFound(
+            as(_finder),
+            photos: [_photo(1), _photo(2), _photo(3)],
+            category: 'Bag/Backpack',
+            flags: [IntakeFlag.closedWithContents],
+            location: 'Library',
+            contentsPhoto: _photo(9),
+          );
+          final session = as(_admin, {Scope.admin}).build();
+          final sealed = await ScopedSession(
+            session,
+            scope: SessionScope.admin,
+          ).itemSealed(id);
+          expect(sealed!.sharpImageKeys, hasLength(3));
+          final key = sealed.contentsImageKey!;
+          expect(sealed.sharpImageKeys, isNot(contains(key)));
+          expect(
+            await session.storage.fileExists(storageId: 'private', path: key),
+            isTrue,
+          );
+          expect(
+            await session.storage.fileExists(storageId: 'public', path: key),
+            isFalse,
+          );
+        },
+      );
 
       test(
         'queues the vision step instead of making the finder wait',

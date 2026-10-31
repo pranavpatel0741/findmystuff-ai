@@ -1,0 +1,24 @@
+# Everything an admin needs to decide a claim, computed by rule, never
+# narrated. Admin-only.
+class: EvidencePacket
+fields:
+  claimId: int
+  itemId: int
+  category: String
+  status: ClaimStatus
+  openedAt: DateTime
+  # Shown so nobody infers it themselves: being signed in proves nothing
+  # about ownership.
+  identity: String
+  reportFiledAt: DateTime
+  firstPublicVisibility: DateTime?
+  reportPredatesListing: bool
+  answers: List<GradedAnswer>
+  consistent: int
+  required: int
+  passed: bool
+  unverifiable: bool
+  contentsMatched: bool
+  # Highest evidence tier reached without in-person proof (0-3).
+  tier: int
+  tierReason: String

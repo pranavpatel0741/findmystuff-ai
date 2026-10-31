@@ -54,13 +54,18 @@ class ApiService {
     required List<IntakeFlag> flags,
     required String location,
     required Duration timeTaken,
+    XFile? contentsPhoto,
   }) async {
+    final contents = contentsPhoto == null
+        ? <String>[]
+        : await _convertPhotosToBase64([contentsPhoto]);
     return client.intake.submitFound(
       photos: await _convertPhotosToBase64(photos),
       category: category,
       flags: flags,
       location: location,
       intakeMillis: timeTaken.inMilliseconds,
+      contentsPhoto: contents.firstOrNull,
     );
   }
 
@@ -89,6 +94,46 @@ class ApiService {
       client.search.searchAgain(reportId);
 
   Future<List<LossReport>> myLossReports() => client.search.myLossReports();
+
+  /// Starts a claim on an item from one of your searches. Returns the
+  /// questions to answer.
+  Future<ChallengeView> openClaim(int reportId, int itemId) =>
+      client.claim.openClaim(reportId, itemId);
+
+  Future<ClaimView> answerChallenge(int claimId, List<String> answers) =>
+      client.claim.answerChallenge(claimId, answers);
+
+  Future<List<ClaimView>> myClaims() => client.claim.myClaims();
+
+  // ---- Staff (admin scope only) ----
+
+  Future<List<ClaimQueueEntry>> claimQueue() => client.admin.claimQueue();
+
+  Future<EvidencePacket> evidencePacket(int claimId) =>
+      client.admin.evidencePacket(claimId);
+
+  Future<void> releaseClaim(
+    int claimId, {
+    required bool possessionProof,
+    String? reason,
+  }) => client.admin.release(
+    claimId,
+    possessionProof: possessionProof,
+    reason: reason,
+  );
+
+  Future<void> rejectClaim(int claimId, {String? reason}) =>
+      client.admin.reject(claimId, reason: reason);
+
+  Future<void> allowRetry(int claimId) => client.admin.allowRetry(claimId);
+
+  Future<bool> isAdmin() async {
+    try {
+      return await client.claim.isAdmin();
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<Map<String, dynamic>> createClaim({
     required int itemId,

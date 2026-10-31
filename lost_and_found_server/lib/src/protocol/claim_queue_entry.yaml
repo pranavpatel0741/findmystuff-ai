@@ -1,0 +1,7 @@
+class: ClaimQueueEntry
+fields:
+  claimId: int
+  itemId: int
+  category: String
+  status: ClaimStatus
+  openedAt: DateTime

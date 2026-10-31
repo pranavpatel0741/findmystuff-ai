@@ -1,0 +1,20 @@
+# A person's signed decision on a claim (I4). Nothing else releases an item.
+class: ClaimDecision
+serverOnly: true
+table: claim_decision
+fields:
+  claimId: int, relation(parent=claims, onDelete=Cascade)
+  signerId: UuidValue
+  signedAt: DateTime
+  released: bool
+  # Evidence tier at signing, computed by rule.
+  tier: int
+  # The admin saw possession proof in person (tier 4).
+  possessionProof: bool
+  # Questions, answers and per-question results as signed, in JSON.
+  transcript: String
+  reason: String?
+indexes:
+  claim_decision_claim_idx:
+    fields: claimId
+    unique: true

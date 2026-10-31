@@ -1,0 +1,7 @@
+# The grade agent's only possible answers for one answer against one feature.
+enum: GradeResult
+serialized: byName
+values:
+  - consistent
+  - inconsistent
+  - unclear

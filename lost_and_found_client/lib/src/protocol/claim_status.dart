@@ -13,21 +13,24 @@
 import 'package:serverpod_client/serverpod_client.dart' as _i1;
 
 enum ClaimStatus implements _i1.SerializableModel {
-  pending,
-  approved,
-  rejected,
-  completed;
+  challenged,
+  inReview,
+  notVerified,
+  released,
+  rejected;
 
   static ClaimStatus fromJson(String name) {
     switch (name) {
-      case 'pending':
-        return ClaimStatus.pending;
-      case 'approved':
-        return ClaimStatus.approved;
+      case 'challenged':
+        return ClaimStatus.challenged;
+      case 'inReview':
+        return ClaimStatus.inReview;
+      case 'notVerified':
+        return ClaimStatus.notVerified;
+      case 'released':
+        return ClaimStatus.released;
       case 'rejected':
         return ClaimStatus.rejected;
-      case 'completed':
-        return ClaimStatus.completed;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "ClaimStatus"',

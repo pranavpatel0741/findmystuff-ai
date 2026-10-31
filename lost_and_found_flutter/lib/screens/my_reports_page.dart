@@ -21,7 +21,7 @@ class _MyReportsPageState extends State<MyReportsPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -57,6 +57,7 @@ class _MyReportsPageState extends State<MyReportsPage>
           tabs: const [
             Tab(text: 'Lost Items', icon: Icon(Icons.search)),
             Tab(text: 'Found Items', icon: Icon(Icons.check_circle)),
+            Tab(text: 'Claims', icon: Icon(Icons.verified_outlined)),
           ],
         ),
       ),
@@ -94,6 +95,7 @@ class _MyReportsPageState extends State<MyReportsPage>
                       ],
                     ),
               _buildItemsList(foundItems, false),
+              _buildClaimsList(),
             ],
           );
         },
@@ -217,6 +219,33 @@ class _MyReportsPageState extends State<MyReportsPage>
       ),
     );
   }
+
+  /// Your claims, in plain words: never which answers were right.
+  Widget _buildClaimsList() => FutureBuilder<List<ClaimView>>(
+    future: ApiService().myClaims(),
+    builder: (context, snapshot) {
+      final claims = snapshot.data;
+      if (claims == null) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (claims.isEmpty) {
+        return const Center(child: Text('You haven’t claimed anything yet'));
+      }
+      return ListView(
+        padding: AppTheme.getResponsivePadding(context),
+        children: [
+          for (final c in claims)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.verified_outlined),
+                title: Text(c.category),
+                subtitle: Text(c.message),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 
   Widget _buildItemCard(Item item) {
     Color statusColor = AppTheme.accentColor;

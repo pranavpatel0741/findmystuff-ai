@@ -19,6 +19,8 @@ abstract class ItemSealed
     this.id,
     required this.itemId,
     this.sharpImageKeys,
+    this.contentsImageKey,
+    this.contentsInside,
     this.attributes,
     this.visionModel,
     this.visionPrompt,
@@ -33,6 +35,8 @@ abstract class ItemSealed
     int? id,
     required int itemId,
     List<String>? sharpImageKeys,
+    String? contentsImageKey,
+    List<String>? contentsInside,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
@@ -51,6 +55,12 @@ abstract class ItemSealed
           ? null
           : _i2.Protocol().deserialize<List<String>>(
               jsonSerialization['sharpImageKeys'],
+            ),
+      contentsImageKey: jsonSerialization['contentsImageKey'] as String?,
+      contentsInside: jsonSerialization['contentsInside'] == null
+          ? null
+          : _i2.Protocol().deserialize<List<String>>(
+              jsonSerialization['contentsInside'],
             ),
       attributes: jsonSerialization['attributes'] as String?,
       visionModel: jsonSerialization['visionModel'] as String?,
@@ -86,6 +96,10 @@ abstract class ItemSealed
 
   List<String>? sharpImageKeys;
 
+  String? contentsImageKey;
+
+  List<String>? contentsInside;
+
   String? attributes;
 
   String? visionModel;
@@ -112,6 +126,8 @@ abstract class ItemSealed
     int? id,
     int? itemId,
     List<String>? sharpImageKeys,
+    String? contentsImageKey,
+    List<String>? contentsInside,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
@@ -128,6 +144,8 @@ abstract class ItemSealed
       if (id != null) 'id': id,
       'itemId': itemId,
       if (sharpImageKeys != null) 'sharpImageKeys': sharpImageKeys?.toJson(),
+      if (contentsImageKey != null) 'contentsImageKey': contentsImageKey,
+      if (contentsInside != null) 'contentsInside': contentsInside?.toJson(),
       if (attributes != null) 'attributes': attributes,
       if (visionModel != null) 'visionModel': visionModel,
       if (visionPrompt != null) 'visionPrompt': visionPrompt,
@@ -181,6 +199,8 @@ class _ItemSealedImpl extends ItemSealed {
     int? id,
     required int itemId,
     List<String>? sharpImageKeys,
+    String? contentsImageKey,
+    List<String>? contentsInside,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
@@ -193,6 +213,8 @@ class _ItemSealedImpl extends ItemSealed {
          id: id,
          itemId: itemId,
          sharpImageKeys: sharpImageKeys,
+         contentsImageKey: contentsImageKey,
+         contentsInside: contentsInside,
          attributes: attributes,
          visionModel: visionModel,
          visionPrompt: visionPrompt,
@@ -211,6 +233,8 @@ class _ItemSealedImpl extends ItemSealed {
     Object? id = _Undefined,
     int? itemId,
     Object? sharpImageKeys = _Undefined,
+    Object? contentsImageKey = _Undefined,
+    Object? contentsInside = _Undefined,
     Object? attributes = _Undefined,
     Object? visionModel = _Undefined,
     Object? visionPrompt = _Undefined,
@@ -226,6 +250,12 @@ class _ItemSealedImpl extends ItemSealed {
       sharpImageKeys: sharpImageKeys is List<String>?
           ? sharpImageKeys
           : this.sharpImageKeys?.map((e0) => e0).toList(),
+      contentsImageKey: contentsImageKey is String?
+          ? contentsImageKey
+          : this.contentsImageKey,
+      contentsInside: contentsInside is List<String>?
+          ? contentsInside
+          : this.contentsInside?.map((e0) => e0).toList(),
       attributes: attributes is String? ? attributes : this.attributes,
       visionModel: visionModel is String? ? visionModel : this.visionModel,
       visionPrompt: visionPrompt is String? ? visionPrompt : this.visionPrompt,
@@ -258,6 +288,19 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
     List<String>? value,
   ) => _i1.ColumnValue(
     table.sharpImageKeys,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> contentsImageKey(String? value) =>
+      _i1.ColumnValue(
+        table.contentsImageKey,
+        value,
+      );
+
+  _i1.ColumnValue<List<String>, List<String>> contentsInside(
+    List<String>? value,
+  ) => _i1.ColumnValue(
+    table.contentsInside,
     value,
   );
 
@@ -319,6 +362,14 @@ class ItemSealedTable extends _i1.Table<int?> {
       'sharpImageKeys',
       this,
     );
+    contentsImageKey = _i1.ColumnString(
+      'contentsImageKey',
+      this,
+    );
+    contentsInside = _i1.ColumnSerializable<List<String>>(
+      'contentsInside',
+      this,
+    );
     attributes = _i1.ColumnString(
       'attributes',
       this,
@@ -359,6 +410,10 @@ class ItemSealedTable extends _i1.Table<int?> {
 
   late final _i1.ColumnSerializable<List<String>> sharpImageKeys;
 
+  late final _i1.ColumnString contentsImageKey;
+
+  late final _i1.ColumnSerializable<List<String>> contentsInside;
+
   late final _i1.ColumnString attributes;
 
   late final _i1.ColumnString visionModel;
@@ -380,6 +435,8 @@ class ItemSealedTable extends _i1.Table<int?> {
     id,
     itemId,
     sharpImageKeys,
+    contentsImageKey,
+    contentsInside,
     attributes,
     visionModel,
     visionPrompt,

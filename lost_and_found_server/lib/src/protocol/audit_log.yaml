@@ -1,0 +1,15 @@
+# Append-only record of state changes (I6). Rows are only ever inserted.
+class: AuditLog
+serverOnly: true
+table: audit_log
+fields:
+  entity: String
+  entityId: int
+  fromState: String?
+  toState: String
+  actor: UuidValue?
+  at: DateTime
+  reason: String?
+indexes:
+  audit_log_entity_idx:
+    fields: entity, entityId

@@ -1,0 +1,22 @@
+# The questions a claim asked and how each answer graded. Sealed.
+class: Challenge
+serverOnly: true
+table: challenge
+fields:
+  claimId: int, relation(parent=claims, onDelete=Cascade)
+  # Which sealed features were used ("distinguishing:0", "contents:1", ...).
+  featureKeys: List<String>
+  questions: List<String>
+  # Consistent answers needed to pass: 2 of 3, or 2 of 2.
+  required: int
+  # Fewer than two usable features: cannot be verified by questions.
+  unverifiable: bool
+  answers: List<String>?
+  results: List<GradeResult>?
+  gradeModel: String?
+  gradePrompt: String?
+  answeredAt: DateTime?
+indexes:
+  challenge_claim_idx:
+    fields: claimId
+    unique: true

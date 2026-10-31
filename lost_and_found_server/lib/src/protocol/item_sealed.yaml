@@ -8,6 +8,11 @@ fields:
   # Private-storage paths of the finder's sharp photos. Never sent to a
   # client (I5).
   sharpImageKeys: List<String>?
+  # Private-storage path of the finder's photo of what is inside, and what
+  # vision read from it. Never published; a question nobody can answer from
+  # the public view (evidence tier 3).
+  contentsImageKey: String?
+  contentsInside: List<String>?
   # Vision Agent JSON.
   attributes: String?
   # Model and prompt version that produced [attributes].

@@ -8,6 +8,17 @@ emailIdp:
   - finishPasswordReset:
 jwtRefresh:
   - refreshAccessToken:
+admin:
+  - claimQueue:
+  - evidencePacket:
+  - release:
+  - reject:
+  - allowRetry:
+claim:
+  - openClaim:
+  - answerChallenge:
+  - myClaims:
+  - isAdmin:
 googlePlaces:
   - search:
   - getDetails:

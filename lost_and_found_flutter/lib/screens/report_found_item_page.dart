@@ -24,6 +24,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
   final _locationController = TextEditingController();
   final _timer = Stopwatch()..start();
   List<XFile> _photos = [];
+  XFile? _contentsPhoto;
   String? _category;
   final Set<IntakeFlag> _flags = {};
   bool _isSubmitting = false;
@@ -79,6 +80,9 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
         flags: _flags.toList(),
         location: _locationController.text.trim(),
         timeTaken: _timer.elapsed,
+        contentsPhoto: _flags.contains(IntakeFlag.closedWithContents)
+            ? _contentsPhoto
+            : null,
       );
       if (!mounted) return;
       _show('Thanks, you’re done. Receipt #$receipt.', error: false);
@@ -176,6 +180,23 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                       ),
                   ],
                 ),
+                if (_flags.contains(IntakeFlag.closedWithContents)) ...[
+                  const SizedBox(height: AppTheme.spaceLG),
+                  Text('Photo of what’s inside', style: text.titleMedium),
+                  Text(
+                    'Only staff ever see it. It lets the owner prove the '
+                    'item is theirs.',
+                    style: text.bodySmall?.copyWith(
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spaceSM),
+                  PhotoCaptureWidget(
+                    maxPhotos: 1,
+                    onPhotosChanged: (photos) =>
+                        setState(() => _contentsPhoto = photos.firstOrNull),
+                  ),
+                ],
                 const SizedBox(height: AppTheme.spaceXL),
 
                 TextField(

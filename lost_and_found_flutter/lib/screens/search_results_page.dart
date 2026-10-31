@@ -101,7 +101,8 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                   ),
                 ),
                 const SizedBox(height: AppTheme.spaceLG),
-                for (final item in items) _ResultCard(item: item),
+                for (final item in items)
+                  _ResultCard(item: item, reportId: _result.reportId),
               ],
             ),
     );
@@ -109,9 +110,29 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.item});
+  const _ResultCard({required this.item, required this.reportId});
 
   final ItemSummary item;
+  final int reportId;
+
+  Future<void> _claim(BuildContext context) async {
+    try {
+      final challenge = await ApiService().openClaim(reportId, item.id);
+      if (context.mounted) context.push('/claim', extra: challenge);
+    } on ClaimRejected catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.reason)));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t start a claim. Try again.')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +154,12 @@ class _ResultCard extends StatelessWidget {
           ),
           ListTile(
             title: Text(item.category),
+            trailing: item.type == ItemType.found
+                ? TextButton(
+                    onPressed: () => _claim(context),
+                    child: const Text('This is mine'),
+                  )
+                : null,
             subtitle: Text(
               '${item.type == ItemType.found ? 'Found' : 'Lost'} '
               '${date.day}/${date.month}/${date.year}',

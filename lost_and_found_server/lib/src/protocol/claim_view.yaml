@@ -1,0 +1,9 @@
+# What a claimant sees of their claim: its status in plain words, never
+# which answers were right.
+class: ClaimView
+fields:
+  claimId: int
+  itemId: int
+  category: String
+  status: ClaimStatus
+  message: String

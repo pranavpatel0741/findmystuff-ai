@@ -16,20 +16,25 @@ import 'package:serverpod_client/serverpod_client.dart' as _i2;
 import 'dart:async' as _i3;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _i4;
-import 'package:lost_and_found_client/src/protocol/google_place_prediction.dart'
+import 'package:lost_and_found_client/src/protocol/claim_queue_entry.dart'
     as _i5;
+import 'package:lost_and_found_client/src/protocol/evidence_packet.dart' as _i6;
+import 'package:lost_and_found_client/src/protocol/challenge_view.dart' as _i7;
+import 'package:lost_and_found_client/src/protocol/claim_view.dart' as _i8;
+import 'package:lost_and_found_client/src/protocol/google_place_prediction.dart'
+    as _i9;
 import 'package:lost_and_found_client/src/protocol/google_place_details.dart'
-    as _i6;
-import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i7;
-import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i8;
-import 'package:lost_and_found_client/src/protocol/item.dart' as _i9;
-import 'package:lost_and_found_client/src/protocol/item_status.dart' as _i10;
+    as _i10;
+import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i11;
+import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i12;
+import 'package:lost_and_found_client/src/protocol/item.dart' as _i13;
+import 'package:lost_and_found_client/src/protocol/item_status.dart' as _i14;
 import 'package:lost_and_found_client/src/protocol/loss_report_result.dart'
-    as _i11;
-import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i12;
-import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i13;
-import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i14;
-import 'protocol.dart' as _i15;
+    as _i15;
+import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i16;
+import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i17;
+import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i18;
+import 'protocol.dart' as _i19;
 
 /// By extending [EmailIdpBaseEndpoint], the email identity provider endpoints
 /// are made available on the server and enable the corresponding sign-in widget
@@ -245,6 +250,113 @@ class EndpointJwtRefresh extends _i4.EndpointRefreshJwtTokens {
   );
 }
 
+/// Claim review for lost-and-found staff. Only accounts with the admin scope
+/// (granted from the admin email list) can call any of this.
+/// {@category Endpoint}
+class EndpointAdmin extends _i2.EndpointRef {
+  EndpointAdmin(_i2.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'admin';
+
+  _i3.Future<List<_i5.ClaimQueueEntry>> claimQueue() =>
+      caller.callServerEndpoint<List<_i5.ClaimQueueEntry>>(
+        'admin',
+        'claimQueue',
+        {},
+      );
+
+  _i3.Future<_i6.EvidencePacket> evidencePacket(int claimId) =>
+      caller.callServerEndpoint<_i6.EvidencePacket>(
+        'admin',
+        'evidencePacket',
+        {'claimId': claimId},
+      );
+
+  /// Signs a release. [possessionProof]: the claimant showed it was theirs
+  /// in person (the device unlocked, the serial matched a receipt).
+  _i3.Future<void> release(
+    int claimId, {
+    required bool possessionProof,
+    String? reason,
+  }) => caller.callServerEndpoint<void>(
+    'admin',
+    'release',
+    {
+      'claimId': claimId,
+      'possessionProof': possessionProof,
+      'reason': reason,
+    },
+  );
+
+  _i3.Future<void> reject(
+    int claimId, {
+    String? reason,
+  }) => caller.callServerEndpoint<void>(
+    'admin',
+    'reject',
+    {
+      'claimId': claimId,
+      'reason': reason,
+    },
+  );
+
+  /// Lets the claimant try once more, started in person.
+  _i3.Future<void> allowRetry(int claimId) => caller.callServerEndpoint<void>(
+    'admin',
+    'allowRetry',
+    {'claimId': claimId},
+  );
+}
+
+/// A claimant proving an item is theirs: open a claim on an item from one
+/// of your searches, answer its questions, and see where it stands.
+/// {@category Endpoint}
+class EndpointClaim extends _i2.EndpointRef {
+  EndpointClaim(_i2.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'claim';
+
+  _i3.Future<_i7.ChallengeView> openClaim(
+    int reportId,
+    int itemId,
+  ) => caller.callServerEndpoint<_i7.ChallengeView>(
+    'claim',
+    'openClaim',
+    {
+      'reportId': reportId,
+      'itemId': itemId,
+    },
+  );
+
+  _i3.Future<_i8.ClaimView> answerChallenge(
+    int claimId,
+    List<String> answers,
+  ) => caller.callServerEndpoint<_i8.ClaimView>(
+    'claim',
+    'answerChallenge',
+    {
+      'claimId': claimId,
+      'answers': answers,
+    },
+  );
+
+  _i3.Future<List<_i8.ClaimView>> myClaims() =>
+      caller.callServerEndpoint<List<_i8.ClaimView>>(
+        'claim',
+        'myClaims',
+        {},
+      );
+
+  /// Whether the caller can review claims, so the app can show the screen.
+  _i3.Future<bool> isAdmin() => caller.callServerEndpoint<bool>(
+    'claim',
+    'isAdmin',
+    {},
+  );
+}
+
 /// {@category Endpoint}
 class EndpointGooglePlaces extends _i2.EndpointRef {
   EndpointGooglePlaces(_i2.EndpointCaller caller) : super(caller);
@@ -252,15 +364,15 @@ class EndpointGooglePlaces extends _i2.EndpointRef {
   @override
   String get name => 'googlePlaces';
 
-  _i3.Future<List<_i5.GooglePlacePrediction>> search(String input) =>
-      caller.callServerEndpoint<List<_i5.GooglePlacePrediction>>(
+  _i3.Future<List<_i9.GooglePlacePrediction>> search(String input) =>
+      caller.callServerEndpoint<List<_i9.GooglePlacePrediction>>(
         'googlePlaces',
         'search',
         {'input': input},
       );
 
-  _i3.Future<_i6.GooglePlaceDetails> getDetails(String placeId) =>
-      caller.callServerEndpoint<_i6.GooglePlaceDetails>(
+  _i3.Future<_i10.GooglePlaceDetails> getDetails(String placeId) =>
+      caller.callServerEndpoint<_i10.GooglePlaceDetails>(
         'googlePlaces',
         'getDetails',
         {'placeId': placeId},
@@ -283,9 +395,10 @@ class EndpointIntake extends _i2.EndpointRef {
   _i3.Future<int> submitFound({
     required List<String> photos,
     required String category,
-    required List<_i7.IntakeFlag> flags,
+    required List<_i11.IntakeFlag> flags,
     required String location,
     int? intakeMillis,
+    String? contentsPhoto,
   }) => caller.callServerEndpoint<int>(
     'intake',
     'submitFound',
@@ -295,6 +408,7 @@ class EndpointIntake extends _i2.EndpointRef {
       'flags': flags,
       'location': location,
       'intakeMillis': intakeMillis,
+      'contentsPhoto': contentsPhoto,
     },
   );
 }
@@ -313,26 +427,26 @@ class EndpointItems extends _i2.EndpointRef {
   String get name => 'items';
 
   /// Get a single item by ID
-  _i3.Future<_i8.ItemSummary?> getById(int id) =>
-      caller.callServerEndpoint<_i8.ItemSummary?>(
+  _i3.Future<_i12.ItemSummary?> getById(int id) =>
+      caller.callServerEndpoint<_i12.ItemSummary?>(
         'items',
         'getById',
         {'id': id},
       );
 
   /// Get all reports by current user
-  _i3.Future<List<_i9.Item>> getMyReports() =>
-      caller.callServerEndpoint<List<_i9.Item>>(
+  _i3.Future<List<_i13.Item>> getMyReports() =>
+      caller.callServerEndpoint<List<_i13.Item>>(
         'items',
         'getMyReports',
         {},
       );
 
   /// Update item status
-  _i3.Future<_i9.Item> updateStatus(
+  _i3.Future<_i13.Item> updateStatus(
     int id,
-    _i10.ItemStatus newStatus,
-  ) => caller.callServerEndpoint<_i9.Item>(
+    _i14.ItemStatus newStatus,
+  ) => caller.callServerEndpoint<_i13.Item>(
     'items',
     'updateStatus',
     {
@@ -359,12 +473,12 @@ class EndpointSearch extends _i2.EndpointRef {
   @override
   String get name => 'search';
 
-  _i3.Future<_i11.LossReportResult> fileLossReport({
+  _i3.Future<_i15.LossReportResult> fileLossReport({
     required String text,
-    required List<_i12.LossField> fields,
+    required List<_i16.LossField> fields,
     String? photo,
     DateTime? lostAt,
-  }) => caller.callServerEndpoint<_i11.LossReportResult>(
+  }) => caller.callServerEndpoint<_i15.LossReportResult>(
     'search',
     'fileLossReport',
     {
@@ -377,15 +491,15 @@ class EndpointSearch extends _i2.EndpointRef {
 
   /// Runs one of the caller's own reports again, against what is listed
   /// now.
-  _i3.Future<_i11.LossReportResult> searchAgain(int reportId) =>
-      caller.callServerEndpoint<_i11.LossReportResult>(
+  _i3.Future<_i15.LossReportResult> searchAgain(int reportId) =>
+      caller.callServerEndpoint<_i15.LossReportResult>(
         'search',
         'searchAgain',
         {'reportId': reportId},
       );
 
-  _i3.Future<List<_i13.LossReport>> myLossReports() =>
-      caller.callServerEndpoint<List<_i13.LossReport>>(
+  _i3.Future<List<_i17.LossReport>> myLossReports() =>
+      caller.callServerEndpoint<List<_i17.LossReport>>(
         'search',
         'myLossReports',
         {},
@@ -399,20 +513,20 @@ class EndpointUserProfile extends _i2.EndpointRef {
   @override
   String get name => 'userProfile';
 
-  _i3.Future<_i14.UserProfile?> getMyProfile() =>
-      caller.callServerEndpoint<_i14.UserProfile?>(
+  _i3.Future<_i18.UserProfile?> getMyProfile() =>
+      caller.callServerEndpoint<_i18.UserProfile?>(
         'userProfile',
         'getMyProfile',
         {},
       );
 
-  _i3.Future<_i14.UserProfile> upsertMyProfile({
+  _i3.Future<_i18.UserProfile> upsertMyProfile({
     required String name,
     String? fullAddress,
     required String city,
     required String state,
     required String country,
-  }) => caller.callServerEndpoint<_i14.UserProfile>(
+  }) => caller.callServerEndpoint<_i18.UserProfile>(
     'userProfile',
     'upsertMyProfile',
     {
@@ -456,7 +570,7 @@ class Client extends _i2.ServerpodClientShared {
     bool? disconnectStreamsOnLostInternetConnection,
   }) : super(
          host,
-         _i15.Protocol(),
+         _i19.Protocol(),
          securityContext: securityContext,
          streamingConnectionTimeout: streamingConnectionTimeout,
          connectionTimeout: connectionTimeout,
@@ -467,6 +581,8 @@ class Client extends _i2.ServerpodClientShared {
        ) {
     emailIdp = EndpointEmailIdp(this);
     jwtRefresh = EndpointJwtRefresh(this);
+    admin = EndpointAdmin(this);
+    claim = EndpointClaim(this);
     googlePlaces = EndpointGooglePlaces(this);
     intake = EndpointIntake(this);
     items = EndpointItems(this);
@@ -478,6 +594,10 @@ class Client extends _i2.ServerpodClientShared {
   late final EndpointEmailIdp emailIdp;
 
   late final EndpointJwtRefresh jwtRefresh;
+
+  late final EndpointAdmin admin;
+
+  late final EndpointClaim claim;
 
   late final EndpointGooglePlaces googlePlaces;
 
@@ -495,6 +615,8 @@ class Client extends _i2.ServerpodClientShared {
   Map<String, _i2.EndpointRef> get endpointRefLookup => {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
+    'admin': admin,
+    'claim': claim,
     'googlePlaces': googlePlaces,
     'intake': intake,
     'items': items,

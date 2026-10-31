@@ -1,21 +1,21 @@
+# A claimant's attempt to prove an item is theirs. One per claimant per item,
+# unless an admin allows another in person. Sealed: claimants see ClaimView.
 class: Claim
+serverOnly: true
 table: claims
 fields:
-  itemId: int
-  claimerId: int
+  itemId: int, relation(parent=items, onDelete=Cascade)
+  reportId: int, relation(parent=loss_report, onDelete=Cascade)
+  claimantId: UuidValue
+  openedAt: DateTime
   status: ClaimStatus
-  notes: String
-  description: String?, scope=all  # Claimant's description for verification
-  proofPhotos: List<String>?, scope=all  # Base64 proof photos
-  contactEmail: String?, scope=all
-  contactPhone: String?, scope=all
-  rejectionReason: String?, scope=all
-  createdAt: DateTime?, scope=serverOnly
-  updatedAt: DateTime?, scope=serverOnly
+  # The loss report was filed before the item was first public: evidence
+  # tier 1, free to capture and hard to fake.
+  reportPredatesListing: bool
+  # An admin allowed this claimant one more attempt, in person.
+  retryAllowed: bool
 indexes:
   claims_item_idx:
     fields: itemId
-  claims_claimer_idx:
-    fields: claimerId
-  claims_status_idx:
-    fields: status
+  claims_claimant_idx:
+    fields: claimantId

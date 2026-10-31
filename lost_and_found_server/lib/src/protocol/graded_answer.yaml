@@ -1,0 +1,8 @@
+# One line of the evidence packet: shown to admins only.
+class: GradedAnswer
+fields:
+  question: String
+  sealedDetail: String
+  source: String
+  answer: String
+  result: GradeResult

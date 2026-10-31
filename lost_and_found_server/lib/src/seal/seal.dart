@@ -7,6 +7,8 @@ import 'package:serverpod_auth_idp_server/core.dart'
 import '../generated/protocol.dart';
 import '../services/match.dart';
 
+part 'claims.dart';
+
 /// The only columns another user may read. Every other column of every
 /// table, including any table or column added later, is SEALED (I1).
 const claimantReadableColumns = <String, Set<String>>{
@@ -188,11 +190,15 @@ final class ScopedSession {
   Future<Item> insertOwnItem(
     Item item, {
     List<Uint8List>? sharpImages,
+    Uint8List? contentsImage,
     String? attributes,
     List<double>? embedding,
     String? embeddingModel,
   }) async {
     final keys = await _storeSharpImages(_session, sharpImages ?? []);
+    final contentsKey = contentsImage == null
+        ? null
+        : (await _storeSharpImages(_session, [contentsImage])).single;
     try {
       return await _session.db.transaction((transaction) async {
         final saved = await Item.db.insertRow(
@@ -200,12 +206,16 @@ final class ScopedSession {
           item.copyWith(reporterId: _me),
           transaction: transaction,
         );
-        if (keys.isNotEmpty || attributes != null || embedding != null) {
+        if (keys.isNotEmpty ||
+            contentsKey != null ||
+            attributes != null ||
+            embedding != null) {
           await ItemSealed.db.insertRow(
             _session,
             ItemSealed(
               itemId: saved.id!,
               sharpImageKeys: keys.isEmpty ? null : keys,
+              contentsImageKey: contentsKey,
               attributes: attributes,
               embedding: embedding,
               embeddingModel: embeddingModel,
@@ -216,7 +226,7 @@ final class ScopedSession {
         return saved.copyWith(imageUrls: item.imageUrls);
       });
     } catch (_) {
-      for (final key in keys) {
+      for (final key in [...keys, if (contentsKey != null) contentsKey]) {
         await _session.storage.deleteFile(storageId: _sealedStorage, path: key);
       }
       rethrow;
@@ -402,6 +412,39 @@ Future<List<ByteData>> sealedPhotos(Session session, int itemId) async {
           case final data?)
         data,
   ];
+}
+
+/// The finder's photo of what is inside item [itemId], if they took one.
+/// Never published or sent to a client.
+Future<Uint8List?> sealedContentsPhoto(Session session, int itemId) async {
+  final sealed = await ItemSealed.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(itemId),
+  );
+  final key = sealed?.contentsImageKey;
+  if (key == null) return null;
+  final data = await session.storage.retrieveFile(
+    storageId: _sealedStorage,
+    path: key,
+  );
+  return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+}
+
+/// Records what vision read from the finder's contents photo.
+Future<void> recordContents(
+  Session session,
+  int itemId,
+  List<String> contents,
+) async {
+  final sealed = await ItemSealed.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(itemId),
+  );
+  if (sealed == null) return;
+  await ItemSealed.db.updateRow(
+    session,
+    sealed.copyWith(contentsInside: contents),
+  );
 }
 
 /// Records what the Vision Agent made of report [itemId]: the analysis and

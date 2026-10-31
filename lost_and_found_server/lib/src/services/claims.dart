@@ -1,0 +1,292 @@
+import 'dart:convert';
+
+import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/providers/email.dart'
+    show EmailAccount;
+
+import '../generated/protocol.dart';
+import '../seal/seal.dart';
+import 'agents/grade/grade_agent.dart';
+import 'challenge.dart';
+
+/// Ownership claims: the claimant's side (open, answer) and the admin's
+/// (evidence packet, signed decision). No score, threshold or model output
+/// releases an item: a person signs every release (I4).
+class Claims {
+  Claims(this._session);
+
+  final Session _session;
+
+  ScopedSession get _claimant =>
+      ScopedSession(_session, scope: SessionScope.claimant);
+  ScopedSession get _admin =>
+      ScopedSession(_session, scope: SessionScope.admin);
+
+  // ---- Claimant ----
+
+  /// Opens a claim on [itemId], which must have been shown to the caller's
+  /// report [reportId]. One attempt per person per item, unless an admin
+  /// allows another.
+  Future<ChallengeView> open(int reportId, int itemId) async {
+    final context = await _claimant.claimContext(reportId, itemId);
+    if (context == null) {
+      throw ClaimRejected(
+        reason: 'That item can’t be claimed from this report.',
+      );
+    }
+    final prior = context.priorClaim;
+    if (prior != null && !prior.retryAllowed) {
+      throw ClaimRejected(
+        reason:
+            'You’ve already tried to claim this item. Ask the '
+            'lost-and-found office if you’d like another try.',
+      );
+    }
+
+    final selection = selectChallenge(
+      challengeFeatures(
+        attributes: context.sealed?.attributes,
+        contentsInside: context.sealed?.contentsInside,
+      ),
+      previous: context.previousSelections,
+    );
+    final record = await _claimant.insertClaim(
+      context,
+      featureKeys: selection.keys,
+      questions: selection.questions,
+      required: selection.required,
+      unverifiable: selection.unverifiable,
+    );
+    return ChallengeView(
+      claimId: record.claim.id!,
+      questions: selection.questions,
+      unverifiable: selection.unverifiable,
+    );
+  }
+
+  /// Grades the caller's answers, one at a time, and applies the pass rule.
+  /// The caller learns only "submitted" or "could not be verified", never
+  /// which answers were right.
+  Future<ClaimView> answer(
+    int claimId,
+    List<String> answers,
+    GradeAgent grader,
+  ) async {
+    final record = await _claimant.ownClaim(claimId);
+    if (record == null) {
+      throw ClaimRejected(reason: 'That claim isn’t yours.');
+    }
+    if (record.claim.status != ClaimStatus.challenged) {
+      throw ClaimRejected(reason: 'This claim has already been answered.');
+    }
+    final challenge = record.challenge;
+    if (answers.length != challenge.questions.length) {
+      throw ClaimRejected(reason: 'Answer every question.');
+    }
+
+    final features = {
+      for (final f in challengeFeatures(
+        attributes: record.sealed?.attributes,
+        contentsInside: record.sealed?.contentsInside,
+      ))
+        f.key: f,
+    };
+    final results = <GradeResult>[];
+    for (final (i, key) in challenge.featureKeys.indexed) {
+      final feature = features[key];
+      results.add(
+        feature == null
+            ? GradeResult.unclear
+            : await grader.grade(feature: feature, answer: answers[i]),
+      );
+    }
+    final status = challengePassed(results, challenge.required)
+        ? ClaimStatus.inReview
+        : ClaimStatus.notVerified;
+
+    await _claimant.recordGrades(
+      record,
+      answers: answers,
+      results: results,
+      gradeModel: GradeAgent.modelId,
+      gradePrompt: GradeAgent.promptVersion,
+      status: status,
+    );
+    return _view(record.claim.copyWith(status: status), record.item);
+  }
+
+  Future<List<ClaimView>> mine() async => [
+    for (final r in await _claimant.ownClaims()) _view(r.claim, r.item),
+  ];
+
+  static ClaimView _view(Claim claim, Item item) => ClaimView(
+    claimId: claim.id!,
+    itemId: claim.itemId,
+    category: item.category,
+    status: claim.status,
+    message: switch (claim.status) {
+      ClaimStatus.challenged => 'Answer the questions to continue.',
+      ClaimStatus.inReview =>
+        'Submitted. Staff will check it and get back to you.',
+      ClaimStatus.released =>
+        'Approved. You can collect it from the lost-and-found office.',
+      // A failed challenge and an admin's no read the same: nothing here
+      // says which answers were right.
+      ClaimStatus.notVerified ||
+      ClaimStatus.rejected => 'Could not be verified.',
+    },
+  );
+
+  // ---- Admin ----
+
+  Future<List<ClaimQueueEntry>> queue() async => [
+    for (final r in await _admin.claimQueue())
+      ClaimQueueEntry(
+        claimId: r.claim.id!,
+        itemId: r.item.id!,
+        category: r.item.category,
+        status: r.claim.status,
+        openedAt: r.claim.openedAt,
+      ),
+  ];
+
+  /// Everything about a claim, itemised and computed by rule: each
+  /// question with the sealed detail, the claimant's answer and its grade,
+  /// and the evidence tier. Nothing generated, no summary sentence.
+  Future<EvidencePacket> packet(int claimId) async {
+    final record = await _record(claimId);
+    final evidence = _evidence(record);
+    final account = await EmailAccount.db.findFirstRow(
+      _session,
+      where: (t) => t.authUserId.equals(record.claim.claimantId),
+    );
+    final (tier, tierReason) = evidenceTier(
+      passed: evidence.passed,
+      asked: record.challenge.questions.length,
+      contentsMatched: evidence.contentsMatched,
+      reportPredatesListing: record.claim.reportPredatesListing,
+    );
+    return EvidencePacket(
+      claimId: record.claim.id!,
+      itemId: record.item.id!,
+      category: record.item.category,
+      status: record.claim.status,
+      openedAt: record.claim.openedAt,
+      identity:
+          'Signed in as ${account?.email ?? record.claim.claimantId}. '
+          'Being signed in proves nothing about ownership.',
+      reportFiledAt: record.report.filedAt,
+      firstPublicVisibility: record.item.firstPublicVisibility,
+      reportPredatesListing: record.claim.reportPredatesListing,
+      answers: evidence.answers,
+      consistent: evidence.consistent,
+      required: record.challenge.required,
+      passed: evidence.passed,
+      unverifiable: record.challenge.unverifiable,
+      contentsMatched: evidence.contentsMatched,
+      tier: tier,
+      tierReason: tierReason,
+    );
+  }
+
+  /// Records a person's signed decision. Releasing on evidence below a
+  /// passed challenge needs a written reason.
+  Future<void> decide(
+    int claimId, {
+    required bool release,
+    bool possessionProof = false,
+    String? reason,
+  }) async {
+    final record = await _record(claimId);
+    final evidence = _evidence(record);
+    final (tier, _) = evidenceTier(
+      passed: evidence.passed,
+      asked: record.challenge.questions.length,
+      contentsMatched: evidence.contentsMatched,
+      reportPredatesListing: record.claim.reportPredatesListing,
+      possessionProof: possessionProof,
+    );
+    final why = reason?.trim();
+    if (release && tier < 2 && (why == null || why.isEmpty)) {
+      throw ClaimRejected(
+        reason: 'Give a reason for releasing on weak evidence.',
+      );
+    }
+    final transcript = jsonEncode([
+      for (final a in evidence.answers)
+        {
+          'question': a.question,
+          'sealed_detail': a.sealedDetail,
+          'source': a.source,
+          'answer': a.answer,
+          'result': a.result.name,
+        },
+    ]);
+    try {
+      await _admin.decide(
+        record,
+        release: release,
+        tier: tier,
+        possessionProof: possessionProof,
+        transcript: transcript,
+        reason: why == null || why.isEmpty ? null : why,
+      );
+    } on StateError {
+      throw ClaimRejected(reason: 'This claim isn’t waiting for a decision.');
+    }
+  }
+
+  Future<void> allowRetry(int claimId) async =>
+      _admin.allowRetry(await _record(claimId));
+
+  Future<ClaimRecord> _record(int claimId) async {
+    final record = await _admin.claimRecord(claimId);
+    if (record == null) throw ClaimRejected(reason: 'No such claim.');
+    return record;
+  }
+
+  static ({
+    List<GradedAnswer> answers,
+    int consistent,
+    bool passed,
+    bool contentsMatched,
+  })
+  _evidence(ClaimRecord record) {
+    final challenge = record.challenge;
+    final features = {
+      for (final f in challengeFeatures(
+        attributes: record.sealed?.attributes,
+        contentsInside: record.sealed?.contentsInside,
+      ))
+        f.key: f,
+    };
+    final results = challenge.results ?? const <GradeResult>[];
+    final answers = [
+      for (final (i, key) in challenge.featureKeys.indexed)
+        GradedAnswer(
+          question: challenge.questions[i],
+          sealedDetail:
+              features[key]?.detail ?? '(feature no longer on record)',
+          source: features[key]?.fromFinder ?? false
+              ? 'finder’s photo of the contents'
+              : 'intake-vision',
+          answer:
+              (challenge.answers ?? const []).elementAtOrNull(i) ??
+              '(not answered)',
+          result: results.elementAtOrNull(i) ?? GradeResult.unclear,
+        ),
+    ];
+    final contentsMatched = [
+      for (final (i, key) in challenge.featureKeys.indexed)
+        if (key == QuestionKind.contents.name &&
+            results.elementAtOrNull(i) == GradeResult.consistent)
+          true,
+    ].isNotEmpty;
+    return (
+      answers: answers,
+      consistent: results.where((r) => r == GradeResult.consistent).length,
+      passed: challengePassed(results, challenge.required),
+      contentsMatched: contentsMatched,
+    );
+  }
+}

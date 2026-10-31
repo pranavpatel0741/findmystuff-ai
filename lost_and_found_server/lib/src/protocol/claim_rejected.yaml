@@ -1,0 +1,5 @@
+# Why a claim could not be opened or answered, in words the claimant can
+# act on.
+exception: ClaimRejected
+fields:
+  reason: String

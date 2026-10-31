@@ -155,3 +155,33 @@ const intakeVisionSchema = <String, dynamic>{
     'pii_frames',
   ],
 };
+
+/// Reads the finder's photo of what is inside a bag, wallet or case. Bump
+/// on any change, like [intakeVisionPromptVersion].
+const intakeContentsPromptVersion = 'intake-contents/1';
+
+const intakeContentsPrompt = '''
+You see a photo of the inside of a found bag, wallet or case. List each
+separate thing you can see, specifically enough that the owner would
+recognise it: kind and colour, and any distinctive detail.
+
+Rules:
+- Answer with JSON that matches the schema. No prose.
+- Never copy a person's name, card or account numbers, or ID numbers.
+  Describe them instead: "a blue bank card", "a student ID card".
+- Only list what you can actually see. An empty photo gives [].
+
+Example: {"contents":["black phone charger","a student ID card",
+"two receipts","green lip balm"]}
+''';
+
+const intakeContentsSchema = <String, dynamic>{
+  'type': 'OBJECT',
+  'properties': {
+    'contents': {
+      'type': 'ARRAY',
+      'items': {'type': 'STRING'},
+    },
+  },
+  'required': ['contents'],
+};

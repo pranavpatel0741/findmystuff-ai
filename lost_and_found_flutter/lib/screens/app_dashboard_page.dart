@@ -6,6 +6,7 @@ import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../main.dart';
+import '../services/api_service.dart';
 
 /// Main app dashboard/home page after authentication
 class AppDashboardPage extends StatefulWidget {
@@ -48,6 +49,17 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           ),
         ),
         actions: [
+          // Only staff on the admin list see this.
+          FutureBuilder<bool>(
+            future: ApiService().isAdmin(),
+            builder: (context, snapshot) => snapshot.data == true
+                ? IconButton(
+                    tooltip: 'Review claims',
+                    icon: const Icon(Icons.fact_check_outlined),
+                    onPressed: () => context.go('/admin'),
+                  )
+                : const SizedBox.shrink(),
+          ),
           IconButton(
             icon: const Icon(Icons.person_outline),
             onPressed: () {
@@ -396,7 +408,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
-            
+
             if (snapshot.hasError) {
               return Container(
                 padding: const EdgeInsets.all(AppTheme.spaceMD),
@@ -419,13 +431,18 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                 child: Center(
                   child: Column(
                     children: [
-                      Icon(Icons.inbox_outlined, size: 64, color: Colors.grey[400]),
+                      Icon(
+                        Icons.inbox_outlined,
+                        size: 64,
+                        color: Colors.grey[400],
+                      ),
                       const SizedBox(height: AppTheme.spaceMD),
                       Text(
                         'No recent activity',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: AppTheme.textSecondary,
+                            ),
                       ),
                       const SizedBox(height: AppTheme.spaceSM),
                       Text(
@@ -442,41 +459,60 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
 
             // Show top 3 recent items
             return Column(
-              children: items.take(3).map((item) => Card(
-                margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
-                child: ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: (item.type == ItemType.lost ? Colors.red : Colors.green).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      item.type == ItemType.lost ? Icons.search : Icons.check_circle,
-                      color: item.type == ItemType.lost ? Colors.red : Colors.green,
-                    ),
-                  ),
-                  title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(
-                    '${item.category} • ${item.location}\n${item.dateLostFound.toString().split(' ')[0]}',
-                  ),
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      item.status.name.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.blue,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
+              children: items
+                  .take(3)
+                  .map(
+                    (item) => Card(
+                      margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
+                      child: ListTile(
+                        leading: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color:
+                                (item.type == ItemType.lost
+                                        ? Colors.red
+                                        : Colors.green)
+                                    .withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            item.type == ItemType.lost
+                                ? Icons.search
+                                : Icons.check_circle,
+                            color: item.type == ItemType.lost
+                                ? Colors.red
+                                : Colors.green,
+                          ),
+                        ),
+                        title: Text(
+                          item.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          '${item.category} • ${item.location}\n${item.dateLostFound.toString().split(' ')[0]}',
+                        ),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            item.status.name.toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.blue,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              )).toList(),
+                  )
+                  .toList(),
             );
           },
         ),

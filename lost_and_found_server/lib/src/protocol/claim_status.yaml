@@ -1,6 +1,14 @@
+# Where an ownership claim stands.
 enum: ClaimStatus
+serialized: byName
 values:
-  - pending
-  - approved
+  # Questions issued; waiting for the claimant's answers.
+  - challenged
+  # Waiting for an admin to look at the evidence.
+  - inReview
+  # The challenge was not passed. The claimant is told only this.
+  - notVerified
+  # An admin signed the release.
+  - released
+  # An admin decided against it.
   - rejected
-  - completed
