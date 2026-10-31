@@ -6,9 +6,11 @@ import 'package:lost_and_found_server/src/seal/seal.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
+import 'package:lost_and_found_server/src/services/loss_search.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
 
+import '../support/hashing_embedder.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const _finder = '77777777-7777-4777-8777-777777777777';
@@ -91,9 +93,14 @@ void main() {
     Future<void> run(int itemId, Map<String, dynamic> reply) =>
         IntakeVisionCall.process(
           adminSession(),
-          IntakeJob(itemId: itemId, category: 'Bag/Backpack', attempt: 0),
+          IntakeJob(
+            itemId: itemId,
+            category: 'Bag/Backpack',
+            location: 'Snell Library',
+            attempt: 0,
+          ),
           agent: IntakeVisionAgent(_Model(reply)),
-          embed: (text) async => [0.1, 0.2, 0.3],
+          embedder: HashingEmbedder(),
         );
 
     test('a received item is invisible to others until published', () async {
@@ -102,14 +109,12 @@ void main() {
       expect((await admin().item(id))?.status, ItemStatus.received);
       expect((await admin().item(id))?.firstPublicVisibility, isNull);
       expect(await endpoints.items.getById(as(_seeker), id), isNull);
-      expect(
-        (await endpoints.items.search(
-          as(_seeker),
-          limit: 50,
-          offset: 0,
-        )).map((s) => s.id),
-        isNot(contains(id)),
+      final search = await LossSearch(HashingEmbedder()).file(
+        as(_seeker).build(),
+        text: 'navy backpack',
+        fields: [],
       );
+      expect(search.items.map((s) => s.id), isNot(contains(id)));
     });
 
     test('publication lists the item with a blurred public image', () async {

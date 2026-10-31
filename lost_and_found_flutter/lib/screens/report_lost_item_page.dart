@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../config/theme.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import '../widgets/photo_capture_widget.dart';
-import '../services/api_service.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lost_and_found_client/lost_and_found_client.dart';
 
-/// Report Lost Item Page
+import '../config/theme.dart';
+import '../services/api_service.dart';
+import '../widgets/photo_capture_widget.dart';
+
+/// Describe what you lost. Your own words, then whatever details you
+/// remember, each marked sure or not sure. A detail you're not sure of
+/// counts for less, but it never hides an item from you.
 class ReportLostItemPage extends StatefulWidget {
   const ReportLostItemPage({super.key});
 
@@ -15,270 +18,204 @@ class ReportLostItemPage extends StatefulWidget {
 }
 
 class _ReportLostItemPageState extends State<ReportLostItemPage> {
-  final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  final _locationController = TextEditingController();
-  String _selectedCategory = 'Electronics';
-  DateTime _selectedDate = DateTime.now();
+  final _words = TextEditingController();
+  final _values = {
+    for (final type in LossFieldType.values) type: TextEditingController(),
+  };
+  final _sure = {for (final type in LossFieldType.values) type: true};
+  XFile? _photo;
+  DateTime? _lostAt;
   bool _isSubmitting = false;
-  List<XFile> _photos = [];
 
-  final List<String> _categories = [
-    'Electronics',
-    'Wallet/Purse',
-    'Keys',
-    'Phone',
-    'Jewelry',
-    'Documents',
-    'Bag/Backpack',
-    'Clothing',
-    'Pet',
-    'Other',
-  ];
+  static const _labels = {
+    LossFieldType.category: ('What is it?', 'Backpack'),
+    LossFieldType.colour: ('Colour', 'Navy blue'),
+    LossFieldType.brand: ('Brand', 'The North Face'),
+    LossFieldType.material: ('Material', 'Nylon'),
+    LossFieldType.marks: (
+      'Anything that marks it as yours',
+      'Sticker on the back, frayed strap',
+    ),
+    LossFieldType.place: ('Where you think you lost it', 'Snell Library'),
+  };
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _descriptionController.dispose();
-    _locationController.dispose();
+    _words.dispose();
+    for (final c in _values.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _submitReport() async {
-    if (_formKey.currentState!.validate()) {
-      if (_photos.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please add at least one photo'),
-            backgroundColor: Colors.red,
+  Future<void> _submit() async {
+    final fields = [
+      for (final type in LossFieldType.values)
+        if (_values[type]!.text.trim().isNotEmpty)
+          LossField(
+            field: type,
+            value: _values[type]!.text.trim(),
+            sure: _sure[type]!,
           ),
-        );
-        return;
-      }
+    ];
+    if (_words.text.trim().isEmpty && fields.isEmpty && _photo == null) {
+      _show('Describe what you lost, or add a photo of one like it');
+      return;
+    }
 
-      setState(() => _isSubmitting = true);
-
-      try {
-        final result = await ApiService().reportLostItem(
-          title: _titleController.text,
-          category: _selectedCategory,
-          description: _descriptionController.text,
-          location: _locationController.text,
-          dateLostFound: _selectedDate,
-          photos: _photos,
-        );
-
-        setState(() => _isSubmitting = false);
-
-        if (mounted) {
-          // Navigate to matching results page
-          context.push('/matching-results', extra: {
-            'reportedItem': result['item'],
-            'analysis': result['analysis'],
-            'matchingSuggestions': result['matchingSuggestions'] ?? [],
-          });
-        }
-      } catch (e) {
-        setState(() => _isSubmitting = false);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error: $e'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
+    setState(() => _isSubmitting = true);
+    try {
+      final result = await ApiService().fileLossReport(
+        text: _words.text.trim(),
+        fields: fields,
+        photo: _photo,
+        lostAt: _lostAt,
+      );
+      if (mounted) context.push('/results', extra: result);
+    } on LossReportRejected catch (e) {
+      _show(e.reason);
+    } catch (_) {
+      _show('Couldn’t search. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
+  void _show(String message) => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message), backgroundColor: Colors.red),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 30,
-                height: 30,
-              ),
-            ),
-            const SizedBox(width: AppTheme.spaceSM),
-            const Text('Report Lost Item'),
-          ],
-        ),
+        title: const Text('Report a lost item'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/dashboard'),
         ),
       ),
       body: SingleChildScrollView(
-        padding: AppTheme.getResponsivePadding(context).copyWith(
-          top: AppTheme.spaceXL,
-          bottom: AppTheme.space2XL,
-        ),
+        padding: AppTheme.getResponsivePadding(
+          context,
+        ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space2XL),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 800),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Header
-                  Text(
-                    'Tell us what you lost',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'What did you lose?',
+                  style: text.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                  const SizedBox(height: AppTheme.spaceSM),
-                  Text(
-                    'Provide as much detail as possible to help others identify your item',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
+                ),
+                const SizedBox(height: AppTheme.spaceMD),
+                TextField(
+                  controller: _words,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'In your own words',
+                    hintText: 'My blue backpack, left it after a lecture',
+                    alignLabelWithHint: true,
                   ),
-                  const SizedBox(height: AppTheme.space2XL),
-
-                  // Form fields
-                  TextFormField(
-                    controller: _titleController,
-                    decoration: const InputDecoration(
-                      labelText: 'Item Name',
-                      hintText: 'e.g., iPhone 13 Pro',
-                      prefixIcon: Icon(Icons.label_outline),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter the item name';
-                      }
-                      return null;
-                    },
+                ),
+                const SizedBox(height: AppTheme.spaceXL),
+                Text('Details you remember', style: text.titleMedium),
+                Text(
+                  'Turn off “Sure” for anything you’re guessing at.',
+                  style: text.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
                   ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  DropdownButtonFormField<String>(
-                    value: _selectedCategory,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      prefixIcon: Icon(Icons.category_outlined),
-                    ),
-                    items: _categories.map((category) {
-                      return DropdownMenuItem(
-                        value: category,
-                        child: Text(category),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedCategory = value!;
-                      });
-                    },
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                for (final type in LossFieldType.values) _field(type),
+                const SizedBox(height: AppTheme.spaceLG),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: Text(
+                    _lostAt == null
+                        ? 'When did you lose it? (optional)'
+                        : 'Lost on ${_lostAt!.day}/${_lostAt!.month}/${_lostAt!.year}',
                   ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
-                      hintText: 'Describe the item in detail...',
-                      prefixIcon: Icon(Icons.description_outlined),
-                      alignLabelWithHint: true,
-                    ),
-                    maxLines: 4,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please provide a description';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  TextFormField(
-                    controller: _locationController,
-                    decoration: const InputDecoration(
-                      labelText: 'Location Lost',
-                      hintText: 'Where did you lose it?',
-                      prefixIcon: Icon(Icons.location_on_outlined),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter the location';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  // Photo capture
-                  PhotoCaptureWidget(
-                    maxPhotos: 4,
-                    onPhotosChanged: (photos) {
-                      setState(() => _photos = photos);
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  InkWell(
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: _selectedDate,
-                        firstDate: DateTime.now().subtract(
-                          const Duration(days: 365),
-                        ),
-                        lastDate: DateTime.now(),
-                      );
-                      if (date != null) {
-                        setState(() {
-                          _selectedDate = date;
-                        });
-                      }
-                    },
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Date Lost',
-                        prefixIcon: Icon(Icons.calendar_today_outlined),
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime.now().subtract(
+                        const Duration(days: 365),
                       ),
-                      child: Text(
-                        '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-                      ),
+                      lastDate: DateTime.now(),
+                    );
+                    if (date != null) setState(() => _lostAt = date);
+                  },
+                ),
+                const SizedBox(height: AppTheme.spaceMD),
+                Text(
+                  'A photo of one like it (optional)',
+                  style: text.titleMedium,
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                PhotoCaptureWidget(
+                  maxPhotos: 1,
+                  onPhotosChanged: (photos) =>
+                      setState(() => _photo = photos.firstOrNull),
+                ),
+                const SizedBox(height: AppTheme.space2XL),
+                ElevatedButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppTheme.spaceLG,
                     ),
                   ),
-                  const SizedBox(height: AppTheme.space2XL),
-
-                  // Submit button
-                  ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submitReport,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppTheme.spaceLG,
-                      ),
-                    ),
-                    child: _isSubmitting
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
                             ),
-                          )
-                        : const Text('Submit Report'),
-                  ),
-                ],
-              ),
+                          ),
+                        )
+                      : const Text('Search'),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _field(LossFieldType type) {
+    final (label, hint) = _labels[type]!;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTheme.spaceSM),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _values[type],
+              decoration: InputDecoration(labelText: label, hintText: hint),
+            ),
+          ),
+          const SizedBox(width: AppTheme.spaceSM),
+          Column(
+            children: [
+              Switch(
+                value: _sure[type]!,
+                onChanged: (v) => setState(() => _sure[type] = v),
+              ),
+              Text('Sure', style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+        ],
       ),
     );
   }

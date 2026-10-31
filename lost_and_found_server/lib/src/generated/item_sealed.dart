@@ -25,6 +25,7 @@ abstract class ItemSealed
     this.piiFrames,
     this.unverifiable,
     this.embedding,
+    this.imageEmbedding,
     this.embeddingModel,
   });
 
@@ -38,6 +39,7 @@ abstract class ItemSealed
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
+    List<double>? imageEmbedding,
     String? embeddingModel,
   }) = _ItemSealedImpl;
 
@@ -63,6 +65,11 @@ abstract class ItemSealed
           ? null
           : _i2.Protocol().deserialize<List<double>>(
               jsonSerialization['embedding'],
+            ),
+      imageEmbedding: jsonSerialization['imageEmbedding'] == null
+          ? null
+          : _i2.Protocol().deserialize<List<double>>(
+              jsonSerialization['imageEmbedding'],
             ),
       embeddingModel: jsonSerialization['embeddingModel'] as String?,
     );
@@ -91,6 +98,8 @@ abstract class ItemSealed
 
   List<double>? embedding;
 
+  List<double>? imageEmbedding;
+
   String? embeddingModel;
 
   @override
@@ -109,6 +118,7 @@ abstract class ItemSealed
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
+    List<double>? imageEmbedding,
     String? embeddingModel,
   });
   @override
@@ -124,6 +134,7 @@ abstract class ItemSealed
       if (piiFrames != null) 'piiFrames': piiFrames?.toJson(),
       if (unverifiable != null) 'unverifiable': unverifiable,
       if (embedding != null) 'embedding': embedding?.toJson(),
+      if (imageEmbedding != null) 'imageEmbedding': imageEmbedding?.toJson(),
       if (embeddingModel != null) 'embeddingModel': embeddingModel,
     };
   }
@@ -176,6 +187,7 @@ class _ItemSealedImpl extends ItemSealed {
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
+    List<double>? imageEmbedding,
     String? embeddingModel,
   }) : super._(
          id: id,
@@ -187,6 +199,7 @@ class _ItemSealedImpl extends ItemSealed {
          piiFrames: piiFrames,
          unverifiable: unverifiable,
          embedding: embedding,
+         imageEmbedding: imageEmbedding,
          embeddingModel: embeddingModel,
        );
 
@@ -204,6 +217,7 @@ class _ItemSealedImpl extends ItemSealed {
     Object? piiFrames = _Undefined,
     Object? unverifiable = _Undefined,
     Object? embedding = _Undefined,
+    Object? imageEmbedding = _Undefined,
     Object? embeddingModel = _Undefined,
   }) {
     return ItemSealed(
@@ -222,6 +236,9 @@ class _ItemSealedImpl extends ItemSealed {
       embedding: embedding is List<double>?
           ? embedding
           : this.embedding?.map((e0) => e0).toList(),
+      imageEmbedding: imageEmbedding is List<double>?
+          ? imageEmbedding
+          : this.imageEmbedding?.map((e0) => e0).toList(),
       embeddingModel: embeddingModel is String?
           ? embeddingModel
           : this.embeddingModel,
@@ -277,6 +294,13 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
         value,
       );
 
+  _i1.ColumnValue<List<double>, List<double>> imageEmbedding(
+    List<double>? value,
+  ) => _i1.ColumnValue(
+    table.imageEmbedding,
+    value,
+  );
+
   _i1.ColumnValue<String, String> embeddingModel(String? value) =>
       _i1.ColumnValue(
         table.embeddingModel,
@@ -319,6 +343,10 @@ class ItemSealedTable extends _i1.Table<int?> {
       'embedding',
       this,
     );
+    imageEmbedding = _i1.ColumnSerializable<List<double>>(
+      'imageEmbedding',
+      this,
+    );
     embeddingModel = _i1.ColumnString(
       'embeddingModel',
       this,
@@ -343,6 +371,8 @@ class ItemSealedTable extends _i1.Table<int?> {
 
   late final _i1.ColumnSerializable<List<double>> embedding;
 
+  late final _i1.ColumnSerializable<List<double>> imageEmbedding;
+
   late final _i1.ColumnString embeddingModel;
 
   @override
@@ -356,6 +386,7 @@ class ItemSealedTable extends _i1.Table<int?> {
     piiFrames,
     unverifiable,
     embedding,
+    imageEmbedding,
     embeddingModel,
   ];
 }

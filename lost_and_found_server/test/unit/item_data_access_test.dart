@@ -8,7 +8,13 @@ import 'package:test/test.dart';
 /// the item tables; everything else goes through a `ScopedSession`. This test
 /// holds that line.
 void main() {
-  const itemTables = {'items', 'item_sealed', 'item_public'};
+  const itemTables = {
+    'items',
+    'item_sealed',
+    'item_public',
+    'loss_report',
+    'result_set',
+  };
   final itemClasses = {
     for (final t in Protocol.targetTableDefinitions)
       if (itemTables.contains(t.name)) t.dartName!,
@@ -30,7 +36,13 @@ void main() {
   });
 
   test('the scan catches what it is meant to catch', () {
-    expect(itemClasses, {'Item', 'ItemSealed', 'ItemPublic'});
+    expect(itemClasses, {
+      'Item',
+      'ItemSealed',
+      'ItemPublic',
+      'LossReport',
+      'ResultSet',
+    });
 
     expect(violationsIn('Item.db.find(session)', itemClasses), ['Item.db']);
     expect(violationsIn('ItemSealed x;', itemClasses), ['ItemSealed']);

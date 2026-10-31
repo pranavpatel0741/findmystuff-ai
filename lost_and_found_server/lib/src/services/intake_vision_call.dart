@@ -6,7 +6,7 @@ import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'agents/gemini_client.dart';
 import 'agents/intake_vision/intake_vision_agent.dart';
-import 'agents/vision_agent.dart';
+import 'agents/embedder.dart';
 import 'blur_view.dart';
 
 /// The ingest pipeline that runs after a finder submits, so the finder never
@@ -43,11 +43,7 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         session,
         job,
         agent: IntakeVisionAgent(gemini),
-        embed: (text) => gemini.embed(
-          model: VisionAgent.embeddingModel,
-          text: text,
-          dimensions: VisionAgent.embeddingDimensions,
-        ),
+        embedder: GeminiEmbedder(gemini),
       );
     } catch (e) {
       if (job.attempt < retryDelays.length) {
@@ -79,7 +75,7 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
     Session session,
     IntakeJob job, {
     required IntakeVisionAgent agent,
-    required Future<List<double>> Function(String text) embed,
+    required Embedder embedder,
   }) async {
     final photos = [
       for (final data in await sealedPhotos(session, job.itemId))
@@ -88,7 +84,20 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
     if (photos.isEmpty) return;
 
     final attributes = await agent.analyze(photos, category: job.category);
-    final embedding = await embed(attributes.canonicalText());
+    final embedding = await embedder.text(
+      attributes.canonicalText(place: job.location),
+    );
+    // Index the sharp photo; seekers only ever see the blurred one. An image
+    // vector helps matching but is not required.
+    List<double>? imageEmbedding;
+    try {
+      imageEmbedding = await embedder.image(photos.first);
+    } catch (e) {
+      session.log(
+        'No image vector for item ${job.itemId}: $e',
+        level: LogLevel.warning,
+      );
+    }
 
     await recordVisionOutput(
       session,
@@ -100,7 +109,8 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
       ].whereType<String>().join(' '),
       attributes: jsonEncode(attributes.toJson()),
       embedding: embedding,
-      embeddingModel: VisionAgent.embeddingModel,
+      embeddingModel: embedder.model,
+      imageEmbedding: imageEmbedding,
       visionModel: IntakeVisionAgent.modelId,
       visionPrompt: IntakeVisionAgent.promptVersion,
       piiFrames: attributes.piiFrames,

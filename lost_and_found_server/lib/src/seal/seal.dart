@@ -5,6 +5,7 @@ import 'package:serverpod_auth_idp_server/core.dart'
     show AuthenticationInfoAuthUserId;
 
 import '../generated/protocol.dart';
+import '../services/match.dart';
 
 /// The only columns another user may read. Every other column of every
 /// table, including any table or column added later, is SEALED (I1).
@@ -232,6 +233,69 @@ final class ScopedSession {
     await Item.db.deleteRow(_session, item);
   }
 
+  // ---- The seeker's own loss reports ----
+
+  /// Files a loss report as the caller's. The optional [photo] goes to
+  /// private storage; the vectors are sealed with it.
+  Future<LossReport> insertOwnLossReport({
+    required String text,
+    required List<LossField> fields,
+    DateTime? lostAt,
+    Uint8List? photo,
+    List<double>? textVector,
+    List<double>? imageVector,
+    required String embeddingModel,
+  }) async {
+    final keys = await _storeSharpImages(_session, [if (photo != null) photo]);
+    return LossReport.db.insertRow(
+      _session,
+      LossReport(
+        userId: _me,
+        text: text,
+        fields: fields,
+        lostAt: lostAt,
+        filedAt: DateTime.now().toUtc(),
+        state: LossReportState.open,
+        photoKey: keys.firstOrNull,
+        textVector: textVector,
+        imageVector: imageVector,
+        embeddingModel: embeddingModel,
+      ),
+    );
+  }
+
+  /// Replaces the sealed vectors of the caller's own [report], after the
+  /// embedding model changed.
+  Future<LossReport> updateOwnLossVectors(
+    LossReport report, {
+    List<double>? textVector,
+    List<double>? imageVector,
+    required String embeddingModel,
+  }) {
+    if (report.userId != _me) throw StateError('Not the seeker');
+    return LossReport.db.updateRow(
+      _session,
+      report.copyWith(
+        textVector: textVector,
+        imageVector: imageVector,
+        embeddingModel: embeddingModel,
+      ),
+    );
+  }
+
+  Future<List<LossReport>> ownLossReports() => LossReport.db.find(
+    _session,
+    where: (t) => t.userId.equals(_me),
+    orderBy: (t) => t.filedAt,
+    orderDescending: true,
+  );
+
+  /// The caller's own loss report [id], or null if it is not theirs.
+  Future<LossReport?> ownLossReport(int id) => LossReport.db.findFirstRow(
+    _session,
+    where: (t) => t.id.equals(id) & t.userId.equals(_me),
+  );
+
   // ---- Admin ----
 
   Future<Item?> item(int id) async {
@@ -256,43 +320,70 @@ final class ScopedSession {
   }
 }
 
-/// One active report's search vector. Server-internal: not a protocol type,
-/// so no endpoint can return it.
-class SealedVector {
-  SealedVector(this.itemId, this.type, this.embedding);
-
-  final int itemId;
-  final ItemType type;
-  final List<double> embedding;
-}
-
-/// Vectors of active reports embedded with [model], read from the sealed
-/// store for ranking. Callers turn the ids back into [ItemSummary]s through
-/// a claimant-scoped session; the vectors never leave the server.
+/// Listed found items with search vectors from [model], read from the
+/// sealed store for matching. Server-internal: the vectors never leave the
+/// server, and callers turn the ids back into [ItemSummary]s through a
+/// claimant-scoped session.
 ///
-/// Returns how many active reports were skipped for lacking such a vector.
-Future<(List<SealedVector>, int skipped)> activeVectors(
+/// Returns how many listed items were skipped for lacking such a vector, so
+/// they are not silently forgotten.
+Future<(List<MatchCandidate>, int skipped)> matchCandidates(
   Session session, {
   required String model,
 }) async {
-  final active = await Item.db.find(
+  final listed = await Item.db.find(
     session,
-    where: (t) => t.status.equals(ItemStatus.active),
+    where: (t) =>
+        t.type.equals(ItemType.found) & t.status.equals(ItemStatus.active),
   );
-  if (active.isEmpty) return (<SealedVector>[], 0);
+  if (listed.isEmpty) return (<MatchCandidate>[], 0);
   final sealed = await ItemSealed.db.find(
     session,
     where: (t) =>
-        t.itemId.inSet({for (final i in active) i.id!}) &
+        t.itemId.inSet({for (final i in listed) i.id!}) &
         t.embeddingModel.equals(model),
   );
-  final types = {for (final i in active) i.id!: i.type};
-  final vectors = [
+  final dates = {for (final i in listed) i.id!: i.dateLostFound};
+  final candidates = [
     for (final s in sealed)
-      if (s.embedding != null && s.embedding!.isNotEmpty)
-        SealedVector(s.itemId, types[s.itemId]!, s.embedding!),
+      if (s.embedding case final text? when text.isNotEmpty)
+        MatchCandidate(
+          itemId: s.itemId,
+          intakeDate: dates[s.itemId]!,
+          text: text,
+          image: s.imageEmbedding,
+        ),
   ];
-  return (vectors, active.length - vectors.length);
+  return (candidates, listed.length - candidates.length);
+}
+
+/// The photo a seeker attached to [report], for re-embedding. Never send it
+/// anywhere else.
+Future<Uint8List?> lossReportPhoto(Session session, LossReport report) async {
+  final key = report.photoKey;
+  if (key == null) return null;
+  final data = await session.storage.retrieveFile(
+    storageId: _sealedStorage,
+    path: key,
+  );
+  return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+}
+
+/// Records what loss report [reportId] was shown, even when it was nothing
+/// (I6).
+Future<void> recordResultSet(
+  Session session,
+  int reportId,
+  List<int> itemIds,
+) async {
+  await ResultSet.db.insertRow(
+    session,
+    ResultSet(
+      reportId: reportId,
+      shownAt: DateTime.now().toUtc(),
+      itemIds: itemIds,
+    ),
+  );
 }
 
 /// The sharp photos of report [itemId], for server-internal steps such as
@@ -327,6 +418,7 @@ Future<void> recordVisionOutput(
   String? visionPrompt,
   List<int>? piiFrames,
   bool? unverifiable,
+  List<double>? imageEmbedding,
 }) {
   return session.db.transaction((transaction) async {
     final item = await Item.db.findById(
@@ -353,6 +445,7 @@ Future<void> recordVisionOutput(
       visionPrompt: visionPrompt,
       piiFrames: piiFrames,
       unverifiable: unverifiable,
+      imageEmbedding: imageEmbedding,
     );
     if (sealed == null) {
       await ItemSealed.db.insertRow(session, updated, transaction: transaction);

@@ -1,0 +1,12 @@
+# The six things a seeker can say about what they lost.
+enum: LossFieldType
+serialized: byName
+values:
+  - category
+  - colour
+  - brand
+  - material
+  # Stickers, damage, engravings: anything that marks it as theirs.
+  - marks
+  # Where they think they lost it.
+  - place

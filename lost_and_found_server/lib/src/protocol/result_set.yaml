@@ -1,0 +1,13 @@
+# What a loss report was shown, every time it ran, including when nothing
+# was found (I6): otherwise an item nobody looked for and an item someone
+# looked for and missed look the same.
+class: ResultSet
+serverOnly: true
+table: result_set
+fields:
+  reportId: int, relation(parent=loss_report, onDelete=Cascade)
+  shownAt: DateTime
+  itemIds: List<int>
+indexes:
+  result_set_report_idx:
+    fields: reportId

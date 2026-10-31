@@ -1,0 +1,74 @@
+[
+  {
+    "name": "navy backpack",
+    "found": {"category": "backpack", "colour": "navy", "brand": "The North Face", "material": "nylon", "features": ["sticker faded concert sticker, lower back panel", "damage left strap frayed near the buckle"], "place": "Snell Library, 2nd floor"},
+    "report": {"category": "backpack", "colour": "navy blue", "brand": "North Face", "material": "nylon", "marks": "old concert sticker on the back, strap is fraying", "place": "Snell Library"},
+    "wrong": {"category": "duffel bag", "colour": "black", "brand": "JanSport", "material": "canvas", "marks": "keychain on the zip", "place": "Curry Student Center"}
+  },
+  {
+    "name": "brown wallet",
+    "found": {"category": "wallet", "colour": "brown", "brand": "Fossil", "material": "leather", "features": ["wear peeling corner on the front", "stitching loose along the coin pocket"], "place": "Marino Recreation Center"},
+    "report": {"category": "wallet", "colour": "brown", "brand": "Fossil", "material": "leather", "marks": "corner is peeling, stitching coming loose", "place": "Marino gym"},
+    "wrong": {"category": "card holder", "colour": "black", "brand": "Coach", "material": "canvas", "marks": "has a metal clip", "place": "Ell Hall"}
+  },
+  {
+    "name": "phone in clear case",
+    "found": {"category": "phone", "colour": "white", "brand": "Apple", "material": "glass", "features": ["case clear case with a pressed flower inside", "damage crack across the top left of the screen"], "place": "Shillman Hall room 105"},
+    "report": {"category": "iPhone", "colour": "white", "brand": "Apple", "material": "glass", "marks": "clear case with a dried flower, cracked screen top corner", "place": "Shillman lecture hall"},
+    "wrong": {"category": "tablet", "colour": "black", "brand": "Samsung", "material": "metal", "marks": "pop socket on the back", "place": "Snell Engineering"}
+  },
+  {
+    "name": "key ring",
+    "found": {"category": "keys", "colour": "silver", "brand": null, "material": "metal", "features": ["fob red Toyota car remote", "tag blue rubber key cover on one key", "charm small brass bottle opener"], "place": "West Village H laundry room"},
+    "report": {"category": "keys", "colour": "silver", "brand": "Toyota", "material": "metal", "marks": "red Toyota fob, blue cover on a key, bottle opener", "place": "West Village laundry"},
+    "wrong": {"category": "lanyard", "colour": "gold", "brand": "Honda", "material": "plastic", "marks": "a lego keychain", "place": "Library quad"}
+  },
+  {
+    "name": "grey laptop",
+    "found": {"category": "laptop", "colour": "space grey", "brand": "Apple", "material": "aluminium", "features": ["sticker NASA meatball sticker on the lid", "damage dent on the front right corner"], "place": "Snell Library 3rd floor quiet room"},
+    "report": {"category": "laptop", "colour": "grey", "brand": "MacBook", "material": "aluminium", "marks": "NASA sticker on the lid, dented corner", "place": "Snell 3rd floor"},
+    "wrong": {"category": "tablet", "colour": "silver", "brand": "Dell", "material": "plastic", "marks": "rubber shell case", "place": "Richards Hall"}
+  },
+  {
+    "name": "steel water bottle",
+    "found": {"category": "water bottle", "colour": "teal", "brand": "Hydro Flask", "material": "stainless steel", "features": ["damage dent near the base", "sticker Northeastern husky sticker"], "place": "Cabot Center gym"},
+    "report": {"category": "water bottle", "colour": "teal", "brand": "Hydro Flask", "material": "steel", "marks": "dented at the bottom, husky sticker", "place": "Cabot gym"},
+    "wrong": {"category": "thermos", "colour": "pink", "brand": "Yeti", "material": "plastic", "marks": "straw lid", "place": "Snell Library"}
+  },
+  {
+    "name": "black umbrella",
+    "found": {"category": "umbrella", "colour": "black", "brand": null, "material": "polyester", "features": [], "place": "Ruggles station entrance"},
+    "report": {"category": "umbrella", "colour": "black", "brand": "Totes", "material": "polyester", "marks": "nothing special", "place": "Ruggles"},
+    "wrong": {"category": "raincoat", "colour": "navy", "brand": "Repel", "material": "nylon", "marks": "wooden handle", "place": "Forsyth Street"}
+  },
+  {
+    "name": "white headphones",
+    "found": {"category": "headphones", "colour": "white", "brand": "Sony", "material": "plastic", "features": ["wear left ear cushion peeling", "sticker small yellow smiley on the right cup"], "place": "International Village dining hall"},
+    "report": {"category": "headphones", "colour": "white", "brand": "Sony", "material": "plastic", "marks": "peeling left cushion, smiley sticker", "place": "IV dining"},
+    "wrong": {"category": "earbuds", "colour": "black", "brand": "Bose", "material": "metal", "marks": "cable is taped", "place": "Stetson East"}
+  },
+  {
+    "name": "green rain jacket",
+    "found": {"category": "jacket", "colour": "olive green", "brand": "Patagonia", "material": "nylon", "features": ["repair patch on the right elbow", "contents transit pass in the chest pocket"], "place": "Ryder Hall classroom 155"},
+    "report": {"category": "rain jacket", "colour": "green", "brand": "Patagonia", "material": "nylon", "marks": "patched elbow, Charlie card in the pocket", "place": "Ryder Hall"},
+    "wrong": {"category": "hoodie", "colour": "red", "brand": "North Face", "material": "cotton", "marks": "missing a button", "place": "Hayden Hall"}
+  },
+  {
+    "name": "gold watch",
+    "found": {"category": "watch", "colour": "gold", "brand": "Casio", "material": "metal", "features": ["engraving 'for M, 2019' on the back", "damage scratch across the glass at 3 o'clock"], "place": "Curry Student Center food court"},
+    "report": {"category": "watch", "colour": "gold", "brand": "Casio", "material": "metal", "marks": "engraved on the back, scratched glass", "place": "Curry food court"},
+    "wrong": {"category": "bracelet", "colour": "silver", "brand": "Timex", "material": "leather", "marks": "leather strap", "place": "Behrakis Center"}
+  },
+  {
+    "name": "red notebook",
+    "found": {"category": "notebook", "colour": "red", "brand": "Moleskine", "material": "paper", "features": ["wear corners bent and soft", "contents loose receipts tucked in the back cover"], "place": "Egan Research Center lobby"},
+    "report": {"category": "notebook", "colour": "red", "brand": "Moleskine", "material": "paper", "marks": "bent corners, receipts in the back", "place": "Egan lobby"},
+    "wrong": {"category": "planner", "colour": "blue", "brand": "Leuchtturm", "material": "leather", "marks": "spiral bound", "place": "Dodge Hall"}
+  },
+  {
+    "name": "glasses case",
+    "found": {"category": "glasses case", "colour": "tortoiseshell", "brand": "Ray-Ban", "material": "plastic", "features": ["contents black reading glasses inside", "damage hinge of the case cracked"], "place": "Blackman Auditorium row G"},
+    "report": {"category": "glasses case", "colour": "brown", "brand": "Ray-Ban", "material": "plastic", "marks": "black glasses inside, cracked hinge", "place": "Blackman Auditorium"},
+    "wrong": {"category": "pencil case", "colour": "green", "brand": "Warby Parker", "material": "fabric", "marks": "zip closure", "place": "Matthews Arena"}
+  }
+]

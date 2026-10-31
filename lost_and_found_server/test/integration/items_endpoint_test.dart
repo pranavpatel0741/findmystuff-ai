@@ -1,8 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:lost_and_found_server/src/generated/protocol.dart';
-import 'package:lost_and_found_server/src/services/agents/matching_agent.dart';
-import 'package:lost_and_found_server/src/services/agents/vision_agent.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
 
@@ -17,14 +17,19 @@ void main() {
       authentication: AuthenticationOverride.authenticationInfo(user, {}),
     );
 
-    Future<Item> report(String user) => endpoints.items.reportLost(
-      as(user),
-      title: 'Backpack',
-      description: 'navy nylon',
-      category: 'Bag/Backpack',
-      location: 'Library',
-      dateLostFound: DateTime.utc(2026, 10, 1),
-    );
+    Future<Item> report(String user) async {
+      final photo = base64Encode(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0]));
+      final id = await endpoints.intake.submitFound(
+        as(user),
+        photos: [photo, photo, photo],
+        category: 'Bag/Backpack',
+        flags: [],
+        location: 'Library',
+      );
+      return (await endpoints.items.getMyReports(
+        as(user),
+      )).singleWhere((i) => i.id == id);
+    }
 
     group('requires login', () {
       test('for reading', () async {
@@ -101,8 +106,8 @@ void main() {
         ItemSealed(
           itemId: saved.id!,
           attributes: '{"hiddenDetails": {"serialNumbers": "SN-123"}}',
-          embedding: List.filled(VisionAgent.embeddingDimensions, 0.1),
-          embeddingModel: VisionAgent.embeddingModel,
+          embedding: List.filled(8, 0.1),
+          embeddingModel: 'm',
         ),
       );
 
@@ -112,16 +117,6 @@ void main() {
       for (final secret in ['SN-123', 'North Face', 'Snell', _alice]) {
         expect(wire, isNot(contains(secret)));
       }
-
-      final found = await endpoints.items.search(
-        as(_bob),
-        limit: 50,
-        offset: 0,
-      );
-      expect(
-        '${found.map((s) => s.toJsonForProtocol())}',
-        isNot(contains('North Face')),
-      );
 
       // The client package has no sealed model at all.
       final protocol = Directory(
@@ -136,29 +131,5 @@ void main() {
       );
       expect(rows.map((r) => r[0]), contains('items_reporter_idx'));
     });
-
-    test('mismatched embedding dimensions raise instead of scoring 0', () {
-      final agent = MatchingAgent(
-        session: sessionBuilder.build(),
-        geminiApiKey: 'unused',
-      );
-      expect(
-        () => agent.cosineSimilarity([1, 0], [1, 0, 0]),
-        throwsA(isA<StateError>()),
-      );
-      expect(agent.cosineSimilarity([1, 0], [1, 0]), closeTo(1, 1e-9));
-    });
   });
-
-  test(
-    'the vision agent refuses photo URLs instead of fetching them',
-    () async {
-      final agent = VisionAgent(apiKey: 'unused');
-      await expectLater(
-        agent.analyzePhotos(['http://169.254.169.254/latest/meta-data']),
-        throwsA(predicate((e) => '$e'.contains('not URLs'))),
-      );
-      agent.dispose();
-    },
-  );
 }

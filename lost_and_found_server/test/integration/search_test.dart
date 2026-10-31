@@ -1,0 +1,288 @@
+import 'dart:convert';
+
+import 'package:image/image.dart' as img;
+import 'package:lost_and_found_server/src/generated/protocol.dart';
+import 'package:lost_and_found_server/src/seal/seal.dart';
+import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
+import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
+import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
+import 'package:lost_and_found_server/src/services/loss_search.dart';
+import 'package:serverpod/serverpod.dart';
+import 'package:test/test.dart';
+
+import '../support/hashing_embedder.dart';
+import 'test_tools/serverpod_test_tools.dart';
+
+const _finder = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const _seeker = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const _other = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const _admin = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+class _Model implements JsonModel {
+  _Model(this.reply);
+  final Map<String, dynamic> reply;
+
+  @override
+  Future<Map<String, dynamic>> generateJson({
+    required String model,
+    required String system,
+    required List<Map<String, dynamic>> parts,
+    required Map<String, dynamic> schema,
+    double temperature = 0.2,
+  }) async => reply;
+}
+
+final _photo = base64Encode(
+  img.encodeJpg(
+    img.fill(
+      img.Image(width: 600, height: 400),
+      color: img.ColorRgb8(30, 40, 80),
+    ),
+  ),
+);
+
+Map<String, dynamic> _seen(
+  String category,
+  String colour,
+  String brand,
+  List<String> marks,
+) => {
+  'category': [category],
+  'colours': [
+    {'name': colour, 'confidence': 0.9},
+  ],
+  'brand': {'value': brand, 'confidence': 0.7, 'visible_where': 'front'},
+  'condition': {'wear': 'moderate', 'notes': ''},
+  'distinguishing': [
+    for (final m in marks) {'feature': 'mark', 'detail': m, 'confidence': 0.9},
+  ],
+  'text_visible': [],
+  'contents_visible': [],
+  'uncertain': [],
+  'pii_detected': false,
+  'pii_frames': [],
+};
+
+void main() {
+  withServerpod('Search (M4)', (sessionBuilder, endpoints) {
+    TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
+        sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            user,
+            scopes,
+          ),
+        );
+    final search = LossSearch(HashingEmbedder());
+    Session seeker([String user = _seeker]) => as(user).build();
+    ScopedSession admin() => ScopedSession(
+      as(_admin, {Scope.admin}).build(),
+      scope: SessionScope.admin,
+    );
+
+    Future<int> publish(
+      String category,
+      String place,
+      Map<String, dynamic> seen,
+    ) async {
+      final id = await endpoints.intake.submitFound(
+        as(_finder),
+        photos: [_photo, _photo, _photo],
+        category: category,
+        flags: [],
+        location: place,
+      );
+      await IntakeVisionCall.process(
+        as(_admin, {Scope.admin}).build(),
+        IntakeJob(itemId: id, category: category, location: place, attempt: 0),
+        agent: IntakeVisionAgent(_Model(seen)),
+        embedder: HashingEmbedder(),
+      );
+      return id;
+    }
+
+    late int backpack, wallet;
+
+    setUp(() async {
+      backpack = await publish(
+        'Bag/Backpack',
+        'Snell Library 2nd floor',
+        _seen('backpack', 'navy', 'The North Face', [
+          'faded concert sticker on the lower back panel',
+          'left strap frayed near the buckle',
+        ]),
+      );
+      wallet = await publish(
+        'Wallet/Purse',
+        'Marino Recreation Center',
+        _seen('wallet', 'brown', 'Fossil', ['corner peeling on the front']),
+      );
+    });
+
+    Future<List<ResultSet>> resultSets(int reportId) => ResultSet.db.find(
+      as(_admin, {Scope.admin}).build(),
+      where: (t) => t.reportId.equals(reportId),
+    );
+
+    test('requires login', () async {
+      await expectLater(
+        endpoints.search.fileLossReport(
+          sessionBuilder,
+          text: 'bag',
+          fields: [],
+        ),
+        throwsA(isA<ServerpodUnauthenticatedException>()),
+      );
+      await expectLater(
+        endpoints.search.myLossReports(sessionBuilder),
+        throwsA(isA<ServerpodUnauthenticatedException>()),
+      );
+    });
+
+    test('an empty report is refused', () async {
+      await expectLater(
+        search.file(seeker(), text: '  ', fields: []),
+        throwsA(isA<LossReportRejected>()),
+      );
+    });
+
+    test('a seeker finds their item, as a summary only', () async {
+      final result = await search.file(
+        seeker(),
+        text: 'I lost my navy North Face backpack in Snell',
+        fields: [
+          LossField(
+            field: LossFieldType.category,
+            value: 'backpack',
+            sure: true,
+          ),
+          LossField(field: LossFieldType.colour, value: 'navy', sure: true),
+          LossField(
+            field: LossFieldType.marks,
+            value: 'concert sticker on the back',
+            sure: false,
+          ),
+        ],
+      );
+
+      expect(result.items.map((i) => i.id), contains(backpack));
+      final wire = '${result.toJsonForProtocol()}';
+      for (final sealed in ['North Face', 'concert', 'Snell', 'frayed']) {
+        expect(wire, isNot(contains(sealed)));
+      }
+      expect(result.items.first.imageUrl, isNotNull);
+    });
+
+    test('misremembering a detail does not lose the item', () async {
+      final result = await search.file(
+        seeker(),
+        text: '',
+        fields: [
+          LossField(
+            field: LossFieldType.category,
+            value: 'backpack',
+            sure: true,
+          ),
+          LossField(field: LossFieldType.colour, value: 'black', sure: true),
+          LossField(
+            field: LossFieldType.brand,
+            value: 'North Face',
+            sure: true,
+          ),
+          LossField(
+            field: LossFieldType.marks,
+            value: 'concert sticker on the back, frayed strap',
+            sure: true,
+          ),
+          LossField(
+            field: LossFieldType.place,
+            value: 'Snell Library',
+            sure: true,
+          ),
+        ],
+      );
+      expect(result.items.map((i) => i.id), contains(backpack));
+    });
+
+    test('every run is recorded, including when nothing is found', () async {
+      final found = await search.file(
+        seeker(),
+        text: 'navy backpack',
+        fields: [],
+      );
+      final nothing = await search.file(
+        seeker(),
+        text: 'purple ukulele with a broken string',
+        fields: [],
+      );
+
+      expect(nothing.items, isEmpty);
+      expect((await resultSets(nothing.reportId)).single.itemIds, isEmpty);
+      expect(
+        (await resultSets(found.reportId)).single.itemIds,
+        [for (final i in found.items) i.id],
+      );
+    });
+
+    test('results are in intake-date order', () async {
+      final result = await search.file(
+        seeker(),
+        text: 'lost a navy backpack or maybe a brown wallet',
+        fields: [],
+      );
+      final ids = [for (final i in result.items) i.id];
+      final dates = [for (final i in result.items) i.dateLostFound];
+      expect(dates, [...dates]..sort((a, b) => b.compareTo(a)));
+      if (ids.contains(backpack) && ids.contains(wallet)) {
+        expect(ids.indexOf(wallet), lessThan(ids.indexOf(backpack)));
+      }
+    });
+
+    test('searching again is recorded too, and only for the owner', () async {
+      final first = await search.file(
+        seeker(),
+        text: 'navy backpack',
+        fields: [],
+      );
+      await search.searchAgain(seeker(), first.reportId);
+
+      expect(await resultSets(first.reportId), hasLength(2));
+      await expectLater(
+        search.searchAgain(seeker(_other), first.reportId),
+        throwsA(isA<LossReportRejected>()),
+      );
+    });
+
+    test('a seeker sees their own reports, without the vectors', () async {
+      final filed = await search.file(
+        seeker(),
+        text: 'navy backpack',
+        fields: [],
+        photo: base64Decode(_photo),
+      );
+      final mine = await endpoints.search.myLossReports(as(_seeker));
+      final report = mine.singleWhere((r) => r.id == filed.reportId);
+      expect(report.text, 'navy backpack');
+
+      final wire = report.toJsonForProtocol();
+      for (final sealed in ['textVector', 'imageVector', 'photoKey']) {
+        expect(wire.keys, isNot(contains(sealed)));
+      }
+      expect(
+        (await endpoints.search.myLossReports(as(_other))).map((r) => r.id),
+        isNot(contains(filed.reportId)),
+      );
+
+      final stored = await LossReport.db.findById(
+        as(_admin, {Scope.admin}).build(),
+        filed.reportId,
+      );
+      expect(stored!.photoKey, isNotNull);
+      expect(stored.textVector, isNotNull);
+      expect(stored.imageVector, isNotNull);
+    });
+
+    test('found items are indexed with an image vector too', () async {
+      expect((await admin().itemSealed(backpack))!.imageEmbedding, isNotNull);
+    });
+  });
+}

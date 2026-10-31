@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lost_and_found_client/lost_and_found_client.dart';
+
+import '../config/theme.dart';
+import '../services/api_service.dart';
+
+/// What a seeker sees after describing their item: published found items
+/// that could be it, newest first. Only blurred photos, category and date,
+/// and no scores or ranking: you'll know your own item when you see it.
+class SearchResultsPage extends StatefulWidget {
+  const SearchResultsPage({super.key, required this.result});
+
+  final LossReportResult result;
+
+  @override
+  State<SearchResultsPage> createState() => _SearchResultsPageState();
+}
+
+class _SearchResultsPageState extends State<SearchResultsPage> {
+  late LossReportResult _result = widget.result;
+  bool _searching = false;
+
+  Future<void> _searchAgain() async {
+    setState(() => _searching = true);
+    try {
+      final result = await ApiService().searchAgain(_result.reportId);
+      if (mounted) setState(() => _result = result);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t search. Try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _result.items;
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Could one of these be yours?'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/dashboard'),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Search again',
+            onPressed: _searching ? null : _searchAgain,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: items.isEmpty
+          ? Center(
+              child: Padding(
+                padding: AppTheme.getResponsivePadding(context),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.inventory_2_outlined,
+                      size: 72,
+                      color: Colors.grey[400],
+                    ),
+                    const SizedBox(height: AppTheme.spaceMD),
+                    Text(
+                      'Nothing like it has been handed in yet',
+                      style: text.titleMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppTheme.spaceSM),
+                    Text(
+                      'Your report is saved. Search again from My reports '
+                      'whenever you like.',
+                      style: text.bodyMedium?.copyWith(
+                        color: AppTheme.textSecondary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : ListView(
+              padding: AppTheme.getResponsivePadding(context).copyWith(
+                top: AppTheme.spaceLG,
+                bottom: AppTheme.space2XL,
+              ),
+              children: [
+                Text(
+                  'Photos are blurred on purpose. You’ll recognise your own '
+                  'item; nobody else can read its details.',
+                  style: text.bodyMedium?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spaceLG),
+                for (final item in items) _ResultCard(item: item),
+              ],
+            ),
+    );
+  }
+}
+
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.item});
+
+  final ItemSummary item;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = item.dateLostFound.toLocal();
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 4 / 3,
+            child: item.imageUrl == null
+                ? Container(
+                    color: AppTheme.surfaceColor,
+                    child: const Icon(Icons.image_outlined, size: 48),
+                  )
+                : Image.network(item.imageUrl!, fit: BoxFit.cover),
+          ),
+          ListTile(
+            title: Text(item.category),
+            subtitle: Text(
+              '${item.type == ItemType.found ? 'Found' : 'Lost'} '
+              '${date.day}/${date.month}/${date.year}',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,6 @@
+# What a seeker gets back: published items above the relevance floor, in
+# intake-date order. No scores and no ranking.
+class: LossReportResult
+fields:
+  reportId: int
+  items: List<ItemSummary>

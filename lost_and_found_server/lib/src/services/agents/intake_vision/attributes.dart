@@ -1,3 +1,6 @@
+import '../canonical.dart' hide canonicalText;
+import '../canonical.dart' as canonical show canonicalText;
+
 /// What intake-vision read from a found item's photos. Sealed: stored as
 /// JSON in item_sealed.attributes, never sent to a client.
 ///
@@ -127,20 +130,22 @@ class VisionAttributes {
     'pii_frames': piiFrames,
   };
 
-  /// The text that gets embedded for search. Built by this one function at
-  /// index time and (from M4) at query time: if the two drift apart,
-  /// matching degrades without any visible error.
-  String canonicalText() => [
-    'category: ${category.join(', ')}',
-    if (colours.isNotEmpty) 'colours: ${colours.map((c) => c.name).join(', ')}',
-    if (brand != null) 'brand: ${brand!.value}',
-    if (material != null) 'material: $material',
-    if (distinguishing.isNotEmpty)
-      'features: ${distinguishing.map((d) => '${d.feature} ${d.detail}').join('; ')}',
-    if (textVisible.isNotEmpty)
-      'text: ${textVisible.map((t) => t.text).join(', ')}',
-    if (contentsVisible.isNotEmpty) 'contents: ${contentsVisible.join(', ')}',
-  ].join('\n');
+  /// These attributes in the shared canonical form; [place] is where the
+  /// item was found.
+  Canonical toCanonical({String? place}) => Canonical(
+    category: category,
+    colours: [for (final c in colours) c.name],
+    brand: brand?.value,
+    material: material,
+    features: [for (final d in distinguishing) '${d.feature} ${d.detail}'],
+    text: [for (final t in textVisible) t.text],
+    contents: contentsVisible,
+    place: place,
+  );
+
+  /// The text embedded for search, built by the shared [canonicalText].
+  String canonicalText({String? place}) =>
+      canonical.canonicalText(toCanonical(place: place));
 }
 
 class Scored {

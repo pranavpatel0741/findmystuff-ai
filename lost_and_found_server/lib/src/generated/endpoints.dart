@@ -16,14 +16,15 @@ import '../auth/jwt_refresh_endpoint.dart' as _i3;
 import '../endpoints/google_places_endpoint.dart' as _i4;
 import '../endpoints/intake_endpoint.dart' as _i5;
 import '../endpoints/items_endpoint.dart' as _i6;
-import '../endpoints/user_profile_endpoint.dart' as _i7;
-import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i8;
-import 'package:lost_and_found_server/src/generated/item_type.dart' as _i9;
+import '../endpoints/search_endpoint.dart' as _i7;
+import '../endpoints/user_profile_endpoint.dart' as _i8;
+import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i9;
 import 'package:lost_and_found_server/src/generated/item_status.dart' as _i10;
+import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i11;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
-    as _i11;
-import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _i12;
+import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
+    as _i13;
 
 class Endpoints extends _i1.EndpointDispatch {
   @override
@@ -59,7 +60,13 @@ class Endpoints extends _i1.EndpointDispatch {
           'items',
           null,
         ),
-      'userProfile': _i7.UserProfileEndpoint()
+      'search': _i7.SearchEndpoint()
+        ..initialize(
+          server,
+          'search',
+          null,
+        ),
+      'userProfile': _i8.UserProfileEndpoint()
         ..initialize(
           server,
           'userProfile',
@@ -323,7 +330,7 @@ class Endpoints extends _i1.EndpointDispatch {
             ),
             'flags': _i1.ParameterDescription(
               name: 'flags',
-              type: _i1.getType<List<_i8.IntakeFlag>>(),
+              type: _i1.getType<List<_i9.IntakeFlag>>(),
               nullable: false,
             ),
             'location': _i1.ParameterDescription(
@@ -357,102 +364,6 @@ class Endpoints extends _i1.EndpointDispatch {
       name: 'items',
       endpoint: endpoints['items']!,
       methodConnectors: {
-        'reportLost': _i1.MethodConnector(
-          name: 'reportLost',
-          params: {
-            'title': _i1.ParameterDescription(
-              name: 'title',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-            'description': _i1.ParameterDescription(
-              name: 'description',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-            'category': _i1.ParameterDescription(
-              name: 'category',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-            'location': _i1.ParameterDescription(
-              name: 'location',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-            'dateLostFound': _i1.ParameterDescription(
-              name: 'dateLostFound',
-              type: _i1.getType<DateTime>(),
-              nullable: false,
-            ),
-            'imageUrls': _i1.ParameterDescription(
-              name: 'imageUrls',
-              type: _i1.getType<List<String>?>(),
-              nullable: true,
-            ),
-          },
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i6.ItemsEndpoint).reportLost(
-                session,
-                title: params['title'],
-                description: params['description'],
-                category: params['category'],
-                location: params['location'],
-                dateLostFound: params['dateLostFound'],
-                imageUrls: params['imageUrls'],
-              ),
-        ),
-        'search': _i1.MethodConnector(
-          name: 'search',
-          params: {
-            'type': _i1.ParameterDescription(
-              name: 'type',
-              type: _i1.getType<_i9.ItemType?>(),
-              nullable: true,
-            ),
-            'category': _i1.ParameterDescription(
-              name: 'category',
-              type: _i1.getType<String?>(),
-              nullable: true,
-            ),
-            'location': _i1.ParameterDescription(
-              name: 'location',
-              type: _i1.getType<String?>(),
-              nullable: true,
-            ),
-            'status': _i1.ParameterDescription(
-              name: 'status',
-              type: _i1.getType<_i10.ItemStatus?>(),
-              nullable: true,
-            ),
-            'limit': _i1.ParameterDescription(
-              name: 'limit',
-              type: _i1.getType<int>(),
-              nullable: false,
-            ),
-            'offset': _i1.ParameterDescription(
-              name: 'offset',
-              type: _i1.getType<int>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i6.ItemsEndpoint).search(
-                session,
-                type: params['type'],
-                category: params['category'],
-                location: params['location'],
-                status: params['status'],
-                limit: params['limit'],
-                offset: params['offset'],
-              ),
-        ),
         'getById': _i1.MethodConnector(
           name: 'getById',
           params: {
@@ -524,16 +435,54 @@ class Endpoints extends _i1.EndpointDispatch {
                 params['id'],
               ),
         ),
-        'searchWithMatching': _i1.MethodConnector(
-          name: 'searchWithMatching',
+      },
+    );
+    connectors['search'] = _i1.EndpointConnector(
+      name: 'search',
+      endpoint: endpoints['search']!,
+      methodConnectors: {
+        'fileLossReport': _i1.MethodConnector(
+          name: 'fileLossReport',
           params: {
-            'searchQuery': _i1.ParameterDescription(
-              name: 'searchQuery',
+            'text': _i1.ParameterDescription(
+              name: 'text',
               type: _i1.getType<String>(),
               nullable: false,
             ),
-            'limit': _i1.ParameterDescription(
-              name: 'limit',
+            'fields': _i1.ParameterDescription(
+              name: 'fields',
+              type: _i1.getType<List<_i11.LossField>>(),
+              nullable: false,
+            ),
+            'photo': _i1.ParameterDescription(
+              name: 'photo',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            ),
+            'lostAt': _i1.ParameterDescription(
+              name: 'lostAt',
+              type: _i1.getType<DateTime?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['search'] as _i7.SearchEndpoint).fileLossReport(
+                    session,
+                    text: params['text'],
+                    fields: params['fields'],
+                    photo: params['photo'],
+                    lostAt: params['lostAt'],
+                  ),
+        ),
+        'searchAgain': _i1.MethodConnector(
+          name: 'searchAgain',
+          params: {
+            'reportId': _i1.ParameterDescription(
+              name: 'reportId',
               type: _i1.getType<int>(),
               nullable: false,
             ),
@@ -543,73 +492,20 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['items'] as _i6.ItemsEndpoint).searchWithMatching(
+                  (endpoints['search'] as _i7.SearchEndpoint).searchAgain(
                     session,
-                    params['searchQuery'],
-                    limit: params['limit'],
+                    params['reportId'],
                   ),
         ),
-        'getMatchingSuggestions': _i1.MethodConnector(
-          name: 'getMatchingSuggestions',
-          params: {
-            'itemId': _i1.ParameterDescription(
-              name: 'itemId',
-              type: _i1.getType<int>(),
-              nullable: false,
-            ),
-          },
+        'myLossReports': _i1.MethodConnector(
+          name: 'myLossReports',
+          params: {},
           call:
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i6.ItemsEndpoint)
-                  .getMatchingSuggestions(
-                    session,
-                    params['itemId'],
-                  ),
-        ),
-        'uploadItemWithVision': _i1.MethodConnector(
-          name: 'uploadItemWithVision',
-          params: {
-            'itemType': _i1.ParameterDescription(
-              name: 'itemType',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-            'photoBase64List': _i1.ParameterDescription(
-              name: 'photoBase64List',
-              type: _i1.getType<List<String>>(),
-              nullable: false,
-            ),
-            'location': _i1.ParameterDescription(
-              name: 'location',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-            'finderContact': _i1.ParameterDescription(
-              name: 'finderContact',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-            'reportType': _i1.ParameterDescription(
-              name: 'reportType',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i6.ItemsEndpoint)
-                  .uploadItemWithVision(
-                    session,
-                    params['itemType'],
-                    params['photoBase64List'],
-                    params['location'],
-                    params['finderContact'],
-                    params['reportType'],
-                  ),
+              ) async => (endpoints['search'] as _i7.SearchEndpoint)
+                  .myLossReports(session),
         ),
       },
     );
@@ -624,7 +520,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['userProfile'] as _i7.UserProfileEndpoint)
+              ) async => (endpoints['userProfile'] as _i8.UserProfileEndpoint)
                   .getMyProfile(session),
         ),
         'upsertMyProfile': _i1.MethodConnector(
@@ -660,7 +556,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['userProfile'] as _i7.UserProfileEndpoint)
+              ) async => (endpoints['userProfile'] as _i8.UserProfileEndpoint)
                   .upsertMyProfile(
                     session,
                     name: params['name'],
@@ -672,9 +568,9 @@ class Endpoints extends _i1.EndpointDispatch {
         ),
       },
     );
-    modules['serverpod_auth_idp'] = _i11.Endpoints()
+    modules['serverpod_auth_idp'] = _i12.Endpoints()
       ..initializeEndpoints(server);
-    modules['serverpod_auth_core'] = _i12.Endpoints()
+    modules['serverpod_auth_core'] = _i13.Endpoints()
       ..initializeEndpoints(server);
   }
 }

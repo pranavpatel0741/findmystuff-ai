@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../main.dart';
+import '../services/api_service.dart';
 
 /// My Reports Page - History of user's reports
 class MyReportsPage extends StatefulWidget {
@@ -59,25 +60,39 @@ class _MyReportsPageState extends State<MyReportsPage>
           ],
         ),
       ),
-      body: FutureBuilder<List<Item>>(
-        future: client.items.getMyReports(),
+      body: FutureBuilder<(List<Item>, List<LossReport>)>(
+        future: _load(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          
+
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
 
-          final allItems = snapshot.data ?? [];
-          final lostItems = allItems.where((i) => i.type == ItemType.lost).toList();
-          final foundItems = allItems.where((i) => i.type == ItemType.found).toList();
+          final (allItems, lossReports) =
+              snapshot.data ?? (<Item>[], <LossReport>[]);
+          // Lost items filed before loss reports existed are still shown.
+          final lostItems = allItems
+              .where((i) => i.type == ItemType.lost)
+              .toList();
+          final foundItems = allItems
+              .where((i) => i.type == ItemType.found)
+              .toList();
 
           return TabBarView(
             controller: _tabController,
             children: [
-              _buildItemsList(lostItems, true),
+              lossReports.isEmpty
+                  ? _buildItemsList(lostItems, true)
+                  : ListView(
+                      padding: AppTheme.getResponsivePadding(context),
+                      children: [
+                        for (final r in lossReports) _buildLossReportCard(r),
+                        for (final i in lostItems) _buildItemCard(i),
+                      ],
+                    ),
               _buildItemsList(foundItems, false),
             ],
           );
@@ -164,6 +179,45 @@ class _MyReportsPageState extends State<MyReportsPage>
     );
   }
 
+  Future<(List<Item>, List<LossReport>)> _load() async =>
+      (await client.items.getMyReports(), await ApiService().myLossReports());
+
+  /// One of your loss reports. Searching again checks it against everything
+  /// handed in since.
+  Widget _buildLossReportCard(LossReport report) {
+    final filed = report.filedAt.toLocal();
+    final summary = report.text.isNotEmpty
+        ? report.text
+        : report.fields.map((f) => f.value).join(', ');
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
+      child: ListTile(
+        leading: const Icon(Icons.search, color: Colors.red),
+        title: Text(
+          summary.isEmpty ? 'Photo search' : summary,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text('Reported ${filed.day}/${filed.month}/${filed.year}'),
+        trailing: TextButton(
+          onPressed: () async {
+            try {
+              final result = await ApiService().searchAgain(report.id!);
+              if (mounted) context.push('/results', extra: result);
+            } catch (_) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Couldn’t search. Try again.')),
+                );
+              }
+            }
+          },
+          child: const Text('Search again'),
+        ),
+      ),
+    );
+  }
+
   Widget _buildItemCard(Item item) {
     Color statusColor = AppTheme.accentColor;
     if (item.status == ItemStatus.claimed) statusColor = Colors.green;
@@ -176,7 +230,8 @@ class _MyReportsPageState extends State<MyReportsPage>
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: (item.type == ItemType.lost ? Colors.red : Colors.green).withOpacity(0.1),
+            color: (item.type == ItemType.lost ? Colors.red : Colors.green)
+                .withOpacity(0.1),
             borderRadius: BorderRadius.circular(AppTheme.radiusSM),
           ),
           child: Icon(

@@ -22,17 +22,24 @@ import 'item_public.dart' as _i9;
 import 'item_status.dart' as _i10;
 import 'item_summary.dart' as _i11;
 import 'item_type.dart' as _i12;
-import 'match_confirmation.dart' as _i13;
-import 'user_profile.dart' as _i14;
+import 'loss_field.dart' as _i13;
+import 'loss_field_type.dart' as _i14;
+import 'loss_report.dart' as _i15;
+import 'loss_report_rejected.dart' as _i16;
+import 'loss_report_result.dart' as _i17;
+import 'loss_report_state.dart' as _i18;
+import 'match_confirmation.dart' as _i19;
+import 'user_profile.dart' as _i20;
 import 'package:lost_and_found_client/src/protocol/google_place_prediction.dart'
-    as _i15;
-import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i16;
-import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i17;
-import 'package:lost_and_found_client/src/protocol/item.dart' as _i18;
+    as _i21;
+import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i22;
+import 'package:lost_and_found_client/src/protocol/item.dart' as _i23;
+import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i24;
+import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i25;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
-    as _i19;
+    as _i26;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
-    as _i20;
+    as _i27;
 export 'claim.dart';
 export 'claim_status.dart';
 export 'google_place_details.dart';
@@ -44,6 +51,12 @@ export 'item_public.dart';
 export 'item_status.dart';
 export 'item_summary.dart';
 export 'item_type.dart';
+export 'loss_field.dart';
+export 'loss_field_type.dart';
+export 'loss_report.dart';
+export 'loss_report_rejected.dart';
+export 'loss_report_result.dart';
+export 'loss_report_state.dart';
 export 'match_confirmation.dart';
 export 'user_profile.dart';
 export 'client.dart';
@@ -115,11 +128,29 @@ class Protocol extends _i1.SerializationManager {
     if (t == _i12.ItemType) {
       return _i12.ItemType.fromJson(data) as T;
     }
-    if (t == _i13.MatchConfirmation) {
-      return _i13.MatchConfirmation.fromJson(data) as T;
+    if (t == _i13.LossField) {
+      return _i13.LossField.fromJson(data) as T;
     }
-    if (t == _i14.UserProfile) {
-      return _i14.UserProfile.fromJson(data) as T;
+    if (t == _i14.LossFieldType) {
+      return _i14.LossFieldType.fromJson(data) as T;
+    }
+    if (t == _i15.LossReport) {
+      return _i15.LossReport.fromJson(data) as T;
+    }
+    if (t == _i16.LossReportRejected) {
+      return _i16.LossReportRejected.fromJson(data) as T;
+    }
+    if (t == _i17.LossReportResult) {
+      return _i17.LossReportResult.fromJson(data) as T;
+    }
+    if (t == _i18.LossReportState) {
+      return _i18.LossReportState.fromJson(data) as T;
+    }
+    if (t == _i19.MatchConfirmation) {
+      return _i19.MatchConfirmation.fromJson(data) as T;
+    }
+    if (t == _i20.UserProfile) {
+      return _i20.UserProfile.fromJson(data) as T;
     }
     if (t == _i1.getType<_i2.Claim?>()) {
       return (data != null ? _i2.Claim.fromJson(data) : null) as T;
@@ -155,11 +186,30 @@ class Protocol extends _i1.SerializationManager {
     if (t == _i1.getType<_i12.ItemType?>()) {
       return (data != null ? _i12.ItemType.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i13.MatchConfirmation?>()) {
-      return (data != null ? _i13.MatchConfirmation.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i13.LossField?>()) {
+      return (data != null ? _i13.LossField.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i14.UserProfile?>()) {
-      return (data != null ? _i14.UserProfile.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i14.LossFieldType?>()) {
+      return (data != null ? _i14.LossFieldType.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i15.LossReport?>()) {
+      return (data != null ? _i15.LossReport.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i16.LossReportRejected?>()) {
+      return (data != null ? _i16.LossReportRejected.fromJson(data) : null)
+          as T;
+    }
+    if (t == _i1.getType<_i17.LossReportResult?>()) {
+      return (data != null ? _i17.LossReportResult.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i18.LossReportState?>()) {
+      return (data != null ? _i18.LossReportState.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i19.MatchConfirmation?>()) {
+      return (data != null ? _i19.MatchConfirmation.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i20.UserProfile?>()) {
+      return (data != null ? _i20.UserProfile.fromJson(data) : null) as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
@@ -188,45 +238,45 @@ class Protocol extends _i1.SerializationManager {
           )
           as T;
     }
-    if (t == List<_i15.GooglePlacePrediction>) {
+    if (t == List<_i13.LossField>) {
+      return (data as List).map((e) => deserialize<_i13.LossField>(e)).toList()
+          as T;
+    }
+    if (t == List<_i11.ItemSummary>) {
       return (data as List)
-              .map((e) => deserialize<_i15.GooglePlacePrediction>(e))
+              .map((e) => deserialize<_i11.ItemSummary>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i21.GooglePlacePrediction>) {
+      return (data as List)
+              .map((e) => deserialize<_i21.GooglePlacePrediction>(e))
               .toList()
           as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
-    if (t == List<_i16.IntakeFlag>) {
-      return (data as List).map((e) => deserialize<_i16.IntakeFlag>(e)).toList()
+    if (t == List<_i22.IntakeFlag>) {
+      return (data as List).map((e) => deserialize<_i22.IntakeFlag>(e)).toList()
           as T;
     }
-    if (t == _i1.getType<List<String>?>()) {
-      return (data != null
-              ? (data as List).map((e) => deserialize<String>(e)).toList()
-              : null)
+    if (t == List<_i23.Item>) {
+      return (data as List).map((e) => deserialize<_i23.Item>(e)).toList() as T;
+    }
+    if (t == List<_i24.LossField>) {
+      return (data as List).map((e) => deserialize<_i24.LossField>(e)).toList()
           as T;
     }
-    if (t == List<_i17.ItemSummary>) {
-      return (data as List)
-              .map((e) => deserialize<_i17.ItemSummary>(e))
-              .toList()
-          as T;
-    }
-    if (t == List<_i18.Item>) {
-      return (data as List).map((e) => deserialize<_i18.Item>(e)).toList() as T;
-    }
-    if (t == Map<String, dynamic>) {
-      return (data as Map).map(
-            (k, v) => MapEntry(deserialize<String>(k), deserialize<dynamic>(v)),
-          )
+    if (t == List<_i25.LossReport>) {
+      return (data as List).map((e) => deserialize<_i25.LossReport>(e)).toList()
           as T;
     }
     try {
-      return _i19.Protocol().deserialize<T>(data, t);
+      return _i26.Protocol().deserialize<T>(data, t);
     } on _i1.DeserializationTypeNotFoundException catch (_) {}
     try {
-      return _i20.Protocol().deserialize<T>(data, t);
+      return _i27.Protocol().deserialize<T>(data, t);
     } on _i1.DeserializationTypeNotFoundException catch (_) {}
     return super.deserialize<T>(data, t);
   }
@@ -244,8 +294,14 @@ class Protocol extends _i1.SerializationManager {
       _i10.ItemStatus => 'ItemStatus',
       _i11.ItemSummary => 'ItemSummary',
       _i12.ItemType => 'ItemType',
-      _i13.MatchConfirmation => 'MatchConfirmation',
-      _i14.UserProfile => 'UserProfile',
+      _i13.LossField => 'LossField',
+      _i14.LossFieldType => 'LossFieldType',
+      _i15.LossReport => 'LossReport',
+      _i16.LossReportRejected => 'LossReportRejected',
+      _i17.LossReportResult => 'LossReportResult',
+      _i18.LossReportState => 'LossReportState',
+      _i19.MatchConfirmation => 'MatchConfirmation',
+      _i20.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -285,16 +341,28 @@ class Protocol extends _i1.SerializationManager {
         return 'ItemSummary';
       case _i12.ItemType():
         return 'ItemType';
-      case _i13.MatchConfirmation():
+      case _i13.LossField():
+        return 'LossField';
+      case _i14.LossFieldType():
+        return 'LossFieldType';
+      case _i15.LossReport():
+        return 'LossReport';
+      case _i16.LossReportRejected():
+        return 'LossReportRejected';
+      case _i17.LossReportResult():
+        return 'LossReportResult';
+      case _i18.LossReportState():
+        return 'LossReportState';
+      case _i19.MatchConfirmation():
         return 'MatchConfirmation';
-      case _i14.UserProfile():
+      case _i20.UserProfile():
         return 'UserProfile';
     }
-    className = _i19.Protocol().getClassNameForObject(data);
+    className = _i26.Protocol().getClassNameForObject(data);
     if (className != null) {
       return 'serverpod_auth_idp.$className';
     }
-    className = _i20.Protocol().getClassNameForObject(data);
+    className = _i27.Protocol().getClassNameForObject(data);
     if (className != null) {
       return 'serverpod_auth_core.$className';
     }
@@ -340,19 +408,37 @@ class Protocol extends _i1.SerializationManager {
     if (dataClassName == 'ItemType') {
       return deserialize<_i12.ItemType>(data['data']);
     }
+    if (dataClassName == 'LossField') {
+      return deserialize<_i13.LossField>(data['data']);
+    }
+    if (dataClassName == 'LossFieldType') {
+      return deserialize<_i14.LossFieldType>(data['data']);
+    }
+    if (dataClassName == 'LossReport') {
+      return deserialize<_i15.LossReport>(data['data']);
+    }
+    if (dataClassName == 'LossReportRejected') {
+      return deserialize<_i16.LossReportRejected>(data['data']);
+    }
+    if (dataClassName == 'LossReportResult') {
+      return deserialize<_i17.LossReportResult>(data['data']);
+    }
+    if (dataClassName == 'LossReportState') {
+      return deserialize<_i18.LossReportState>(data['data']);
+    }
     if (dataClassName == 'MatchConfirmation') {
-      return deserialize<_i13.MatchConfirmation>(data['data']);
+      return deserialize<_i19.MatchConfirmation>(data['data']);
     }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i14.UserProfile>(data['data']);
+      return deserialize<_i20.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       data['className'] = dataClassName.substring(19);
-      return _i19.Protocol().deserializeByClassName(data);
+      return _i26.Protocol().deserializeByClassName(data);
     }
     if (dataClassName.startsWith('serverpod_auth_core.')) {
       data['className'] = dataClassName.substring(20);
-      return _i20.Protocol().deserializeByClassName(data);
+      return _i27.Protocol().deserializeByClassName(data);
     }
     return super.deserializeByClassName(data);
   }

@@ -17,12 +17,14 @@ abstract class IntakeJob
   IntakeJob._({
     required this.itemId,
     required this.category,
+    required this.location,
     required this.attempt,
   });
 
   factory IntakeJob({
     required int itemId,
     required String category,
+    required String location,
     required int attempt,
   }) = _IntakeJobImpl;
 
@@ -30,6 +32,7 @@ abstract class IntakeJob
     return IntakeJob(
       itemId: jsonSerialization['itemId'] as int,
       category: jsonSerialization['category'] as String,
+      location: jsonSerialization['location'] as String,
       attempt: jsonSerialization['attempt'] as int,
     );
   }
@@ -37,6 +40,8 @@ abstract class IntakeJob
   int itemId;
 
   String category;
+
+  String location;
 
   int attempt;
 
@@ -46,6 +51,7 @@ abstract class IntakeJob
   IntakeJob copyWith({
     int? itemId,
     String? category,
+    String? location,
     int? attempt,
   });
   @override
@@ -54,6 +60,7 @@ abstract class IntakeJob
       '__className__': 'IntakeJob',
       'itemId': itemId,
       'category': category,
+      'location': location,
       'attempt': attempt,
     };
   }
@@ -73,10 +80,12 @@ class _IntakeJobImpl extends IntakeJob {
   _IntakeJobImpl({
     required int itemId,
     required String category,
+    required String location,
     required int attempt,
   }) : super._(
          itemId: itemId,
          category: category,
+         location: location,
          attempt: attempt,
        );
 
@@ -87,11 +96,13 @@ class _IntakeJobImpl extends IntakeJob {
   IntakeJob copyWith({
     int? itemId,
     String? category,
+    String? location,
     int? attempt,
   }) {
     return IntakeJob(
       itemId: itemId ?? this.itemId,
       category: category ?? this.category,
+      location: location ?? this.location,
       attempt: attempt ?? this.attempt,
     );
   }

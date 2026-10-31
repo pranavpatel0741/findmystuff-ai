@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -82,14 +83,43 @@ class GeminiClient implements JsonModel {
     required String text,
     required int dimensions,
     bool query = false,
-  }) async {
+  }) => _embed(
+    model,
+    {'text': text},
+    dimensions,
+    query ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT',
+  );
+
+  /// Embeds a photo with a multimodal [model] at [dimensions].
+  Future<List<double>> embedImage({
+    required String model,
+    required Uint8List image,
+    required int dimensions,
+  }) => _embed(
+    model,
+    {
+      'inline_data': {
+        'mime_type': image.length > 1 && image[0] == 0x89
+            ? 'image/png'
+            : 'image/jpeg',
+        'data': base64Encode(image),
+      },
+    },
+    dimensions,
+    null,
+  );
+
+  Future<List<double>> _embed(
+    String model,
+    Map<String, dynamic> part,
+    int dimensions,
+    String? taskType,
+  ) async {
     final body = await _post('$model:embedContent', {
       'content': {
-        'parts': [
-          {'text': text},
-        ],
+        'parts': [part],
       },
-      'taskType': query ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT',
+      if (taskType != null) 'taskType': taskType,
       'outputDimensionality': dimensions,
     });
     final values = (body['embedding']?['values'] as List?)

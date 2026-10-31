@@ -1,0 +1,7 @@
+# One detail of a loss report, with whether the seeker is sure of it. A
+# not-sure detail counts for less in matching; it never removes an item.
+class: LossField
+fields:
+  field: LossFieldType
+  value: String
+  sure: bool

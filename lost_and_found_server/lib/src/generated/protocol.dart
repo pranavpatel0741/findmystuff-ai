@@ -29,13 +29,21 @@ import 'item_sealed.dart' as _i14;
 import 'item_status.dart' as _i15;
 import 'item_summary.dart' as _i16;
 import 'item_type.dart' as _i17;
-import 'match_confirmation.dart' as _i18;
-import 'user_profile.dart' as _i19;
+import 'loss_field.dart' as _i18;
+import 'loss_field_type.dart' as _i19;
+import 'loss_report.dart' as _i20;
+import 'loss_report_rejected.dart' as _i21;
+import 'loss_report_result.dart' as _i22;
+import 'loss_report_state.dart' as _i23;
+import 'match_confirmation.dart' as _i24;
+import 'result_set.dart' as _i25;
+import 'user_profile.dart' as _i26;
 import 'package:lost_and_found_server/src/generated/google_place_prediction.dart'
-    as _i20;
-import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i21;
-import 'package:lost_and_found_server/src/generated/item_summary.dart' as _i22;
-import 'package:lost_and_found_server/src/generated/item.dart' as _i23;
+    as _i27;
+import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i28;
+import 'package:lost_and_found_server/src/generated/item.dart' as _i29;
+import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i30;
+import 'package:lost_and_found_server/src/generated/loss_report.dart' as _i31;
 export 'claim.dart';
 export 'claim_status.dart';
 export 'google_place_details.dart';
@@ -49,7 +57,14 @@ export 'item_sealed.dart';
 export 'item_status.dart';
 export 'item_summary.dart';
 export 'item_type.dart';
+export 'loss_field.dart';
+export 'loss_field_type.dart';
+export 'loss_report.dart';
+export 'loss_report_rejected.dart';
+export 'loss_report_result.dart';
+export 'loss_report_state.dart';
 export 'match_confirmation.dart';
+export 'result_set.dart';
 export 'user_profile.dart';
 
 class Protocol extends _i1.SerializationManagerServer {
@@ -339,6 +354,12 @@ class Protocol extends _i1.SerializationManagerServer {
           dartType: 'List<double>?',
         ),
         _i2.ColumnDefinition(
+          name: 'imageEmbedding',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<double>?',
+        ),
+        _i2.ColumnDefinition(
           name: 'embeddingModel',
           columnType: _i2.ColumnType.text,
           isNullable: true,
@@ -550,6 +571,111 @@ class Protocol extends _i1.SerializationManagerServer {
       managed: true,
     ),
     _i2.TableDefinition(
+      name: 'loss_report',
+      dartName: 'LossReport',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'loss_report_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'userId',
+          columnType: _i2.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _i2.ColumnDefinition(
+          name: 'text',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _i2.ColumnDefinition(
+          name: 'fields',
+          columnType: _i2.ColumnType.json,
+          isNullable: false,
+          dartType: 'List<protocol:LossField>',
+        ),
+        _i2.ColumnDefinition(
+          name: 'lostAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'filedAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _i2.ColumnDefinition(
+          name: 'state',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'protocol:LossReportState',
+        ),
+        _i2.ColumnDefinition(
+          name: 'photoKey',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'textVector',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<double>?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'imageVector',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<double>?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'embeddingModel',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'loss_report_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'loss_report_user_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'userId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _i2.TableDefinition(
       name: 'match_confirmations',
       dartName: 'MatchConfirmation',
       schema: 'public',
@@ -640,6 +766,80 @@ class Protocol extends _i1.SerializationManagerServer {
             _i2.IndexElementDefinition(
               type: _i2.IndexElementDefinitionType.column,
               definition: 'foundItemId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _i2.TableDefinition(
+      name: 'result_set',
+      dartName: 'ResultSet',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'result_set_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'reportId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'shownAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _i2.ColumnDefinition(
+          name: 'itemIds',
+          columnType: _i2.ColumnType.json,
+          isNullable: false,
+          dartType: 'List<int>',
+        ),
+      ],
+      foreignKeys: [
+        _i2.ForeignKeyDefinition(
+          constraintName: 'result_set_fk_0',
+          columns: ['reportId'],
+          referenceTable: 'loss_report',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _i2.ForeignKeyAction.noAction,
+          onDelete: _i2.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'result_set_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'result_set_report_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'reportId',
             ),
           ],
           type: 'btree',
@@ -801,11 +1001,32 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i17.ItemType) {
       return _i17.ItemType.fromJson(data) as T;
     }
-    if (t == _i18.MatchConfirmation) {
-      return _i18.MatchConfirmation.fromJson(data) as T;
+    if (t == _i18.LossField) {
+      return _i18.LossField.fromJson(data) as T;
     }
-    if (t == _i19.UserProfile) {
-      return _i19.UserProfile.fromJson(data) as T;
+    if (t == _i19.LossFieldType) {
+      return _i19.LossFieldType.fromJson(data) as T;
+    }
+    if (t == _i20.LossReport) {
+      return _i20.LossReport.fromJson(data) as T;
+    }
+    if (t == _i21.LossReportRejected) {
+      return _i21.LossReportRejected.fromJson(data) as T;
+    }
+    if (t == _i22.LossReportResult) {
+      return _i22.LossReportResult.fromJson(data) as T;
+    }
+    if (t == _i23.LossReportState) {
+      return _i23.LossReportState.fromJson(data) as T;
+    }
+    if (t == _i24.MatchConfirmation) {
+      return _i24.MatchConfirmation.fromJson(data) as T;
+    }
+    if (t == _i25.ResultSet) {
+      return _i25.ResultSet.fromJson(data) as T;
+    }
+    if (t == _i26.UserProfile) {
+      return _i26.UserProfile.fromJson(data) as T;
     }
     if (t == _i1.getType<_i5.Claim?>()) {
       return (data != null ? _i5.Claim.fromJson(data) : null) as T;
@@ -847,11 +1068,33 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i1.getType<_i17.ItemType?>()) {
       return (data != null ? _i17.ItemType.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i18.MatchConfirmation?>()) {
-      return (data != null ? _i18.MatchConfirmation.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i18.LossField?>()) {
+      return (data != null ? _i18.LossField.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i19.UserProfile?>()) {
-      return (data != null ? _i19.UserProfile.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i19.LossFieldType?>()) {
+      return (data != null ? _i19.LossFieldType.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i20.LossReport?>()) {
+      return (data != null ? _i20.LossReport.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i21.LossReportRejected?>()) {
+      return (data != null ? _i21.LossReportRejected.fromJson(data) : null)
+          as T;
+    }
+    if (t == _i1.getType<_i22.LossReportResult?>()) {
+      return (data != null ? _i22.LossReportResult.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i23.LossReportState?>()) {
+      return (data != null ? _i23.LossReportState.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i24.MatchConfirmation?>()) {
+      return (data != null ? _i24.MatchConfirmation.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i25.ResultSet?>()) {
+      return (data != null ? _i25.ResultSet.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i26.UserProfile?>()) {
+      return (data != null ? _i26.UserProfile.fromJson(data) : null) as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
@@ -898,38 +1141,38 @@ class Protocol extends _i1.SerializationManagerServer {
               : null)
           as T;
     }
-    if (t == List<_i20.GooglePlacePrediction>) {
+    if (t == List<_i18.LossField>) {
+      return (data as List).map((e) => deserialize<_i18.LossField>(e)).toList()
+          as T;
+    }
+    if (t == List<_i16.ItemSummary>) {
       return (data as List)
-              .map((e) => deserialize<_i20.GooglePlacePrediction>(e))
+              .map((e) => deserialize<_i16.ItemSummary>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i27.GooglePlacePrediction>) {
+      return (data as List)
+              .map((e) => deserialize<_i27.GooglePlacePrediction>(e))
               .toList()
           as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
-    if (t == List<_i21.IntakeFlag>) {
-      return (data as List).map((e) => deserialize<_i21.IntakeFlag>(e)).toList()
+    if (t == List<_i28.IntakeFlag>) {
+      return (data as List).map((e) => deserialize<_i28.IntakeFlag>(e)).toList()
           as T;
     }
-    if (t == _i1.getType<List<String>?>()) {
-      return (data != null
-              ? (data as List).map((e) => deserialize<String>(e)).toList()
-              : null)
+    if (t == List<_i29.Item>) {
+      return (data as List).map((e) => deserialize<_i29.Item>(e)).toList() as T;
+    }
+    if (t == List<_i30.LossField>) {
+      return (data as List).map((e) => deserialize<_i30.LossField>(e)).toList()
           as T;
     }
-    if (t == List<_i22.ItemSummary>) {
-      return (data as List)
-              .map((e) => deserialize<_i22.ItemSummary>(e))
-              .toList()
-          as T;
-    }
-    if (t == List<_i23.Item>) {
-      return (data as List).map((e) => deserialize<_i23.Item>(e)).toList() as T;
-    }
-    if (t == Map<String, dynamic>) {
-      return (data as Map).map(
-            (k, v) => MapEntry(deserialize<String>(k), deserialize<dynamic>(v)),
-          )
+    if (t == List<_i31.LossReport>) {
+      return (data as List).map((e) => deserialize<_i31.LossReport>(e)).toList()
           as T;
     }
     try {
@@ -959,8 +1202,15 @@ class Protocol extends _i1.SerializationManagerServer {
       _i15.ItemStatus => 'ItemStatus',
       _i16.ItemSummary => 'ItemSummary',
       _i17.ItemType => 'ItemType',
-      _i18.MatchConfirmation => 'MatchConfirmation',
-      _i19.UserProfile => 'UserProfile',
+      _i18.LossField => 'LossField',
+      _i19.LossFieldType => 'LossFieldType',
+      _i20.LossReport => 'LossReport',
+      _i21.LossReportRejected => 'LossReportRejected',
+      _i22.LossReportResult => 'LossReportResult',
+      _i23.LossReportState => 'LossReportState',
+      _i24.MatchConfirmation => 'MatchConfirmation',
+      _i25.ResultSet => 'ResultSet',
+      _i26.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -1004,9 +1254,23 @@ class Protocol extends _i1.SerializationManagerServer {
         return 'ItemSummary';
       case _i17.ItemType():
         return 'ItemType';
-      case _i18.MatchConfirmation():
+      case _i18.LossField():
+        return 'LossField';
+      case _i19.LossFieldType():
+        return 'LossFieldType';
+      case _i20.LossReport():
+        return 'LossReport';
+      case _i21.LossReportRejected():
+        return 'LossReportRejected';
+      case _i22.LossReportResult():
+        return 'LossReportResult';
+      case _i23.LossReportState():
+        return 'LossReportState';
+      case _i24.MatchConfirmation():
         return 'MatchConfirmation';
-      case _i19.UserProfile():
+      case _i25.ResultSet():
+        return 'ResultSet';
+      case _i26.UserProfile():
         return 'UserProfile';
     }
     className = _i2.Protocol().getClassNameForObject(data);
@@ -1069,11 +1333,32 @@ class Protocol extends _i1.SerializationManagerServer {
     if (dataClassName == 'ItemType') {
       return deserialize<_i17.ItemType>(data['data']);
     }
+    if (dataClassName == 'LossField') {
+      return deserialize<_i18.LossField>(data['data']);
+    }
+    if (dataClassName == 'LossFieldType') {
+      return deserialize<_i19.LossFieldType>(data['data']);
+    }
+    if (dataClassName == 'LossReport') {
+      return deserialize<_i20.LossReport>(data['data']);
+    }
+    if (dataClassName == 'LossReportRejected') {
+      return deserialize<_i21.LossReportRejected>(data['data']);
+    }
+    if (dataClassName == 'LossReportResult') {
+      return deserialize<_i22.LossReportResult>(data['data']);
+    }
+    if (dataClassName == 'LossReportState') {
+      return deserialize<_i23.LossReportState>(data['data']);
+    }
     if (dataClassName == 'MatchConfirmation') {
-      return deserialize<_i18.MatchConfirmation>(data['data']);
+      return deserialize<_i24.MatchConfirmation>(data['data']);
+    }
+    if (dataClassName == 'ResultSet') {
+      return deserialize<_i25.ResultSet>(data['data']);
     }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i19.UserProfile>(data['data']);
+      return deserialize<_i26.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod.')) {
       data['className'] = dataClassName.substring(10);
@@ -1119,10 +1404,14 @@ class Protocol extends _i1.SerializationManagerServer {
         return _i13.ItemPublic.t;
       case _i14.ItemSealed:
         return _i14.ItemSealed.t;
-      case _i18.MatchConfirmation:
-        return _i18.MatchConfirmation.t;
-      case _i19.UserProfile:
-        return _i19.UserProfile.t;
+      case _i20.LossReport:
+        return _i20.LossReport.t;
+      case _i24.MatchConfirmation:
+        return _i24.MatchConfirmation.t;
+      case _i25.ResultSet:
+        return _i25.ResultSet.t;
+      case _i26.UserProfile:
+        return _i26.UserProfile.t;
     }
     return null;
   }

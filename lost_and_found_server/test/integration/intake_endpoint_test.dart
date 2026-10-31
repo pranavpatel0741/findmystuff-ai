@@ -177,19 +177,5 @@ void main() {
         expect(sealed?.sharpImageKeys, hasLength(3));
       });
     });
-
-    test('found items can no longer be reported with typed text', () async {
-      await expectLater(
-        endpoints.items.uploadItemWithVision(
-          as(_finder),
-          'Keys',
-          [_photo(1)],
-          'Cafe',
-          '',
-          'found',
-        ),
-        throwsA(anything),
-      );
-    });
   });
 }

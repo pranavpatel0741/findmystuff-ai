@@ -1,0 +1,4 @@
+# Why a loss report was refused, in words the seeker can act on.
+exception: LossReportRejected
+fields:
+  reason: String

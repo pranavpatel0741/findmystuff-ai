@@ -19,6 +19,8 @@ fields:
   # No distinguishing features, so no ownership challenge can be built.
   unverifiable: bool?
   embedding: List<double>?
+  # Image vector of the first sharp photo, same model as [embedding].
+  imageEmbedding: List<double>?
   # Model that produced [embedding]; vectors from different models are not
   # comparable.
   embeddingModel: String?

@@ -1,0 +1,21 @@
+# A seeker's description of what they lost. Readable only by the seeker who
+# filed it (and admins); its photo and search vectors never leave the
+# server.
+class: LossReport
+table: loss_report
+fields:
+  userId: UuidValue
+  # The seeker's own words.
+  text: String
+  fields: List<LossField>
+  lostAt: DateTime?
+  filedAt: DateTime
+  state: LossReportState
+  # Private-storage path of the seeker's optional photo.
+  photoKey: String?, scope=serverOnly
+  textVector: List<double>?, scope=serverOnly
+  imageVector: List<double>?, scope=serverOnly
+  embeddingModel: String?, scope=serverOnly
+indexes:
+  loss_report_user_idx:
+    fields: userId

@@ -14,15 +14,14 @@ googlePlaces:
 intake:
   - submitFound:
 items:
-  - reportLost:
-  - search:
   - getById:
   - getMyReports:
   - updateStatus:
   - deleteItem:
-  - searchWithMatching:
-  - getMatchingSuggestions:
-  - uploadItemWithVision:
+search:
+  - fileLossReport:
+  - searchAgain:
+  - myLossReports:
 userProfile:
   - getMyProfile:
   - upsertMyProfile:

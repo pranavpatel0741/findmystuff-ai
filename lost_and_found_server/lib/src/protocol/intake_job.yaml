@@ -5,5 +5,7 @@ fields:
   itemId: int
   # The finder's category tap, which picks the vision checklist.
   category: String
+  # Where it was found; part of the text that gets embedded.
+  location: String
   # Retries so far; the job gives up after a few.
   attempt: int

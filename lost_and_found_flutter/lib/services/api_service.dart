@@ -64,39 +64,31 @@ class ApiService {
     );
   }
 
-  /// Report a LOST item with Vision Agent
-  Future<Map<String, dynamic>> reportLostItem({
-    required String title,
-    required String category,
-    required String description,
-    required String location,
-    required DateTime dateLostFound,
-    required List<XFile> photos,
-  }) => _uploadWithVision('lost', category, location, photos);
-
-  /// Uploads through the Serverpod client so the call carries the user's
-  /// sign-in and goes to the configured server.
-  Future<Map<String, dynamic>> _uploadWithVision(
-    String reportType,
-    String category,
-    String location,
-    List<XFile> photos,
-  ) async {
-    final photoBase64List = await _convertPhotosToBase64(photos);
-    final result = await client.items.uploadItemWithVision(
-      category,
-      photoBase64List,
-      location,
-      '',
-      reportType,
+  /// Describe what you lost and search: your own words, details each marked
+  /// sure or not sure, and optionally a photo of one like it. Returns the
+  /// published found items that could be it, newest first, with no scores.
+  Future<LossReportResult> fileLossReport({
+    required String text,
+    required List<LossField> fields,
+    XFile? photo,
+    DateTime? lostAt,
+  }) async {
+    final photos = photo == null
+        ? <String>[]
+        : await _convertPhotosToBase64([photo]);
+    return client.search.fileLossReport(
+      text: text,
+      fields: fields,
+      photo: photos.firstOrNull,
+      lostAt: lostAt,
     );
-    final item = result['item'];
-    final itemId = item is Item ? item.id! : (item as Map)['id'] as int;
-    return {
-      ...result,
-      'matchingSuggestions': await getMatchingSuggestions(itemId),
-    };
   }
+
+  /// Runs one of your reports again against what is listed now.
+  Future<LossReportResult> searchAgain(int reportId) =>
+      client.search.searchAgain(reportId);
+
+  Future<List<LossReport>> myLossReports() => client.search.myLossReports();
 
   Future<Map<String, dynamic>> createClaim({
     required int itemId,
@@ -113,33 +105,6 @@ class ApiService {
 
   /// Other users' reports come back as summaries: type, category, status
   /// and date only.
-  Future<List<Map<String, dynamic>>> searchItems({
-    String? query,
-    String? category,
-    String? location,
-  }) async {
-    try {
-      final items = await client.items.searchWithMatching(
-        query ?? '',
-        limit: 10,
-      );
-      return [for (final i in items) i.toJson()];
-    } catch (e) {
-      print('❌ Search error: $e');
-      return [];
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> getMatchingSuggestions(int itemId) async {
-    try {
-      final items = await client.items.getMatchingSuggestions(itemId);
-      return [for (final i in items) i.toJson()];
-    } catch (e) {
-      print('❌ Suggestion error: $e');
-      return [];
-    }
-  }
-
   Future<List<Map<String, dynamic>>> getMyReports() async {
     await Future.delayed(const Duration(seconds: 1));
     return List.generate(
