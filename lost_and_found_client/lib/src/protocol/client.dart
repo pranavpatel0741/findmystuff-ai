@@ -407,29 +407,6 @@ class EndpointItems extends _i2.EndpointRef {
       'reportType': reportType,
     },
   );
-
-  /// Test Vision Agent
-  _i3.Future<String> testVisionAgent() => caller.callServerEndpoint<String>(
-    'items',
-    'testVisionAgent',
-    {},
-  );
-
-  /// Test Vision Agent with image
-  _i3.Future<String> testVisionWithImage(String imageUrl) =>
-      caller.callServerEndpoint<String>(
-        'items',
-        'testVisionWithImage',
-        {'imageUrl': imageUrl},
-      );
-
-  /// Test Matching Agent
-  _i3.Future<String> testMatchingAgent(String query) =>
-      caller.callServerEndpoint<String>(
-        'items',
-        'testMatchingAgent',
-        {'query': query},
-      );
 }
 
 /// {@category Endpoint}

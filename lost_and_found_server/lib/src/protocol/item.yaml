@@ -8,10 +8,17 @@ fields:
   location: String
   dateLostFound: DateTime
   status: ItemStatus
-  reporterId: int
+  # Auth user who reported it. Null only on rows created before reporters
+  # were tracked (they were all saved as user 1).
+  reporterId: UuidValue?
   imageUrls: List<String>?, !persist
-  aiAnalysis: String?, scope=all  # JSON from Vision Agent
-  embedding: List<double>?, scope=all  # 768-dim vector for semantic search
+  # Vision Agent JSON. Sealed: never sent to a client.
+  aiAnalysis: String?, scope=serverOnly
+  # Vector for semantic search. Sealed: never sent to a client.
+  embedding: List<double>?, scope=serverOnly
+  # Model that produced [embedding]; vectors from different models are not
+  # comparable.
+  embeddingModel: String?, scope=serverOnly
   createdAt: DateTime?, scope=serverOnly
   updatedAt: DateTime?, scope=serverOnly
 indexes:

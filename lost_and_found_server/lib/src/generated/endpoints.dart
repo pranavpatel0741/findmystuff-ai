@@ -602,54 +602,6 @@ class Endpoints extends _i1.EndpointDispatch {
                     params['reportType'],
                   ),
         ),
-        'testVisionAgent': _i1.MethodConnector(
-          name: 'testVisionAgent',
-          params: {},
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i5.ItemsEndpoint)
-                  .testVisionAgent(session),
-        ),
-        'testVisionWithImage': _i1.MethodConnector(
-          name: 'testVisionWithImage',
-          params: {
-            'imageUrl': _i1.ParameterDescription(
-              name: 'imageUrl',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['items'] as _i5.ItemsEndpoint).testVisionWithImage(
-                    session,
-                    params['imageUrl'],
-                  ),
-        ),
-        'testMatchingAgent': _i1.MethodConnector(
-          name: 'testMatchingAgent',
-          params: {
-            'query': _i1.ParameterDescription(
-              name: 'query',
-              type: _i1.getType<String>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['items'] as _i5.ItemsEndpoint).testMatchingAgent(
-                    session,
-                    params['query'],
-                  ),
-        ),
       },
     );
     connectors['userProfile'] = _i1.EndpointConnector(

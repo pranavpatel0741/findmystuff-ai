@@ -22,9 +22,6 @@ items:
   - searchWithMatching:
   - getMatchingSuggestions:
   - uploadItemWithVision:
-  - testVisionAgent:
-  - testVisionWithImage:
-  - testMatchingAgent:
 userProfile:
   - getMyProfile:
   - upsertMyProfile:

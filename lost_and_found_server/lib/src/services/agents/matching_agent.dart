@@ -9,9 +9,15 @@ class MatchingAgent {
 
   MatchingAgent({required this.session, required this.geminiApiKey});
 
-  /// Calculate cosine similarity between two vectors
+  /// Calculate cosine similarity between two vectors. Vectors of different
+  /// lengths come from different models; scoring them 0 would silently hide
+  /// an item, so it raises instead.
   double cosineSimilarity(List<double> vec1, List<double> vec2) {
-    if (vec1.length != vec2.length) return 0.0;
+    if (vec1.length != vec2.length) {
+      throw StateError(
+        'Embedding dimension mismatch: ${vec1.length} vs ${vec2.length}',
+      );
+    }
     
     double dotProduct = 0.0;
     double norm1 = 0.0;
@@ -39,7 +45,10 @@ class MatchingAgent {
 
       // Generate embedding for search query
       final visionAgent = VisionAgent(apiKey: geminiApiKey);
-      final queryEmbedding = await visionAgent.generateEmbedding(searchQuery);
+      final queryEmbedding = await visionAgent.generateEmbedding(
+        searchQuery,
+        query: true,
+      );
       visionAgent.dispose();
 
       // Get all active items with embeddings
@@ -48,10 +57,24 @@ class MatchingAgent {
         where: (t) => t.status.equals(ItemStatus.active),
       );
 
+      // Only vectors from the current model are comparable. Older rows need
+      // re-embedding; count them so they are not silently forgotten.
+      final comparable = allItems
+          .where((item) =>
+              item.embedding != null &&
+              item.embedding!.isNotEmpty &&
+              item.embeddingModel == VisionAgent.embeddingModel)
+          .toList();
+      final stale = allItems.length - comparable.length;
+      if (stale > 0) {
+        session.log(
+          'Matching skipped $stale items without a ${VisionAgent.embeddingModel} embedding',
+          level: LogLevel.warning,
+        );
+      }
+
       // Calculate similarity scores
-      final itemsWithScores = allItems
-          .where((item) => item.embedding != null && item.embedding!.isNotEmpty)
-          .map((item) {
+      final itemsWithScores = comparable.map((item) {
         final similarity = cosineSimilarity(queryEmbedding, item.embedding!);
         return MapEntry(item, similarity);
       }).where((entry) => entry.value >= minSimilarity)  // Filter by minimum similarity

@@ -1,11 +1,19 @@
 import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/core.dart'
+    show AuthenticationInfoAuthUserId;
 import '../generated/protocol.dart';
 import 'dart:convert';
 import '../services/agents/vision_agent.dart';
-import '../services/agents/agent_types.dart';
 import '../services/agents/matching_agent.dart';
 
 class ItemsEndpoint extends Endpoint {
+  @override
+  bool get requireLogin => true;
+
+  /// The signed-in user. [requireLogin] guarantees there is one.
+  static UuidValue _userId(Session session) =>
+      session.authenticated!.authUserId;
+
   /// Report a lost item
   Future<Item> reportLost(
     Session session, {
@@ -16,9 +24,7 @@ class ItemsEndpoint extends Endpoint {
     required DateTime dateLostFound,
     List<String>? imageUrls,
   }) async {
-    // TODO: Fix user tracking - userIdentifier is UUID string but reporterId expects int
-    // Temporary workaround: use fixed ID until schema is migrated to support UUID
-    final userId = 1; // session.authenticated?.userIdentifier is a UUID string
+    final userId = _userId(session);
 
     final item = Item(
       type: ItemType.lost,
@@ -45,9 +51,7 @@ class ItemsEndpoint extends Endpoint {
     required DateTime dateLostFound,
     List<String>? imageUrls,
   }) async {
-    // TODO: Fix user tracking - userIdentifier is UUID string but reporterId expects int
-    // Temporary workaround: use fixed ID until schema is migrated to support UUID  
-    final userId = 1; // session.authenticated?.userIdentifier is a UUID string
+    final userId = _userId(session);
 
     final item = Item(
       type: ItemType.found,
@@ -93,7 +97,7 @@ class ItemsEndpoint extends Endpoint {
 
   /// Get all reports by current user
   Future<List<Item>> getMyReports(Session session) async {
-    final userId = 1;
+    final userId = _userId(session);
 
     return await Item.db.find(
       session,
@@ -113,6 +117,7 @@ class ItemsEndpoint extends Endpoint {
     if (item == null) {
       throw Exception('Item not found');
     }
+    _requireOwner(session, item);
 
     item.status = newStatus;
     return await Item.db.updateRow(session, item);
@@ -124,6 +129,7 @@ class ItemsEndpoint extends Endpoint {
     if (item == null) {
       return false;
     }
+    _requireOwner(session, item);
 
     await Item.db.deleteRow(session, item);
     return true;
@@ -234,43 +240,21 @@ class ItemsEndpoint extends Endpoint {
       final visionAgent = VisionAgent(apiKey: geminiKey);
       final analysis = await visionAgent.analyzePhotos(photoBase64List);
       
-      // Log the analysis details
-      session.log('');
-      session.log('🔍 VISION AGENT ANALYSIS RESULTS:');
-      session.log('  📦 Item Type: ${analysis.itemType}');
-      session.log('  🏷️  Brand: ${analysis.brand}');
-      session.log('  🎨 Color: ${analysis.color}');
-      session.log('  🧵 Material: ${analysis.material}');
-      if (analysis.uniqueFeatures.isNotEmpty) {
-        session.log('  ✨ Unique Features:');
-        for (var feature in analysis.uniqueFeatures) {
-          session.log('     • $feature');
-        }
-      }
-      if (analysis.damageMarks.isNotEmpty) {
-        session.log('  ⚠️  Damage Marks:');
-        for (var damage in analysis.damageMarks) {
-          session.log('     • $damage');
-        }
-      }
-      if (analysis.hiddenDetails.isNotEmpty) {
-        session.log('  🔐 Hidden Details:');
-        analysis.hiddenDetails.forEach((key, value) {
-          session.log('     • $key: $value');
-        });
-      }
-      session.log('');
-      
-      // TODO: Fix user tracking - userIdentifier is UUID string but reporterId expects int
-      // Temporary workaround: use fixed ID until schema is migrated to support UUID
-      final userId = 1; // session.authenticated?.userIdentifier is a UUID string
+      // Session logs are stored; keep sealed details (serials, hidden
+      // contents) out of them.
+      session.log(
+        'Vision analysis: ${analysis.itemType}, '
+        '${analysis.uniqueFeatures.length} unique features, '
+        '${analysis.damageMarks.length} damage marks',
+      );
+
+      final userId = _userId(session);
 
       final searchText =
           '${analysis.itemType} ${analysis.brand} ${analysis.color} ${analysis.uniqueFeatures.join(' ')}';
       
       // Generate embedding for semantic search
       final embedding = await visionAgent.generateEmbedding(searchText);
-      session.log('🔢 Generated ${embedding.length}-dim embedding for semantic search');
 
       // Prepare AI analysis as JSON
       final analysisMap = {
@@ -286,7 +270,9 @@ class ItemsEndpoint extends Endpoint {
       final item = Item(
         type: reportType == 'lost' ? ItemType.lost : ItemType.found,
         title: analysis.itemType,
-        description: '${analysis.brand} ${analysis.color} ${analysis.material}',
+        // Brand is sealed detail: it proves ownership, so it stays out of
+        // fields other users can read.
+        description: '${analysis.color} ${analysis.material}',
         category: itemType,
         location: location,
         dateLostFound: DateTime.now(),
@@ -294,7 +280,8 @@ class ItemsEndpoint extends Endpoint {
         reporterId: userId,
         imageUrls: photoBase64List,
         aiAnalysis: jsonEncode(analysisMap),  // Save AI analysis as JSON
-        embedding: embedding,  // Save 768-dim vector
+        embedding: embedding,
+        embeddingModel: VisionAgent.embeddingModel,
       );
 
       final savedItem = await Item.db.insertRow(session, item);
@@ -323,100 +310,10 @@ class ItemsEndpoint extends Endpoint {
     }
   }
 
-  /// Test Vision Agent
-  Future<String> testVisionAgent(Session session) async {
-    try {
-      session.log('🧪 Testing Vision Agent...');
-
-      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
-      if (geminiKey == null || geminiKey.isEmpty) {
-        return '❌ ERROR: Gemini API key not found in config';
-      }
-
-      session.log('✅ Gemini API key found: ${geminiKey.substring(0, 10)}...');
-
-      final visionAgent = VisionAgent(apiKey: geminiKey);
-
-      session.log('Testing embedding generation...');
-      final embedding = await visionAgent.generateEmbedding(
-        'black Nike backpack with red logo',
-      );
-      session.log('✅ Embedding generated: ${embedding.length} dimensions');
-
-      visionAgent.dispose();
-
-      return '✅ SUCCESS! Vision Agent is working!\n'
-          'API Key: Valid\n'
-          'Embedding size: ${embedding.length} dimensions\n'
-          'Gemini API: Connected';
-    } catch (e) {
-      session.log('❌ Test failed: $e', level: LogLevel.error);
-      return '❌ ERROR: $e';
-    }
-  }
-
-  /// Test Vision Agent with image
-  Future<String> testVisionWithImage(Session session, String imageUrl) async {
-    try {
-      session.log('🧪 Testing Vision Agent with image...');
-
-      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
-      if (geminiKey == null || geminiKey.isEmpty) {
-        return '❌ ERROR: Gemini API key not found';
-      }
-
-      final visionAgent = VisionAgent(apiKey: geminiKey);
-
-      session.log('Analyzing image: $imageUrl');
-      final analysis = await visionAgent.analyzePhotos([imageUrl]);
-
-      visionAgent.dispose();
-
-      return '''
-✅ SUCCESS! Vision Analysis Complete:
-
-Item Type: ${analysis.itemType}
-Brand: ${analysis.brand}
-Color: ${analysis.color}
-Material: ${analysis.material}
-
-Unique Features:
-${analysis.uniqueFeatures.map((f) => '  • $f').join('\n')}
-
-Damage Marks:
-${analysis.damageMarks.map((d) => '  • $d').join('\n')}
-
-Hidden Details:
-${analysis.hiddenDetails.entries.map((e) => '  • ${e.key}: ${e.value}').join('\n')}
-''';
-    } catch (e) {
-      session.log('❌ Test failed: $e', level: LogLevel.error);
-      return '❌ ERROR: $e';
-    }
-  }
-  /// Test Matching Agent
-  Future<String> testMatchingAgent(Session session, String query) async {
-    try {
-      print('🧪 Testing Matching Agent with query: "$query"');
-      
-      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
-      if (geminiKey == null || geminiKey.isEmpty) {
-        return '❌ ERROR: Gemini API key not found';
-      }
-
-      final matchingAgent = MatchingAgent(
-        session: session,
-        geminiApiKey: geminiKey,
-      );
-
-      final results = await matchingAgent.findSimilarItems(
-        searchQuery: query,
-        limit: 5,
-      );
-
-      return 'Matching Agent Test: Found ${results.length} items for "$query"';
-    } catch (e) {
-      return 'ERROR: $e';
+  /// Only the reporter may change or delete an item.
+  static void _requireOwner(Session session, Item item) {
+    if (item.reporterId != _userId(session)) {
+      throw Exception('Only the reporter can change this item');
     }
   }
 

@@ -3,6 +3,14 @@ import 'package:http/http.dart' as http;
 import 'agent_types.dart';
 
 class VisionAgent {
+  /// Pinned model ids. Bump deliberately: stored embeddings are only
+  /// comparable with vectors from the same [embeddingModel].
+  static const visionModel = 'gemini-3.7-flash';
+  static const embeddingModel = 'gemini-embedding-2';
+  static const embeddingDimensions = 768;
+
+  static const _api = 'https://generativelanguage.googleapis.com/v1beta/models';
+
   final String apiKey;
   final http.Client _client;
 
@@ -13,34 +21,19 @@ class VisionAgent {
     try {
       // // print('🔍 Vision Agent: Analyzing ${photoBase64List.length} photos...');
 
-      // Build image content for Gemini (handle URLs and base64)
+      // Photos arrive as base64 image data. URLs are refused: fetching
+      // caller-supplied URLs would let anyone make the server request them.
       final imageContents = <Map<String, dynamic>>[];
       for (var data in photoBase64List) {
         if (data.startsWith('http://') || data.startsWith('https://')) {
-          // It's a URL - download and convert to base64
-          // print('📥 Downloading image from URL...');
-          final response = await _client.get(Uri.parse(data));
-          if (response.statusCode == 200) {
-            final base64Image = base64Encode(response.bodyBytes);
-            // print('✅ Image downloaded (${response.bodyBytes.length} bytes)');
-            imageContents.add({
-              'inline_data': {
-                'mime_type': 'image/jpeg',
-                'data': base64Image,
-              },
-            });
-          } else {
-            throw Exception('Failed to download image: ${response.statusCode}');
-          }
-        } else {
-          // It's already base64
-          imageContents.add({
-            'inline_data': {
-              'mime_type': 'image/jpeg',
-              'data': data,
-            },
-          });
+          throw ArgumentError('Photos must be image data, not URLs');
         }
+        imageContents.add({
+          'inline_data': {
+            'mime_type': 'image/jpeg',
+            'data': data,
+          },
+        });
       }
 
       final prompt = '''
@@ -73,10 +66,8 @@ Return ONLY valid JSON, no markdown.
 ''';
 
       final response = await _client.post(
-        Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=$apiKey',
-        ),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse('$_api/$visionModel:generateContent'),
+        headers: _headers,
         body: jsonEncode({
           'contents': [
             {
@@ -87,6 +78,7 @@ Return ONLY valid JSON, no markdown.
             },
           ],
           'generationConfig': {
+            'responseMimeType': 'application/json',
             'temperature': 0.4,
             'maxOutputTokens': 2048,
           },
@@ -139,23 +131,26 @@ Return ONLY valid JSON, no markdown.
     }
   }
 
-  /// Generate text embedding for semantic search
-  Future<List<double>> generateEmbedding(String text) async {
+  /// Generate text embedding for semantic search. Set [query] when embedding
+  /// a search rather than an item being indexed.
+  Future<List<double>> generateEmbedding(
+    String text, {
+    bool query = false,
+  }) async {
     try {
       // print('🧠 Generating embedding...');
 
       final response = await _client.post(
-        Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=$apiKey',
-        ),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse('$_api/$embeddingModel:embedContent'),
+        headers: _headers,
         body: jsonEncode({
           'content': {
             'parts': [
               {'text': text},
             ],
           },
-          'taskType': 'RETRIEVAL_DOCUMENT',
+          'taskType': query ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT',
+          'outputDimensionality': embeddingDimensions,
         }),
       );
 
@@ -166,7 +161,11 @@ Return ONLY valid JSON, no markdown.
 
       final data = jsonDecode(response.body);
       final embedding = data['embedding']['values'] as List;
-      // print('✅ Embedding generated: ${embedding.length} dimensions');
+      if (embedding.length != embeddingDimensions) {
+        throw StateError(
+          'Expected $embeddingDimensions dimensions, got ${embedding.length}',
+        );
+      }
 
       return embedding.map((v) => (v as num).toDouble()).toList();
     } catch (e) {
@@ -174,6 +173,12 @@ Return ONLY valid JSON, no markdown.
       throw Exception('Embedding generation failed: $e');
     }
   }
+
+  /// The key goes in a header, never the URL, so it stays out of logs.
+  Map<String, String> get _headers => {
+    'Content-Type': 'application/json',
+    'x-goog-api-key': apiKey,
+  };
 
   void dispose() {
     _client.close();
