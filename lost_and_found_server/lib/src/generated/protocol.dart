@@ -21,19 +21,26 @@ import 'claim_status.dart' as _i6;
 import 'google_place_details.dart' as _i7;
 import 'google_place_prediction.dart' as _i8;
 import 'item.dart' as _i9;
-import 'item_status.dart' as _i10;
-import 'item_type.dart' as _i11;
-import 'match_confirmation.dart' as _i12;
-import 'user_profile.dart' as _i13;
+import 'item_public.dart' as _i10;
+import 'item_sealed.dart' as _i11;
+import 'item_status.dart' as _i12;
+import 'item_summary.dart' as _i13;
+import 'item_type.dart' as _i14;
+import 'match_confirmation.dart' as _i15;
+import 'user_profile.dart' as _i16;
 import 'package:lost_and_found_server/src/generated/google_place_prediction.dart'
-    as _i14;
-import 'package:lost_and_found_server/src/generated/item.dart' as _i15;
+    as _i17;
+import 'package:lost_and_found_server/src/generated/item_summary.dart' as _i18;
+import 'package:lost_and_found_server/src/generated/item.dart' as _i19;
 export 'claim.dart';
 export 'claim_status.dart';
 export 'google_place_details.dart';
 export 'google_place_prediction.dart';
 export 'item.dart';
+export 'item_public.dart';
+export 'item_sealed.dart';
 export 'item_status.dart';
+export 'item_summary.dart';
 export 'item_type.dart';
 export 'match_confirmation.dart';
 export 'user_profile.dart';
@@ -184,6 +191,166 @@ class Protocol extends _i1.SerializationManagerServer {
       managed: true,
     ),
     _i2.TableDefinition(
+      name: 'item_public',
+      dartName: 'ItemPublic',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'item_public_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'itemId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'blurredImageKey',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _i2.ColumnDefinition(
+          name: 'coarseAttrs',
+          columnType: _i2.ColumnType.json,
+          isNullable: false,
+          dartType: 'Map<String,String>',
+        ),
+        _i2.ColumnDefinition(
+          name: 'intakeDate',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [
+        _i2.ForeignKeyDefinition(
+          constraintName: 'item_public_fk_0',
+          columns: ['itemId'],
+          referenceTable: 'items',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _i2.ForeignKeyAction.noAction,
+          onDelete: _i2.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'item_public_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'item_public_item_id_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'itemId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _i2.TableDefinition(
+      name: 'item_sealed',
+      dartName: 'ItemSealed',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'item_sealed_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'itemId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'attributes',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'embedding',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<double>?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'embeddingModel',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+      ],
+      foreignKeys: [
+        _i2.ForeignKeyDefinition(
+          constraintName: 'item_sealed_fk_0',
+          columns: ['itemId'],
+          referenceTable: 'items',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _i2.ForeignKeyAction.noAction,
+          onDelete: _i2.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'item_sealed_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'item_sealed_item_id_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'itemId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _i2.TableDefinition(
       name: 'items',
       dartName: 'Item',
       schema: 'public',
@@ -243,24 +410,6 @@ class Protocol extends _i1.SerializationManagerServer {
           columnType: _i2.ColumnType.uuid,
           isNullable: true,
           dartType: 'UuidValue?',
-        ),
-        _i2.ColumnDefinition(
-          name: 'aiAnalysis',
-          columnType: _i2.ColumnType.text,
-          isNullable: true,
-          dartType: 'String?',
-        ),
-        _i2.ColumnDefinition(
-          name: 'embedding',
-          columnType: _i2.ColumnType.json,
-          isNullable: true,
-          dartType: 'List<double>?',
-        ),
-        _i2.ColumnDefinition(
-          name: 'embeddingModel',
-          columnType: _i2.ColumnType.text,
-          isNullable: true,
-          dartType: 'String?',
         ),
         _i2.ColumnDefinition(
           name: 'createdAt',
@@ -573,17 +722,26 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i9.Item) {
       return _i9.Item.fromJson(data) as T;
     }
-    if (t == _i10.ItemStatus) {
-      return _i10.ItemStatus.fromJson(data) as T;
+    if (t == _i10.ItemPublic) {
+      return _i10.ItemPublic.fromJson(data) as T;
     }
-    if (t == _i11.ItemType) {
-      return _i11.ItemType.fromJson(data) as T;
+    if (t == _i11.ItemSealed) {
+      return _i11.ItemSealed.fromJson(data) as T;
     }
-    if (t == _i12.MatchConfirmation) {
-      return _i12.MatchConfirmation.fromJson(data) as T;
+    if (t == _i12.ItemStatus) {
+      return _i12.ItemStatus.fromJson(data) as T;
     }
-    if (t == _i13.UserProfile) {
-      return _i13.UserProfile.fromJson(data) as T;
+    if (t == _i13.ItemSummary) {
+      return _i13.ItemSummary.fromJson(data) as T;
+    }
+    if (t == _i14.ItemType) {
+      return _i14.ItemType.fromJson(data) as T;
+    }
+    if (t == _i15.MatchConfirmation) {
+      return _i15.MatchConfirmation.fromJson(data) as T;
+    }
+    if (t == _i16.UserProfile) {
+      return _i16.UserProfile.fromJson(data) as T;
     }
     if (t == _i1.getType<_i5.Claim?>()) {
       return (data != null ? _i5.Claim.fromJson(data) : null) as T;
@@ -601,17 +759,26 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i1.getType<_i9.Item?>()) {
       return (data != null ? _i9.Item.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i10.ItemStatus?>()) {
-      return (data != null ? _i10.ItemStatus.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i10.ItemPublic?>()) {
+      return (data != null ? _i10.ItemPublic.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i11.ItemType?>()) {
-      return (data != null ? _i11.ItemType.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i11.ItemSealed?>()) {
+      return (data != null ? _i11.ItemSealed.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i12.MatchConfirmation?>()) {
-      return (data != null ? _i12.MatchConfirmation.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i12.ItemStatus?>()) {
+      return (data != null ? _i12.ItemStatus.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i13.UserProfile?>()) {
-      return (data != null ? _i13.UserProfile.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i13.ItemSummary?>()) {
+      return (data != null ? _i13.ItemSummary.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i14.ItemType?>()) {
+      return (data != null ? _i14.ItemType.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i15.MatchConfirmation?>()) {
+      return (data != null ? _i15.MatchConfirmation.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i16.UserProfile?>()) {
+      return (data != null ? _i16.UserProfile.fromJson(data) : null) as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
@@ -620,6 +787,12 @@ class Protocol extends _i1.SerializationManagerServer {
       return (data != null
               ? (data as List).map((e) => deserialize<String>(e)).toList()
               : null)
+          as T;
+    }
+    if (t == Map<String, String>) {
+      return (data as Map).map(
+            (k, v) => MapEntry(deserialize<String>(k), deserialize<String>(v)),
+          )
           as T;
     }
     if (t == List<double>) {
@@ -631,9 +804,9 @@ class Protocol extends _i1.SerializationManagerServer {
               : null)
           as T;
     }
-    if (t == List<_i14.GooglePlacePrediction>) {
+    if (t == List<_i17.GooglePlacePrediction>) {
       return (data as List)
-              .map((e) => deserialize<_i14.GooglePlacePrediction>(e))
+              .map((e) => deserialize<_i17.GooglePlacePrediction>(e))
               .toList()
           as T;
     }
@@ -646,8 +819,14 @@ class Protocol extends _i1.SerializationManagerServer {
               : null)
           as T;
     }
-    if (t == List<_i15.Item>) {
-      return (data as List).map((e) => deserialize<_i15.Item>(e)).toList() as T;
+    if (t == List<_i18.ItemSummary>) {
+      return (data as List)
+              .map((e) => deserialize<_i18.ItemSummary>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i19.Item>) {
+      return (data as List).map((e) => deserialize<_i19.Item>(e)).toList() as T;
     }
     if (t == Map<String, dynamic>) {
       return (data as Map).map(
@@ -674,10 +853,13 @@ class Protocol extends _i1.SerializationManagerServer {
       _i7.GooglePlaceDetails => 'GooglePlaceDetails',
       _i8.GooglePlacePrediction => 'GooglePlacePrediction',
       _i9.Item => 'Item',
-      _i10.ItemStatus => 'ItemStatus',
-      _i11.ItemType => 'ItemType',
-      _i12.MatchConfirmation => 'MatchConfirmation',
-      _i13.UserProfile => 'UserProfile',
+      _i10.ItemPublic => 'ItemPublic',
+      _i11.ItemSealed => 'ItemSealed',
+      _i12.ItemStatus => 'ItemStatus',
+      _i13.ItemSummary => 'ItemSummary',
+      _i14.ItemType => 'ItemType',
+      _i15.MatchConfirmation => 'MatchConfirmation',
+      _i16.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -705,13 +887,19 @@ class Protocol extends _i1.SerializationManagerServer {
         return 'GooglePlacePrediction';
       case _i9.Item():
         return 'Item';
-      case _i10.ItemStatus():
+      case _i10.ItemPublic():
+        return 'ItemPublic';
+      case _i11.ItemSealed():
+        return 'ItemSealed';
+      case _i12.ItemStatus():
         return 'ItemStatus';
-      case _i11.ItemType():
+      case _i13.ItemSummary():
+        return 'ItemSummary';
+      case _i14.ItemType():
         return 'ItemType';
-      case _i12.MatchConfirmation():
+      case _i15.MatchConfirmation():
         return 'MatchConfirmation';
-      case _i13.UserProfile():
+      case _i16.UserProfile():
         return 'UserProfile';
     }
     className = _i2.Protocol().getClassNameForObject(data);
@@ -750,17 +938,26 @@ class Protocol extends _i1.SerializationManagerServer {
     if (dataClassName == 'Item') {
       return deserialize<_i9.Item>(data['data']);
     }
+    if (dataClassName == 'ItemPublic') {
+      return deserialize<_i10.ItemPublic>(data['data']);
+    }
+    if (dataClassName == 'ItemSealed') {
+      return deserialize<_i11.ItemSealed>(data['data']);
+    }
     if (dataClassName == 'ItemStatus') {
-      return deserialize<_i10.ItemStatus>(data['data']);
+      return deserialize<_i12.ItemStatus>(data['data']);
+    }
+    if (dataClassName == 'ItemSummary') {
+      return deserialize<_i13.ItemSummary>(data['data']);
     }
     if (dataClassName == 'ItemType') {
-      return deserialize<_i11.ItemType>(data['data']);
+      return deserialize<_i14.ItemType>(data['data']);
     }
     if (dataClassName == 'MatchConfirmation') {
-      return deserialize<_i12.MatchConfirmation>(data['data']);
+      return deserialize<_i15.MatchConfirmation>(data['data']);
     }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i13.UserProfile>(data['data']);
+      return deserialize<_i16.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod.')) {
       data['className'] = dataClassName.substring(10);
@@ -802,10 +999,14 @@ class Protocol extends _i1.SerializationManagerServer {
         return _i5.Claim.t;
       case _i9.Item:
         return _i9.Item.t;
-      case _i12.MatchConfirmation:
-        return _i12.MatchConfirmation.t;
-      case _i13.UserProfile:
-        return _i13.UserProfile.t;
+      case _i10.ItemPublic:
+        return _i10.ItemPublic.t;
+      case _i11.ItemSealed:
+        return _i11.ItemSealed.t;
+      case _i15.MatchConfirmation:
+        return _i15.MatchConfirmation.t;
+      case _i16.UserProfile:
+        return _i16.UserProfile.t;
     }
     return null;
   }

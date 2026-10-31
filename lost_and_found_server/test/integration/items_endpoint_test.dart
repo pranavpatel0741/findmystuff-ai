@@ -79,37 +79,47 @@ void main() {
       expect(await endpoints.items.deleteItem(as(_alice), item.id!), isTrue);
     });
 
-    test('sealed fields never leave the server', () async {
+    test('another user gets a summary, never the sealed detail', () async {
       final session = sessionBuilder.build();
       final saved = await Item.db.insertRow(
         session,
         Item(
           type: ItemType.found,
-          title: 'backpack',
+          title: 'North Face backpack',
           description: 'navy nylon',
           category: 'Bag/Backpack',
-          location: 'Library',
+          location: 'Snell Library',
           dateLostFound: DateTime.utc(2026, 10, 1),
           status: ItemStatus.active,
           reporterId: UuidValue.fromString(_alice),
-          aiAnalysis: '{"hiddenDetails": {"serialNumbers": "SN-123"}}',
+        ),
+      );
+      await ItemSealed.db.insertRow(
+        session,
+        ItemSealed(
+          itemId: saved.id!,
+          attributes: '{"hiddenDetails": {"serialNumbers": "SN-123"}}',
           embedding: List.filled(VisionAgent.embeddingDimensions, 0.1),
           embeddingModel: VisionAgent.embeddingModel,
         ),
       );
 
       final seen = await endpoints.items.getById(as(_bob), saved.id!);
-      final wire = seen!.toJsonForProtocol();
-      expect(wire.keys, isNot(contains('aiAnalysis')));
-      expect(wire.keys, isNot(contains('embedding')));
-      expect(wire.keys, isNot(contains('embeddingModel')));
-      expect('$wire', isNot(contains('SN-123')));
+      final wire = '${seen!.toJsonForProtocol()}';
+      expect(seen.category, 'Bag/Backpack');
+      for (final secret in ['SN-123', 'North Face', 'Snell', _alice]) {
+        expect(wire, isNot(contains(secret)));
+      }
 
-      // The generated client model has no such fields at all.
-      final client = File('../lost_and_found_client/lib/src/protocol/item.dart')
-          .readAsStringSync();
-      expect(client, isNot(contains('aiAnalysis')));
-      expect(client, isNot(contains('embedding')));
+      final found = await endpoints.items.search(as(_bob), limit: 50, offset: 0);
+      expect('${found.map((s) => s.toJsonForProtocol())}',
+          isNot(contains('North Face')));
+
+      // The client package has no sealed model at all.
+      final protocol = Directory('../lost_and_found_client/lib/src/protocol')
+          .listSync()
+          .map((f) => f.path.split('/').last);
+      expect(protocol, isNot(contains('item_sealed.dart')));
     });
 
     test('the reporter index survives the reporterId migration', () async {

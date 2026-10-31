@@ -1,5 +1,5 @@
 import 'package:serverpod/serverpod.dart';
-import '../../generated/protocol.dart';
+import '../../seal/seal.dart';
 import 'vision_agent.dart';
 import 'dart:math' as math;
 
@@ -34,16 +34,15 @@ class MatchingAgent {
     return dotProduct / (math.sqrt(norm1) * math.sqrt(norm2));
   }
 
-  /// Find similar items using semantic search with vector similarity
-  Future<List<Item>> findSimilarItems({
+  /// Find reports similar to [searchQuery]. Returns their sealed vectors,
+  /// most similar first; callers keep only ids and type, turning them into
+  /// public summaries. Ranking (top-N, floor) is rebuilt to spec in M4.
+  Future<List<SealedVector>> findSimilarItems({
     required String searchQuery,
     int limit = 5,
-    double minSimilarity = 0.5,  // Only return items with >50% similarity
+    double minSimilarity = 0.5,
   }) async {
     try {
-      print('🔍 Matching Agent: Searching for "$searchQuery"...');
-
-      // Generate embedding for search query
       final visionAgent = VisionAgent(apiKey: geminiApiKey);
       final queryEmbedding = await visionAgent.generateEmbedding(
         searchQuery,
@@ -51,55 +50,29 @@ class MatchingAgent {
       );
       visionAgent.dispose();
 
-      // Get all active items with embeddings
-      final allItems = await Item.db.find(
+      // Only vectors from the current model are comparable. Older reports
+      // need re-embedding; count them so they are not silently forgotten.
+      final (vectors, skipped) = await activeVectors(
         session,
-        where: (t) => t.status.equals(ItemStatus.active),
+        model: VisionAgent.embeddingModel,
       );
-
-      // Only vectors from the current model are comparable. Older rows need
-      // re-embedding; count them so they are not silently forgotten.
-      final comparable = allItems
-          .where((item) =>
-              item.embedding != null &&
-              item.embedding!.isNotEmpty &&
-              item.embeddingModel == VisionAgent.embeddingModel)
-          .toList();
-      final stale = allItems.length - comparable.length;
-      if (stale > 0) {
+      if (skipped > 0) {
         session.log(
-          'Matching skipped $stale items without a ${VisionAgent.embeddingModel} embedding',
+          'Matching skipped $skipped items without a ${VisionAgent.embeddingModel} embedding',
           level: LogLevel.warning,
         );
       }
 
-      // Calculate similarity scores
-      final itemsWithScores = comparable.map((item) {
-        final similarity = cosineSimilarity(queryEmbedding, item.embedding!);
-        return MapEntry(item, similarity);
-      }).where((entry) => entry.value >= minSimilarity)  // Filter by minimum similarity
-      .toList();
+      final scored = [
+        for (final v in vectors)
+          (v, cosineSimilarity(queryEmbedding, v.embedding)),
+      ].where((e) => e.$2 >= minSimilarity).toList()
+        ..sort((a, b) => b.$2.compareTo(a.$2));
 
-      // Sort by similarity score (highest first)
-      itemsWithScores.sort((a, b) => b.value.compareTo(a.value));
-
-      // Take top results
-      final results = itemsWithScores
-          .take(limit)
-          .map((entry) => entry.key)
-          .toList();
-
-      print('✅ Found ${results.length} matches above ${(minSimilarity * 100).toInt()}% similarity');
-      if (results.isNotEmpty) {
-        print('Top matches:');
-        for (var entry in itemsWithScores.take(limit)) {
-          print('  - ${entry.key.title}: ${(entry.value * 100).toStringAsFixed(1)}% similarity');
-        }
-      }
-      
+      final results = [for (final e in scored.take(limit)) e.$1];
+      session.log('Matching found ${results.length} items');
       return results;
     } catch (e) {
-      print('❌ Matching failed: $e');
       throw Exception('Matching failed: $e');
     }
   }

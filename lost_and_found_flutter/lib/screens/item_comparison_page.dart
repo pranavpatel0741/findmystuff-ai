@@ -54,10 +54,6 @@ class ItemComparisonPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Match Score Header
-                _buildMatchScoreHeader(context),
-                const SizedBox(height: AppTheme.spaceXL),
-                
                 // Side-by-side comparison
                 isDesktop
                     ? _buildDesktopComparison(context)
@@ -71,52 +67,6 @@ class ItemComparisonPage extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildMatchScoreHeader(BuildContext context) {
-    // Calculate match score (mock - in real impl use vector similarity)
-    final matchScore = 92;
-    final stars = matchScore >= 90 ? 5 : matchScore >= 75 ? 4 : 3;
-    
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.spaceLG),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.accentColor.withOpacity(0.1),
-            AppTheme.primaryColor.withOpacity(0.1),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-        border: Border.all(color: AppTheme.accentColor.withOpacity(0.3)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(
-              stars,
-              (index) => const Icon(Icons.star, color: AppTheme.accentColor, size: 32),
-            ),
-          ),
-          const SizedBox(height: AppTheme.spaceSM),
-          Text(
-            '$matchScore% Match Confidence',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.accentColor,
-            ),
-          ),
-          const SizedBox(height: AppTheme.spaceXS),
-          Text(
-            'AI-powered semantic matching analyzed both items',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.textSecondary,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -259,23 +209,28 @@ class ItemComparisonPage extends StatelessWidget {
             const SizedBox(height: AppTheme.spaceMD),
             
             // Details
+            // The other report is a summary: no title, location or
+            // description, so fall back to its category.
             Text(
-              item['title'] ?? 'Unknown Item',
+              item['title'] ?? item['category'] ?? 'Unknown Item',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: AppTheme.spaceSM),
             
-            _buildDetailRow(Icons.location_on_outlined, item['location'] ?? 'Unknown'),
-            const SizedBox(height: AppTheme.spaceXS),
+            if (item['location'] != null) ...[
+              _buildDetailRow(Icons.location_on_outlined, item['location']),
+              const SizedBox(height: AppTheme.spaceXS),
+            ],
             _buildDetailRow(Icons.calendar_today_outlined, _formatDate(item['dateLostFound'])),
             const SizedBox(height: AppTheme.spaceMD),
             
-            Text(
-              item['description'] ?? 'No description',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            if (item['description'] != null)
+              Text(
+                item['description'],
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             
             // Vision Analysis (if available)
             if (analysis != null) ...[

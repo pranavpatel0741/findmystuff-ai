@@ -1,3 +1,6 @@
+# A lost or found report. Only the columns listed in
+# lib/src/seal/seal.dart are readable by other users; the reporter and
+# admins see the whole row. AI output lives in item_sealed.
 class: Item
 table: items
 fields:
@@ -12,13 +15,6 @@ fields:
   # were tracked (they were all saved as user 1).
   reporterId: UuidValue?
   imageUrls: List<String>?, !persist
-  # Vision Agent JSON. Sealed: never sent to a client.
-  aiAnalysis: String?, scope=serverOnly
-  # Vector for semantic search. Sealed: never sent to a client.
-  embedding: List<double>?, scope=serverOnly
-  # Model that produced [embedding]; vectors from different models are not
-  # comparable.
-  embeddingModel: String?, scope=serverOnly
   createdAt: DateTime?, scope=serverOnly
   updatedAt: DateTime?, scope=serverOnly
 indexes:

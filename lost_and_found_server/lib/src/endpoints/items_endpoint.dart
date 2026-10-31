@@ -1,18 +1,19 @@
 import 'package:serverpod/serverpod.dart';
-import 'package:serverpod_auth_idp_server/core.dart'
-    show AuthenticationInfoAuthUserId;
 import '../generated/protocol.dart';
 import 'dart:convert';
+import '../seal/seal.dart';
 import '../services/agents/vision_agent.dart';
 import '../services/agents/matching_agent.dart';
 
+/// Reports, as seen by a signed-in user. Their own reports come back whole;
+/// anyone else's come back as an [ItemSummary] (I1). All item data goes
+/// through a claimant-scoped [ScopedSession].
 class ItemsEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
 
-  /// The signed-in user. [requireLogin] guarantees there is one.
-  static UuidValue _userId(Session session) =>
-      session.authenticated!.authUserId;
+  static ScopedSession _claimant(Session session) =>
+      ScopedSession(session, scope: SessionScope.claimant);
 
   /// Report a lost item
   Future<Item> reportLost(
@@ -23,22 +24,19 @@ class ItemsEndpoint extends Endpoint {
     required String location,
     required DateTime dateLostFound,
     List<String>? imageUrls,
-  }) async {
-    final userId = _userId(session);
-
-    final item = Item(
-      type: ItemType.lost,
-      title: title,
-      description: description,
-      category: category,
-      location: location,
-      dateLostFound: dateLostFound,
-      status: ItemStatus.active,
-      reporterId: userId,
-      imageUrls: imageUrls,
+  }) {
+    return _claimant(session).insertOwnItem(
+      Item(
+        type: ItemType.lost,
+        title: title,
+        description: description,
+        category: category,
+        location: location,
+        dateLostFound: dateLostFound,
+        status: ItemStatus.active,
+        imageUrls: imageUrls,
+      ),
     );
-
-    return await Item.db.insertRow(session, item);
   }
 
   /// Report a found item
@@ -50,26 +48,23 @@ class ItemsEndpoint extends Endpoint {
     required String location,
     required DateTime dateLostFound,
     List<String>? imageUrls,
-  }) async {
-    final userId = _userId(session);
-
-    final item = Item(
-      type: ItemType.found,
-      title: title,
-      description: description,
-      category: category,
-      location: location,
-      dateLostFound: dateLostFound,
-      status: ItemStatus.active,
-      reporterId: userId,
-      imageUrls: imageUrls,
+  }) {
+    return _claimant(session).insertOwnItem(
+      Item(
+        type: ItemType.found,
+        title: title,
+        description: description,
+        category: category,
+        location: location,
+        dateLostFound: dateLostFound,
+        status: ItemStatus.active,
+        imageUrls: imageUrls,
+      ),
     );
-
-    return await Item.db.insertRow(session, item);
   }
 
   /// Search items with filters
-  Future<List<Item>> search(
+  Future<List<ItemSummary>> search(
     Session session, {
     ItemType? type,
     String? category,
@@ -77,34 +72,22 @@ class ItemsEndpoint extends Endpoint {
     ItemStatus? status,
     int limit = 50,
     int offset = 0,
-  }) async {
-    return await Item.db.find(
-      session,
-      where: category != null && category.isNotEmpty
-          ? (t) => t.category.equals(category)
-          : null,
-      orderBy: (t) => t.id,
-      orderDescending: true,
+  }) {
+    return _claimant(session).summaries(
+      category: category != null && category.isNotEmpty ? category : null,
       limit: limit,
       offset: offset,
     );
   }
 
   /// Get a single item by ID
-  Future<Item?> getById(Session session, int id) async {
-    return await Item.db.findById(session, id);
+  Future<ItemSummary?> getById(Session session, int id) {
+    return _claimant(session).summary(id);
   }
 
   /// Get all reports by current user
-  Future<List<Item>> getMyReports(Session session) async {
-    final userId = _userId(session);
-
-    return await Item.db.find(
-      session,
-      where: (t) => t.reporterId.equals(userId),
-      orderBy: (t) => t.id,
-      orderDescending: true,
-    );
+  Future<List<Item>> getMyReports(Session session) {
+    return _claimant(session).ownItems();
   }
 
   /// Update item status
@@ -113,54 +96,39 @@ class ItemsEndpoint extends Endpoint {
     int id,
     ItemStatus newStatus,
   ) async {
-    final item = await Item.db.findById(session, id);
-    if (item == null) {
-      throw Exception('Item not found');
-    }
-    _requireOwner(session, item);
-
-    item.status = newStatus;
-    return await Item.db.updateRow(session, item);
+    final claimant = _claimant(session);
+    final item = await _ownItemOrThrow(claimant, id);
+    return claimant.updateOwnItem(item.copyWith(status: newStatus));
   }
 
   /// Delete an item (only by owner)
   Future<bool> deleteItem(Session session, int id) async {
-    final item = await Item.db.findById(session, id);
-    if (item == null) {
-      return false;
-    }
-    _requireOwner(session, item);
-
-    await Item.db.deleteRow(session, item);
+    final claimant = _claimant(session);
+    final item = await _ownItemOrThrow(claimant, id);
+    await claimant.deleteOwnItem(item);
     return true;
   }
 
   /// Search items using Matching Agent (semantic search)
-  Future<List<Item>> searchWithMatching(
+  Future<List<ItemSummary>> searchWithMatching(
     Session session,
     String searchQuery, {
     int limit = 10,
   }) async {
     try {
-      session.log('🔍 Semantic search: "$searchQuery"');
-      
       final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
       if (geminiKey == null || geminiKey.isEmpty) {
         throw Exception('Gemini API key not configured');
       }
 
-      final matchingAgent = MatchingAgent(
+      final matches = await MatchingAgent(
         session: session,
         geminiApiKey: geminiKey,
-      );
+      ).findSimilarItems(searchQuery: searchQuery, limit: limit);
 
-      final results = await matchingAgent.findSimilarItems(
-        searchQuery: searchQuery,
-        limit: limit,
+      return _claimant(session).summaries(
+        ids: [for (final m in matches) m.itemId],
       );
-
-      session.log('✅ Found ${results.length} matching items');
-      return results;
     } catch (e) {
       session.log('❌ Search failed: $e', level: LogLevel.error);
       rethrow;
@@ -168,18 +136,13 @@ class ItemsEndpoint extends Endpoint {
   }
 
   /// Get matching suggestions after reporting an item
-  Future<List<Item>> getMatchingSuggestions(
+  Future<List<ItemSummary>> getMatchingSuggestions(
     Session session,
     int itemId,
   ) async {
     try {
-      session.log('🔍 Getting matching suggestions for item #$itemId');
-      
-      // Get the uploaded item
-      final item = await Item.db.findById(session, itemId);
-      if (item == null) {
-        throw Exception('Item not found');
-      }
+      final claimant = _claimant(session);
+      final item = await _ownItemOrThrow(claimant, itemId);
 
       // Search for opposite type (if reporting lost, find found items and vice versa)
       final oppositeType = item.type == ItemType.lost ? ItemType.found : ItemType.lost;
@@ -193,24 +156,17 @@ class ItemsEndpoint extends Endpoint {
         return [];
       }
 
-      final matchingAgent = MatchingAgent(
+      final matches = await MatchingAgent(
         session: session,
         geminiApiKey: geminiKey,
+      ).findSimilarItems(searchQuery: searchQuery, limit: 20);
+
+      return claimant.summaries(
+        ids: [
+          for (final m in matches.where((m) => m.type == oppositeType).take(5))
+            m.itemId,
+        ],
       );
-
-      final allMatches = await matchingAgent.findSimilarItems(
-        searchQuery: searchQuery,
-        limit: 20,
-      );
-
-      // Filter to only opposite type
-      final suggestions = allMatches
-          .where((m) => m.type == oppositeType)
-          .take(5)
-          .toList();
-
-      session.log('✅ Found ${suggestions.length} potential matches (${oppositeType.name} items)');
-      return suggestions;
     } catch (e) {
       session.log('❌ Failed to get suggestions: $e', level: LogLevel.error);
       return [];
@@ -239,7 +195,7 @@ class ItemsEndpoint extends Endpoint {
 
       final visionAgent = VisionAgent(apiKey: geminiKey);
       final analysis = await visionAgent.analyzePhotos(photoBase64List);
-      
+
       // Session logs are stored; keep sealed details (serials, hidden
       // contents) out of them.
       session.log(
@@ -248,61 +204,39 @@ class ItemsEndpoint extends Endpoint {
         '${analysis.damageMarks.length} damage marks',
       );
 
-      final userId = _userId(session);
-
       final searchText =
           '${analysis.itemType} ${analysis.brand} ${analysis.color} ${analysis.uniqueFeatures.join(' ')}';
-      
+
       // Generate embedding for semantic search
       final embedding = await visionAgent.generateEmbedding(searchText);
+      visionAgent.dispose();
 
-      // Prepare AI analysis as JSON
-      final analysisMap = {
-        'itemType': analysis.itemType,
-        'brand': analysis.brand,
-        'color': analysis.color,
-        'material': analysis.material,
-        'uniqueFeatures': analysis.uniqueFeatures,
-        'damageMarks': analysis.damageMarks,
-        'hiddenDetails': analysis.hiddenDetails,
-      };
-
-      final item = Item(
-        type: reportType == 'lost' ? ItemType.lost : ItemType.found,
-        title: analysis.itemType,
-        // Brand is sealed detail: it proves ownership, so it stays out of
-        // fields other users can read.
-        description: '${analysis.color} ${analysis.material}',
-        category: itemType,
-        location: location,
-        dateLostFound: DateTime.now(),
-        status: ItemStatus.active,
-        reporterId: userId,
-        imageUrls: photoBase64List,
-        aiAnalysis: jsonEncode(analysisMap),  // Save AI analysis as JSON
+      final savedItem = await _claimant(session).insertOwnItem(
+        Item(
+          type: reportType == 'lost' ? ItemType.lost : ItemType.found,
+          title: analysis.itemType,
+          // Brand is sealed detail: it proves ownership, so it stays out of
+          // the report itself.
+          description: '${analysis.color} ${analysis.material}',
+          category: itemType,
+          location: location,
+          dateLostFound: DateTime.now(),
+          status: ItemStatus.active,
+          imageUrls: photoBase64List,
+        ),
+        attributes: jsonEncode(analysis.toJson()),
         embedding: embedding,
         embeddingModel: VisionAgent.embeddingModel,
       );
-
-      final savedItem = await Item.db.insertRow(session, item);
-      visionAgent.dispose();
 
       session.log(
         '✅ ${reportType.toUpperCase()} item saved with ID: ${savedItem.id}',
       );
 
-      // Return both the saved item and the raw analysis for the frontend.
+      // The reporter sees the analysis of their own photos.
       return {
         'item': savedItem,
-        'analysis': {
-          'itemType': analysis.itemType,
-          'brand': analysis.brand,
-          'color': analysis.color,
-          'material': analysis.material,
-          'uniqueFeatures': analysis.uniqueFeatures,
-          'damageMarks': analysis.damageMarks,
-          'hiddenDetails': analysis.hiddenDetails,
-        },
+        'analysis': analysis.toJson(),
       };
     } catch (e) {
       session.log('❌ Upload failed: $e', level: LogLevel.error);
@@ -310,11 +244,14 @@ class ItemsEndpoint extends Endpoint {
     }
   }
 
-  /// Only the reporter may change or delete an item.
-  static void _requireOwner(Session session, Item item) {
-    if (item.reporterId != _userId(session)) {
+  /// The caller's own report [id]. Someone else's report looks the same as
+  /// a missing one, so ids cannot be probed for existence.
+  static Future<Item> _ownItemOrThrow(ScopedSession claimant, int id) async {
+    final item = await claimant.ownItem(id);
+    if (item == null) {
       throw Exception('Only the reporter can change this item');
     }
+    return item;
   }
 
   /// Helper method to get password from passwords.yaml or environment variable

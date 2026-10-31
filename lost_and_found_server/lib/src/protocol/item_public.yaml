@@ -1,0 +1,14 @@
+# The published view of a found item: blurred image and coarse attributes.
+# Claimant-readable. Filled when an item is published (M3).
+class: ItemPublic
+table: item_public
+fields:
+  itemId: int, relation(parent=items, onDelete=Cascade)
+  # Object-storage key of the server-generated blurred image.
+  blurredImageKey: String
+  coarseAttrs: Map<String, String>
+  intakeDate: DateTime
+indexes:
+  item_public_item_id_idx:
+    fields: itemId
+    unique: true

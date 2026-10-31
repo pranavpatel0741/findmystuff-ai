@@ -21,10 +21,11 @@ import 'package:lost_and_found_client/src/protocol/google_place_prediction.dart'
 import 'package:lost_and_found_client/src/protocol/google_place_details.dart'
     as _i6;
 import 'package:lost_and_found_client/src/protocol/item.dart' as _i7;
-import 'package:lost_and_found_client/src/protocol/item_type.dart' as _i8;
-import 'package:lost_and_found_client/src/protocol/item_status.dart' as _i9;
-import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i10;
-import 'protocol.dart' as _i11;
+import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i8;
+import 'package:lost_and_found_client/src/protocol/item_type.dart' as _i9;
+import 'package:lost_and_found_client/src/protocol/item_status.dart' as _i10;
+import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i11;
+import 'protocol.dart' as _i12;
 
 /// By extending [EmailIdpBaseEndpoint], the email identity provider endpoints
 /// are made available on the server and enable the corresponding sign-in widget
@@ -262,6 +263,9 @@ class EndpointGooglePlaces extends _i2.EndpointRef {
       );
 }
 
+/// Reports, as seen by a signed-in user. Their own reports come back whole;
+/// anyone else's come back as an [ItemSummary] (I1). All item data goes
+/// through a claimant-scoped [ScopedSession].
 /// {@category Endpoint}
 class EndpointItems extends _i2.EndpointRef {
   EndpointItems(_i2.EndpointCaller caller) : super(caller);
@@ -312,14 +316,14 @@ class EndpointItems extends _i2.EndpointRef {
   );
 
   /// Search items with filters
-  _i3.Future<List<_i7.Item>> search({
-    _i8.ItemType? type,
+  _i3.Future<List<_i8.ItemSummary>> search({
+    _i9.ItemType? type,
     String? category,
     String? location,
-    _i9.ItemStatus? status,
+    _i10.ItemStatus? status,
     required int limit,
     required int offset,
-  }) => caller.callServerEndpoint<List<_i7.Item>>(
+  }) => caller.callServerEndpoint<List<_i8.ItemSummary>>(
     'items',
     'search',
     {
@@ -333,11 +337,12 @@ class EndpointItems extends _i2.EndpointRef {
   );
 
   /// Get a single item by ID
-  _i3.Future<_i7.Item?> getById(int id) => caller.callServerEndpoint<_i7.Item?>(
-    'items',
-    'getById',
-    {'id': id},
-  );
+  _i3.Future<_i8.ItemSummary?> getById(int id) =>
+      caller.callServerEndpoint<_i8.ItemSummary?>(
+        'items',
+        'getById',
+        {'id': id},
+      );
 
   /// Get all reports by current user
   _i3.Future<List<_i7.Item>> getMyReports() =>
@@ -350,7 +355,7 @@ class EndpointItems extends _i2.EndpointRef {
   /// Update item status
   _i3.Future<_i7.Item> updateStatus(
     int id,
-    _i9.ItemStatus newStatus,
+    _i10.ItemStatus newStatus,
   ) => caller.callServerEndpoint<_i7.Item>(
     'items',
     'updateStatus',
@@ -368,10 +373,10 @@ class EndpointItems extends _i2.EndpointRef {
   );
 
   /// Search items using Matching Agent (semantic search)
-  _i3.Future<List<_i7.Item>> searchWithMatching(
+  _i3.Future<List<_i8.ItemSummary>> searchWithMatching(
     String searchQuery, {
     required int limit,
-  }) => caller.callServerEndpoint<List<_i7.Item>>(
+  }) => caller.callServerEndpoint<List<_i8.ItemSummary>>(
     'items',
     'searchWithMatching',
     {
@@ -381,8 +386,8 @@ class EndpointItems extends _i2.EndpointRef {
   );
 
   /// Get matching suggestions after reporting an item
-  _i3.Future<List<_i7.Item>> getMatchingSuggestions(int itemId) =>
-      caller.callServerEndpoint<List<_i7.Item>>(
+  _i3.Future<List<_i8.ItemSummary>> getMatchingSuggestions(int itemId) =>
+      caller.callServerEndpoint<List<_i8.ItemSummary>>(
         'items',
         'getMatchingSuggestions',
         {'itemId': itemId},
@@ -416,20 +421,20 @@ class EndpointUserProfile extends _i2.EndpointRef {
   @override
   String get name => 'userProfile';
 
-  _i3.Future<_i10.UserProfile?> getMyProfile() =>
-      caller.callServerEndpoint<_i10.UserProfile?>(
+  _i3.Future<_i11.UserProfile?> getMyProfile() =>
+      caller.callServerEndpoint<_i11.UserProfile?>(
         'userProfile',
         'getMyProfile',
         {},
       );
 
-  _i3.Future<_i10.UserProfile> upsertMyProfile({
+  _i3.Future<_i11.UserProfile> upsertMyProfile({
     required String name,
     String? fullAddress,
     required String city,
     required String state,
     required String country,
-  }) => caller.callServerEndpoint<_i10.UserProfile>(
+  }) => caller.callServerEndpoint<_i11.UserProfile>(
     'userProfile',
     'upsertMyProfile',
     {
@@ -473,7 +478,7 @@ class Client extends _i2.ServerpodClientShared {
     bool? disconnectStreamsOnLostInternetConnection,
   }) : super(
          host,
-         _i11.Protocol(),
+         _i12.Protocol(),
          securityContext: securityContext,
          streamingConnectionTimeout: streamingConnectionTimeout,
          connectionTimeout: connectionTimeout,

@@ -1,0 +1,17 @@
+# What the Vision Agent saw, and the vectors built from it. SEALED: never sent
+# to a client, so this class is not generated into the client package.
+class: ItemSealed
+serverOnly: true
+table: item_sealed
+fields:
+  itemId: int, relation(parent=items, onDelete=Cascade)
+  # Vision Agent JSON.
+  attributes: String?
+  embedding: List<double>?
+  # Model that produced [embedding]; vectors from different models are not
+  # comparable.
+  embeddingModel: String?
+indexes:
+  item_sealed_item_id_idx:
+    fields: itemId
+    unique: true

@@ -27,9 +27,6 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required this.status,
     this.reporterId,
     this.imageUrls,
-    this.aiAnalysis,
-    this.embedding,
-    this.embeddingModel,
     this.createdAt,
     this.updatedAt,
   });
@@ -45,9 +42,6 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
-    String? aiAnalysis,
-    List<double>? embedding,
-    String? embeddingModel,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _ItemImpl;
@@ -74,13 +68,6 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
           : _i4.Protocol().deserialize<List<String>>(
               jsonSerialization['imageUrls'],
             ),
-      aiAnalysis: jsonSerialization['aiAnalysis'] as String?,
-      embedding: jsonSerialization['embedding'] == null
-          ? null
-          : _i4.Protocol().deserialize<List<double>>(
-              jsonSerialization['embedding'],
-            ),
-      embeddingModel: jsonSerialization['embeddingModel'] as String?,
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -115,12 +102,6 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   List<String>? imageUrls;
 
-  String? aiAnalysis;
-
-  List<double>? embedding;
-
-  String? embeddingModel;
-
   DateTime? createdAt;
 
   DateTime? updatedAt;
@@ -142,9 +123,6 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     _i3.ItemStatus? status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
-    String? aiAnalysis,
-    List<double>? embedding,
-    String? embeddingModel,
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -162,9 +140,6 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
-      if (aiAnalysis != null) 'aiAnalysis': aiAnalysis,
-      if (embedding != null) 'embedding': embedding?.toJson(),
-      if (embeddingModel != null) 'embeddingModel': embeddingModel,
       if (createdAt != null) 'createdAt': createdAt?.toJson(),
       if (updatedAt != null) 'updatedAt': updatedAt?.toJson(),
     };
@@ -231,9 +206,6 @@ class _ItemImpl extends Item {
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
-    String? aiAnalysis,
-    List<double>? embedding,
-    String? embeddingModel,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : super._(
@@ -247,9 +219,6 @@ class _ItemImpl extends Item {
          status: status,
          reporterId: reporterId,
          imageUrls: imageUrls,
-         aiAnalysis: aiAnalysis,
-         embedding: embedding,
-         embeddingModel: embeddingModel,
          createdAt: createdAt,
          updatedAt: updatedAt,
        );
@@ -269,9 +238,6 @@ class _ItemImpl extends Item {
     _i3.ItemStatus? status,
     Object? reporterId = _Undefined,
     Object? imageUrls = _Undefined,
-    Object? aiAnalysis = _Undefined,
-    Object? embedding = _Undefined,
-    Object? embeddingModel = _Undefined,
     Object? createdAt = _Undefined,
     Object? updatedAt = _Undefined,
   }) {
@@ -288,13 +254,6 @@ class _ItemImpl extends Item {
       imageUrls: imageUrls is List<String>?
           ? imageUrls
           : this.imageUrls?.map((e0) => e0).toList(),
-      aiAnalysis: aiAnalysis is String? ? aiAnalysis : this.aiAnalysis,
-      embedding: embedding is List<double>?
-          ? embedding
-          : this.embedding?.map((e0) => e0).toList(),
-      embeddingModel: embeddingModel is String?
-          ? embeddingModel
-          : this.embeddingModel,
       createdAt: createdAt is DateTime? ? createdAt : this.createdAt,
       updatedAt: updatedAt is DateTime? ? updatedAt : this.updatedAt,
     );
@@ -350,23 +309,6 @@ class ItemUpdateTable extends _i1.UpdateTable<ItemTable> {
     value,
   );
 
-  _i1.ColumnValue<String, String> aiAnalysis(String? value) => _i1.ColumnValue(
-    table.aiAnalysis,
-    value,
-  );
-
-  _i1.ColumnValue<List<double>, List<double>> embedding(List<double>? value) =>
-      _i1.ColumnValue(
-        table.embedding,
-        value,
-      );
-
-  _i1.ColumnValue<String, String> embeddingModel(String? value) =>
-      _i1.ColumnValue(
-        table.embeddingModel,
-        value,
-      );
-
   _i1.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
       _i1.ColumnValue(
         table.createdAt,
@@ -417,18 +359,6 @@ class ItemTable extends _i1.Table<int?> {
       'reporterId',
       this,
     );
-    aiAnalysis = _i1.ColumnString(
-      'aiAnalysis',
-      this,
-    );
-    embedding = _i1.ColumnSerializable<List<double>>(
-      'embedding',
-      this,
-    );
-    embeddingModel = _i1.ColumnString(
-      'embeddingModel',
-      this,
-    );
     createdAt = _i1.ColumnDateTime(
       'createdAt',
       this,
@@ -457,12 +387,6 @@ class ItemTable extends _i1.Table<int?> {
 
   late final _i1.ColumnUuid reporterId;
 
-  late final _i1.ColumnString aiAnalysis;
-
-  late final _i1.ColumnSerializable<List<double>> embedding;
-
-  late final _i1.ColumnString embeddingModel;
-
   late final _i1.ColumnDateTime createdAt;
 
   late final _i1.ColumnDateTime updatedAt;
@@ -478,9 +402,6 @@ class ItemTable extends _i1.Table<int?> {
     dateLostFound,
     status,
     reporterId,
-    aiAnalysis,
-    embedding,
-    embeddingModel,
     createdAt,
     updatedAt,
   ];

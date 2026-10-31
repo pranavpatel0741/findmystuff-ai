@@ -152,10 +152,10 @@ class MatchingResultsPage extends StatelessWidget {
     );
   }
 
+  /// Other users' reports arrive as summaries (type, category, status,
+  /// date). No match score is shown: scores would let someone read sealed
+  /// details off the ranking one guess at a time.
   Widget _buildMatchCard(BuildContext context, Map<String, dynamic> item, int rank) {
-    // Calculate match score (mock for now - in real impl, use vector similarity)
-    final matchScore = 95 - (rank * 5);  // 95%, 90%, 85%, etc.
-    
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(
@@ -185,32 +185,19 @@ class MatchingResultsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item['title'] ?? 'Unknown Item',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        _buildMatchBadge(matchScore),
-                      ],
+                    Text(
+                      item['category'] ?? 'Unknown Item',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: AppTheme.spaceSM),
-                    _buildDetailRow(Icons.location_on_outlined, item['location'] ?? 'Unknown'),
+                    _buildDetailRow(
+                      Icons.label_outline,
+                      item['type'] == 'found' ? 'Found item' : 'Lost item',
+                    ),
                     const SizedBox(height: AppTheme.spaceXS),
                     _buildDetailRow(Icons.calendar_today_outlined, _formatDate(item['dateLostFound'])),
-                    const SizedBox(height: AppTheme.spaceXS),
-                    Text(
-                      item['description'] ?? 'No description',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                     const SizedBox(height: AppTheme.spaceSM),
                     Row(
                       children: [
@@ -261,40 +248,6 @@ class MatchingResultsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildMatchBadge(int score) {
-    final color = score >= 90 ? Colors.green : score >= 75 ? Colors.orange : Colors.blue;
-    final stars = score >= 90 ? 5 : score >= 75 ? 4 : 3;
-    
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.spaceSM,
-        vertical: AppTheme.spaceXS,
-      ),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-        border: Border.all(color: color),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$score%',
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(width: AppTheme.spaceXS),
-          ...List.generate(
-            stars,
-            (index) => Icon(Icons.star, size: 12, color: color),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildDetailRow(IconData icon, String text) {
     return Row(

@@ -1,0 +1,9 @@
+# What another user may see of a report. Built only from the claimant-readable
+# columns of items; a test fails if this class gains any other field.
+class: ItemSummary
+fields:
+  id: int
+  type: ItemType
+  category: String
+  status: ItemStatus
+  dateLostFound: DateTime

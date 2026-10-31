@@ -1,14 +1,14 @@
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
-import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
+import 'package:lost_and_found_client/lost_and_found_client.dart';
+
+import '../main.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
   ApiService._internal();
-
-  final String baseUrl = 'http://localhost:8080';
 
   /// Helper: Compress and convert photos to base64
   Future<List<String>> _convertPhotosToBase64(List<XFile> photos) async {
@@ -53,45 +53,8 @@ class ApiService {
     required String location,
     required DateTime dateLostFound,
     required List<XFile> photos,
-  }) async {
-    print('🚀 REPORT FOUND ITEM - Using Vision Agent');
-
-    try {
-      final photoBase64List = await _convertPhotosToBase64(photos);
-
-      final response = await http.post(
-        Uri.parse('$baseUrl/items/uploadItemWithVision'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'itemType': category,
-          'photoBase64List': photoBase64List,
-          'location': location,
-          'finderContact': 'user@example.com',
-          'reportType': 'found',
-        }),
-      );
-
-        if (response.statusCode == 200) {
-          final result = jsonDecode(response.body) as Map<String, dynamic>;
-          print('✅ Found item analyzed!');
-          
-          // Fetch matching suggestions
-          final itemId = result['item']['id'] as int;
-          final suggestions = await getMatchingSuggestions(itemId);
-          
-          // Return the whole response with suggestions
-          return {
-            ...result,
-            'matchingSuggestions': suggestions,
-          };
-        } else {
-          throw Exception('Server error: ${response.statusCode}');
-        }
-    } catch (e) {
-      print('❌ Error: $e');
-      rethrow;
-    }
-  }
+  }) =>
+      _uploadWithVision('found', category, location, photos);
 
   /// Report a LOST item with Vision Agent
   Future<Map<String, dynamic>> reportLostItem({
@@ -101,44 +64,31 @@ class ApiService {
     required String location,
     required DateTime dateLostFound,
     required List<XFile> photos,
-  }) async {
-    print('🚀 REPORT LOST ITEM - Using Vision Agent');
+  }) =>
+      _uploadWithVision('lost', category, location, photos);
 
-    try {
-      final photoBase64List = await _convertPhotosToBase64(photos);
-
-      final response = await http.post(
-        Uri.parse('$baseUrl/items/uploadItemWithVision'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'itemType': category,
-          'photoBase64List': photoBase64List,
-          'location': location,
-          'finderContact': 'user@example.com',
-          'reportType': 'lost',
-        }),
-      );
-
-        if (response.statusCode == 200) {
-          final result = jsonDecode(response.body) as Map<String, dynamic>;
-          print('✅ Lost item analyzed!');
-          
-          // Fetch matching suggestions
-          final itemId = result['item']['id'] as int;
-          final suggestions = await getMatchingSuggestions(itemId);
-          
-          // Return the whole response with suggestions
-          return {
-            ...result,
-            'matchingSuggestions': suggestions,
-          };
-        } else {
-          throw Exception('Server error: ${response.statusCode}');
-        }
-    } catch (e) {
-      print('❌ Error: $e');
-      rethrow;
-    }
+  /// Uploads through the Serverpod client so the call carries the user's
+  /// sign-in and goes to the configured server.
+  Future<Map<String, dynamic>> _uploadWithVision(
+    String reportType,
+    String category,
+    String location,
+    List<XFile> photos,
+  ) async {
+    final photoBase64List = await _convertPhotosToBase64(photos);
+    final result = await client.items.uploadItemWithVision(
+      category,
+      photoBase64List,
+      location,
+      '',
+      reportType,
+    );
+    final item = result['item'];
+    final itemId = item is Item ? item.id! : (item as Map)['id'] as int;
+    return {
+      ...result,
+      'matchingSuggestions': await getMatchingSuggestions(itemId),
+    };
   }
 
   Future<Map<String, dynamic>> createClaim({
@@ -154,30 +104,16 @@ class ApiService {
     };
   }
 
+  /// Other users' reports come back as summaries: type, category, status
+  /// and date only.
   Future<List<Map<String, dynamic>>> searchItems({
     String? query,
     String? category,
     String? location,
   }) async {
     try {
-      print('🔍 Searching with Matching Agent: "$query"');
-
-      final response = await http.post(
-        Uri.parse('$baseUrl/items/searchWithMatching'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'searchQuery': query ?? '',
-          'limit': 10,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final List<dynamic> items = jsonDecode(response.body);
-        print('✅ Found ${items.length} matching items');
-        return items.cast<Map<String, dynamic>>();
-      } else {
-        throw Exception('Search failed: ${response.statusCode}');
-      }
+      final items = await client.items.searchWithMatching(query ?? '', limit: 10);
+      return [for (final i in items) i.toJson()];
     } catch (e) {
       print('❌ Search error: $e');
       return [];
@@ -186,22 +122,8 @@ class ApiService {
 
   Future<List<Map<String, dynamic>>> getMatchingSuggestions(int itemId) async {
     try {
-      print('🔍 Getting matching suggestions for item $itemId');
-
-      final response = await http.post(
-        Uri.parse('$baseUrl/items/getMatchingSuggestions'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'itemId': itemId}),
-      );
-
-      if (response.statusCode == 200) {
-        final List<dynamic> suggestions = jsonDecode(response.body);
-        print('✅ Found ${suggestions.length} potential matches');
-        return suggestions.cast<Map<String, dynamic>>();
-      } else {
-        print('⚠️  No suggestions available');
-        return [];
-      }
+      final items = await client.items.getMatchingSuggestions(itemId);
+      return [for (final i in items) i.toJson()];
     } catch (e) {
       print('❌ Suggestion error: $e');
       return [];
