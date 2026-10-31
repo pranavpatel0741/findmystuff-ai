@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart'
     show AuthenticationInfoAuthUserId;
@@ -152,34 +154,44 @@ final class ScopedSession {
         where: (t) => t.id.equals(id) & t.reporterId.equals(_me),
       );
 
-  /// Saves a report as the caller's, with the Vision Agent's output sealed
-  /// alongside it when there is any.
+  /// Saves a report as the caller's. [sharpImages] go to private storage and
+  /// the Vision Agent's output, when there is any, is sealed alongside.
   Future<Item> insertOwnItem(
     Item item, {
+    List<Uint8List>? sharpImages,
     String? attributes,
     List<double>? embedding,
     String? embeddingModel,
-  }) {
-    return _session.db.transaction((transaction) async {
-      final saved = await Item.db.insertRow(
-        _session,
-        item.copyWith(reporterId: _me),
-        transaction: transaction,
-      );
-      if (attributes != null || embedding != null) {
-        await ItemSealed.db.insertRow(
+  }) async {
+    final keys = await _storeSharpImages(_session, sharpImages ?? []);
+    try {
+      return await _session.db.transaction((transaction) async {
+        final saved = await Item.db.insertRow(
           _session,
-          ItemSealed(
-            itemId: saved.id!,
-            attributes: attributes,
-            embedding: embedding,
-            embeddingModel: embeddingModel,
-          ),
+          item.copyWith(reporterId: _me),
           transaction: transaction,
         );
+        if (keys.isNotEmpty || attributes != null || embedding != null) {
+          await ItemSealed.db.insertRow(
+            _session,
+            ItemSealed(
+              itemId: saved.id!,
+              sharpImageKeys: keys.isEmpty ? null : keys,
+              attributes: attributes,
+              embedding: embedding,
+              embeddingModel: embeddingModel,
+            ),
+            transaction: transaction,
+          );
+        }
+        return saved.copyWith(imageUrls: item.imageUrls);
+      });
+    } catch (_) {
+      for (final key in keys) {
+        await _session.storage.deleteFile(storageId: _sealedStorage, path: key);
       }
-      return saved.copyWith(imageUrls: item.imageUrls);
-    });
+      rethrow;
+    }
   }
 
   Future<Item> updateOwnItem(Item item) async {
@@ -255,7 +267,84 @@ Future<(List<SealedVector>, int skipped)> activeVectors(
   return (vectors, active.length - vectors.length);
 }
 
-const _summaryColumns = ['id', 'type', 'category', 'status', 'dateLostFound'];
+/// The sharp photos of report [itemId], for server-internal steps such as
+/// vision analysis. Never send them to a client (I5).
+Future<List<ByteData>> sealedPhotos(Session session, int itemId) async {
+  final sealed = await ItemSealed.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(itemId),
+  );
+  return [
+    for (final key in sealed?.sharpImageKeys ?? const <String>[])
+      if (await session.storage.retrieveFile(
+            storageId: _sealedStorage,
+            path: key,
+          )
+          case final data?)
+        data,
+  ];
+}
+
+/// Records what the Vision Agent made of report [itemId]: the analysis and
+/// vector are sealed, and the report's own title and description updated.
+Future<void> recordVisionOutput(
+  Session session,
+  int itemId, {
+  required String title,
+  required String description,
+  required String attributes,
+  required List<double> embedding,
+  required String embeddingModel,
+}) {
+  return session.db.transaction((transaction) async {
+    final item = await Item.db.findById(session, itemId, transaction: transaction);
+    if (item == null) return;
+    await Item.db.updateRow(
+      session,
+      item.copyWith(title: title, description: description),
+      transaction: transaction,
+    );
+    final sealed = await ItemSealed.db.findFirstRow(
+      session,
+      where: (t) => t.itemId.equals(itemId),
+      transaction: transaction,
+    );
+    final updated = (sealed ?? ItemSealed(itemId: itemId)).copyWith(
+      attributes: attributes,
+      embedding: embedding,
+      embeddingModel: embeddingModel,
+    );
+    if (sealed == null) {
+      await ItemSealed.db.insertRow(session, updated, transaction: transaction);
+    } else {
+      await ItemSealed.db.updateRow(session, updated, transaction: transaction);
+    }
+  });
+}
+
+/// Sharp originals live in Serverpod's private storage, which has no public
+/// URL.
+const _sealedStorage = 'private';
+
+Future<List<String>> _storeSharpImages(
+  Session session,
+  List<Uint8List> images,
+) async {
+  final batch = const Uuid().v4();
+  final keys = <String>[];
+  for (final (i, image) in images.indexed) {
+    final key = 'items/$batch/$i.jpg';
+    await session.storage.storeFile(
+      storageId: _sealedStorage,
+      path: key,
+      byteData: ByteData.sublistView(image),
+    );
+    keys.add(key);
+  }
+  return keys;
+}
+
+const _summaryColumns =['id', 'type', 'category', 'status', 'dateLostFound'];
 
 ItemSummary _summary(Map<String, dynamic> row) => ItemSummary(
       id: row['id'] as int,

@@ -39,30 +39,6 @@ class ItemsEndpoint extends Endpoint {
     );
   }
 
-  /// Report a found item
-  Future<Item> reportFound(
-    Session session, {
-    required String title,
-    required String description,
-    required String category,
-    required String location,
-    required DateTime dateLostFound,
-    List<String>? imageUrls,
-  }) {
-    return _claimant(session).insertOwnItem(
-      Item(
-        type: ItemType.found,
-        title: title,
-        description: description,
-        category: category,
-        location: location,
-        dateLostFound: dateLostFound,
-        status: ItemStatus.active,
-        imageUrls: imageUrls,
-      ),
-    );
-  }
-
   /// Search items with filters
   Future<List<ItemSummary>> search(
     Session session, {
@@ -173,7 +149,8 @@ class ItemsEndpoint extends Endpoint {
     }
   }
 
-  /// Upload item with AI vision analysis - handles BOTH lost and found
+  /// Upload a LOST report with AI vision analysis. Found items go through
+  /// IntakeEndpoint instead.
   /// Returns a map with the saved Item and the Vision analysis details.
   Future<Map<String, dynamic>> uploadItemWithVision(
     Session session,
@@ -183,6 +160,9 @@ class ItemsEndpoint extends Endpoint {
     String finderContact,
     String reportType,
   ) async {
+    if (reportType != 'lost') {
+      throw ArgumentError('Found items are handed in through intake');
+    }
     try {
       session.log(
         '📸 Uploading ${reportType.toUpperCase()} item with ${photoBase64List.length} photos...',
@@ -194,7 +174,9 @@ class ItemsEndpoint extends Endpoint {
       }
 
       final visionAgent = VisionAgent(apiKey: geminiKey);
-      final analysis = await visionAgent.analyzePhotos(photoBase64List);
+      final (analysis, embedding) =
+          await visionAgent.analyzeForIndex(photoBase64List);
+      visionAgent.dispose();
 
       // Session logs are stored; keep sealed details (serials, hidden
       // contents) out of them.
@@ -204,16 +186,10 @@ class ItemsEndpoint extends Endpoint {
         '${analysis.damageMarks.length} damage marks',
       );
 
-      final searchText =
-          '${analysis.itemType} ${analysis.brand} ${analysis.color} ${analysis.uniqueFeatures.join(' ')}';
-
-      // Generate embedding for semantic search
-      final embedding = await visionAgent.generateEmbedding(searchText);
-      visionAgent.dispose();
 
       final savedItem = await _claimant(session).insertOwnItem(
         Item(
-          type: reportType == 'lost' ? ItemType.lost : ItemType.found,
+          type: ItemType.lost,
           title: analysis.itemType,
           // Brand is sealed detail: it proves ownership, so it stays out of
           // the report itself.

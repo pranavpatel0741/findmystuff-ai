@@ -18,6 +18,7 @@ abstract class ItemSealed
   ItemSealed._({
     this.id,
     required this.itemId,
+    this.sharpImageKeys,
     this.attributes,
     this.embedding,
     this.embeddingModel,
@@ -26,6 +27,7 @@ abstract class ItemSealed
   factory ItemSealed({
     int? id,
     required int itemId,
+    List<String>? sharpImageKeys,
     String? attributes,
     List<double>? embedding,
     String? embeddingModel,
@@ -35,6 +37,11 @@ abstract class ItemSealed
     return ItemSealed(
       id: jsonSerialization['id'] as int?,
       itemId: jsonSerialization['itemId'] as int,
+      sharpImageKeys: jsonSerialization['sharpImageKeys'] == null
+          ? null
+          : _i2.Protocol().deserialize<List<String>>(
+              jsonSerialization['sharpImageKeys'],
+            ),
       attributes: jsonSerialization['attributes'] as String?,
       embedding: jsonSerialization['embedding'] == null
           ? null
@@ -54,6 +61,8 @@ abstract class ItemSealed
 
   int itemId;
 
+  List<String>? sharpImageKeys;
+
   String? attributes;
 
   List<double>? embedding;
@@ -69,6 +78,7 @@ abstract class ItemSealed
   ItemSealed copyWith({
     int? id,
     int? itemId,
+    List<String>? sharpImageKeys,
     String? attributes,
     List<double>? embedding,
     String? embeddingModel,
@@ -79,6 +89,7 @@ abstract class ItemSealed
       '__className__': 'ItemSealed',
       if (id != null) 'id': id,
       'itemId': itemId,
+      if (sharpImageKeys != null) 'sharpImageKeys': sharpImageKeys?.toJson(),
       if (attributes != null) 'attributes': attributes,
       if (embedding != null) 'embedding': embedding?.toJson(),
       if (embeddingModel != null) 'embeddingModel': embeddingModel,
@@ -126,12 +137,14 @@ class _ItemSealedImpl extends ItemSealed {
   _ItemSealedImpl({
     int? id,
     required int itemId,
+    List<String>? sharpImageKeys,
     String? attributes,
     List<double>? embedding,
     String? embeddingModel,
   }) : super._(
          id: id,
          itemId: itemId,
+         sharpImageKeys: sharpImageKeys,
          attributes: attributes,
          embedding: embedding,
          embeddingModel: embeddingModel,
@@ -144,6 +157,7 @@ class _ItemSealedImpl extends ItemSealed {
   ItemSealed copyWith({
     Object? id = _Undefined,
     int? itemId,
+    Object? sharpImageKeys = _Undefined,
     Object? attributes = _Undefined,
     Object? embedding = _Undefined,
     Object? embeddingModel = _Undefined,
@@ -151,6 +165,9 @@ class _ItemSealedImpl extends ItemSealed {
     return ItemSealed(
       id: id is int? ? id : this.id,
       itemId: itemId ?? this.itemId,
+      sharpImageKeys: sharpImageKeys is List<String>?
+          ? sharpImageKeys
+          : this.sharpImageKeys?.map((e0) => e0).toList(),
       attributes: attributes is String? ? attributes : this.attributes,
       embedding: embedding is List<double>?
           ? embedding
@@ -167,6 +184,13 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
 
   _i1.ColumnValue<int, int> itemId(int value) => _i1.ColumnValue(
     table.itemId,
+    value,
+  );
+
+  _i1.ColumnValue<List<String>, List<String>> sharpImageKeys(
+    List<String>? value,
+  ) => _i1.ColumnValue(
+    table.sharpImageKeys,
     value,
   );
 
@@ -195,6 +219,10 @@ class ItemSealedTable extends _i1.Table<int?> {
       'itemId',
       this,
     );
+    sharpImageKeys = _i1.ColumnSerializable<List<String>>(
+      'sharpImageKeys',
+      this,
+    );
     attributes = _i1.ColumnString(
       'attributes',
       this,
@@ -213,6 +241,8 @@ class ItemSealedTable extends _i1.Table<int?> {
 
   late final _i1.ColumnInt itemId;
 
+  late final _i1.ColumnSerializable<List<String>> sharpImageKeys;
+
   late final _i1.ColumnString attributes;
 
   late final _i1.ColumnSerializable<List<double>> embedding;
@@ -223,6 +253,7 @@ class ItemSealedTable extends _i1.Table<int?> {
   List<_i1.Column> get columns => [
     id,
     itemId,
+    sharpImageKeys,
     attributes,
     embedding,
     embeddingModel,

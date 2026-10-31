@@ -1,0 +1,12 @@
+# One-tap flags a finder can set at intake. Sealed with the report.
+enum: IntakeFlag
+serialized: byName
+values:
+  # Phone, laptop, jewellery: keep in secure storage.
+  - valuable
+  # Holds ID or payment cards.
+  - idOrCards
+  # A bag, wallet or case with something inside.
+  - closedWithContents
+  # Wet, broken or otherwise damaged.
+  - damaged

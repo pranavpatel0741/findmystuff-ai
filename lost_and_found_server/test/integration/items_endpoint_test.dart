@@ -18,7 +18,7 @@ void main() {
           authentication: AuthenticationOverride.authenticationInfo(user, {}),
         );
 
-    Future<Item> reportFound(String user) => endpoints.items.reportFound(
+    Future<Item> report(String user) => endpoints.items.reportLost(
           as(user),
           title: 'Backpack',
           description: 'navy nylon',
@@ -48,7 +48,7 @@ void main() {
     });
 
     test('a report belongs to the signed-in user', () async {
-      final item = await reportFound(_alice);
+      final item = await report(_alice);
 
       expect(item.reporterId, UuidValue.fromString(_alice));
       expect(
@@ -62,7 +62,7 @@ void main() {
     });
 
     test('only the reporter can change or delete an item', () async {
-      final item = await reportFound(_alice);
+      final item = await report(_alice);
 
       await expectLater(
         endpoints.items.updateStatus(as(_bob), item.id!, ItemStatus.closed),

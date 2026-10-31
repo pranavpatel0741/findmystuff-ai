@@ -13,7 +13,8 @@
 import 'package:serverpod_client/serverpod_client.dart' as _i1;
 import 'item_type.dart' as _i2;
 import 'item_status.dart' as _i3;
-import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i4;
+import 'intake_flag.dart' as _i4;
+import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i5;
 
 abstract class Item implements _i1.SerializableModel {
   Item._({
@@ -27,6 +28,8 @@ abstract class Item implements _i1.SerializableModel {
     required this.status,
     this.reporterId,
     this.imageUrls,
+    this.flags,
+    this.intakeMillis,
   });
 
   factory Item({
@@ -40,6 +43,8 @@ abstract class Item implements _i1.SerializableModel {
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
+    List<_i4.IntakeFlag>? flags,
+    int? intakeMillis,
   }) = _ItemImpl;
 
   factory Item.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -61,9 +66,15 @@ abstract class Item implements _i1.SerializableModel {
             ),
       imageUrls: jsonSerialization['imageUrls'] == null
           ? null
-          : _i4.Protocol().deserialize<List<String>>(
+          : _i5.Protocol().deserialize<List<String>>(
               jsonSerialization['imageUrls'],
             ),
+      flags: jsonSerialization['flags'] == null
+          ? null
+          : _i5.Protocol().deserialize<List<_i4.IntakeFlag>>(
+              jsonSerialization['flags'],
+            ),
+      intakeMillis: jsonSerialization['intakeMillis'] as int?,
     );
   }
 
@@ -90,6 +101,10 @@ abstract class Item implements _i1.SerializableModel {
 
   List<String>? imageUrls;
 
+  List<_i4.IntakeFlag>? flags;
+
+  int? intakeMillis;
+
   /// Returns a shallow copy of this [Item]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -104,6 +119,8 @@ abstract class Item implements _i1.SerializableModel {
     _i3.ItemStatus? status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
+    List<_i4.IntakeFlag>? flags,
+    int? intakeMillis,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -119,6 +136,8 @@ abstract class Item implements _i1.SerializableModel {
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
+      if (flags != null) 'flags': flags?.toJson(valueToJson: (v) => v.toJson()),
+      if (intakeMillis != null) 'intakeMillis': intakeMillis,
     };
   }
 
@@ -142,6 +161,8 @@ class _ItemImpl extends Item {
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
+    List<_i4.IntakeFlag>? flags,
+    int? intakeMillis,
   }) : super._(
          id: id,
          type: type,
@@ -153,6 +174,8 @@ class _ItemImpl extends Item {
          status: status,
          reporterId: reporterId,
          imageUrls: imageUrls,
+         flags: flags,
+         intakeMillis: intakeMillis,
        );
 
   /// Returns a shallow copy of this [Item]
@@ -170,6 +193,8 @@ class _ItemImpl extends Item {
     _i3.ItemStatus? status,
     Object? reporterId = _Undefined,
     Object? imageUrls = _Undefined,
+    Object? flags = _Undefined,
+    Object? intakeMillis = _Undefined,
   }) {
     return Item(
       id: id is int? ? id : this.id,
@@ -184,6 +209,10 @@ class _ItemImpl extends Item {
       imageUrls: imageUrls is List<String>?
           ? imageUrls
           : this.imageUrls?.map((e0) => e0).toList(),
+      flags: flags is List<_i4.IntakeFlag>?
+          ? flags
+          : this.flags?.map((e0) => e0).toList(),
+      intakeMillis: intakeMillis is int? ? intakeMillis : this.intakeMillis,
     );
   }
 }

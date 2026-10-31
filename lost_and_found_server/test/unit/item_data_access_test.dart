@@ -39,10 +39,22 @@ void main() {
     expect(violationsIn('Future<Item> f(); ItemSummary s;', itemClasses),
         isEmpty);
     expect(violationsIn('// Item.db in a comment', itemClasses), isEmpty);
+    expect(
+      violationsIn("session.storage.retrieveFile(storageId: 'private')",
+          itemClasses),
+      ['retrieveFile'],
+    );
   });
 }
 
-final _rawSql = ['unsafeQuery', 'unsafeExecute', 'unsafeSimple'];
+// Raw SQL, and file storage: sharp photos are sealed too.
+final _rawSql = [
+  'unsafeQuery',
+  'unsafeExecute',
+  'unsafeSimple',
+  'storeFile',
+  'retrieveFile',
+];
 
 List<String> violationsIn(String source, Set<String> itemClasses) {
   final code = source.replaceAll(RegExp(r'//.*'), '');

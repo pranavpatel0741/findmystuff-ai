@@ -20,12 +20,13 @@ import 'package:lost_and_found_client/src/protocol/google_place_prediction.dart'
     as _i5;
 import 'package:lost_and_found_client/src/protocol/google_place_details.dart'
     as _i6;
-import 'package:lost_and_found_client/src/protocol/item.dart' as _i7;
-import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i8;
-import 'package:lost_and_found_client/src/protocol/item_type.dart' as _i9;
-import 'package:lost_and_found_client/src/protocol/item_status.dart' as _i10;
-import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i11;
-import 'protocol.dart' as _i12;
+import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i7;
+import 'package:lost_and_found_client/src/protocol/item.dart' as _i8;
+import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i9;
+import 'package:lost_and_found_client/src/protocol/item_type.dart' as _i10;
+import 'package:lost_and_found_client/src/protocol/item_status.dart' as _i11;
+import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i12;
+import 'protocol.dart' as _i13;
 
 /// By extending [EmailIdpBaseEndpoint], the email identity provider endpoints
 /// are made available on the server and enable the corresponding sign-in widget
@@ -263,6 +264,36 @@ class EndpointGooglePlaces extends _i2.EndpointRef {
       );
 }
 
+/// Finder intake: photos, a category tap, one-tap flags and where it was
+/// found. The location is the only typed field, and the finder gets back a
+/// receipt number and nothing else. Vision runs afterwards, in the
+/// background, so the finder never waits for it.
+/// {@category Endpoint}
+class EndpointIntake extends _i2.EndpointRef {
+  EndpointIntake(_i2.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'intake';
+
+  _i3.Future<int> submitFound({
+    required List<String> photos,
+    required String category,
+    required List<_i7.IntakeFlag> flags,
+    required String location,
+    int? intakeMillis,
+  }) => caller.callServerEndpoint<int>(
+    'intake',
+    'submitFound',
+    {
+      'photos': photos,
+      'category': category,
+      'flags': flags,
+      'location': location,
+      'intakeMillis': intakeMillis,
+    },
+  );
+}
+
 /// Reports, as seen by a signed-in user. Their own reports come back whole;
 /// anyone else's come back as an [ItemSummary] (I1). All item data goes
 /// through a claimant-scoped [ScopedSession].
@@ -274,14 +305,14 @@ class EndpointItems extends _i2.EndpointRef {
   String get name => 'items';
 
   /// Report a lost item
-  _i3.Future<_i7.Item> reportLost({
+  _i3.Future<_i8.Item> reportLost({
     required String title,
     required String description,
     required String category,
     required String location,
     required DateTime dateLostFound,
     List<String>? imageUrls,
-  }) => caller.callServerEndpoint<_i7.Item>(
+  }) => caller.callServerEndpoint<_i8.Item>(
     'items',
     'reportLost',
     {
@@ -294,36 +325,15 @@ class EndpointItems extends _i2.EndpointRef {
     },
   );
 
-  /// Report a found item
-  _i3.Future<_i7.Item> reportFound({
-    required String title,
-    required String description,
-    required String category,
-    required String location,
-    required DateTime dateLostFound,
-    List<String>? imageUrls,
-  }) => caller.callServerEndpoint<_i7.Item>(
-    'items',
-    'reportFound',
-    {
-      'title': title,
-      'description': description,
-      'category': category,
-      'location': location,
-      'dateLostFound': dateLostFound,
-      'imageUrls': imageUrls,
-    },
-  );
-
   /// Search items with filters
-  _i3.Future<List<_i8.ItemSummary>> search({
-    _i9.ItemType? type,
+  _i3.Future<List<_i9.ItemSummary>> search({
+    _i10.ItemType? type,
     String? category,
     String? location,
-    _i10.ItemStatus? status,
+    _i11.ItemStatus? status,
     required int limit,
     required int offset,
-  }) => caller.callServerEndpoint<List<_i8.ItemSummary>>(
+  }) => caller.callServerEndpoint<List<_i9.ItemSummary>>(
     'items',
     'search',
     {
@@ -337,26 +347,26 @@ class EndpointItems extends _i2.EndpointRef {
   );
 
   /// Get a single item by ID
-  _i3.Future<_i8.ItemSummary?> getById(int id) =>
-      caller.callServerEndpoint<_i8.ItemSummary?>(
+  _i3.Future<_i9.ItemSummary?> getById(int id) =>
+      caller.callServerEndpoint<_i9.ItemSummary?>(
         'items',
         'getById',
         {'id': id},
       );
 
   /// Get all reports by current user
-  _i3.Future<List<_i7.Item>> getMyReports() =>
-      caller.callServerEndpoint<List<_i7.Item>>(
+  _i3.Future<List<_i8.Item>> getMyReports() =>
+      caller.callServerEndpoint<List<_i8.Item>>(
         'items',
         'getMyReports',
         {},
       );
 
   /// Update item status
-  _i3.Future<_i7.Item> updateStatus(
+  _i3.Future<_i8.Item> updateStatus(
     int id,
-    _i10.ItemStatus newStatus,
-  ) => caller.callServerEndpoint<_i7.Item>(
+    _i11.ItemStatus newStatus,
+  ) => caller.callServerEndpoint<_i8.Item>(
     'items',
     'updateStatus',
     {
@@ -373,10 +383,10 @@ class EndpointItems extends _i2.EndpointRef {
   );
 
   /// Search items using Matching Agent (semantic search)
-  _i3.Future<List<_i8.ItemSummary>> searchWithMatching(
+  _i3.Future<List<_i9.ItemSummary>> searchWithMatching(
     String searchQuery, {
     required int limit,
-  }) => caller.callServerEndpoint<List<_i8.ItemSummary>>(
+  }) => caller.callServerEndpoint<List<_i9.ItemSummary>>(
     'items',
     'searchWithMatching',
     {
@@ -386,14 +396,15 @@ class EndpointItems extends _i2.EndpointRef {
   );
 
   /// Get matching suggestions after reporting an item
-  _i3.Future<List<_i8.ItemSummary>> getMatchingSuggestions(int itemId) =>
-      caller.callServerEndpoint<List<_i8.ItemSummary>>(
+  _i3.Future<List<_i9.ItemSummary>> getMatchingSuggestions(int itemId) =>
+      caller.callServerEndpoint<List<_i9.ItemSummary>>(
         'items',
         'getMatchingSuggestions',
         {'itemId': itemId},
       );
 
-  /// Upload item with AI vision analysis - handles BOTH lost and found
+  /// Upload a LOST report with AI vision analysis. Found items go through
+  /// IntakeEndpoint instead.
   /// Returns a map with the saved Item and the Vision analysis details.
   _i3.Future<Map<String, dynamic>> uploadItemWithVision(
     String itemType,
@@ -421,20 +432,20 @@ class EndpointUserProfile extends _i2.EndpointRef {
   @override
   String get name => 'userProfile';
 
-  _i3.Future<_i11.UserProfile?> getMyProfile() =>
-      caller.callServerEndpoint<_i11.UserProfile?>(
+  _i3.Future<_i12.UserProfile?> getMyProfile() =>
+      caller.callServerEndpoint<_i12.UserProfile?>(
         'userProfile',
         'getMyProfile',
         {},
       );
 
-  _i3.Future<_i11.UserProfile> upsertMyProfile({
+  _i3.Future<_i12.UserProfile> upsertMyProfile({
     required String name,
     String? fullAddress,
     required String city,
     required String state,
     required String country,
-  }) => caller.callServerEndpoint<_i11.UserProfile>(
+  }) => caller.callServerEndpoint<_i12.UserProfile>(
     'userProfile',
     'upsertMyProfile',
     {
@@ -478,7 +489,7 @@ class Client extends _i2.ServerpodClientShared {
     bool? disconnectStreamsOnLostInternetConnection,
   }) : super(
          host,
-         _i12.Protocol(),
+         _i13.Protocol(),
          securityContext: securityContext,
          streamingConnectionTimeout: streamingConnectionTimeout,
          connectionTimeout: connectionTimeout,
@@ -490,6 +501,7 @@ class Client extends _i2.ServerpodClientShared {
     emailIdp = EndpointEmailIdp(this);
     jwtRefresh = EndpointJwtRefresh(this);
     googlePlaces = EndpointGooglePlaces(this);
+    intake = EndpointIntake(this);
     items = EndpointItems(this);
     userProfile = EndpointUserProfile(this);
     modules = Modules(this);
@@ -500,6 +512,8 @@ class Client extends _i2.ServerpodClientShared {
   late final EndpointJwtRefresh jwtRefresh;
 
   late final EndpointGooglePlaces googlePlaces;
+
+  late final EndpointIntake intake;
 
   late final EndpointItems items;
 
@@ -512,6 +526,7 @@ class Client extends _i2.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'googlePlaces': googlePlaces,
+    'intake': intake,
     'items': items,
     'userProfile': userProfile,
   };

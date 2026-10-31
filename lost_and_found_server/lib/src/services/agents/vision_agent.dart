@@ -174,6 +174,18 @@ Return ONLY valid JSON, no markdown.
     }
   }
 
+  /// Analyses [photos] and builds the search vector from the result.
+  Future<(VisionAnalysis, List<double>)> analyzeForIndex(
+    List<String> photos,
+  ) async {
+    final analysis = await analyzePhotos(photos);
+    final embedding = await generateEmbedding(
+      '${analysis.itemType} ${analysis.brand} ${analysis.color} '
+      '${analysis.uniqueFeatures.join(' ')}',
+    );
+    return (analysis, embedding);
+  }
+
   /// The key goes in a header, never the URL, so it stays out of logs.
   Map<String, String> get _headers => {
     'Content-Type': 'application/json',

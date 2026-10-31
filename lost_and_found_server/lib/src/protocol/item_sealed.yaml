@@ -5,6 +5,9 @@ serverOnly: true
 table: item_sealed
 fields:
   itemId: int, relation(parent=items, onDelete=Cascade)
+  # Private-storage paths of the finder's sharp photos. Never sent to a
+  # client (I5).
+  sharpImageKeys: List<String>?
   # Vision Agent JSON.
   attributes: String?
   embedding: List<double>?

@@ -1,0 +1,4 @@
+# Why an intake submission was refused, in words the finder can act on.
+exception: IntakeRejected
+fields:
+  reason: String

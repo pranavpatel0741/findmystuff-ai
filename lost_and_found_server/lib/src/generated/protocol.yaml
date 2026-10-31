@@ -11,9 +11,10 @@ jwtRefresh:
 googlePlaces:
   - search:
   - getDetails:
+intake:
+  - submitFound:
 items:
   - reportLost:
-  - reportFound:
   - search:
   - getById:
   - getMyReports:

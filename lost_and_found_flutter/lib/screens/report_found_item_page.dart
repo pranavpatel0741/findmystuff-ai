@@ -1,30 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../config/theme.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import '../widgets/photo_capture_widget.dart';
-import '../services/api_service.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lost_and_found_client/lost_and_found_client.dart';
 
-/// Report Found Item Page
+import '../config/theme.dart';
+import '../services/api_service.dart';
+import '../widgets/photo_capture_widget.dart';
+
+/// Finder intake. Photos, a category tap, one-tap flags and where it was
+/// found: the location is the only thing typed, so a finder is done in about
+/// 30 seconds. Everything else is read from the photos on the server.
 class ReportFoundItemPage extends StatefulWidget {
   const ReportFoundItemPage({super.key});
+
+  static const minPhotos = 3;
+  static const maxPhotos = 5;
 
   @override
   State<ReportFoundItemPage> createState() => _ReportFoundItemPageState();
 }
 
 class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
-  final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
-  String _selectedCategory = 'Electronics';
-  DateTime _selectedDate = DateTime.now();
-  bool _isSubmitting = false;
+  final _timer = Stopwatch()..start();
   List<XFile> _photos = [];
+  String? _category;
+  final Set<IntakeFlag> _flags = {};
+  bool _isSubmitting = false;
 
-  final List<String> _categories = [
+  static const _categories = [
     'Electronics',
     'Wallet/Purse',
     'Keys',
@@ -33,84 +37,76 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
     'Documents',
     'Bag/Backpack',
     'Clothing',
-    'Pet',
     'Other',
   ];
 
+  static const _flagLabels = {
+    IntakeFlag.valuable: 'Valuable',
+    IntakeFlag.idOrCards: 'Has ID or cards',
+    IntakeFlag.closedWithContents: 'Closed, something inside',
+    IntakeFlag.damaged: 'Damaged or wet',
+  };
+
   @override
   void dispose() {
-    _titleController.dispose();
-    _descriptionController.dispose();
     _locationController.dispose();
     super.dispose();
   }
 
-  Future<void> _submitReport() async {
-    if (_formKey.currentState!.validate()) {
-      if (_photos.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please add at least one photo'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      setState(() => _isSubmitting = true);
-
-      try {
-        final result = await ApiService().reportFoundItem(
-          title: _titleController.text,
-          category: _selectedCategory,
-          description: _descriptionController.text,
-          location: _locationController.text,
-          dateLostFound: _selectedDate,
-          photos: _photos,
-        );
-
-        setState(() => _isSubmitting = false);
-
-        if (mounted) {
-          // Navigate to matching results page
-          context.push('/matching-results', extra: {
-            'reportedItem': result['item'],
-            'analysis': result['analysis'],
-            'matchingSuggestions': result['matchingSuggestions'] ?? [],
-          });
-        }
-      } catch (e) {
-        setState(() => _isSubmitting = false);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error: $e'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-      }
+  String? get _missing {
+    if (_photos.length < ReportFoundItemPage.minPhotos) {
+      return 'Add at least ${ReportFoundItemPage.minPhotos} photos';
     }
+    if (_category == null) return 'Pick what kind of item it is';
+    if (_locationController.text.trim().isEmpty) {
+      return 'Add where you found it';
+    }
+    return null;
+  }
+
+  Future<void> _submit() async {
+    final missing = _missing;
+    if (missing != null) {
+      _show(missing);
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      final receipt = await ApiService().submitFoundItem(
+        photos: _photos,
+        category: _category!,
+        flags: _flags.toList(),
+        location: _locationController.text.trim(),
+        timeTaken: _timer.elapsed,
+      );
+      if (!mounted) return;
+      _show('Thanks, you’re done. Receipt #$receipt.', error: false);
+      context.go('/dashboard');
+    } on IntakeRejected catch (e) {
+      _show(e.reason);
+    } catch (_) {
+      _show('Couldn’t send it. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _show(String message, {bool error = true}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red : AppTheme.accentColor,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 30,
-                height: 30,
-              ),
-            ),
-            const SizedBox(width: AppTheme.spaceSM),
-            const Text('Report Found Item'),
-          ],
-        ),
+        title: const Text('Hand in a found item'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/dashboard'),
@@ -124,158 +120,89 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 800),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Header
-                  Text(
-                    'Tell us what you found',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: AppTheme.spaceSM),
-                  Text(
-                    'Help reunite this item with its owner by providing detailed information',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppTheme.space2XL),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Photograph it from a few sides',
+                  style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: AppTheme.spaceXS),
+                Text(
+                  '${ReportFoundItemPage.minPhotos} to '
+                  '${ReportFoundItemPage.maxPhotos} photos. No need to describe it.',
+                  style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
+                ),
+                const SizedBox(height: AppTheme.spaceMD),
+                PhotoCaptureWidget(
+                  maxPhotos: ReportFoundItemPage.maxPhotos,
+                  onPhotosChanged: (photos) => setState(() => _photos = photos),
+                ),
+                const SizedBox(height: AppTheme.spaceXL),
 
-                  // Form fields
-                  TextFormField(
-                    controller: _titleController,
-                    decoration: const InputDecoration(
-                      labelText: 'Item Name',
-                      hintText: 'e.g., Black Wallet',
-                      prefixIcon: Icon(Icons.label_outline),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter the item name';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  DropdownButtonFormField<String>(
-                    value: _selectedCategory,
-                    decoration: const InputDecoration(
-                      labelText: 'Category',
-                      prefixIcon: Icon(Icons.category_outlined),
-                    ),
-                    items: _categories.map((category) {
-                      return DropdownMenuItem(
-                        value: category,
-                        child: Text(category),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        _selectedCategory = value!;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
-                      hintText: 'Describe the item in detail...',
-                      prefixIcon: Icon(Icons.description_outlined),
-                      alignLabelWithHint: true,
-                    ),
-                    maxLines: 4,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please provide a description';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  TextFormField(
-                    controller: _locationController,
-                    decoration: const InputDecoration(
-                      labelText: 'Location Found',
-                      hintText: 'Where did you find it?',
-                      prefixIcon: Icon(Icons.location_on_outlined),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter the location';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  // Photo capture
-                  PhotoCaptureWidget(
-                    maxPhotos: 4,
-                    onPhotosChanged: (photos) {
-                      setState(() => _photos = photos);
-                    },
-                  ),
-                  const SizedBox(height: AppTheme.spaceLG),
-
-                  InkWell(
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: _selectedDate,
-                        firstDate: DateTime.now().subtract(
-                          const Duration(days: 365),
-                        ),
-                        lastDate: DateTime.now(),
-                      );
-                      if (date != null) {
-                        setState(() {
-                          _selectedDate = date;
-                        });
-                      }
-                    },
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Date Found',
-                        prefixIcon: Icon(Icons.calendar_today_outlined),
+                Text('What is it?', style: text.titleMedium),
+                const SizedBox(height: AppTheme.spaceSM),
+                Wrap(
+                  spacing: AppTheme.spaceSM,
+                  runSpacing: AppTheme.spaceSM,
+                  children: [
+                    for (final category in _categories)
+                      ChoiceChip(
+                        label: Text(category),
+                        selected: _category == category,
+                        onSelected: (_) => setState(() => _category = category),
                       ),
-                      child: Text(
-                        '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppTheme.space2XL),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.spaceXL),
 
-                  // Submit button
-                  ElevatedButton(
-                    onPressed: _isSubmitting ? null : _submitReport,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppTheme.spaceLG,
+                Text('Anything to know?', style: text.titleMedium),
+                const SizedBox(height: AppTheme.spaceSM),
+                Wrap(
+                  spacing: AppTheme.spaceSM,
+                  runSpacing: AppTheme.spaceSM,
+                  children: [
+                    for (final entry in _flagLabels.entries)
+                      FilterChip(
+                        label: Text(entry.value),
+                        selected: _flags.contains(entry.key),
+                        onSelected: (on) => setState(() {
+                          on ? _flags.add(entry.key) : _flags.remove(entry.key);
+                        }),
                       ),
-                    ),
-                    child: _isSubmitting
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                        : const Text('Submit Report'),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.spaceXL),
+
+                TextField(
+                  controller: _locationController,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Where did you find it?',
+                    hintText: 'Snell Library, 2nd floor',
+                    prefixIcon: Icon(Icons.location_on_outlined),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: AppTheme.space2XL),
+
+                ElevatedButton(
+                  onPressed: _isSubmitting ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceLG),
+                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : const Text('Hand it in'),
+                ),
+              ],
             ),
           ),
         ),

@@ -13,7 +13,8 @@
 import 'package:serverpod/serverpod.dart' as _i1;
 import 'item_type.dart' as _i2;
 import 'item_status.dart' as _i3;
-import 'package:lost_and_found_server/src/generated/protocol.dart' as _i4;
+import 'intake_flag.dart' as _i4;
+import 'package:lost_and_found_server/src/generated/protocol.dart' as _i5;
 
 abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
   Item._({
@@ -27,6 +28,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required this.status,
     this.reporterId,
     this.imageUrls,
+    this.flags,
+    this.intakeMillis,
     this.createdAt,
     this.updatedAt,
   });
@@ -42,6 +45,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
+    List<_i4.IntakeFlag>? flags,
+    int? intakeMillis,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _ItemImpl;
@@ -65,9 +70,15 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
             ),
       imageUrls: jsonSerialization['imageUrls'] == null
           ? null
-          : _i4.Protocol().deserialize<List<String>>(
+          : _i5.Protocol().deserialize<List<String>>(
               jsonSerialization['imageUrls'],
             ),
+      flags: jsonSerialization['flags'] == null
+          ? null
+          : _i5.Protocol().deserialize<List<_i4.IntakeFlag>>(
+              jsonSerialization['flags'],
+            ),
+      intakeMillis: jsonSerialization['intakeMillis'] as int?,
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -102,6 +113,10 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   List<String>? imageUrls;
 
+  List<_i4.IntakeFlag>? flags;
+
+  int? intakeMillis;
+
   DateTime? createdAt;
 
   DateTime? updatedAt;
@@ -123,6 +138,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     _i3.ItemStatus? status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
+    List<_i4.IntakeFlag>? flags,
+    int? intakeMillis,
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -140,6 +157,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
+      if (flags != null) 'flags': flags?.toJson(valueToJson: (v) => v.toJson()),
+      if (intakeMillis != null) 'intakeMillis': intakeMillis,
       if (createdAt != null) 'createdAt': createdAt?.toJson(),
       if (updatedAt != null) 'updatedAt': updatedAt?.toJson(),
     };
@@ -159,6 +178,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
+      if (flags != null) 'flags': flags?.toJson(valueToJson: (v) => v.toJson()),
+      if (intakeMillis != null) 'intakeMillis': intakeMillis,
     };
   }
 
@@ -206,6 +227,8 @@ class _ItemImpl extends Item {
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
     List<String>? imageUrls,
+    List<_i4.IntakeFlag>? flags,
+    int? intakeMillis,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : super._(
@@ -219,6 +242,8 @@ class _ItemImpl extends Item {
          status: status,
          reporterId: reporterId,
          imageUrls: imageUrls,
+         flags: flags,
+         intakeMillis: intakeMillis,
          createdAt: createdAt,
          updatedAt: updatedAt,
        );
@@ -238,6 +263,8 @@ class _ItemImpl extends Item {
     _i3.ItemStatus? status,
     Object? reporterId = _Undefined,
     Object? imageUrls = _Undefined,
+    Object? flags = _Undefined,
+    Object? intakeMillis = _Undefined,
     Object? createdAt = _Undefined,
     Object? updatedAt = _Undefined,
   }) {
@@ -254,6 +281,10 @@ class _ItemImpl extends Item {
       imageUrls: imageUrls is List<String>?
           ? imageUrls
           : this.imageUrls?.map((e0) => e0).toList(),
+      flags: flags is List<_i4.IntakeFlag>?
+          ? flags
+          : this.flags?.map((e0) => e0).toList(),
+      intakeMillis: intakeMillis is int? ? intakeMillis : this.intakeMillis,
       createdAt: createdAt is DateTime? ? createdAt : this.createdAt,
       updatedAt: updatedAt is DateTime? ? updatedAt : this.updatedAt,
     );
@@ -309,6 +340,18 @@ class ItemUpdateTable extends _i1.UpdateTable<ItemTable> {
     value,
   );
 
+  _i1.ColumnValue<List<_i4.IntakeFlag>, List<_i4.IntakeFlag>> flags(
+    List<_i4.IntakeFlag>? value,
+  ) => _i1.ColumnValue(
+    table.flags,
+    value,
+  );
+
+  _i1.ColumnValue<int, int> intakeMillis(int? value) => _i1.ColumnValue(
+    table.intakeMillis,
+    value,
+  );
+
   _i1.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
       _i1.ColumnValue(
         table.createdAt,
@@ -359,6 +402,14 @@ class ItemTable extends _i1.Table<int?> {
       'reporterId',
       this,
     );
+    flags = _i1.ColumnSerializable<List<_i4.IntakeFlag>>(
+      'flags',
+      this,
+    );
+    intakeMillis = _i1.ColumnInt(
+      'intakeMillis',
+      this,
+    );
     createdAt = _i1.ColumnDateTime(
       'createdAt',
       this,
@@ -387,6 +438,10 @@ class ItemTable extends _i1.Table<int?> {
 
   late final _i1.ColumnUuid reporterId;
 
+  late final _i1.ColumnSerializable<List<_i4.IntakeFlag>> flags;
+
+  late final _i1.ColumnInt intakeMillis;
+
   late final _i1.ColumnDateTime createdAt;
 
   late final _i1.ColumnDateTime updatedAt;
@@ -402,6 +457,8 @@ class ItemTable extends _i1.Table<int?> {
     dateLostFound,
     status,
     reporterId,
+    flags,
+    intakeMillis,
     createdAt,
     updatedAt,
   ];

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../config/theme.dart';
@@ -22,6 +24,13 @@ class PhotoCaptureWidget extends StatefulWidget {
 class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
   final ImagePicker _picker = ImagePicker();
   List<XFile> _photos = [];
+
+  /// Preview bytes, read once per photo. Image.network(path) only works on
+  /// web; bytes work on every platform.
+  final Map<String, Future<Uint8List>> _previewBytes = {};
+
+  Future<Uint8List> _preview(XFile photo) =>
+      _previewBytes.putIfAbsent(photo.path, photo.readAsBytes);
 
   @override
   void initState() {
@@ -213,17 +222,19 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                    child: Image.network(
-                      _photos[index].path,
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: double.infinity,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: Colors.grey.shade300,
-                          child: const Icon(Icons.image),
-                        );
-                      },
+                    child: FutureBuilder<Uint8List>(
+                      future: _preview(_photos[index]),
+                      builder: (context, snapshot) => snapshot.hasData
+                          ? Image.memory(
+                              snapshot.data!,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: double.infinity,
+                            )
+                          : Container(
+                              color: Colors.grey.shade300,
+                              child: const Icon(Icons.image),
+                            ),
                     ),
                   ),
                   Positioned(

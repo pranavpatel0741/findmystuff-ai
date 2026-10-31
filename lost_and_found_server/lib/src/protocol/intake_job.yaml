@@ -1,0 +1,5 @@
+# Work queued for the background vision step after a finder submits.
+class: IntakeJob
+serverOnly: true
+fields:
+  itemId: int

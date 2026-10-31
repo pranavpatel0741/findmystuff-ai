@@ -45,16 +45,24 @@ class ApiService {
     return photoBase64List;
   }
 
-  /// Report a FOUND item with Vision Agent
-  Future<Map<String, dynamic>> reportFoundItem({
-    required String title,
-    required String category,
-    required String description,
-    required String location,
-    required DateTime dateLostFound,
+  /// Hand in a FOUND item: photos, a category, one-tap flags and where it
+  /// was found. Returns the receipt number; vision runs on the server
+  /// afterwards.
+  Future<int> submitFoundItem({
     required List<XFile> photos,
-  }) =>
-      _uploadWithVision('found', category, location, photos);
+    required String category,
+    required List<IntakeFlag> flags,
+    required String location,
+    required Duration timeTaken,
+  }) async {
+    return client.intake.submitFound(
+      photos: await _convertPhotosToBase64(photos),
+      category: category,
+      flags: flags,
+      location: location,
+      intakeMillis: timeTaken.inMilliseconds,
+    );
+  }
 
   /// Report a LOST item with Vision Agent
   Future<Map<String, dynamic>> reportLostItem({
