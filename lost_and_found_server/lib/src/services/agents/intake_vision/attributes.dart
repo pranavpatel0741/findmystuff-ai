@@ -1,0 +1,191 @@
+/// What intake-vision read from a found item's photos. Sealed: stored as
+/// JSON in item_sealed.attributes, never sent to a client.
+///
+/// [VisionAttributes.fromModel] does not trust the model: it enforces the
+/// agent's rules on whatever came back.
+class VisionAttributes {
+  VisionAttributes({
+    required this.category,
+    required this.colours,
+    required this.brand,
+    required this.material,
+    required this.wear,
+    required this.conditionNotes,
+    required this.distinguishing,
+    required this.textVisible,
+    required this.contentsVisible,
+    required this.uncertain,
+    required this.piiFrames,
+  });
+
+  final List<String> category;
+  final List<Scored> colours;
+  final Brand? brand;
+  final String? material;
+  final String wear;
+  final String conditionNotes;
+  final List<Feature> distinguishing;
+  final List<SeenText> textVisible;
+  final List<String> contentsVisible;
+  final List<String> uncertain;
+
+  /// Frames with a legible name, address or ID. Never blurred for the
+  /// public view; flagged for an admin.
+  final List<int> piiFrames;
+
+  bool get piiDetected => piiFrames.isNotEmpty;
+
+  /// No distinguishing features: nothing to build an ownership challenge
+  /// from. A correct outcome for a plain item, not an error.
+  bool get unverifiable => distinguishing.isEmpty;
+
+  /// The most confident colour, for the public view's coarse attributes.
+  String? get mainColour => colours.isEmpty
+      ? null
+      : (colours.toList()..sort((a, b) => b.confidence.compareTo(a.confidence)))
+            .first
+            .name;
+
+  /// Parses and checks a model response for [frameCount] photos.
+  factory VisionAttributes.fromModel(
+    Map<String, dynamic> json, {
+    required int frameCount,
+  }) {
+    final uncertain = _strings(json['uncertain']);
+
+    Brand? brand;
+    final b = json['brand'];
+    if (b is Map) {
+      final value = _text(b['value']);
+      final where = _text(b['visible_where']);
+      if (value.isNotEmpty && where.isNotEmpty) {
+        brand = Brand(value, _confidence(b['confidence']), where);
+      } else if (value.isNotEmpty) {
+        // A brand with no visible logo is a guess: drop it, keep the doubt.
+        uncertain.add('brand: "$value" not visibly marked');
+      }
+    }
+
+    final condition = json['condition'] is Map ? json['condition'] as Map : {};
+    final piiFrames = <int>{
+      for (final f in (json['pii_frames'] as List? ?? const []))
+        if (f is num && f >= 0 && f < frameCount) f.toInt(),
+    }.toList()..sort();
+    if (json['pii_detected'] == true && piiFrames.isEmpty) {
+      // PII seen but no frame named: treat every frame as unsafe to publish.
+      piiFrames.addAll(List.generate(frameCount, (i) => i));
+    }
+
+    return VisionAttributes(
+      category: _strings(json['category']),
+      colours: [
+        for (final c in (json['colours'] as List? ?? const []))
+          if (c is Map && _text(c['name']).isNotEmpty)
+            Scored(_text(c['name']), _confidence(c['confidence'])),
+      ],
+      brand: brand,
+      material: _text(json['material']).isEmpty
+          ? null
+          : _text(json['material']),
+      wear: _text(condition['wear']).isEmpty
+          ? 'unknown'
+          : _text(condition['wear']),
+      conditionNotes: _text(condition['notes']),
+      distinguishing: [
+        for (final d in (json['distinguishing'] as List? ?? const []))
+          if (d is Map &&
+              _text(d['feature']).isNotEmpty &&
+              _text(d['detail']).isNotEmpty)
+            Feature(
+              _text(d['feature']),
+              _text(d['detail']),
+              _confidence(d['confidence']),
+            ),
+      ],
+      textVisible: [
+        for (final t in (json['text_visible'] as List? ?? const []))
+          if (t is Map && _text(t['text']).isNotEmpty)
+            SeenText(_text(t['text']), _text(t['where'])),
+      ],
+      contentsVisible: _strings(json['contents_visible']),
+      uncertain: uncertain,
+      piiFrames: piiFrames,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'category': category,
+    'colours': [for (final c in colours) c.toJson()],
+    if (brand != null) 'brand': brand!.toJson(),
+    if (material != null) 'material': material,
+    'condition': {'wear': wear, 'notes': conditionNotes},
+    'distinguishing': [for (final d in distinguishing) d.toJson()],
+    'text_visible': [for (final t in textVisible) t.toJson()],
+    'contents_visible': contentsVisible,
+    'uncertain': uncertain,
+    'pii_detected': piiDetected,
+    'pii_frames': piiFrames,
+  };
+
+  /// The text that gets embedded for search. Built by this one function at
+  /// index time and (from M4) at query time: if the two drift apart,
+  /// matching degrades without any visible error.
+  String canonicalText() => [
+    'category: ${category.join(', ')}',
+    if (colours.isNotEmpty) 'colours: ${colours.map((c) => c.name).join(', ')}',
+    if (brand != null) 'brand: ${brand!.value}',
+    if (material != null) 'material: $material',
+    if (distinguishing.isNotEmpty)
+      'features: ${distinguishing.map((d) => '${d.feature} ${d.detail}').join('; ')}',
+    if (textVisible.isNotEmpty)
+      'text: ${textVisible.map((t) => t.text).join(', ')}',
+    if (contentsVisible.isNotEmpty) 'contents: ${contentsVisible.join(', ')}',
+  ].join('\n');
+}
+
+class Scored {
+  Scored(this.name, this.confidence);
+  final String name;
+  final double confidence;
+  Map<String, dynamic> toJson() => {'name': name, 'confidence': confidence};
+}
+
+class Brand {
+  Brand(this.value, this.confidence, this.visibleWhere);
+  final String value;
+  final double confidence;
+  final String visibleWhere;
+  Map<String, dynamic> toJson() => {
+    'value': value,
+    'confidence': confidence,
+    'visible_where': visibleWhere,
+  };
+}
+
+class Feature {
+  Feature(this.feature, this.detail, this.confidence);
+  final String feature;
+  final String detail;
+  final double confidence;
+  Map<String, dynamic> toJson() => {
+    'feature': feature,
+    'detail': detail,
+    'confidence': confidence,
+  };
+}
+
+class SeenText {
+  SeenText(this.text, this.where);
+  final String text;
+  final String where;
+  Map<String, dynamic> toJson() => {'text': text, 'where': where};
+}
+
+String _text(Object? v) => v is String ? v.trim() : '';
+
+List<String> _strings(Object? v) => [
+  for (final s in (v is List ? v : const []))
+    if (_text(s).isNotEmpty) _text(s),
+];
+
+double _confidence(Object? v) => v is num ? v.toDouble().clamp(0.0, 1.0) : 0.0;

@@ -13,6 +13,7 @@
 import 'package:serverpod/serverpod.dart' as _i1;
 
 enum ItemStatus implements _i1.SerializableModel {
+  received,
   active,
   claimed,
   matched,
@@ -20,6 +21,8 @@ enum ItemStatus implements _i1.SerializableModel {
 
   static ItemStatus fromJson(String name) {
     switch (name) {
+      case 'received':
+        return ItemStatus.received;
       case 'active':
         return ItemStatus.active;
       case 'claimed':

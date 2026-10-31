@@ -1,0 +1,152 @@
+import 'dart:typed_data';
+
+import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
+import 'package:lost_and_found_server/src/services/agents/intake_vision/attributes.dart';
+import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
+import 'package:lost_and_found_server/src/services/agents/intake_vision/prompt.dart';
+import 'package:lost_and_found_server/src/services/agents/intake_vision/skills.dart';
+import 'package:test/test.dart';
+
+/// Records what the agent sent and answers with [reply].
+class FakeModel implements JsonModel {
+  FakeModel(this.reply);
+  final Map<String, dynamic> reply;
+  late String model, system;
+  late List<Map<String, dynamic>> parts;
+  late Map<String, dynamic> schema;
+
+  @override
+  Future<Map<String, dynamic>> generateJson({
+    required String model,
+    required String system,
+    required List<Map<String, dynamic>> parts,
+    required Map<String, dynamic> schema,
+    double temperature = 0.2,
+  }) async {
+    this.model = model;
+    this.system = system;
+    this.parts = parts;
+    this.schema = schema;
+    return reply;
+  }
+}
+
+final _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2]);
+
+void main() {
+  group('prompt', () {
+    test('carries only the checklist for the finder\'s category', () {
+      final bags = intakeVisionSystemPrompt(skillFor('Bag/Backpack'));
+      expect(bags, contains('zip pulls'));
+      expect(bags, isNot(contains('engraving inside rings')));
+      expect(
+        intakeVisionSystemPrompt(skillFor('Other')),
+        isNot(contains('For this kind of item')),
+      );
+    });
+
+    test('teaches the plain-item case and the PII rule by example', () {
+      final prompt = intakeVisionSystemPrompt(null);
+      expect(prompt, contains('"distinguishing":[]'));
+      expect(prompt, contains('"pii_frames":[2]'));
+      expect(prompt, contains('Never guess'));
+    });
+  });
+
+  group('agent', () {
+    test('sends numbered frames with a pinned model and schema', () async {
+      final model = FakeModel({
+        'category': ['keys'],
+      });
+      await IntakeVisionAgent(model).analyze(
+        [_jpeg, _jpeg],
+        category: 'Keys',
+      );
+
+      expect(model.model, IntakeVisionAgent.modelId);
+      expect(model.schema, intakeVisionSchema);
+      expect(model.system, contains('key fobs'));
+      final texts = [
+        for (final p in model.parts) p['text'],
+      ].whereType<String>();
+      expect(texts, containsAll(['Frame 0', 'Frame 1']));
+      expect(
+        model.parts.where((p) => p.containsKey('inline_data')),
+        hasLength(2),
+      );
+    });
+  });
+
+  group('attributes from the model are checked, not trusted', () {
+    VisionAttributes parse(Map<String, dynamic> json, {int frames = 3}) =>
+        VisionAttributes.fromModel(json, frameCount: frames);
+
+    test('a brand with no visible mark is dropped as a guess', () {
+      final a = parse({
+        'brand': {'value': 'Nike', 'confidence': 0.4, 'visible_where': ''},
+      });
+      expect(a.brand, isNull);
+      expect(a.uncertain.single, contains('Nike'));
+    });
+
+    test('confidences are clamped and empty features dropped', () {
+      final a = parse({
+        'colours': [
+          {'name': 'navy', 'confidence': 1.7},
+          {'name': 'red', 'confidence': -1},
+        ],
+        'distinguishing': [
+          {'feature': 'sticker', 'detail': 'lower back panel', 'confidence': 2},
+          {'feature': 'scratch', 'detail': '', 'confidence': 0.9},
+        ],
+      });
+      expect(a.colours.map((c) => c.confidence), [1.0, 0.0]);
+      expect(a.distinguishing, hasLength(1));
+      expect(a.distinguishing.single.confidence, 1.0);
+      expect(a.mainColour, 'navy');
+    });
+
+    test('PII frames stay in range; PII with no frame blocks every frame', () {
+      expect(
+        parse({
+          'pii_frames': [1, 7, -1],
+          'pii_detected': true,
+        }).piiFrames,
+        [1],
+      );
+      expect(parse({'pii_frames': [], 'pii_detected': true}).piiFrames, [
+        0,
+        1,
+        2,
+      ]);
+      expect(parse({'pii_detected': false}).piiDetected, isFalse);
+    });
+
+    test('a plain item is unverifiable, not an error', () {
+      final a = parse({
+        'category': ['umbrella'],
+        'distinguishing': [],
+      });
+      expect(a.unverifiable, isTrue);
+    });
+
+    test('the search text is built one way, from the sealed fields', () {
+      final a = parse({
+        'category': ['backpack'],
+        'colours': [
+          {'name': 'navy', 'confidence': 0.9},
+        ],
+        'brand': {'value': 'NF', 'confidence': 0.6, 'visible_where': 'zip'},
+        'distinguishing': [
+          {'feature': 'sticker', 'detail': 'back panel', 'confidence': 0.9},
+        ],
+      });
+      expect(
+        a.canonicalText(),
+        'category: backpack\ncolours: navy\nbrand: NF\n'
+        'features: sticker back panel',
+      );
+      expect(a.canonicalText(), parse(a.toJson()).canonicalText());
+    });
+  });
+}

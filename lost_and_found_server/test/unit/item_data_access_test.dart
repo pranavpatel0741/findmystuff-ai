@@ -34,14 +34,19 @@ void main() {
 
     expect(violationsIn('Item.db.find(session)', itemClasses), ['Item.db']);
     expect(violationsIn('ItemSealed x;', itemClasses), ['ItemSealed']);
-    expect(violationsIn('session.db.unsafeQuery(sql)', itemClasses),
-        ['unsafeQuery']);
-    expect(violationsIn('Future<Item> f(); ItemSummary s;', itemClasses),
-        isEmpty);
+    expect(violationsIn('session.db.unsafeQuery(sql)', itemClasses), [
+      'unsafeQuery',
+    ]);
+    expect(
+      violationsIn('Future<Item> f(); ItemSummary s;', itemClasses),
+      isEmpty,
+    );
     expect(violationsIn('// Item.db in a comment', itemClasses), isEmpty);
     expect(
-      violationsIn("session.storage.retrieveFile(storageId: 'private')",
-          itemClasses),
+      violationsIn(
+        "session.storage.retrieveFile(storageId: 'private')",
+        itemClasses,
+      ),
       ['retrieveFile'],
     );
   });

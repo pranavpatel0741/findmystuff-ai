@@ -20,7 +20,7 @@ class MatchingResultsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final itemType = reportedItem['type'] ?? 'item';
     final oppType = itemType == 'found' ? 'LOST' : 'FOUND';
-    
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -62,9 +62,9 @@ class MatchingResultsPage extends StatelessWidget {
                   _buildMatchingSection(context, oppType)
                 else
                   _buildNoMatchesSection(context, oppType),
-                
+
                 const SizedBox(height: AppTheme.space2XL),
-                
+
                 // Action Buttons
                 _buildActionButtons(context),
               ],
@@ -75,7 +75,11 @@ class MatchingResultsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSuccessHeader(BuildContext context, String itemType, String oppType) {
+  Widget _buildSuccessHeader(
+    BuildContext context,
+    String itemType,
+    String oppType,
+  ) {
     return Container(
       padding: const EdgeInsets.all(AppTheme.spaceLG),
       decoration: BoxDecoration(
@@ -136,14 +140,16 @@ class MatchingResultsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppTheme.spaceLG),
-        
+
         // Match Cards
         ...matchingSuggestions.asMap().entries.map((entry) {
           final index = entry.key;
           final suggestion = entry.value;
           return Padding(
             padding: EdgeInsets.only(
-              bottom: index < matchingSuggestions.length - 1 ? AppTheme.spaceMD : 0,
+              bottom: index < matchingSuggestions.length - 1
+                  ? AppTheme.spaceMD
+                  : 0,
             ),
             child: _buildMatchCard(context, suggestion, index + 1),
           );
@@ -155,7 +161,11 @@ class MatchingResultsPage extends StatelessWidget {
   /// Other users' reports arrive as summaries (type, category, status,
   /// date). No match score is shown: scores would let someone read sealed
   /// details off the ranking one guess at a time.
-  Widget _buildMatchCard(BuildContext context, Map<String, dynamic> item, int rank) {
+  Widget _buildMatchCard(
+    BuildContext context,
+    Map<String, dynamic> item,
+    int rank,
+  ) {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(
@@ -164,11 +174,14 @@ class MatchingResultsPage extends StatelessWidget {
       child: InkWell(
         onTap: () {
           // Navigate to comparison page
-          context.push('/compare', extra: {
-            'myItem': reportedItem,
-            'theirItem': item,
-            'myAnalysis': analysis,
-          });
+          context.push(
+            '/compare',
+            extra: {
+              'myItem': reportedItem,
+              'theirItem': item,
+              'myAnalysis': analysis,
+            },
+          );
         },
         borderRadius: BorderRadius.circular(AppTheme.radiusMD),
         child: Padding(
@@ -179,7 +192,7 @@ class MatchingResultsPage extends StatelessWidget {
               // Photo
               _buildItemPhoto(item),
               const SizedBox(width: AppTheme.spaceMD),
-              
+
               // Details
               Expanded(
                 child: Column(
@@ -197,21 +210,33 @@ class MatchingResultsPage extends StatelessWidget {
                       item['type'] == 'found' ? 'Found item' : 'Lost item',
                     ),
                     const SizedBox(height: AppTheme.spaceXS),
-                    _buildDetailRow(Icons.calendar_today_outlined, _formatDate(item['dateLostFound'])),
+                    _buildDetailRow(
+                      Icons.calendar_today_outlined,
+                      _formatDate(item['dateLostFound']),
+                    ),
                     const SizedBox(height: AppTheme.spaceSM),
                     Row(
                       children: [
-                        const Icon(Icons.compare_arrows, size: 16, color: AppTheme.primaryColor),
+                        const Icon(
+                          Icons.compare_arrows,
+                          size: 16,
+                          color: AppTheme.primaryColor,
+                        ),
                         const SizedBox(width: AppTheme.spaceXS),
                         Text(
                           'Tap to compare details',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.primaryColor,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: AppTheme.primaryColor,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                         const Spacer(),
-                        const Icon(Icons.arrow_forward_ios, size: 16, color: AppTheme.primaryColor),
+                        const Icon(
+                          Icons.arrow_forward_ios,
+                          size: 16,
+                          color: AppTheme.primaryColor,
+                        ),
                       ],
                     ),
                   ],
@@ -224,10 +249,14 @@ class MatchingResultsPage extends StatelessWidget {
     );
   }
 
+  /// Another user's report shows its server-blurred image (imageUrl); your
+  /// own report shows the photos you just took.
   Widget _buildItemPhoto(Map<String, dynamic> item) {
+    final blurredUrl = item['imageUrl'] as String?;
     final imageUrls = item['imageUrls'] as List?;
-    final hasImage = imageUrls != null && imageUrls.isNotEmpty;
-    
+    final hasImage =
+        blurredUrl != null || (imageUrls != null && imageUrls.isNotEmpty);
+
     return Container(
       width: 80,
       height: 80,
@@ -239,20 +268,25 @@ class MatchingResultsPage extends StatelessWidget {
       child: hasImage
           ? ClipRRect(
               borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-              child: Image.memory(
-                base64Decode(imageUrls.first.split(',').last),
-                fit: BoxFit.cover,
-              ),
+              child: blurredUrl != null
+                  ? Image.network(blurredUrl, fit: BoxFit.cover)
+                  : Image.memory(
+                      base64Decode(imageUrls!.first.split(',').last),
+                      fit: BoxFit.cover,
+                    ),
             )
-          : const Icon(Icons.image_outlined, size: 40, color: AppTheme.textSecondary),
+          : const Icon(
+              Icons.image_outlined,
+              size: 40,
+              color: AppTheme.textSecondary,
+            ),
     );
   }
-
 
   Widget _buildDetailRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, size:16, color: AppTheme.textSecondary),
+        Icon(icon, size: 16, color: AppTheme.textSecondary),
         const SizedBox(width: AppTheme.spaceXS),
         Text(
           text,
@@ -342,7 +376,7 @@ class MatchingResultsPage extends StatelessWidget {
       final dt = date is DateTime ? date : DateTime.parse(date.toString());
       final now = DateTime.now();
       final diff = now.difference(dt);
-      
+
       if (diff.inDays == 0) return 'Today';
       if (diff.inDays == 1) return 'Yesterday';
       if (diff.inDays < 7) return '${diff.inDays} days ago';

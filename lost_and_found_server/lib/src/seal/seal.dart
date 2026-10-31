@@ -10,7 +10,13 @@ import '../generated/protocol.dart';
 /// table, including any table or column added later, is SEALED (I1).
 const claimantReadableColumns = <String, Set<String>>{
   'items': {'id', 'type', 'category', 'status', 'dateLostFound'},
-  'item_public': {'id', 'itemId', 'blurredImageKey', 'coarseAttrs', 'intakeDate'},
+  'item_public': {
+    'id',
+    'itemId',
+    'blurredImageKey',
+    'coarseAttrs',
+    'intakeDate',
+  },
 };
 
 /// On whose behalf a [ScopedSession] reads the database.
@@ -117,14 +123,16 @@ final class ScopedSession {
     int? offset,
   }) async {
     if (ids != null && ids.isEmpty) return [];
+    // A found item stays invisible to others until it is published.
     final where = [
+      '"status" <> \'${ItemStatus.received.name}\'',
       if (ids != null) '"id" = ANY(@ids)',
       if (category != null) '"category" = @category',
     ];
     final rows = await _select(
       'items',
       _summaryColumns,
-      where: where.isEmpty ? null : where.join(' AND '),
+      where: where.join(' AND '),
       parameters: {
         if (ids != null) 'ids': ids,
         if (category != null) 'category': category,
@@ -133,7 +141,27 @@ final class ScopedSession {
       limit: limit,
       offset: offset,
     );
-    return [for (final row in rows) _summary(row)];
+    if (rows.isEmpty) return [];
+
+    final views = await _select(
+      'item_public',
+      ['itemId', 'blurredImageKey'],
+      where: '"itemId" = ANY(@ids)',
+      parameters: {
+        'ids': [for (final row in rows) row['id'] as int],
+      },
+    );
+    final imageUrls = <int, String>{};
+    for (final view in views) {
+      final url = await _session.storage.getPublicUrl(
+        storageId: _publicStorage,
+        path: view['blurredImageKey'] as String,
+      );
+      if (url != null) imageUrls[view['itemId'] as int] = '$url';
+    }
+    return [
+      for (final row in rows) _summary(row, imageUrls[row['id'] as int]),
+    ];
   }
 
   Future<ItemSummary?> summary(int id) async =>
@@ -142,17 +170,17 @@ final class ScopedSession {
   // ---- The reporter's own rows, in full ----
 
   Future<List<Item>> ownItems() => Item.db.find(
-        _session,
-        where: (t) => t.reporterId.equals(_me),
-        orderBy: (t) => t.id,
-        orderDescending: true,
-      );
+    _session,
+    where: (t) => t.reporterId.equals(_me),
+    orderBy: (t) => t.id,
+    orderDescending: true,
+  );
 
   /// The caller's own report [id], or null if it is not theirs.
   Future<Item?> ownItem(int id) => Item.db.findFirstRow(
-        _session,
-        where: (t) => t.id.equals(id) & t.reporterId.equals(_me),
-      );
+    _session,
+    where: (t) => t.id.equals(id) & t.reporterId.equals(_me),
+  );
 
   /// Saves a report as the caller's. [sharpImages] go to private storage and
   /// the Vision Agent's output, when there is any, is sealed alongside.
@@ -295,9 +323,17 @@ Future<void> recordVisionOutput(
   required String attributes,
   required List<double> embedding,
   required String embeddingModel,
+  String? visionModel,
+  String? visionPrompt,
+  List<int>? piiFrames,
+  bool? unverifiable,
 }) {
   return session.db.transaction((transaction) async {
-    final item = await Item.db.findById(session, itemId, transaction: transaction);
+    final item = await Item.db.findById(
+      session,
+      itemId,
+      transaction: transaction,
+    );
     if (item == null) return;
     await Item.db.updateRow(
       session,
@@ -313,6 +349,10 @@ Future<void> recordVisionOutput(
       attributes: attributes,
       embedding: embedding,
       embeddingModel: embeddingModel,
+      visionModel: visionModel,
+      visionPrompt: visionPrompt,
+      piiFrames: piiFrames,
+      unverifiable: unverifiable,
     );
     if (sealed == null) {
       await ItemSealed.db.insertRow(session, updated, transaction: transaction);
@@ -322,9 +362,65 @@ Future<void> recordVisionOutput(
   });
 }
 
+/// Publishes a received found item: stores its blurred image in public
+/// storage, writes item_public, and makes the item listed. Sets
+/// [Item.firstPublicVisibility], which evidence tier 1 relies on. Does
+/// nothing if the item is already published.
+Future<void> publishItem(
+  Session session,
+  int itemId, {
+  required Uint8List blurredImage,
+  required Map<String, String> coarseAttrs,
+}) async {
+  final existing = await ItemPublic.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(itemId),
+  );
+  if (existing != null) return;
+
+  final key = 'items/$itemId/${const Uuid().v4()}.jpg';
+  await session.storage.storeFile(
+    storageId: _publicStorage,
+    path: key,
+    byteData: ByteData.sublistView(blurredImage),
+  );
+  final now = DateTime.now().toUtc();
+  await session.db.transaction((transaction) async {
+    final item = await Item.db.findById(
+      session,
+      itemId,
+      transaction: transaction,
+    );
+    if (item == null) return;
+    await ItemPublic.db.insertRow(
+      session,
+      ItemPublic(
+        itemId: itemId,
+        blurredImageKey: key,
+        coarseAttrs: coarseAttrs,
+        intakeDate: item.dateLostFound,
+      ),
+      transaction: transaction,
+    );
+    await Item.db.updateRow(
+      session,
+      item.copyWith(
+        status: item.status == ItemStatus.received
+            ? ItemStatus.active
+            : item.status,
+        firstPublicVisibility: now,
+      ),
+      transaction: transaction,
+    );
+  });
+}
+
 /// Sharp originals live in Serverpod's private storage, which has no public
 /// URL.
 const _sealedStorage = 'private';
+
+/// Blurred images, the only pictures a seeker sees.
+const _publicStorage = 'public';
 
 Future<List<String>> _storeSharpImages(
   Session session,
@@ -344,14 +440,15 @@ Future<List<String>> _storeSharpImages(
   return keys;
 }
 
-const _summaryColumns =['id', 'type', 'category', 'status', 'dateLostFound'];
+const _summaryColumns = ['id', 'type', 'category', 'status', 'dateLostFound'];
 
-ItemSummary _summary(Map<String, dynamic> row) => ItemSummary(
-      id: row['id'] as int,
-      type: ItemType.fromJson(row['type']),
-      category: row['category'] as String,
-      status: ItemStatus.fromJson(row['status']),
-      dateLostFound: row['dateLostFound'] as DateTime,
-    );
+ItemSummary _summary(Map<String, dynamic> row, String? imageUrl) => ItemSummary(
+  id: row['id'] as int,
+  type: ItemType.fromJson(row['type']),
+  category: row['category'] as String,
+  status: ItemStatus.fromJson(row['status']),
+  dateLostFound: row['dateLostFound'] as DateTime,
+  imageUrl: imageUrl,
+);
 
 final _identifier = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');

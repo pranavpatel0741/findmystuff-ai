@@ -16,29 +16,33 @@ void main() {
 
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test('ScopedSession without a scope does not compile', () async {
-    final unscoped = _write(dir, 'unscoped.dart', 'ScopedSession(s)');
-    final scoped = _write(
-      dir,
-      'scoped.dart',
-      'ScopedSession(s, scope: SessionScope.claimant)',
-    );
+  test(
+    'ScopedSession without a scope does not compile',
+    () async {
+      final unscoped = _write(dir, 'unscoped.dart', 'ScopedSession(s)');
+      final scoped = _write(
+        dir,
+        'scoped.dart',
+        'ScopedSession(s, scope: SessionScope.claimant)',
+      );
 
-    final result = await Process.run(
-      'dart',
-      ['analyze', '--format=machine', unscoped.path, scoped.path],
-    );
-    final errors = '${result.stdout}${result.stderr}'
-        .split('\n')
-        .where((line) => line.startsWith('ERROR|'))
-        .toList();
+      final result = await Process.run(
+        'dart',
+        ['analyze', '--format=machine', unscoped.path, scoped.path],
+      );
+      final errors = '${result.stdout}${result.stderr}'
+          .split('\n')
+          .where((line) => line.startsWith('ERROR|'))
+          .toList();
 
-    expect(
-      errors.where((e) => e.contains('unscoped.dart')),
-      [contains('MISSING_REQUIRED_ARGUMENT')],
-    );
-    expect(errors.where((e) => e.contains('/scoped.dart')), isEmpty);
-  }, timeout: const Timeout(Duration(minutes: 2)));
+      expect(
+        errors.where((e) => e.contains('unscoped.dart')),
+        [contains('MISSING_REQUIRED_ARGUMENT')],
+      );
+      expect(errors.where((e) => e.contains('/scoped.dart')), isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
 
 File _write(Directory dir, String name, String construction) =>

@@ -3,3 +3,7 @@ class: IntakeJob
 serverOnly: true
 fields:
   itemId: int
+  # The finder's category tap, which picks the vision checklist.
+  category: String
+  # Retries so far; the job gives up after a few.
+  attempt: int

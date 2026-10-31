@@ -1,0 +1,93 @@
+// M3 acceptance run: intake-vision and blur-view on real items.
+//
+//   GEMINI_API_KEY=... dart run bin/eval_intake_vision.dart <items-dir> <out-dir>
+//
+// <items-dir> has one folder per item, holding its 3-5 photos (.jpg/.png)
+// and optionally category.txt with the finder's category tap (for example
+// "Bag/Backpack"). For each item this writes <out-dir>/<item>/attributes.json
+// and <out-dir>/<item>/public.jpg, the blurred image for the human blur test,
+// and prints whether intake-vision found at least 3 distinguishing features.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
+import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
+import 'package:lost_and_found_server/src/services/blur_view.dart';
+
+const _target = 3;
+
+Future<void> main(List<String> args) async {
+  final key = Platform.environment['GEMINI_API_KEY'];
+  if (args.length != 2 || key == null || key.isEmpty) {
+    stderr.writeln(
+      'Usage: GEMINI_API_KEY=... dart run bin/eval_intake_vision.dart '
+      '<items-dir> <out-dir>',
+    );
+    exit(64);
+  }
+
+  final items = Directory(args[0]).listSync().whereType<Directory>().toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+  final out = Directory(args[1])..createSync(recursive: true);
+  final gemini = GeminiClient(apiKey: key);
+  final agent = IntakeVisionAgent(gemini);
+  var passed = 0;
+
+  try {
+    for (final dir in items) {
+      final name = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
+      final photos =
+          dir
+              .listSync()
+              .whereType<File>()
+              .where(
+                (f) => RegExp(
+                  r'\.(jpe?g|png)$',
+                  caseSensitive: false,
+                ).hasMatch(f.path),
+              )
+              .toList()
+            ..sort((a, b) => a.path.compareTo(b.path));
+      final categoryFile = File('${dir.path}/category.txt');
+      final category = categoryFile.existsSync()
+          ? categoryFile.readAsStringSync().trim()
+          : 'Other';
+
+      final bytes = [for (final p in photos) p.readAsBytesSync()];
+      final attributes = await agent.analyze(bytes, category: category);
+      final features = attributes.distinguishing.length;
+      final ok = features >= _target;
+      if (ok) passed++;
+
+      final itemOut = Directory('${out.path}/$name')..createSync();
+      File('${itemOut.path}/attributes.json').writeAsStringSync(
+        const JsonEncoder.withIndent('  ').convert(attributes.toJson()),
+      );
+      final safe = [
+        for (final (i, b) in bytes.indexed)
+          if (!attributes.piiFrames.contains(i)) b,
+      ];
+      if (safe.isNotEmpty) {
+        File(
+          '${itemOut.path}/public.jpg',
+        ).writeAsBytesSync(blurForPublic(safe.first));
+      }
+
+      stdout.writeln(
+        '${ok ? 'PASS' : 'FAIL'}  $name: $features distinguishing features'
+        '${attributes.unverifiable ? ' (unverifiable)' : ''}'
+        '${attributes.piiDetected ? ', PII in frames ${attributes.piiFrames}' : ''}',
+      );
+    }
+  } finally {
+    gemini.close();
+  }
+
+  stdout.writeln(
+    '\n$passed of ${items.length} items have at least $_target '
+    'distinguishing features. Prompt ${IntakeVisionAgent.promptVersion}, '
+    'model ${IntakeVisionAgent.modelId}.',
+  );
+  stdout.writeln('Blurred images for the human test are in ${out.path}.');
+}

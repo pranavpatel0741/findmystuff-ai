@@ -30,6 +30,7 @@ abstract class Item implements _i1.SerializableModel {
     this.imageUrls,
     this.flags,
     this.intakeMillis,
+    this.firstPublicVisibility,
   });
 
   factory Item({
@@ -45,6 +46,7 @@ abstract class Item implements _i1.SerializableModel {
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
+    DateTime? firstPublicVisibility,
   }) = _ItemImpl;
 
   factory Item.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -75,6 +77,11 @@ abstract class Item implements _i1.SerializableModel {
               jsonSerialization['flags'],
             ),
       intakeMillis: jsonSerialization['intakeMillis'] as int?,
+      firstPublicVisibility: jsonSerialization['firstPublicVisibility'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['firstPublicVisibility'],
+            ),
     );
   }
 
@@ -105,6 +112,8 @@ abstract class Item implements _i1.SerializableModel {
 
   int? intakeMillis;
 
+  DateTime? firstPublicVisibility;
+
   /// Returns a shallow copy of this [Item]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -121,6 +130,7 @@ abstract class Item implements _i1.SerializableModel {
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
+    DateTime? firstPublicVisibility,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -138,6 +148,8 @@ abstract class Item implements _i1.SerializableModel {
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
       if (flags != null) 'flags': flags?.toJson(valueToJson: (v) => v.toJson()),
       if (intakeMillis != null) 'intakeMillis': intakeMillis,
+      if (firstPublicVisibility != null)
+        'firstPublicVisibility': firstPublicVisibility?.toJson(),
     };
   }
 
@@ -163,6 +175,7 @@ class _ItemImpl extends Item {
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
+    DateTime? firstPublicVisibility,
   }) : super._(
          id: id,
          type: type,
@@ -176,6 +189,7 @@ class _ItemImpl extends Item {
          imageUrls: imageUrls,
          flags: flags,
          intakeMillis: intakeMillis,
+         firstPublicVisibility: firstPublicVisibility,
        );
 
   /// Returns a shallow copy of this [Item]
@@ -195,6 +209,7 @@ class _ItemImpl extends Item {
     Object? imageUrls = _Undefined,
     Object? flags = _Undefined,
     Object? intakeMillis = _Undefined,
+    Object? firstPublicVisibility = _Undefined,
   }) {
     return Item(
       id: id is int? ? id : this.id,
@@ -213,6 +228,9 @@ class _ItemImpl extends Item {
           ? flags
           : this.flags?.map((e0) => e0).toList(),
       intakeMillis: intakeMillis is int? ? intakeMillis : this.intakeMillis,
+      firstPublicVisibility: firstPublicVisibility is DateTime?
+          ? firstPublicVisibility
+          : this.firstPublicVisibility,
     );
   }
 }

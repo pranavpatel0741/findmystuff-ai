@@ -14,25 +14,47 @@ import 'package:serverpod/serverpod.dart' as _i1;
 
 abstract class IntakeJob
     implements _i1.SerializableModel, _i1.ProtocolSerialization {
-  IntakeJob._({required this.itemId});
+  IntakeJob._({
+    required this.itemId,
+    required this.category,
+    required this.attempt,
+  });
 
-  factory IntakeJob({required int itemId}) = _IntakeJobImpl;
+  factory IntakeJob({
+    required int itemId,
+    required String category,
+    required int attempt,
+  }) = _IntakeJobImpl;
 
   factory IntakeJob.fromJson(Map<String, dynamic> jsonSerialization) {
-    return IntakeJob(itemId: jsonSerialization['itemId'] as int);
+    return IntakeJob(
+      itemId: jsonSerialization['itemId'] as int,
+      category: jsonSerialization['category'] as String,
+      attempt: jsonSerialization['attempt'] as int,
+    );
   }
 
   int itemId;
 
+  String category;
+
+  int attempt;
+
   /// Returns a shallow copy of this [IntakeJob]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
-  IntakeJob copyWith({int? itemId});
+  IntakeJob copyWith({
+    int? itemId,
+    String? category,
+    int? attempt,
+  });
   @override
   Map<String, dynamic> toJson() {
     return {
       '__className__': 'IntakeJob',
       'itemId': itemId,
+      'category': category,
+      'attempt': attempt,
     };
   }
 
@@ -48,13 +70,29 @@ abstract class IntakeJob
 }
 
 class _IntakeJobImpl extends IntakeJob {
-  _IntakeJobImpl({required int itemId}) : super._(itemId: itemId);
+  _IntakeJobImpl({
+    required int itemId,
+    required String category,
+    required int attempt,
+  }) : super._(
+         itemId: itemId,
+         category: category,
+         attempt: attempt,
+       );
 
   /// Returns a shallow copy of this [IntakeJob]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
   @override
-  IntakeJob copyWith({int? itemId}) {
-    return IntakeJob(itemId: itemId ?? this.itemId);
+  IntakeJob copyWith({
+    int? itemId,
+    String? category,
+    int? attempt,
+  }) {
+    return IntakeJob(
+      itemId: itemId ?? this.itemId,
+      category: category ?? this.category,
+      attempt: attempt ?? this.attempt,
+    );
   }
 }

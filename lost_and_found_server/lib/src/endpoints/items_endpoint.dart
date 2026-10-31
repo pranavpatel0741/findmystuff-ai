@@ -92,7 +92,11 @@ class ItemsEndpoint extends Endpoint {
     int limit = 10,
   }) async {
     try {
-      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      final geminiKey = _getPassword(
+        session.passwords,
+        'geminiApiKey',
+        'GEMINI_API_KEY',
+      );
       if (geminiKey == null || geminiKey.isEmpty) {
         throw Exception('Gemini API key not configured');
       }
@@ -121,14 +125,22 @@ class ItemsEndpoint extends Endpoint {
       final item = await _ownItemOrThrow(claimant, itemId);
 
       // Search for opposite type (if reporting lost, find found items and vice versa)
-      final oppositeType = item.type == ItemType.lost ? ItemType.found : ItemType.lost;
+      final oppositeType = item.type == ItemType.lost
+          ? ItemType.found
+          : ItemType.lost;
 
       // Use the item's description as search query
       final searchQuery = '${item.title} ${item.description}';
 
-      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      final geminiKey = _getPassword(
+        session.passwords,
+        'geminiApiKey',
+        'GEMINI_API_KEY',
+      );
       if (geminiKey == null || geminiKey.isEmpty) {
-        session.log('⚠️  Gemini API key not configured, returning empty suggestions');
+        session.log(
+          '⚠️  Gemini API key not configured, returning empty suggestions',
+        );
         return [];
       }
 
@@ -168,14 +180,19 @@ class ItemsEndpoint extends Endpoint {
         '📸 Uploading ${reportType.toUpperCase()} item with ${photoBase64List.length} photos...',
       );
 
-      final geminiKey = _getPassword(session.passwords, 'geminiApiKey', 'GEMINI_API_KEY');
+      final geminiKey = _getPassword(
+        session.passwords,
+        'geminiApiKey',
+        'GEMINI_API_KEY',
+      );
       if (geminiKey == null || geminiKey.isEmpty) {
         throw Exception('Gemini API key not configured');
       }
 
       final visionAgent = VisionAgent(apiKey: geminiKey);
-      final (analysis, embedding) =
-          await visionAgent.analyzeForIndex(photoBase64List);
+      final (analysis, embedding) = await visionAgent.analyzeForIndex(
+        photoBase64List,
+      );
       visionAgent.dispose();
 
       // Session logs are stored; keep sealed details (serials, hidden
@@ -185,7 +202,6 @@ class ItemsEndpoint extends Endpoint {
         '${analysis.uniqueFeatures.length} unique features, '
         '${analysis.damageMarks.length} damage marks',
       );
-
 
       final savedItem = await _claimant(session).insertOwnItem(
         Item(

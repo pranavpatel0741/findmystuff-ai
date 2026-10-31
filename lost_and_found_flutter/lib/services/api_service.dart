@@ -72,8 +72,7 @@ class ApiService {
     required String location,
     required DateTime dateLostFound,
     required List<XFile> photos,
-  }) =>
-      _uploadWithVision('lost', category, location, photos);
+  }) => _uploadWithVision('lost', category, location, photos);
 
   /// Uploads through the Serverpod client so the call carries the user's
   /// sign-in and goes to the configured server.
@@ -120,7 +119,10 @@ class ApiService {
     String? location,
   }) async {
     try {
-      final items = await client.items.searchWithMatching(query ?? '', limit: 10);
+      final items = await client.items.searchWithMatching(
+        query ?? '',
+        limit: 10,
+      );
       return [for (final i in items) i.toJson()];
     } catch (e) {
       print('❌ Search error: $e');

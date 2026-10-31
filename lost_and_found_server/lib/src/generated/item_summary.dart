@@ -22,6 +22,7 @@ abstract class ItemSummary
     required this.category,
     required this.status,
     required this.dateLostFound,
+    this.imageUrl,
   });
 
   factory ItemSummary({
@@ -30,6 +31,7 @@ abstract class ItemSummary
     required String category,
     required _i3.ItemStatus status,
     required DateTime dateLostFound,
+    String? imageUrl,
   }) = _ItemSummaryImpl;
 
   factory ItemSummary.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -41,6 +43,7 @@ abstract class ItemSummary
       dateLostFound: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['dateLostFound'],
       ),
+      imageUrl: jsonSerialization['imageUrl'] as String?,
     );
   }
 
@@ -54,6 +57,8 @@ abstract class ItemSummary
 
   DateTime dateLostFound;
 
+  String? imageUrl;
+
   /// Returns a shallow copy of this [ItemSummary]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -63,6 +68,7 @@ abstract class ItemSummary
     String? category,
     _i3.ItemStatus? status,
     DateTime? dateLostFound,
+    String? imageUrl,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -73,6 +79,7 @@ abstract class ItemSummary
       'category': category,
       'status': status.toJson(),
       'dateLostFound': dateLostFound.toJson(),
+      if (imageUrl != null) 'imageUrl': imageUrl,
     };
   }
 
@@ -85,6 +92,7 @@ abstract class ItemSummary
       'category': category,
       'status': status.toJson(),
       'dateLostFound': dateLostFound.toJson(),
+      if (imageUrl != null) 'imageUrl': imageUrl,
     };
   }
 
@@ -94,6 +102,8 @@ abstract class ItemSummary
   }
 }
 
+class _Undefined {}
+
 class _ItemSummaryImpl extends ItemSummary {
   _ItemSummaryImpl({
     required int id,
@@ -101,12 +111,14 @@ class _ItemSummaryImpl extends ItemSummary {
     required String category,
     required _i3.ItemStatus status,
     required DateTime dateLostFound,
+    String? imageUrl,
   }) : super._(
          id: id,
          type: type,
          category: category,
          status: status,
          dateLostFound: dateLostFound,
+         imageUrl: imageUrl,
        );
 
   /// Returns a shallow copy of this [ItemSummary]
@@ -119,6 +131,7 @@ class _ItemSummaryImpl extends ItemSummary {
     String? category,
     _i3.ItemStatus? status,
     DateTime? dateLostFound,
+    Object? imageUrl = _Undefined,
   }) {
     return ItemSummary(
       id: id ?? this.id,
@@ -126,6 +139,7 @@ class _ItemSummaryImpl extends ItemSummary {
       category: category ?? this.category,
       status: status ?? this.status,
       dateLostFound: dateLostFound ?? this.dateLostFound,
+      imageUrl: imageUrl is String? ? imageUrl : this.imageUrl,
     );
   }
 }

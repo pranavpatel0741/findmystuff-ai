@@ -20,6 +20,10 @@ abstract class ItemSealed
     required this.itemId,
     this.sharpImageKeys,
     this.attributes,
+    this.visionModel,
+    this.visionPrompt,
+    this.piiFrames,
+    this.unverifiable,
     this.embedding,
     this.embeddingModel,
   });
@@ -29,6 +33,10 @@ abstract class ItemSealed
     required int itemId,
     List<String>? sharpImageKeys,
     String? attributes,
+    String? visionModel,
+    String? visionPrompt,
+    List<int>? piiFrames,
+    bool? unverifiable,
     List<double>? embedding,
     String? embeddingModel,
   }) = _ItemSealedImpl;
@@ -43,6 +51,14 @@ abstract class ItemSealed
               jsonSerialization['sharpImageKeys'],
             ),
       attributes: jsonSerialization['attributes'] as String?,
+      visionModel: jsonSerialization['visionModel'] as String?,
+      visionPrompt: jsonSerialization['visionPrompt'] as String?,
+      piiFrames: jsonSerialization['piiFrames'] == null
+          ? null
+          : _i2.Protocol().deserialize<List<int>>(
+              jsonSerialization['piiFrames'],
+            ),
+      unverifiable: jsonSerialization['unverifiable'] as bool?,
       embedding: jsonSerialization['embedding'] == null
           ? null
           : _i2.Protocol().deserialize<List<double>>(
@@ -65,6 +81,14 @@ abstract class ItemSealed
 
   String? attributes;
 
+  String? visionModel;
+
+  String? visionPrompt;
+
+  List<int>? piiFrames;
+
+  bool? unverifiable;
+
   List<double>? embedding;
 
   String? embeddingModel;
@@ -80,6 +104,10 @@ abstract class ItemSealed
     int? itemId,
     List<String>? sharpImageKeys,
     String? attributes,
+    String? visionModel,
+    String? visionPrompt,
+    List<int>? piiFrames,
+    bool? unverifiable,
     List<double>? embedding,
     String? embeddingModel,
   });
@@ -91,6 +119,10 @@ abstract class ItemSealed
       'itemId': itemId,
       if (sharpImageKeys != null) 'sharpImageKeys': sharpImageKeys?.toJson(),
       if (attributes != null) 'attributes': attributes,
+      if (visionModel != null) 'visionModel': visionModel,
+      if (visionPrompt != null) 'visionPrompt': visionPrompt,
+      if (piiFrames != null) 'piiFrames': piiFrames?.toJson(),
+      if (unverifiable != null) 'unverifiable': unverifiable,
       if (embedding != null) 'embedding': embedding?.toJson(),
       if (embeddingModel != null) 'embeddingModel': embeddingModel,
     };
@@ -139,6 +171,10 @@ class _ItemSealedImpl extends ItemSealed {
     required int itemId,
     List<String>? sharpImageKeys,
     String? attributes,
+    String? visionModel,
+    String? visionPrompt,
+    List<int>? piiFrames,
+    bool? unverifiable,
     List<double>? embedding,
     String? embeddingModel,
   }) : super._(
@@ -146,6 +182,10 @@ class _ItemSealedImpl extends ItemSealed {
          itemId: itemId,
          sharpImageKeys: sharpImageKeys,
          attributes: attributes,
+         visionModel: visionModel,
+         visionPrompt: visionPrompt,
+         piiFrames: piiFrames,
+         unverifiable: unverifiable,
          embedding: embedding,
          embeddingModel: embeddingModel,
        );
@@ -159,6 +199,10 @@ class _ItemSealedImpl extends ItemSealed {
     int? itemId,
     Object? sharpImageKeys = _Undefined,
     Object? attributes = _Undefined,
+    Object? visionModel = _Undefined,
+    Object? visionPrompt = _Undefined,
+    Object? piiFrames = _Undefined,
+    Object? unverifiable = _Undefined,
     Object? embedding = _Undefined,
     Object? embeddingModel = _Undefined,
   }) {
@@ -169,6 +213,12 @@ class _ItemSealedImpl extends ItemSealed {
           ? sharpImageKeys
           : this.sharpImageKeys?.map((e0) => e0).toList(),
       attributes: attributes is String? ? attributes : this.attributes,
+      visionModel: visionModel is String? ? visionModel : this.visionModel,
+      visionPrompt: visionPrompt is String? ? visionPrompt : this.visionPrompt,
+      piiFrames: piiFrames is List<int>?
+          ? piiFrames
+          : this.piiFrames?.map((e0) => e0).toList(),
+      unverifiable: unverifiable is bool? ? unverifiable : this.unverifiable,
       embedding: embedding is List<double>?
           ? embedding
           : this.embedding?.map((e0) => e0).toList(),
@@ -196,6 +246,28 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
 
   _i1.ColumnValue<String, String> attributes(String? value) => _i1.ColumnValue(
     table.attributes,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> visionModel(String? value) => _i1.ColumnValue(
+    table.visionModel,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> visionPrompt(String? value) =>
+      _i1.ColumnValue(
+        table.visionPrompt,
+        value,
+      );
+
+  _i1.ColumnValue<List<int>, List<int>> piiFrames(List<int>? value) =>
+      _i1.ColumnValue(
+        table.piiFrames,
+        value,
+      );
+
+  _i1.ColumnValue<bool, bool> unverifiable(bool? value) => _i1.ColumnValue(
+    table.unverifiable,
     value,
   );
 
@@ -227,6 +299,22 @@ class ItemSealedTable extends _i1.Table<int?> {
       'attributes',
       this,
     );
+    visionModel = _i1.ColumnString(
+      'visionModel',
+      this,
+    );
+    visionPrompt = _i1.ColumnString(
+      'visionPrompt',
+      this,
+    );
+    piiFrames = _i1.ColumnSerializable<List<int>>(
+      'piiFrames',
+      this,
+    );
+    unverifiable = _i1.ColumnBool(
+      'unverifiable',
+      this,
+    );
     embedding = _i1.ColumnSerializable<List<double>>(
       'embedding',
       this,
@@ -245,6 +333,14 @@ class ItemSealedTable extends _i1.Table<int?> {
 
   late final _i1.ColumnString attributes;
 
+  late final _i1.ColumnString visionModel;
+
+  late final _i1.ColumnString visionPrompt;
+
+  late final _i1.ColumnSerializable<List<int>> piiFrames;
+
+  late final _i1.ColumnBool unverifiable;
+
   late final _i1.ColumnSerializable<List<double>> embedding;
 
   late final _i1.ColumnString embeddingModel;
@@ -255,6 +351,10 @@ class ItemSealedTable extends _i1.Table<int?> {
     itemId,
     sharpImageKeys,
     attributes,
+    visionModel,
+    visionPrompt,
+    piiFrames,
+    unverifiable,
     embedding,
     embeddingModel,
   ];

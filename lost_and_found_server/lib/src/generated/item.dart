@@ -30,6 +30,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     this.imageUrls,
     this.flags,
     this.intakeMillis,
+    this.firstPublicVisibility,
     this.createdAt,
     this.updatedAt,
   });
@@ -47,6 +48,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
+    DateTime? firstPublicVisibility,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _ItemImpl;
@@ -79,6 +81,11 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
               jsonSerialization['flags'],
             ),
       intakeMillis: jsonSerialization['intakeMillis'] as int?,
+      firstPublicVisibility: jsonSerialization['firstPublicVisibility'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['firstPublicVisibility'],
+            ),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -117,6 +124,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   int? intakeMillis;
 
+  DateTime? firstPublicVisibility;
+
   DateTime? createdAt;
 
   DateTime? updatedAt;
@@ -140,6 +149,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
+    DateTime? firstPublicVisibility,
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -159,6 +169,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
       if (flags != null) 'flags': flags?.toJson(valueToJson: (v) => v.toJson()),
       if (intakeMillis != null) 'intakeMillis': intakeMillis,
+      if (firstPublicVisibility != null)
+        'firstPublicVisibility': firstPublicVisibility?.toJson(),
       if (createdAt != null) 'createdAt': createdAt?.toJson(),
       if (updatedAt != null) 'updatedAt': updatedAt?.toJson(),
     };
@@ -180,6 +192,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
       if (flags != null) 'flags': flags?.toJson(valueToJson: (v) => v.toJson()),
       if (intakeMillis != null) 'intakeMillis': intakeMillis,
+      if (firstPublicVisibility != null)
+        'firstPublicVisibility': firstPublicVisibility?.toJson(),
     };
   }
 
@@ -229,6 +243,7 @@ class _ItemImpl extends Item {
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
+    DateTime? firstPublicVisibility,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : super._(
@@ -244,6 +259,7 @@ class _ItemImpl extends Item {
          imageUrls: imageUrls,
          flags: flags,
          intakeMillis: intakeMillis,
+         firstPublicVisibility: firstPublicVisibility,
          createdAt: createdAt,
          updatedAt: updatedAt,
        );
@@ -265,6 +281,7 @@ class _ItemImpl extends Item {
     Object? imageUrls = _Undefined,
     Object? flags = _Undefined,
     Object? intakeMillis = _Undefined,
+    Object? firstPublicVisibility = _Undefined,
     Object? createdAt = _Undefined,
     Object? updatedAt = _Undefined,
   }) {
@@ -285,6 +302,9 @@ class _ItemImpl extends Item {
           ? flags
           : this.flags?.map((e0) => e0).toList(),
       intakeMillis: intakeMillis is int? ? intakeMillis : this.intakeMillis,
+      firstPublicVisibility: firstPublicVisibility is DateTime?
+          ? firstPublicVisibility
+          : this.firstPublicVisibility,
       createdAt: createdAt is DateTime? ? createdAt : this.createdAt,
       updatedAt: updatedAt is DateTime? ? updatedAt : this.updatedAt,
     );
@@ -352,6 +372,12 @@ class ItemUpdateTable extends _i1.UpdateTable<ItemTable> {
     value,
   );
 
+  _i1.ColumnValue<DateTime, DateTime> firstPublicVisibility(DateTime? value) =>
+      _i1.ColumnValue(
+        table.firstPublicVisibility,
+        value,
+      );
+
   _i1.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
       _i1.ColumnValue(
         table.createdAt,
@@ -410,6 +436,10 @@ class ItemTable extends _i1.Table<int?> {
       'intakeMillis',
       this,
     );
+    firstPublicVisibility = _i1.ColumnDateTime(
+      'firstPublicVisibility',
+      this,
+    );
     createdAt = _i1.ColumnDateTime(
       'createdAt',
       this,
@@ -442,6 +472,8 @@ class ItemTable extends _i1.Table<int?> {
 
   late final _i1.ColumnInt intakeMillis;
 
+  late final _i1.ColumnDateTime firstPublicVisibility;
+
   late final _i1.ColumnDateTime createdAt;
 
   late final _i1.ColumnDateTime updatedAt;
@@ -459,6 +491,7 @@ class ItemTable extends _i1.Table<int?> {
     reporterId,
     flags,
     intakeMillis,
+    firstPublicVisibility,
     createdAt,
     updatedAt,
   ];

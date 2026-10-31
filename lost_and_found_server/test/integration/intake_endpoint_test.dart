@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/seal/seal.dart';
 import 'package:serverpod/serverpod.dart';
-import 'package:serverpod_test/serverpod_test.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -22,7 +21,10 @@ void main() {
   withServerpod('IntakeEndpoint (M2)', (sessionBuilder, endpoints) {
     TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
         sessionBuilder.copyWith(
-          authentication: AuthenticationOverride.authenticationInfo(user, scopes),
+          authentication: AuthenticationOverride.authenticationInfo(
+            user,
+            scopes,
+          ),
         );
 
     Future<int> submit({
@@ -31,19 +33,18 @@ void main() {
       List<IntakeFlag> flags = const [IntakeFlag.closedWithContents],
       String location = 'Snell Library, 2nd floor',
       String user = _finder,
-    }) =>
-        endpoints.intake.submitFound(
-          as(user),
-          photos: photos ?? [_photo(1), _photo(2), _photo(3)],
-          category: category,
-          flags: flags,
-          location: location,
-          intakeMillis: 21000,
-        );
+    }) => endpoints.intake.submitFound(
+      as(user),
+      photos: photos ?? [_photo(1), _photo(2), _photo(3)],
+      category: category,
+      flags: flags,
+      location: location,
+      intakeMillis: 21000,
+    );
 
     Matcher rejected(String reason) => throwsA(
-          isA<IntakeRejected>().having((e) => e.reason, 'reason', reason),
-        );
+      isA<IntakeRejected>().having((e) => e.reason, 'reason', reason),
+    );
 
     test('requires login', () async {
       await expectLater(
@@ -83,10 +84,14 @@ void main() {
       });
 
       test('a missing location or category', () async {
-        await expectLater(submit(location: '   '),
-            rejected('Add where you found it.'));
-        await expectLater(submit(category: ''),
-            rejected('Pick what kind of item it is.'));
+        await expectLater(
+          submit(location: '   '),
+          rejected('Add where you found it.'),
+        );
+        await expectLater(
+          submit(category: ''),
+          rejected('Pick what kind of item it is.'),
+        );
       });
     });
 
@@ -96,8 +101,9 @@ void main() {
       setUp(() async => itemId = await submit());
 
       test('belongs to the finder, with flags and timing', () async {
-        final mine = (await endpoints.items.getMyReports(as(_finder)))
-            .singleWhere((i) => i.id == itemId);
+        final mine = (await endpoints.items.getMyReports(
+          as(_finder),
+        )).singleWhere((i) => i.id == itemId);
         expect(mine.type, ItemType.found);
         expect(mine.location, 'Snell Library, 2nd floor');
         expect(mine.flags, [IntakeFlag.closedWithContents]);
@@ -106,8 +112,10 @@ void main() {
 
       test('keeps the sharp photos in private storage only', () async {
         final session = as(_admin, {Scope.admin}).build();
-        final sealed = await ScopedSession(session, scope: SessionScope.admin)
-            .itemSealed(itemId);
+        final sealed = await ScopedSession(
+          session,
+          scope: SessionScope.admin,
+        ).itemSealed(itemId);
         final keys = sealed!.sharpImageKeys!;
         expect(keys, hasLength(3));
         for (final key in keys) {
@@ -123,30 +131,32 @@ void main() {
 
         final photos = await sealedPhotos(session, itemId);
         expect(
-          [for (final p in photos) base64Encode(p.buffer.asUint8List(p.offsetInBytes, p.lengthInBytes))],
+          [
+            for (final p in photos)
+              base64Encode(
+                p.buffer.asUint8List(p.offsetInBytes, p.lengthInBytes),
+              ),
+          ],
           [_photo(1), _photo(2), _photo(3)],
         );
       });
 
-      test('queues the vision step instead of making the finder wait',
-          () async {
-        final rows = await sessionBuilder.build().db.unsafeQuery(
-              'SELECT "serializedObject" FROM serverpod_future_call '
-              "WHERE name = 'intakeVision'",
-            );
-        expect(
-          rows.map((r) => jsonDecode(r[0] as String)['itemId']),
-          contains(itemId),
-        );
-      });
+      test(
+        'queues the vision step instead of making the finder wait',
+        () async {
+          final rows = await sessionBuilder.build().db.unsafeQuery(
+            'SELECT "serializedObject" FROM serverpod_future_call '
+            "WHERE name = 'intakeVision'",
+          );
+          expect(
+            rows.map((r) => jsonDecode(r[0] as String)['itemId']),
+            contains(itemId),
+          );
+        },
+      );
 
-      test('shows another user only the summary', () async {
-        final seen = await endpoints.items.getById(as(_seeker), itemId);
-        expect(seen?.category, 'Bag/Backpack');
-        final wire = '${seen!.toJsonForProtocol()}';
-        expect(wire, isNot(contains('Snell')));
-        expect(wire, isNot(contains('closedWithContents')));
-        expect(wire, isNot(contains('items/')));
+      test('is invisible to other users until it is published', () async {
+        expect(await endpoints.items.getById(as(_seeker), itemId), isNull);
       });
 
       test('records the vision output sealed', () async {

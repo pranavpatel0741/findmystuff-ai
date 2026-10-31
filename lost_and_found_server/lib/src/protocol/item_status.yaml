@@ -1,5 +1,8 @@
 enum: ItemStatus
 values:
+  # Handed in by a finder, not yet published. Invisible to other users.
+  - received
+  # Published and searchable: the listed state.
   - active
   - claimed
   - matched

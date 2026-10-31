@@ -1,0 +1,144 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+/// A model that answers with JSON shaped by a schema. Agents depend on this,
+/// not on Gemini, so tests can hand them a fake.
+abstract interface class JsonModel {
+  Future<Map<String, dynamic>> generateJson({
+    required String model,
+    required String system,
+    required List<Map<String, dynamic>> parts,
+    required Map<String, dynamic> schema,
+    double temperature,
+  });
+}
+
+/// A failed Gemini call. [statusCode] is the HTTP status, or null when the
+/// response arrived but was not usable.
+class GeminiException implements Exception {
+  GeminiException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() =>
+      'GeminiException(${statusCode ?? 'bad response'}): $message';
+}
+
+/// The one place the server talks to Gemini.
+class GeminiClient implements JsonModel {
+  GeminiClient({
+    required String apiKey,
+    http.Client? httpClient,
+    this.retryDelays = const [Duration(seconds: 1), Duration(seconds: 4)],
+  }) : _apiKey = apiKey,
+       _http = httpClient ?? http.Client();
+
+  static const _api = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+  final String _apiKey;
+  final http.Client _http;
+
+  /// Waits between attempts. Only rate limits and server errors are retried;
+  /// a billing or request error will not fix itself.
+  final List<Duration> retryDelays;
+
+  @override
+  Future<Map<String, dynamic>> generateJson({
+    required String model,
+    required String system,
+    required List<Map<String, dynamic>> parts,
+    required Map<String, dynamic> schema,
+    double temperature = 0.2,
+  }) async {
+    final body = await _post('$model:generateContent', {
+      'systemInstruction': {
+        'parts': [
+          {'text': system},
+        ],
+      },
+      'contents': [
+        {'role': 'user', 'parts': parts},
+      ],
+      'generationConfig': {
+        'responseMimeType': 'application/json',
+        'responseSchema': schema,
+        'temperature': temperature,
+      },
+    });
+    try {
+      final text = body['candidates'][0]['content']['parts'][0]['text'];
+      return jsonDecode(text as String) as Map<String, dynamic>;
+    } catch (e) {
+      throw GeminiException('Response was not the expected JSON: $e');
+    }
+  }
+
+  /// Embeds [text] with [model] at [dimensions].
+  Future<List<double>> embed({
+    required String model,
+    required String text,
+    required int dimensions,
+    bool query = false,
+  }) async {
+    final body = await _post('$model:embedContent', {
+      'content': {
+        'parts': [
+          {'text': text},
+        ],
+      },
+      'taskType': query ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT',
+      'outputDimensionality': dimensions,
+    });
+    final values = (body['embedding']?['values'] as List?)
+        ?.map((v) => (v as num).toDouble())
+        .toList();
+    if (values == null || values.length != dimensions) {
+      throw GeminiException(
+        'Expected $dimensions dimensions, got ${values?.length}',
+      );
+    }
+    return values;
+  }
+
+  Future<Map<String, dynamic>> _post(
+    String method,
+    Map<String, dynamic> request,
+  ) async {
+    for (var attempt = 0; ; attempt++) {
+      final response = await _http.post(
+        Uri.parse('$_api/$method'),
+        // The key goes in a header, never the URL, so it stays out of logs.
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': _apiKey,
+        },
+        body: jsonEncode(request),
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      final retryable =
+          response.statusCode == 429 || response.statusCode >= 500;
+      if (!retryable || attempt >= retryDelays.length) {
+        throw GeminiException(
+          _errorMessage(response.body),
+          statusCode: response.statusCode,
+        );
+      }
+      await Future<void>.delayed(retryDelays[attempt]);
+    }
+  }
+
+  static String _errorMessage(String body) {
+    try {
+      return (jsonDecode(body)['error']['message'] as String?) ?? body;
+    } catch (_) {
+      return body.length > 200 ? body.substring(0, 200) : body;
+    }
+  }
+
+  void close() => _http.close();
+}

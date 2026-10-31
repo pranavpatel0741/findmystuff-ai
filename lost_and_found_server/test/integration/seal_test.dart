@@ -1,7 +1,6 @@
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/seal/seal.dart';
 import 'package:serverpod/serverpod.dart';
-import 'package:serverpod_test/serverpod_test.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -17,7 +16,13 @@ import 'test_tools/serverpod_test_tools.dart';
 /// until someone edits it on purpose.
 const _claimantReadableByPolicy = {
   'items': {'id', 'type', 'category', 'status', 'dateLostFound'},
-  'item_public': {'id', 'itemId', 'blurredImageKey', 'coarseAttrs', 'intakeDate'},
+  'item_public': {
+    'id',
+    'itemId',
+    'blurredImageKey',
+    'coarseAttrs',
+    'intakeDate',
+  },
 };
 
 const _alice = '11111111-1111-4111-8111-111111111111';
@@ -30,7 +35,10 @@ void main() {
   withServerpod('Seal (I1)', (sessionBuilder, endpoints) {
     Session as(String user, [Set<Scope> scopes = const {}]) => sessionBuilder
         .copyWith(
-          authentication: AuthenticationOverride.authenticationInfo(user, scopes),
+          authentication: AuthenticationOverride.authenticationInfo(
+            user,
+            scopes,
+          ),
         )
         .build();
     ScopedSession claimant([String user = _bob]) =>
@@ -43,7 +51,7 @@ void main() {
         final field = '${table.name}.${column.name}';
         final readable =
             _claimantReadableByPolicy[table.name]?.contains(column.name) ??
-                false;
+            false;
         if (readable) {
           test('claimant reads $field', () async {
             await expectLater(
@@ -74,9 +82,9 @@ void main() {
 
     test('every live table and column is covered above', () async {
       final rows = await sessionBuilder.build().db.unsafeQuery(
-            "SELECT table_name, column_name FROM information_schema.columns "
-            "WHERE table_schema = 'public'",
-          );
+        "SELECT table_name, column_name FROM information_schema.columns "
+        "WHERE table_schema = 'public'",
+      );
       final live = {for (final r in rows) '${r[0]}.${r[1]}'};
       final declared = {
         for (final t in tables)
@@ -102,15 +110,24 @@ void main() {
       expect(allowed.difference(declared), isEmpty);
     });
 
-    test('ItemSummary carries only claimant-readable item columns', () {
+    test('ItemSummary carries only claimant-readable columns', () {
       final fields = ItemSummary(
         id: 1,
         type: ItemType.found,
         category: 'Bag',
         status: ItemStatus.active,
         dateLostFound: DateTime.utc(2026),
+        imageUrl: 'u',
       ).toJson().keys.where((k) => !k.startsWith('__'));
-      expect(fields.toSet(), _claimantReadableByPolicy['items']);
+      // imageUrl is item_public.blurredImageKey turned into a URL.
+      expect(
+        _claimantReadableByPolicy['item_public'],
+        contains('blurredImageKey'),
+      );
+      expect(
+        fields.toSet(),
+        {..._claimantReadableByPolicy['items']!, 'imageUrl'},
+      );
     });
 
     test('a table nobody declared is sealed by default', () async {
@@ -184,8 +201,10 @@ void main() {
         final sealed = await admin().itemSealed(alices.id!);
         expect(sealed?.attributes, contains('SN-123'));
         expect(sealed?.embeddingModel, 'm');
-        expect((await admin().item(alices.id!))?.reporterId,
-            UuidValue.fromString(_alice));
+        expect(
+          (await admin().item(alices.id!))?.reporterId,
+          UuidValue.fromString(_alice),
+        );
       });
 
       test('the published view is claimant-readable', () async {

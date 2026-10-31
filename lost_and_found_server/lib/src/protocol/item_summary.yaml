@@ -7,3 +7,5 @@ fields:
   category: String
   status: ItemStatus
   dateLostFound: DateTime
+  # The published blurred image (item_public.blurredImageKey), if any.
+  imageUrl: String?

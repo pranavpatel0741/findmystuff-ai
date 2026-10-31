@@ -266,8 +266,10 @@ class EndpointGooglePlaces extends _i2.EndpointRef {
 
 /// Finder intake: photos, a category tap, one-tap flags and where it was
 /// found. The location is the only typed field, and the finder gets back a
-/// receipt number and nothing else. Vision runs afterwards, in the
-/// background, so the finder never waits for it.
+/// receipt number and nothing else. Vision, blur and publication run
+/// afterwards in the background (IntakeVisionCall), so the finder never
+/// waits for them; until then the item is `received` and invisible to
+/// others.
 /// {@category Endpoint}
 class EndpointIntake extends _i2.EndpointRef {
   EndpointIntake(_i2.EndpointCaller caller) : super(caller);

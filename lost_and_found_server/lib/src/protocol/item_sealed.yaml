@@ -10,6 +10,14 @@ fields:
   sharpImageKeys: List<String>?
   # Vision Agent JSON.
   attributes: String?
+  # Model and prompt version that produced [attributes].
+  visionModel: String?
+  visionPrompt: String?
+  # Frames with a legible name, address or ID: never published, flagged
+  # for an admin.
+  piiFrames: List<int>?
+  # No distinguishing features, so no ownership challenge can be built.
+  unverifiable: bool?
   embedding: List<double>?
   # Model that produced [embedding]; vectors from different models are not
   # comparable.

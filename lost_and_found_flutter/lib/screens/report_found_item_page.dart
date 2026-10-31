@@ -125,13 +125,17 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
               children: [
                 Text(
                   'Photograph it from a few sides',
-                  style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                  style: text.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: AppTheme.spaceXS),
                 Text(
                   '${ReportFoundItemPage.minPhotos} to '
                   '${ReportFoundItemPage.maxPhotos} photos. No need to describe it.',
-                  style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
+                  style: text.bodyMedium?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: AppTheme.spaceMD),
                 PhotoCaptureWidget(
@@ -189,7 +193,9 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                 ElevatedButton(
                   onPressed: _isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceLG),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppTheme.spaceLG,
+                    ),
                   ),
                   child: _isSubmitting
                       ? const SizedBox(
@@ -197,7 +203,9 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Text('Hand it in'),

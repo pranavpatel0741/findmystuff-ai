@@ -18,10 +18,11 @@ class ItemComparisonPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width >= AppTheme.breakpointTablet;
+    final isDesktop =
+        MediaQuery.of(context).size.width >= AppTheme.breakpointTablet;
     final myType = myItem['type'] ?? 'item';
     final theirType = theirItem['type'] ?? 'item';
-    
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -58,9 +59,9 @@ class ItemComparisonPage extends StatelessWidget {
                 isDesktop
                     ? _buildDesktopComparison(context)
                     : _buildMobileComparison(context),
-                
+
                 const SizedBox(height: AppTheme.space2XL),
-                
+
                 // Action Buttons
                 _buildActionButtons(context),
               ],
@@ -75,7 +76,9 @@ class ItemComparisonPage extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: _buildItemCard(context, myItem, myAnalysis, isMyItem: true)),
+        Expanded(
+          child: _buildItemCard(context, myItem, myAnalysis, isMyItem: true),
+        ),
         const SizedBox(width: AppTheme.spaceLG),
         Container(
           width: 60,
@@ -107,7 +110,9 @@ class ItemComparisonPage extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppTheme.spaceLG),
-        Expanded(child: _buildItemCard(context, theirItem, null, isMyItem: false)),
+        Expanded(
+          child: _buildItemCard(context, theirItem, null, isMyItem: false),
+        ),
       ],
     );
   }
@@ -140,16 +145,23 @@ class ItemComparisonPage extends StatelessWidget {
     );
   }
 
-  Widget _buildItemCard(BuildContext context, Map<String, dynamic> item, Map<String, dynamic>? analysis, {required bool isMyItem}) {
+  Widget _buildItemCard(
+    BuildContext context,
+    Map<String, dynamic> item,
+    Map<String, dynamic>? analysis, {
+    required bool isMyItem,
+  }) {
     final itemType = item['type'] ?? 'item';
     final typeLabel = itemType == 'found' ? 'FOUND' : 'LOST';
-    final typeColor = itemType == 'found' ? AppTheme.accentColor : AppTheme.errorColor;
-    
+    final typeColor = itemType == 'found'
+        ? AppTheme.accentColor
+        : AppTheme.errorColor;
+
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-        side: isMyItem 
+        side: isMyItem
             ? const BorderSide(color: AppTheme.primaryColor, width: 2)
             : BorderSide(color: AppTheme.textLight.withOpacity(0.3)),
       ),
@@ -203,11 +215,11 @@ class ItemComparisonPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppTheme.spaceMD),
-            
+
             // Photo
             _buildItemPhoto(item),
             const SizedBox(height: AppTheme.spaceMD),
-            
+
             // Details
             // The other report is a summary: no title, location or
             // description, so fall back to its category.
@@ -218,20 +230,23 @@ class ItemComparisonPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppTheme.spaceSM),
-            
+
             if (item['location'] != null) ...[
               _buildDetailRow(Icons.location_on_outlined, item['location']),
               const SizedBox(height: AppTheme.spaceXS),
             ],
-            _buildDetailRow(Icons.calendar_today_outlined, _formatDate(item['dateLostFound'])),
+            _buildDetailRow(
+              Icons.calendar_today_outlined,
+              _formatDate(item['dateLostFound']),
+            ),
             const SizedBox(height: AppTheme.spaceMD),
-            
+
             if (item['description'] != null)
               Text(
                 item['description'],
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
-            
+
             // Vision Analysis (if available)
             if (analysis != null) ...[
               const SizedBox(height: AppTheme.spaceLG),
@@ -239,7 +254,11 @@ class ItemComparisonPage extends StatelessWidget {
               const SizedBox(height: AppTheme.spaceMD),
               Row(
                 children: [
-                  const Icon(Icons.auto_awesome, size: 20, color: AppTheme.primaryColor),
+                  const Icon(
+                    Icons.auto_awesome,
+                    size: 20,
+                    color: AppTheme.primaryColor,
+                  ),
                   const SizedBox(width: AppTheme.spaceXS),
                   Text(
                     'AI Analysis',
@@ -254,8 +273,9 @@ class ItemComparisonPage extends StatelessWidget {
               _buildAnalysisRow('Brand', analysis['brand'] ?? 'Unknown'),
               _buildAnalysisRow('Color', analysis['color'] ?? 'Unknown'),
               _buildAnalysisRow('Material', analysis['material'] ?? 'Unknown'),
-              
-              if (analysis['uniqueFeatures'] != null && (analysis['uniqueFeatures'] as List).isNotEmpty) ...[
+
+              if (analysis['uniqueFeatures'] != null &&
+                  (analysis['uniqueFeatures'] as List).isNotEmpty) ...[
                 const SizedBox(height: AppTheme.spaceSM),
                 Text(
                   'Unique Features:',
@@ -265,10 +285,16 @@ class ItemComparisonPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppTheme.spaceXS),
-                ...(analysis['uniqueFeatures'] as List).map((feature) => 
-                  Padding(
-                    padding: const EdgeInsets.only(left: AppTheme.spaceSM, top: AppTheme.spaceXS),
-                    child: Text('• $feature', style: Theme.of(context).textTheme.bodySmall),
+                ...(analysis['uniqueFeatures'] as List).map(
+                  (feature) => Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppTheme.spaceSM,
+                      top: AppTheme.spaceXS,
+                    ),
+                    child: Text(
+                      '• $feature',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 ),
               ],
@@ -279,10 +305,14 @@ class ItemComparisonPage extends StatelessWidget {
     );
   }
 
+  /// Another user's report shows its server-blurred image (imageUrl); your
+  /// own report shows the photos you just took.
   Widget _buildItemPhoto(Map<String, dynamic> item) {
+    final blurredUrl = item['imageUrl'] as String?;
     final imageUrls = item['imageUrls'] as List?;
-    final hasImage = imageUrls != null && imageUrls.isNotEmpty;
-    
+    final hasImage =
+        blurredUrl != null || (imageUrls != null && imageUrls.isNotEmpty);
+
     return Container(
       height: 200,
       width: double.infinity,
@@ -294,13 +324,19 @@ class ItemComparisonPage extends StatelessWidget {
       child: hasImage
           ? ClipRRect(
               borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-              child: Image.memory(
-                base64Decode(imageUrls.first.split(',').last),
-                fit: BoxFit.cover,
-              ),
+              child: blurredUrl != null
+                  ? Image.network(blurredUrl, fit: BoxFit.cover)
+                  : Image.memory(
+                      base64Decode(imageUrls!.first.split(',').last),
+                      fit: BoxFit.cover,
+                    ),
             )
           : const Center(
-              child: Icon(Icons.image_outlined, size: 64, color: AppTheme.textSecondary),
+              child: Icon(
+                Icons.image_outlined,
+                size: 64,
+                color: AppTheme.textSecondary,
+              ),
             ),
     );
   }
@@ -373,7 +409,9 @@ class ItemComparisonPage extends StatelessWidget {
                     icon: const Icon(Icons.close),
                     label: const Text('Not a Match'),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceLG),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppTheme.spaceLG,
+                      ),
                       foregroundColor: AppTheme.errorColor,
                       side: const BorderSide(color: AppTheme.errorColor),
                     ),
@@ -394,7 +432,9 @@ class ItemComparisonPage extends StatelessWidget {
                     icon: const Icon(Icons.check_circle),
                     label: const Text('This is a Match!'),
                     style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceLG),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppTheme.spaceLG,
+                      ),
                       backgroundColor: AppTheme.accentColor,
                     ),
                   ),

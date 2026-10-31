@@ -9,8 +9,10 @@ import '../services/intake_vision_call.dart';
 
 /// Finder intake: photos, a category tap, one-tap flags and where it was
 /// found. The location is the only typed field, and the finder gets back a
-/// receipt number and nothing else. Vision runs afterwards, in the
-/// background, so the finder never waits for it.
+/// receipt number and nothing else. Vision, blur and publication run
+/// afterwards in the background (IntakeVisionCall), so the finder never
+/// waits for them; until then the item is `received` and invisible to
+/// others.
 class IntakeEndpoint extends Endpoint {
   static const minPhotos = 3;
   static const maxPhotos = 5;
@@ -46,23 +48,23 @@ class IntakeEndpoint extends Endpoint {
 
     final item = await ScopedSession(session, scope: SessionScope.claimant)
         .insertOwnItem(
-      Item(
-        type: ItemType.found,
-        title: category.trim(),
-        description: '',
-        category: category.trim(),
-        location: place,
-        dateLostFound: DateTime.now().toUtc(),
-        status: ItemStatus.active,
-        flags: flags.toSet().toList(),
-        intakeMillis: intakeMillis,
-      ),
-      sharpImages: images,
-    );
+          Item(
+            type: ItemType.found,
+            title: category.trim(),
+            description: '',
+            category: category.trim(),
+            location: place,
+            dateLostFound: DateTime.now().toUtc(),
+            status: ItemStatus.received,
+            flags: flags.toSet().toList(),
+            intakeMillis: intakeMillis,
+          ),
+          sharpImages: images,
+        );
 
     await session.serverpod.futureCallWithDelay(
       IntakeVisionCall.callName,
-      IntakeJob(itemId: item.id!),
+      IntakeJob(itemId: item.id!, category: item.category, attempt: 0),
       Duration.zero,
     );
     return item.id!;
@@ -79,11 +81,13 @@ class IntakeEndpoint extends Endpoint {
     if (bytes.length > maxPhotoBytes) {
       throw IntakeRejected(reason: 'One of the photos is too large.');
     }
-    final jpeg = bytes.length > 3 &&
+    final jpeg =
+        bytes.length > 3 &&
         bytes[0] == 0xFF &&
         bytes[1] == 0xD8 &&
         bytes[2] == 0xFF;
-    final png = bytes.length > 4 &&
+    final png =
+        bytes.length > 4 &&
         bytes[0] == 0x89 &&
         bytes[1] == 0x50 &&
         bytes[2] == 0x4E &&

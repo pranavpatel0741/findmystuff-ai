@@ -4,7 +4,6 @@ import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/services/agents/matching_agent.dart';
 import 'package:lost_and_found_server/src/services/agents/vision_agent.dart';
 import 'package:serverpod/serverpod.dart';
-import 'package:serverpod_test/serverpod_test.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -15,17 +14,17 @@ const _bob = '22222222-2222-4222-8222-222222222222';
 void main() {
   withServerpod('ItemsEndpoint', (sessionBuilder, endpoints) {
     TestSessionBuilder as(String user) => sessionBuilder.copyWith(
-          authentication: AuthenticationOverride.authenticationInfo(user, {}),
-        );
+      authentication: AuthenticationOverride.authenticationInfo(user, {}),
+    );
 
     Future<Item> report(String user) => endpoints.items.reportLost(
-          as(user),
-          title: 'Backpack',
-          description: 'navy nylon',
-          category: 'Bag/Backpack',
-          location: 'Library',
-          dateLostFound: DateTime.utc(2026, 10, 1),
-        );
+      as(user),
+      title: 'Backpack',
+      description: 'navy nylon',
+      category: 'Bag/Backpack',
+      location: 'Library',
+      dateLostFound: DateTime.utc(2026, 10, 1),
+    );
 
     group('requires login', () {
       test('for reading', () async {
@@ -73,8 +72,11 @@ void main() {
         throwsA(isA<Exception>()),
       );
 
-      final updated = await endpoints.items
-          .updateStatus(as(_alice), item.id!, ItemStatus.closed);
+      final updated = await endpoints.items.updateStatus(
+        as(_alice),
+        item.id!,
+        ItemStatus.closed,
+      );
       expect(updated.status, ItemStatus.closed);
       expect(await endpoints.items.deleteItem(as(_alice), item.id!), isTrue);
     });
@@ -111,21 +113,27 @@ void main() {
         expect(wire, isNot(contains(secret)));
       }
 
-      final found = await endpoints.items.search(as(_bob), limit: 50, offset: 0);
-      expect('${found.map((s) => s.toJsonForProtocol())}',
-          isNot(contains('North Face')));
+      final found = await endpoints.items.search(
+        as(_bob),
+        limit: 50,
+        offset: 0,
+      );
+      expect(
+        '${found.map((s) => s.toJsonForProtocol())}',
+        isNot(contains('North Face')),
+      );
 
       // The client package has no sealed model at all.
-      final protocol = Directory('../lost_and_found_client/lib/src/protocol')
-          .listSync()
-          .map((f) => f.path.split('/').last);
+      final protocol = Directory(
+        '../lost_and_found_client/lib/src/protocol',
+      ).listSync().map((f) => f.path.split('/').last);
       expect(protocol, isNot(contains('item_sealed.dart')));
     });
 
     test('the reporter index survives the reporterId migration', () async {
       final rows = await sessionBuilder.build().db.unsafeQuery(
-            "SELECT indexname FROM pg_indexes WHERE tablename = 'items'",
-          );
+        "SELECT indexname FROM pg_indexes WHERE tablename = 'items'",
+      );
       expect(rows.map((r) => r[0]), contains('items_reporter_idx'));
     });
 
@@ -134,19 +142,23 @@ void main() {
         session: sessionBuilder.build(),
         geminiApiKey: 'unused',
       );
-      expect(() => agent.cosineSimilarity([1, 0], [1, 0, 0]),
-          throwsA(isA<StateError>()));
+      expect(
+        () => agent.cosineSimilarity([1, 0], [1, 0, 0]),
+        throwsA(isA<StateError>()),
+      );
       expect(agent.cosineSimilarity([1, 0], [1, 0]), closeTo(1, 1e-9));
     });
   });
 
-  test('the vision agent refuses photo URLs instead of fetching them',
-      () async {
-    final agent = VisionAgent(apiKey: 'unused');
-    await expectLater(
-      agent.analyzePhotos(['http://169.254.169.254/latest/meta-data']),
-      throwsA(predicate((e) => '$e'.contains('not URLs'))),
-    );
-    agent.dispose();
-  });
+  test(
+    'the vision agent refuses photo URLs instead of fetching them',
+    () async {
+      final agent = VisionAgent(apiKey: 'unused');
+      await expectLater(
+        agent.analyzePhotos(['http://169.254.169.254/latest/meta-data']),
+        throwsA(predicate((e) => '$e'.contains('not URLs'))),
+      );
+      agent.dispose();
+    },
+  );
 }

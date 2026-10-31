@@ -7,8 +7,8 @@ import 'package:lost_and_found_flutter/screens/report_found_item_page.dart';
 /// text field on the intake screen, and it is the location.
 void main() {
   Future<void> open(WidgetTester tester) => tester.pumpWidget(
-        const MaterialApp(home: ReportFoundItemPage()),
-      );
+    const MaterialApp(home: ReportFoundItemPage()),
+  );
 
   testWidgets('the only text field is the location', (tester) async {
     await open(tester);

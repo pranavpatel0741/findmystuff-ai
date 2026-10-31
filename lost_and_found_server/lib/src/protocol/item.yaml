@@ -20,6 +20,10 @@ fields:
   # How long the finder took from opening intake to submitting, for the
   # 30-second intake target.
   intakeMillis: int?
+  # When a found item was first published. Evidence tier 1 compares a loss
+  # report's filing time against this, so it is set at publication, never at
+  # intake.
+  firstPublicVisibility: DateTime?
   createdAt: DateTime?, scope=serverOnly
   updatedAt: DateTime?, scope=serverOnly
 indexes:
