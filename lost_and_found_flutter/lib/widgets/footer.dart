@@ -99,7 +99,7 @@ class LandingFooter extends StatelessWidget {
             ),
             const SizedBox(width: AppTheme.spaceSM),
             Text(
-              'AgentGuard',
+              'FindMyStuff AI',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -208,7 +208,7 @@ class LandingFooter extends StatelessWidget {
     return Column(
       children: [
         Text(
-          '© ${DateTime.now().year} Lost & Found. All rights reserved.',
+          '© ${DateTime.now().year} FindMyStuff AI. All rights reserved.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: Colors.white60,
           ),

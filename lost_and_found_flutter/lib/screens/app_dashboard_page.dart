@@ -39,7 +39,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
               ),
               const SizedBox(width: AppTheme.spaceSM),
               Text(
-                'AgentGuard',
+                'FindMyStuff AI',
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.bold,
                   color: AppTheme.primaryColor,

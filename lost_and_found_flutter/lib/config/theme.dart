@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// App theme with AgentGuard logo colors
+/// App theme with FindMyStuff AI logo colors
 class AppTheme {
-  // Brand Colors (from AgentGuard logo)
+  // Brand Colors (from FindMyStuff AI logo)
   static const Color primaryColor = Color(0xFFF39C12); // Orange
   static const Color primaryDark = Color(0xFFE67E22);
   static const Color accentColor = Color(0xFF16A085); // Teal

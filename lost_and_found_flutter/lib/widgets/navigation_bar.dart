@@ -80,7 +80,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
           ),
           const SizedBox(width: AppTheme.spaceSM),
           Text(
-            'AgentGuard',
+            'FindMyStuff AI',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
               // Increased font size
               fontWeight: FontWeight.bold,
@@ -173,7 +173,7 @@ class MobileNavigationDrawer extends StatelessWidget {
                   ),
                   const SizedBox(width: AppTheme.spaceMD),
                   Text(
-                    'AgentGuard',
+                    'FindMyStuff AI',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppTheme.primaryColor,

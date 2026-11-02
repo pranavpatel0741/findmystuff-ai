@@ -43,7 +43,7 @@ void main() async {
 
   client.auth.initialize();
 
-  runApp(const MyHomePage(title: 'Lost & Found'));
+  runApp(const MyHomePage(title: 'FindMyStuff AI'));
 }
 
 class MyHomePage extends StatelessWidget {
@@ -54,7 +54,7 @@ class MyHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Lost & Found',
+      title: 'FindMyStuff AI',
       theme: AppTheme.lightTheme,
       routerConfig: router,
       debugShowCheckedModeBanner: false,

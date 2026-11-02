@@ -1,11 +1,11 @@
 {
-    "name": "lost_and_found_flutter",
-    "short_name": "lost_and_found_flutter",
+    "name": "FindMyStuff AI",
+    "short_name": "FindMyStuff",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "A smarter way to recover lost items.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
