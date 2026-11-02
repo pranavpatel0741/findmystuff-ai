@@ -20,9 +20,11 @@ class EvalReport {
     required this.prompt,
     required this.at,
     required this.skills,
+    this.settings,
     this.calls = 0,
     this.promptTokens = 0,
     this.outputTokens = 0,
+    this.thoughtTokens = 0,
   });
 
   factory EvalReport.fromJson(Map<String, dynamic> json) => EvalReport(
@@ -38,9 +40,11 @@ class EvalReport {
           total: value['total'] as int,
         ),
     },
+    settings: json['settings'] as String?,
     calls: json['calls'] as int? ?? 0,
     promptTokens: json['promptTokens'] as int? ?? 0,
     outputTokens: json['outputTokens'] as int? ?? 0,
+    thoughtTokens: json['thoughtTokens'] as int? ?? 0,
   );
 
   final String agent;
@@ -50,9 +54,16 @@ class EvalReport {
 
   /// Keyed by skill id (`name@version`).
   final Map<String, SkillScore> skills;
+
+  /// Anything else the run was configured with, such as photo resolution
+  /// and thinking level.
+  final String? settings;
   final int calls;
   final int promptTokens;
   final int outputTokens;
+
+  /// Billed like output tokens.
+  final int thoughtTokens;
 
   Map<String, dynamic> toJson() => {
     'agent': agent,
@@ -63,9 +74,11 @@ class EvalReport {
       for (final MapEntry(:key, :value) in skills.entries)
         key: {'passed': value.passed, 'total': value.total},
     },
+    'settings': ?settings,
     'calls': calls,
     'promptTokens': promptTokens,
     'outputTokens': outputTokens,
+    'thoughtTokens': thoughtTokens,
   };
 
   /// Skills that pass a smaller share of cases than in [previous]. Matched
@@ -86,8 +99,16 @@ class EvalReport {
 
   static String _percent(double rate) => '${(rate * 100).round()}%';
 
-  /// The most recent saved report for [agent], if any.
-  static EvalReport? latest(Directory dir, String agent) {
+  /// The most recent saved report for [agent] on [model] with [settings],
+  /// if any. Runs on different models or settings are compared separately:
+  /// trying a cheaper setup must not become the bar a skill change is
+  /// measured against.
+  static EvalReport? latest(
+    Directory dir,
+    String agent, {
+    String? model,
+    String? settings,
+  }) {
     if (!dir.existsSync()) return null;
     final files =
         dir
@@ -100,10 +121,16 @@ class EvalReport {
             )
             .toList()
           ..sort((a, b) => a.path.compareTo(b.path));
-    if (files.isEmpty) return null;
-    return EvalReport.fromJson(
-      jsonDecode(files.last.readAsStringSync()) as Map<String, dynamic>,
-    );
+    final reports =
+        [
+          for (final f in files)
+            EvalReport.fromJson(
+              jsonDecode(f.readAsStringSync()) as Map<String, dynamic>,
+            ),
+        ].where(
+          (r) => model == null || (r.model == model && r.settings == settings),
+        );
+    return reports.lastOrNull;
   }
 
   /// Saves as `<dir>/<agent>-<UTC timestamp>.json`.
@@ -118,14 +145,20 @@ class EvalReport {
   /// Prints a summary, compares with the previous run and returns whether
   /// any skill got worse.
   bool reportAndCompare(Directory dir, {required IOSink out}) {
-    final previous = latest(dir, agent);
+    final previous = latest(
+      dir,
+      agent,
+      model: model,
+      settings: settings,
+    );
     for (final MapEntry(:key, :value) in skills.entries) {
       out.writeln('  $key: ${value.passed}/${value.total}');
     }
     if (calls > 0) {
       out.writeln(
-        '  $calls model calls, ${promptTokens ~/ calls} prompt and '
-        '${outputTokens ~/ calls} output tokens per call on average',
+        '  $calls model calls, per call on average: '
+        '${promptTokens ~/ calls} prompt, ${outputTokens ~/ calls} output and '
+        '${thoughtTokens ~/ calls} thinking tokens',
       );
     }
     final saved = save(dir);

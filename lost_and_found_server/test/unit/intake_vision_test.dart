@@ -14,6 +14,7 @@ class FakeModel implements JsonModel {
   late String model, system;
   late List<Map<String, dynamic>> parts;
   late Map<String, dynamic> schema;
+  ThinkingLevel? thinking;
 
   @override
   Future<Map<String, dynamic>> generateJson({
@@ -22,11 +23,13 @@ class FakeModel implements JsonModel {
     required List<Map<String, dynamic>> parts,
     required Map<String, dynamic> schema,
     double temperature = 0.2,
+    ThinkingLevel? thinking,
   }) async {
     this.model = model;
     this.system = system;
     this.parts = parts;
     this.schema = schema;
+    this.thinking = thinking;
     return reply;
   }
 }
@@ -108,6 +111,30 @@ void main() {
         model.parts.where((p) => p.containsKey('inline_data')),
         hasLength(2),
       );
+    });
+
+    test('photos go at the configured resolution and thinking', () async {
+      List<Object?> levels(FakeModel model) => [
+        for (final p in model.parts)
+          if (p.containsKey('inline_data')) p['media_resolution']['level'],
+      ];
+
+      final model = FakeModel({'category': <String>[], 'contents': <String>[]});
+      await IntakeVisionAgent(model).analyze([_jpeg, _jpeg], category: 'Keys');
+      expect(levels(model), [
+        'MEDIA_RESOLUTION_MEDIUM',
+        'MEDIA_RESOLUTION_MEDIUM',
+      ], reason: 'the default');
+      expect(model.thinking, ThinkingLevel.low);
+
+      final low = IntakeVisionAgent(
+        model,
+        resolution: MediaResolution.low,
+        thinking: ThinkingLevel.medium,
+      );
+      await low.readContents(_jpeg);
+      expect(levels(model), ['MEDIA_RESOLUTION_LOW']);
+      expect(model.thinking, ThinkingLevel.medium);
     });
   });
 

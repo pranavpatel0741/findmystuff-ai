@@ -16,11 +16,20 @@ class IntakeVisionAgent {
   IntakeVisionAgent(
     this._model, {
     this.model = GeminiModels.defaultVision,
+    this.resolution = GeminiModels.defaultVisionResolution,
+    this.thinking = GeminiModels.defaultVisionThinking,
     SkillRegistry? skills,
   }) : _skills = skills ?? SkillRegistry.shipped;
 
   /// Stored with every result, with [promptVersion] and the skill used.
   final String model;
+
+  /// Detail the model sees in each photo; most of what a call costs.
+  final MediaResolution resolution;
+
+  /// Thinking is billed as output; at the model's default it cost more than
+  /// the photos.
+  final ThinkingLevel thinking;
   static const promptVersion = intakeVisionPromptVersion;
   static const contentsPromptVersion = intakeContentsPromptVersion;
 
@@ -40,6 +49,7 @@ class IntakeVisionAgent {
       model: model,
       system: intakeVisionSystemPrompt(skillFor(category)),
       schema: intakeVisionSchema,
+      thinking: thinking,
       parts: [
         {
           'text':
@@ -48,12 +58,7 @@ class IntakeVisionAgent {
         },
         for (final (i, photo) in photos.indexed) ...[
           {'text': 'Frame $i'},
-          {
-            'inline_data': {
-              'mime_type': _mimeType(photo),
-              'data': base64Encode(photo),
-            },
-          },
+          _image(photo),
         ],
       ],
     );
@@ -66,20 +71,19 @@ class IntakeVisionAgent {
       model: model,
       system: intakeContentsPrompt,
       schema: intakeContentsSchema,
-      parts: [
-        {
-          'inline_data': {
-            'mime_type': _mimeType(photo),
-            'data': base64Encode(photo),
-          },
-        },
-      ],
+      thinking: thinking,
+      parts: [_image(photo)],
     );
     return [
       for (final c in (json['contents'] as List? ?? const []))
         if (c is String && c.trim().isNotEmpty) c.trim(),
     ];
   }
+
+  Map<String, dynamic> _image(Uint8List photo) => {
+    'inline_data': {'mime_type': _mimeType(photo), 'data': base64Encode(photo)},
+    'media_resolution': {'level': resolution.apiValue},
+  };
 
   static String _mimeType(Uint8List bytes) =>
       bytes.length > 1 && bytes[0] == 0x89 && bytes[1] == 0x50

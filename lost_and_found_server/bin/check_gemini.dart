@@ -4,8 +4,9 @@
 //   dart run bin/check_gemini.dart
 //
 // The key and model names come from GEMINI_API_KEY / GEMINI_VISION_MODEL /
-// GEMINI_GRADE_MODEL / GEMINI_EMBEDDING_MODEL, or else from the development
-// section of config/passwords.yaml (geminiApiKey, geminiVisionModel, ...).
+// GEMINI_GRADE_MODEL / GEMINI_EMBEDDING_MODEL / GEMINI_VISION_RESOLUTION, or
+// else from the development section of config/passwords.yaml (geminiApiKey,
+// geminiVisionModel, ...).
 // Exits non-zero if anything the server needs does not work.
 
 import 'dart:io';
@@ -26,17 +27,17 @@ Future<void> main() async {
     );
     exit(64);
   }
-  final models = GeminiModels(
-    vision:
-        setting('GEMINI_VISION_MODEL', 'geminiVisionModel') ??
-        GeminiModels.defaultVision,
-    grade:
-        setting('GEMINI_GRADE_MODEL', 'geminiGradeModel') ??
-        GeminiModels.defaultGrade,
-    embedding:
-        setting('GEMINI_EMBEDDING_MODEL', 'geminiEmbeddingModel') ??
-        GeminiModels.defaultEmbedding,
-  );
+  final settings = {
+    for (final (env, name) in const [
+      ('GEMINI_VISION_MODEL', 'geminiVisionModel'),
+      ('GEMINI_GRADE_MODEL', 'geminiGradeModel'),
+      ('GEMINI_EMBEDDING_MODEL', 'geminiEmbeddingModel'),
+      ('GEMINI_VISION_RESOLUTION', 'geminiVisionResolution'),
+      ('GEMINI_VISION_THINKING', 'geminiVisionThinking'),
+    ])
+      if (setting(env, name) case final value?) name: value,
+  };
+  final models = GeminiModels.from(settings);
 
   final gemini = GeminiClient(apiKey: key, retryDelays: const []);
   var ok = true;
@@ -70,6 +71,24 @@ Future<void> main() async {
     exists('vision', models.vision, 'generateContent');
     exists('grade', models.grade, 'generateContent');
     exists('embedding', models.embedding, 'embedContent');
+    // A typo would quietly fall back to the default.
+    for (final (name, values, used) in [
+      (
+        'geminiVisionResolution',
+        MediaResolution.values,
+        models.visionResolution,
+      ),
+      ('geminiVisionThinking', ThinkingLevel.values, models.visionThinking),
+    ]) {
+      final given = settings[name];
+      line(
+        given == null || given == used.name,
+        given == null || given == used.name
+            ? '$name: ${used.name}${given == null ? ' (default)' : ''}'
+            : '$name "$given" is not one of '
+                  '${values.map((v) => v.name).join(', ')}',
+      );
+    }
     if (available.isNotEmpty) {
       final flash =
           available.keys
@@ -94,8 +113,14 @@ Future<void> main() async {
           'required': ['ok'],
         },
         temperature: 0,
+        // Not every model takes every level.
+        thinking: models.visionThinking,
       );
-      line(reply['ok'] == true, 'structured JSON answer from ${models.vision}');
+      line(
+        reply['ok'] == true,
+        'structured JSON answer from ${models.vision} at '
+        '${models.visionThinking.name} thinking',
+      );
     } on GeminiException catch (e) {
       line(false, 'JSON call to ${models.vision}: $e');
     }

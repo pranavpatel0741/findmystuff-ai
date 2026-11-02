@@ -35,6 +35,7 @@ class _Vision implements JsonModel {
     required List<Map<String, dynamic>> parts,
     required Map<String, dynamic> schema,
     double temperature = 0.2,
+    ThinkingLevel? thinking,
   }) async => {
     'category': ['backpack'],
     'colours': [
@@ -86,6 +87,7 @@ class _Grader implements JsonModel {
     required List<Map<String, dynamic>> parts,
     required Map<String, dynamic> schema,
     double temperature = 0.2,
+    ThinkingLevel? thinking,
   }) async {
     systems.add(system);
     sent.add(jsonDecode(parts.single['text'] as String));

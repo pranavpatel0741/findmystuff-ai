@@ -47,4 +47,68 @@ void main() {
     expect(latest.skills['grade-damage@1']!.passed, 3);
     expect(EvalReport.latest(dir, 'intake-vision'), isNull);
   });
+
+  test('runs on another model are compared separately', () {
+    final dir = Directory.systemTemp.createTempSync('evals');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    report({'grade-damage@1': (3, 3)}, at: DateTime.utc(2026, 10, 1)).save(dir);
+    EvalReport(
+      agent: 'grade',
+      model: 'cheaper',
+      prompt: 'grade/1',
+      at: DateTime.utc(2026, 11, 1),
+      skills: {'grade-damage@1': SkillScore(passed: 1, total: 3)},
+    ).save(dir);
+
+    expect(
+      EvalReport.latest(dir, 'grade', model: 'm')!.skills.values.single.passed,
+      3,
+    );
+    expect(EvalReport.latest(dir, 'grade', model: 'cheaper')!.model, 'cheaper');
+    expect(EvalReport.latest(dir, 'grade', model: 'unknown'), isNull);
+  });
+
+  test('runs with other settings are compared separately', () {
+    final dir = Directory.systemTemp.createTempSync('evals');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    EvalReport vision(String resolution, int passed, DateTime at) => EvalReport(
+      agent: 'intake-vision',
+      model: 'm',
+      prompt: 'intake-vision/3',
+      at: at,
+      settings: '$resolution photos',
+      skills: {'intake-vision-keys@1': SkillScore(passed: passed, total: 3)},
+      calls: 3,
+      thoughtTokens: 90,
+    );
+    vision('medium', 3, DateTime.utc(2026, 10, 1)).save(dir);
+    vision('low', 1, DateTime.utc(2026, 11, 1)).save(dir);
+
+    final medium = EvalReport.latest(
+      dir,
+      'intake-vision',
+      model: 'm',
+      settings: 'medium photos',
+    )!;
+    expect(medium.skills.values.single.passed, 3);
+    expect(medium.thoughtTokens, 90);
+    expect(
+      vision(
+        'medium',
+        2,
+        DateTime.utc(2026, 11, 2),
+      ).reportAndCompare(dir, out: _Discard()),
+      isTrue,
+      reason: '2/3 is worse than the medium run, though better than low',
+    );
+  });
+}
+
+/// Swallows the summary a report prints.
+class _Discard implements IOSink {
+  @override
+  void writeln([Object? object = '']) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
