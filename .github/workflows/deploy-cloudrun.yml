@@ -1,8 +1,9 @@
 name: Deploy to Cloud Run
 
+# Manual until the production setup (M7d) is in place: background jobs,
+# migrations and secrets are not ready for an automatic deploy yet.
 on:
-  push:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 permissions:
   contents: read
