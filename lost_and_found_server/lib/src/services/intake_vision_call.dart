@@ -44,10 +44,19 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
       await process(
         session,
         job,
-        agent: IntakeVisionAgent(gemini, model: models.vision),
+        agent: IntakeVisionAgent(
+          gemini,
+          model: models.vision,
+          resolution: models.visionResolution,
+          thinking: models.visionThinking,
+        ),
         embedder: GeminiEmbedder(gemini, model: models.embedding),
       );
-      session.log('Intake item ${job.itemId}: ${gemini.usage}');
+      session.log(
+        'Intake item ${job.itemId} (${models.vision}, '
+        '${models.visionResolution.name} photos, '
+        '${models.visionThinking.name} thinking): ${gemini.usage}',
+      );
     } catch (e) {
       if (job.attempt < retryDelays.length) {
         session.log(

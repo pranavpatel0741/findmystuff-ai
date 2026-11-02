@@ -21,6 +21,7 @@ class _Model implements JsonModel {
     required List<Map<String, dynamic>> parts,
     required Map<String, dynamic> schema,
     double temperature = 0.2,
+    ThinkingLevel? thinking,
   }) async {
     calls.add((system: system, parts: parts, t: temperature));
     return {'result': result};

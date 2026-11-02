@@ -38,6 +38,7 @@ class _Json implements JsonModel {
     required List<Map<String, dynamic>> parts,
     required Map<String, dynamic> schema,
     double temperature = 0.2,
+    ThinkingLevel? thinking,
   }) async => reply;
 }
 

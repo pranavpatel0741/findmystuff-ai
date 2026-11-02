@@ -60,7 +60,11 @@ void main() {
               },
             },
           ],
-          'usageMetadata': {'promptTokenCount': 120, 'candidatesTokenCount': 5},
+          'usageMetadata': {
+            'promptTokenCount': 120,
+            'candidatesTokenCount': 5,
+            'thoughtsTokenCount': 40,
+          },
         }),
         200,
       ),
@@ -71,6 +75,38 @@ void main() {
     expect(c.usage.calls, 2);
     expect(c.usage.promptTokens, 240);
     expect(c.usage.outputTokens, 10);
+    expect(c.usage.thoughtTokens, 80, reason: 'billed as output');
+  });
+
+  test('asks for a thinking level only when one is given', () async {
+    final configs = <Map<String, dynamic>>[];
+    final c = client((request) async {
+      configs.add(jsonDecode(request.body)['generationConfig']);
+      return http.Response(
+        jsonEncode({
+          'candidates': [
+            {
+              'content': {
+                'parts': [
+                  {'text': '{}'},
+                ],
+              },
+            },
+          ],
+        }),
+        200,
+      );
+    });
+    await c.generateJson(model: 'm', system: 's', parts: [], schema: {});
+    await c.generateJson(
+      model: 'm',
+      system: 's',
+      parts: [],
+      schema: {},
+      thinking: ThinkingLevel.low,
+    );
+    expect(configs[0], isNot(contains('thinkingConfig')));
+    expect(configs[1]['thinkingConfig'], {'thinkingLevel': 'low'});
   });
 
   test('lists models without their prefix, with what each can do', () async {
@@ -101,6 +137,24 @@ void main() {
       GeminiModels.from({'geminiVisionModel': 'gemini-3.7-flash'}).vision,
       'gemini-3.7-flash',
     );
+  });
+
+  test('photo resolution comes from the passwords; a typo keeps the '
+      'default', () {
+    expect(GeminiModels.from({}).visionResolution, MediaResolution.medium);
+    expect(
+      GeminiModels.from({'geminiVisionResolution': 'low'}).visionResolution,
+      MediaResolution.low,
+    );
+    expect(
+      GeminiModels.from({'geminiVisionResolution': 'hihg'}).visionResolution,
+      GeminiModels.defaultVisionResolution,
+    );
+    expect(
+      GeminiModels.from({'geminiVisionThinking': 'medium'}).visionThinking,
+      ThinkingLevel.medium,
+    );
+    expect(GeminiModels.from({}).visionThinking, ThinkingLevel.low);
   });
 
   test('a server error is retried and can succeed', () async {

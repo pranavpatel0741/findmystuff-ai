@@ -10,7 +10,10 @@
 //
 // Results are saved per skill in eval/results/ and compared with the last
 // run; the exit code is non-zero if any skill does worse.
-// GEMINI_VISION_MODEL overrides the model. See eval/README.md for the photos.
+// GEMINI_VISION_MODEL overrides the model, GEMINI_VISION_RESOLUTION (low,
+// medium or high) the detail each photo is sent at and GEMINI_VISION_THINKING
+// (minimal, low, medium or high) how long the model may think. See
+// eval/README.md for the photos.
 
 import 'dart:convert';
 import 'dart:io';
@@ -36,12 +39,19 @@ Future<void> main(List<String> args) async {
     ..sort((a, b) => a.path.compareTo(b.path));
   final out = Directory(args[1])..createSync(recursive: true);
   final gemini = GeminiClient(apiKey: key);
+  final settings = GeminiModels.from({
+    'geminiVisionModel': ?Platform.environment['GEMINI_VISION_MODEL'],
+    'geminiVisionResolution': ?Platform.environment['GEMINI_VISION_RESOLUTION'],
+    'geminiVisionThinking': ?Platform.environment['GEMINI_VISION_THINKING'],
+  });
   final agent = IntakeVisionAgent(
     gemini,
-    model:
-        Platform.environment['GEMINI_VISION_MODEL'] ??
-        GeminiModels.defaultVision,
+    model: settings.vision,
+    resolution: settings.visionResolution,
+    thinking: settings.visionThinking,
   );
+  final setup =
+      '${agent.resolution.name} photos, ${agent.thinking.name} thinking';
   final scores = <String, SkillScore>{};
   var passed = 0;
 
@@ -104,7 +114,7 @@ Future<void> main(List<String> args) async {
   stdout.writeln(
     '\n$passed of ${items.length} items have at least $_target '
     'distinguishing features. Prompt ${IntakeVisionAgent.promptVersion}, '
-    'model ${agent.model}.',
+    'model ${agent.model}, $setup.',
   );
   stdout.writeln('Blurred images for the human test are in ${out.path}.');
   final worse = EvalReport(
@@ -113,9 +123,11 @@ Future<void> main(List<String> args) async {
     prompt: IntakeVisionAgent.promptVersion,
     at: DateTime.now(),
     skills: scores,
+    settings: setup,
     calls: gemini.usage.calls,
     promptTokens: gemini.usage.promptTokens,
     outputTokens: gemini.usage.outputTokens,
+    thoughtTokens: gemini.usage.thoughtTokens,
   ).reportAndCompare(Directory('eval/results'), out: stdout);
   if (worse) exitCode = 1;
 }

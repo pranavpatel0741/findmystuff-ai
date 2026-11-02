@@ -20,7 +20,35 @@ Model names default to the ones in `GeminiModels`
 (`lib/src/services/agents/gemini_client.dart`) and can be overridden with
 `GEMINI_VISION_MODEL`, `GEMINI_GRADE_MODEL` and `GEMINI_EMBEDDING_MODEL`. On
 the server, set `geminiVisionModel`, `geminiGradeModel` and
-`geminiEmbeddingModel` in the passwords instead.
+`geminiEmbeddingModel` in the passwords instead. Intake-vision also has
+`GEMINI_VISION_RESOLUTION` (`low`, `medium`, `high`) and
+`GEMINI_VISION_THINKING` (`minimal`, `low`, `medium`, `high`), set on the
+server as `geminiVisionResolution` and `geminiVisionThinking`. Runs with
+another model or setting are compared with earlier runs of the same setup
+only.
+
+## Cost
+
+Measured Nov 2026 at Google's list prices (per million tokens:
+gemini-3.8-flash $0.75 in / $3.75 out, doubling in Jan 2027;
+gemini-3.1-flash-lite $0.25 / $1.50). Thinking tokens are billed as output
+and are easy to miss: reports count them separately.
+
+| Call | Setup | Tokens in / out / thinking | Cost |
+|---|---|---|---|
+| Grade one answer | gemini-3.8-flash, default thinking | 648 / 5 / 116 | $0.00094 |
+| Grade one answer | **gemini-3.1-flash-lite** (no thinking) | 648 / 6 / 0 | **$0.00017** |
+| Item, 3 photos | gemini-3.8-flash, high photos, default thinking | 3929 / 558 / 914 | $0.0085 |
+| Item, 3 photos | **gemini-3.8-flash, medium photos, low thinking** | 2357 / 297 / 0 | **$0.0029** |
+
+Bold rows are the defaults. Both graders score 22/22 with no injection
+fooling them. For photos the flash-lite models are not good enough: on the
+test item they found 2 distinguishing details where flash found 3 to 5,
+missing initials on the label and a numbered loop. A photo costs about 270,
+540 or 1070 tokens at low, medium or high resolution, whatever its pixel
+size, so shrinking images saves nothing. With low thinking flash still read
+all the text, but missed a faint scuff it lists at medium thinking (which
+costs three times as much). Check both on real photos before changing them.
 
 ## The photo set for `eval_intake_vision`
 

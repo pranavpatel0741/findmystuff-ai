@@ -12,6 +12,7 @@ abstract interface class JsonModel {
     required List<Map<String, dynamic>> parts,
     required Map<String, dynamic> schema,
     double temperature,
+    ThinkingLevel? thinking,
   });
 }
 
@@ -28,6 +29,26 @@ class GeminiException implements Exception {
       'GeminiException(${statusCode ?? 'bad response'}): $message';
 }
 
+/// How much detail Gemini sees in a photo, and what it bills for it: about
+/// 270, 540 or 1070 prompt tokens a photo, whatever its pixel size (measured
+/// with `countTokens` on Gemini 3 models, Nov 2026).
+enum MediaResolution {
+  low('MEDIA_RESOLUTION_LOW'),
+  medium('MEDIA_RESOLUTION_MEDIUM'),
+  high('MEDIA_RESOLUTION_HIGH');
+
+  const MediaResolution(this.apiValue);
+
+  final String apiValue;
+}
+
+/// How long a Gemini 3 model may think before it answers. Thinking is billed
+/// at the output price. Left unset, gemini-3.8-flash thinks on every call
+/// (about 1,000 tokens for an item's photos, more than the photos cost);
+/// the flash-lite models don't. Not every model takes every level:
+/// gemini-3.8-flash refuses `minimal`.
+enum ThinkingLevel { minimal, low, medium, high }
+
 /// Which Gemini models the agents use. Read from the server's passwords
 /// (`config/passwords.yaml` or `SERVERPOD_PASSWORD_<name>`), so a model
 /// Google retires can be replaced without a code change.
@@ -37,24 +58,45 @@ class GeminiModels {
     this.vision = defaultVision,
     this.grade = defaultGrade,
     this.embedding = defaultEmbedding,
+    this.visionResolution = defaultVisionResolution,
+    this.visionThinking = defaultVisionThinking,
   });
 
   factory GeminiModels.from(Map<String, String> passwords) => GeminiModels(
     vision: passwords['geminiVisionModel'] ?? defaultVision,
     grade: passwords['geminiGradeModel'] ?? defaultGrade,
     embedding: passwords['geminiEmbeddingModel'] ?? defaultEmbedding,
+    visionResolution:
+        MediaResolution.values
+            .asNameMap()[passwords['geminiVisionResolution']] ??
+        defaultVisionResolution,
+    visionThinking:
+        ThinkingLevel.values.asNameMap()[passwords['geminiVisionThinking']] ??
+        defaultVisionThinking,
   );
 
   static const defaultVision = 'gemini-3.8-flash';
-  static const defaultGrade = 'gemini-3.8-flash';
+
+  /// Same 22/22 on the grade eval as gemini-3.8-flash at about a third of
+  /// the price, and it doesn't spend tokens thinking by default.
+  static const defaultGrade = 'gemini-3.1-flash-lite';
 
   /// Multimodal, so text and images share one vector space. Changing it
   /// makes every stored vector stale until re-embedded.
   static const defaultEmbedding = 'gemini-embedding-2';
 
+  static const defaultVisionResolution = MediaResolution.medium;
+  static const defaultVisionThinking = ThinkingLevel.low;
+
   final String vision;
   final String grade;
   final String embedding;
+
+  /// Detail intake-vision sees in each of the finder's photos.
+  final MediaResolution visionResolution;
+
+  /// How long intake-vision may think about them.
+  final ThinkingLevel visionThinking;
 }
 
 /// Tokens used by a [GeminiClient], so cost per item can be measured.
@@ -63,15 +105,21 @@ class GeminiUsage {
   int promptTokens = 0;
   int outputTokens = 0;
 
+  /// Billed at the output price, though not part of the answer.
+  int thoughtTokens = 0;
+
   void _add(Map<String, dynamic>? metadata) {
+    int count(String name) => (metadata?[name] as num?)?.toInt() ?? 0;
     calls++;
-    promptTokens += (metadata?['promptTokenCount'] as num?)?.toInt() ?? 0;
-    outputTokens += (metadata?['candidatesTokenCount'] as num?)?.toInt() ?? 0;
+    promptTokens += count('promptTokenCount');
+    outputTokens += count('candidatesTokenCount');
+    thoughtTokens += count('thoughtsTokenCount');
   }
 
   @override
   String toString() =>
-      '$calls calls, $promptTokens prompt + $outputTokens output tokens';
+      '$calls calls, $promptTokens prompt + $outputTokens output + '
+      '$thoughtTokens thinking tokens';
 }
 
 /// A model Gemini offers, and what it can do.
@@ -114,6 +162,7 @@ class GeminiClient implements JsonModel {
     required List<Map<String, dynamic>> parts,
     required Map<String, dynamic> schema,
     double temperature = 0.2,
+    ThinkingLevel? thinking,
   }) async {
     final body = await _post('$model:generateContent', {
       'systemInstruction': {
@@ -128,6 +177,8 @@ class GeminiClient implements JsonModel {
         'responseMimeType': 'application/json',
         'responseSchema': schema,
         'temperature': temperature,
+        if (thinking != null)
+          'thinkingConfig': {'thinkingLevel': thinking.name},
       },
     });
     usage._add(body['usageMetadata'] as Map<String, dynamic>?);

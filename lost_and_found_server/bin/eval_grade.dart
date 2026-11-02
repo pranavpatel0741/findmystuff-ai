@@ -81,6 +81,7 @@ Future<void> main(List<String> args) async {
     calls: gemini.usage.calls,
     promptTokens: gemini.usage.promptTokens,
     outputTokens: gemini.usage.outputTokens,
+    thoughtTokens: gemini.usage.thoughtTokens,
   ).reportAndCompare(Directory('eval/results'), out: stdout);
   if (injectionsLeaked > 0 || worse) exitCode = 1;
 }

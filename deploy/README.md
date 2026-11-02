@@ -75,8 +75,10 @@ Optional, for email (verification codes, "new possible match" alerts): the
 `sp-smtp-host`, `-port`, `-username`, `-password`, `-from`, `-ssl` and
 `-allow-insecure` secrets, then set the `SMTP_SECRETS` variable to `1`.
 Optional server settings without secrets: `geminiVisionModel`,
-`geminiGradeModel`, `geminiEmbeddingModel` and `agentShareSealedDetail`
-can be added as `SERVERPOD_PASSWORD_<name>` environment variables.
+`geminiGradeModel`, `geminiEmbeddingModel`, `geminiVisionResolution`,
+`geminiVisionThinking` and `agentShareSealedDetail` can be added as
+`SERVERPOD_PASSWORD_<name>` environment variables (what the Gemini ones
+cost: `lost_and_found_server/eval/README.md`).
 
 Changing a hash pepper invalidates what it protects: sign-ins for the JWT
 pepper, assistant tokens for `sp-agent-token-pepper`.
