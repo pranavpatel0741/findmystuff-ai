@@ -1,4 +1,4 @@
-import '../../challenge.dart';
+import '../skills/skill_registry.dart';
 
 /// grade prompt. Bump on any change; stored with every graded challenge.
 const gradePromptVersion = 'grade/1';
@@ -52,32 +52,10 @@ Examples:
 {"result":"consistent"}
 ''';
 
-/// Per-kind rubric: only the one for this question's kind is sent.
-const gradeRubrics = <QuestionKind, String>{
-  QuestionKind.contents:
-      'Contents: consistent if the answer names at least one item that is '
-      'really inside and nothing that clearly is not.',
-  QuestionKind.marking:
-      'Stickers and labels: what it shows and where it is both matter; one '
-      'right and the other wrong is inconsistent.',
-  QuestionKind.attachment:
-      'Attachments: the kind of thing attached matters more than its exact '
-      'colour.',
-  QuestionKind.damage:
-      'Damage: the location matters. Right kind of damage in the wrong place '
-      'is inconsistent.',
-  QuestionKind.writing:
-      'Writing: the words must match closely; small spelling slips are fine.',
-  QuestionKind.brand:
-      'Brand: the named brand must be the same company; a guess like "some '
-      'sports brand" is unclear.',
-  QuestionKind.other:
-      'Other: consistent only if the answer clearly points at the same '
-      'distinguishing detail.',
-};
-
-String gradeSystemPrompt(QuestionKind kind) =>
-    [_rules, gradeRubrics[kind]!, _examples].join('\n');
+/// The rules, the skill for this question's kind (its rubric), and the
+/// examples.
+String gradeSystemPrompt(Skill skill) =>
+    [_rules, skill.body, _examples].join('\n');
 
 const gradeSchema = <String, dynamic>{
   'type': 'OBJECT',

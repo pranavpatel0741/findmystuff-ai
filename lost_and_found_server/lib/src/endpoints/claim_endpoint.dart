@@ -27,9 +27,12 @@ class ClaimEndpoint extends Endpoint {
     }
     final gemini = GeminiClient(apiKey: key);
     try {
-      return await Claims(
+      final model = GeminiModels.from(session.passwords).grade;
+      final view = await Claims(
         session,
-      ).answer(claimId, answers, GradeAgent(gemini));
+      ).answer(claimId, answers, GradeAgent(gemini, model: model));
+      session.log('Graded claim $claimId: ${gemini.usage}');
+      return view;
     } on GeminiException catch (e) {
       // Nothing was recorded: the claim still waits for answers, so the
       // claimant can send them again later.

@@ -15,6 +15,9 @@ fields:
   results: List<GradeResult>?
   gradeModel: String?
   gradePrompt: String?
+  # The skill (name@version) each answer was graded with, in question
+  # order; "none" where no model was asked.
+  gradeSkills: List<String>?
   answeredAt: DateTime?
 indexes:
   challenge_claim_idx:

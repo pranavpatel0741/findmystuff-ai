@@ -92,6 +92,11 @@ void main() {
           submit(category: ''),
           rejected('Pick what kind of item it is.'),
         );
+        await expectLater(
+          submit(category: 'Umbrella'),
+          rejected('Pick what kind of item it is.'),
+          reason: 'only listed categories: each has its skill',
+        );
       });
     });
 

@@ -27,6 +27,7 @@ abstract class Challenge
     this.results,
     this.gradeModel,
     this.gradePrompt,
+    this.gradeSkills,
     this.answeredAt,
   });
 
@@ -41,6 +42,7 @@ abstract class Challenge
     List<_i2.GradeResult>? results,
     String? gradeModel,
     String? gradePrompt,
+    List<String>? gradeSkills,
     DateTime? answeredAt,
   }) = _ChallengeImpl;
 
@@ -68,6 +70,11 @@ abstract class Challenge
             ),
       gradeModel: jsonSerialization['gradeModel'] as String?,
       gradePrompt: jsonSerialization['gradePrompt'] as String?,
+      gradeSkills: jsonSerialization['gradeSkills'] == null
+          ? null
+          : _i3.Protocol().deserialize<List<String>>(
+              jsonSerialization['gradeSkills'],
+            ),
       answeredAt: jsonSerialization['answeredAt'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['answeredAt']),
@@ -99,6 +106,8 @@ abstract class Challenge
 
   String? gradePrompt;
 
+  List<String>? gradeSkills;
+
   DateTime? answeredAt;
 
   @override
@@ -118,6 +127,7 @@ abstract class Challenge
     List<_i2.GradeResult>? results,
     String? gradeModel,
     String? gradePrompt,
+    List<String>? gradeSkills,
     DateTime? answeredAt,
   });
   @override
@@ -135,6 +145,7 @@ abstract class Challenge
         'results': results?.toJson(valueToJson: (v) => v.toJson()),
       if (gradeModel != null) 'gradeModel': gradeModel,
       if (gradePrompt != null) 'gradePrompt': gradePrompt,
+      if (gradeSkills != null) 'gradeSkills': gradeSkills?.toJson(),
       if (answeredAt != null) 'answeredAt': answeredAt?.toJson(),
     };
   }
@@ -188,6 +199,7 @@ class _ChallengeImpl extends Challenge {
     List<_i2.GradeResult>? results,
     String? gradeModel,
     String? gradePrompt,
+    List<String>? gradeSkills,
     DateTime? answeredAt,
   }) : super._(
          id: id,
@@ -200,6 +212,7 @@ class _ChallengeImpl extends Challenge {
          results: results,
          gradeModel: gradeModel,
          gradePrompt: gradePrompt,
+         gradeSkills: gradeSkills,
          answeredAt: answeredAt,
        );
 
@@ -218,6 +231,7 @@ class _ChallengeImpl extends Challenge {
     Object? results = _Undefined,
     Object? gradeModel = _Undefined,
     Object? gradePrompt = _Undefined,
+    Object? gradeSkills = _Undefined,
     Object? answeredAt = _Undefined,
   }) {
     return Challenge(
@@ -235,6 +249,9 @@ class _ChallengeImpl extends Challenge {
           : this.results?.map((e0) => e0).toList(),
       gradeModel: gradeModel is String? ? gradeModel : this.gradeModel,
       gradePrompt: gradePrompt is String? ? gradePrompt : this.gradePrompt,
+      gradeSkills: gradeSkills is List<String>?
+          ? gradeSkills
+          : this.gradeSkills?.map((e0) => e0).toList(),
       answeredAt: answeredAt is DateTime? ? answeredAt : this.answeredAt,
     );
   }
@@ -293,6 +310,13 @@ class ChallengeUpdateTable extends _i1.UpdateTable<ChallengeTable> {
     value,
   );
 
+  _i1.ColumnValue<List<String>, List<String>> gradeSkills(
+    List<String>? value,
+  ) => _i1.ColumnValue(
+    table.gradeSkills,
+    value,
+  );
+
   _i1.ColumnValue<DateTime, DateTime> answeredAt(DateTime? value) =>
       _i1.ColumnValue(
         table.answeredAt,
@@ -339,6 +363,10 @@ class ChallengeTable extends _i1.Table<int?> {
       'gradePrompt',
       this,
     );
+    gradeSkills = _i1.ColumnSerializable<List<String>>(
+      'gradeSkills',
+      this,
+    );
     answeredAt = _i1.ColumnDateTime(
       'answeredAt',
       this,
@@ -365,6 +393,8 @@ class ChallengeTable extends _i1.Table<int?> {
 
   late final _i1.ColumnString gradePrompt;
 
+  late final _i1.ColumnSerializable<List<String>> gradeSkills;
+
   late final _i1.ColumnDateTime answeredAt;
 
   @override
@@ -379,6 +409,7 @@ class ChallengeTable extends _i1.Table<int?> {
     results,
     gradeModel,
     gradePrompt,
+    gradeSkills,
     answeredAt,
   ];
 }

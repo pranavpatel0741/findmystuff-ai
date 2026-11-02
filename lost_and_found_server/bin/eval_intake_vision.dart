@@ -7,10 +7,15 @@
 // "Bag/Backpack"). For each item this writes <out-dir>/<item>/attributes.json
 // and <out-dir>/<item>/public.jpg, the blurred image for the human blur test,
 // and prints whether intake-vision found at least 3 distinguishing features.
+//
+// Results are saved per skill in eval/results/ and compared with the last
+// run; the exit code is non-zero if any skill does worse.
+// GEMINI_VISION_MODEL overrides the model. See eval/README.md for the photos.
 
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:lost_and_found_server/src/services/agents/eval_report.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/blur_view.dart';
@@ -31,7 +36,13 @@ Future<void> main(List<String> args) async {
     ..sort((a, b) => a.path.compareTo(b.path));
   final out = Directory(args[1])..createSync(recursive: true);
   final gemini = GeminiClient(apiKey: key);
-  final agent = IntakeVisionAgent(gemini);
+  final agent = IntakeVisionAgent(
+    gemini,
+    model:
+        Platform.environment['GEMINI_VISION_MODEL'] ??
+        GeminiModels.defaultVision,
+  );
+  final scores = <String, SkillScore>{};
   var passed = 0;
 
   try {
@@ -59,6 +70,12 @@ Future<void> main(List<String> args) async {
       final features = attributes.distinguishing.length;
       final ok = features >= _target;
       if (ok) passed++;
+      final score = scores.putIfAbsent(
+        agent.skillFor(category).id,
+        SkillScore.new,
+      );
+      score.total++;
+      if (ok) score.passed++;
 
       final itemOut = Directory('${out.path}/$name')..createSync();
       File('${itemOut.path}/attributes.json').writeAsStringSync(
@@ -87,7 +104,18 @@ Future<void> main(List<String> args) async {
   stdout.writeln(
     '\n$passed of ${items.length} items have at least $_target '
     'distinguishing features. Prompt ${IntakeVisionAgent.promptVersion}, '
-    'model ${IntakeVisionAgent.modelId}.',
+    'model ${agent.model}.',
   );
   stdout.writeln('Blurred images for the human test are in ${out.path}.');
+  final worse = EvalReport(
+    agent: 'intake-vision',
+    model: agent.model,
+    prompt: IntakeVisionAgent.promptVersion,
+    at: DateTime.now(),
+    skills: scores,
+    calls: gemini.usage.calls,
+    promptTokens: gemini.usage.promptTokens,
+    outputTokens: gemini.usage.outputTokens,
+  ).reportAndCompare(Directory('eval/results'), out: stdout);
+  if (worse) exitCode = 1;
 }

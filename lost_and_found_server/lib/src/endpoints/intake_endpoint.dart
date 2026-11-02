@@ -4,6 +4,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
+import '../services/categories.dart';
 import '../services/intake_vision_call.dart';
 import '../services/photo.dart';
 
@@ -40,7 +41,8 @@ class IntakeEndpoint extends Endpoint {
     if (place.length > maxLocationLength) {
       throw IntakeRejected(reason: 'Keep the location short.');
     }
-    if (category.trim().isEmpty) {
+    // Only the listed categories: each has its intake-vision skill.
+    if (!foundCategories.contains(category.trim())) {
       throw IntakeRejected(reason: 'Pick what kind of item it is.');
     }
 

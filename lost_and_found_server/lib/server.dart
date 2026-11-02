@@ -9,6 +9,7 @@ import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
 import 'src/services/email/smtp_email_service.dart';
 import 'src/services/admins.dart';
+import 'src/services/agents/skills/skill_registry.dart';
 import 'src/services/intake_vision_call.dart';
 import 'src/services/reembed.dart';
 import 'src/services/retention.dart';
@@ -19,6 +20,10 @@ import 'src/web/routes/root.dart';
 void run(List<String> args) async {
   // Initialize Serverpod and connect it with your generated code.
   final pod = Serverpod(args, Protocol(), Endpoints());
+
+  // Load and check the agents' skills now: a broken skill stops start-up
+  // instead of quietly changing a prompt later.
+  SkillRegistry.shipped;
 
   // Vision runs in the background after a finder submits.
   pod.registerFutureCall(IntakeVisionCall(), IntakeVisionCall.callName);

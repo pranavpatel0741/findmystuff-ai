@@ -427,12 +427,14 @@ Future<Uint8List?> sealedContentsPhoto(Session session, int itemId) async {
   return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
 }
 
-/// Records what vision read from the finder's contents photo.
+/// Records what vision read from the finder's contents photo, and the
+/// prompt version that read it.
 Future<void> recordContents(
   Session session,
   int itemId,
-  List<String> contents,
-) async {
+  List<String> contents, {
+  required String prompt,
+}) async {
   final sealed = await ItemSealed.db.findFirstRow(
     session,
     where: (t) => t.itemId.equals(itemId),
@@ -440,7 +442,7 @@ Future<void> recordContents(
   if (sealed == null) return;
   await ItemSealed.db.updateRow(
     session,
-    sealed.copyWith(contentsInside: contents),
+    sealed.copyWith(contentsInside: contents, contentsPrompt: prompt),
   );
 }
 
@@ -456,6 +458,7 @@ Future<void> recordVisionOutput(
   required String embeddingModel,
   String? visionModel,
   String? visionPrompt,
+  String? visionSkill,
   List<int>? piiFrames,
   bool? unverifiable,
   List<double>? imageEmbedding,
@@ -484,6 +487,7 @@ Future<void> recordVisionOutput(
       embeddingModel: embeddingModel,
       visionModel: visionModel,
       visionPrompt: visionPrompt,
+      visionSkill: visionSkill,
       piiFrames: piiFrames,
       unverifiable: unverifiable,
       imageEmbedding: imageEmbedding,

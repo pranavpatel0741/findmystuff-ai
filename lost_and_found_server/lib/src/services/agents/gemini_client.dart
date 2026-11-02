@@ -28,6 +28,61 @@ class GeminiException implements Exception {
       'GeminiException(${statusCode ?? 'bad response'}): $message';
 }
 
+/// Which Gemini models the agents use. Read from the server's passwords
+/// (`config/passwords.yaml` or `SERVERPOD_PASSWORD_<name>`), so a model
+/// Google retires can be replaced without a code change.
+/// `dart run bin/check_gemini.dart` says whether each one is available.
+class GeminiModels {
+  const GeminiModels({
+    this.vision = defaultVision,
+    this.grade = defaultGrade,
+    this.embedding = defaultEmbedding,
+  });
+
+  factory GeminiModels.from(Map<String, String> passwords) => GeminiModels(
+    vision: passwords['geminiVisionModel'] ?? defaultVision,
+    grade: passwords['geminiGradeModel'] ?? defaultGrade,
+    embedding: passwords['geminiEmbeddingModel'] ?? defaultEmbedding,
+  );
+
+  static const defaultVision = 'gemini-3.8-flash';
+  static const defaultGrade = 'gemini-3.8-flash';
+
+  /// Multimodal, so text and images share one vector space. Changing it
+  /// makes every stored vector stale until re-embedded.
+  static const defaultEmbedding = 'gemini-embedding-2';
+
+  final String vision;
+  final String grade;
+  final String embedding;
+}
+
+/// Tokens used by a [GeminiClient], so cost per item can be measured.
+class GeminiUsage {
+  int calls = 0;
+  int promptTokens = 0;
+  int outputTokens = 0;
+
+  void _add(Map<String, dynamic>? metadata) {
+    calls++;
+    promptTokens += (metadata?['promptTokenCount'] as num?)?.toInt() ?? 0;
+    outputTokens += (metadata?['candidatesTokenCount'] as num?)?.toInt() ?? 0;
+  }
+
+  @override
+  String toString() =>
+      '$calls calls, $promptTokens prompt + $outputTokens output tokens';
+}
+
+/// A model Gemini offers, and what it can do.
+class GeminiModelInfo {
+  GeminiModelInfo(this.id, this.methods);
+
+  /// Without the `models/` prefix, as the agents name it.
+  final String id;
+  final Set<String> methods;
+}
+
 /// The one place the server talks to Gemini.
 class GeminiClient implements JsonModel {
   GeminiClient({
@@ -48,6 +103,9 @@ class GeminiClient implements JsonModel {
 
   /// How long one request may take before it counts as no answer.
   static const requestTimeout = Duration(seconds: 60);
+
+  /// Tokens used by [generateJson] calls so far.
+  final usage = GeminiUsage();
 
   @override
   Future<Map<String, dynamic>> generateJson({
@@ -72,12 +130,39 @@ class GeminiClient implements JsonModel {
         'temperature': temperature,
       },
     });
+    usage._add(body['usageMetadata'] as Map<String, dynamic>?);
     try {
       final text = body['candidates'][0]['content']['parts'][0]['text'];
       return jsonDecode(text as String) as Map<String, dynamic>;
     } catch (e) {
       throw GeminiException('Response was not the expected JSON: $e');
     }
+  }
+
+  /// Every model this key can use.
+  Future<List<GeminiModelInfo>> listModels() async {
+    final response = await _http
+        .get(
+          Uri.parse('$_api?pageSize=1000'),
+          headers: {'x-goog-api-key': _apiKey},
+        )
+        .timeout(requestTimeout);
+    if (response.statusCode != 200) {
+      throw GeminiException(
+        _errorMessage(response.body),
+        statusCode: response.statusCode,
+      );
+    }
+    return [
+      for (final m in (jsonDecode(response.body)['models'] as List? ?? []))
+        GeminiModelInfo(
+          '${m['name']}'.replaceFirst('models/', ''),
+          {
+            for (final x in (m['supportedGenerationMethods'] as List? ?? []))
+              '$x',
+          },
+        ),
+    ];
   }
 
   /// Embeds [text] with [model] at [dimensions].

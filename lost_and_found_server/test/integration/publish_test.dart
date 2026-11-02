@@ -150,8 +150,9 @@ void main() {
       expect(blurred.width, lessThanOrEqualTo(800));
 
       final sealed = (await admin().itemSealed(id))!;
-      expect(sealed.visionModel, IntakeVisionAgent.modelId);
+      expect(sealed.visionModel, GeminiModels.defaultVision);
       expect(sealed.visionPrompt, IntakeVisionAgent.promptVersion);
+      expect(sealed.visionSkill, startsWith('intake-vision-bags@'));
       expect(sealed.unverifiable, isFalse);
       expect(sealed.attributes, contains('concert sticker'));
 

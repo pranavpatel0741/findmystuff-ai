@@ -1,7 +1,9 @@
+import '../skills/skill_registry.dart';
+
 /// intake-vision prompt. Bump [intakeVisionPromptVersion] on any change: it
 /// is stored with every result so outputs can be traced to the prompt that
 /// made them.
-const intakeVisionPromptVersion = 'intake-vision/2';
+const intakeVisionPromptVersion = 'intake-vision/3';
 
 const _rules = '''
 You read photographs of one found item for a university lost-and-found
@@ -26,28 +28,11 @@ Rules:
 - uncertain: things you could not decide.
 ''';
 
-/// Short, text-only examples: images would cost far more context than they
-/// teach. They show the hard cases: a rich item, a plain one, an unreadable
-/// brand, and a frame with a name on it.
-const _examples = '''
-Examples (photos described in words):
-
-Photos: navy backpack; faded concert sticker low on the back panel; left
-strap frayed near the buckle; "NF" on the zip pull.
-{"category":["backpack"],"colours":[{"name":"navy","confidence":0.9}],
-"brand":{"value":"The North Face","confidence":0.6,"visible_where":"NF on zip pull"},
-"material":"nylon","condition":{"wear":"moderate","notes":"fraying left strap"},
-"distinguishing":[{"feature":"sticker","detail":"faded concert sticker, lower back panel","confidence":0.9},
-{"feature":"damage","detail":"left strap frayed near the buckle","confidence":0.8}],
-"text_visible":[{"text":"NF","where":"zip pull"}],"contents_visible":[],
-"uncertain":[],"pii_detected":false,"pii_frames":[]}
-
-Photos: plain black folding umbrella, closed, no marks.
-{"category":["umbrella"],"colours":[{"name":"black","confidence":0.95}],
-"material":"polyester","condition":{"wear":"light","notes":""},
-"distinguishing":[],"text_visible":[],"contents_visible":[],
-"uncertain":["whether the handle is wood or plastic"],"pii_detected":false,"pii_frames":[]}
-
+/// The one example every call carries: the hard case that applies to any
+/// kind of item, a brand too worn to read and a frame with a name on it.
+/// Category examples live in each skill, so a call carries only its own.
+const _baseExample = '''
+Example (photos described in words):
 Photos: grey water bottle with a worn logo too faded to read; frame 2 shows a
 label with a handwritten name.
 {"category":["water bottle"],"colours":[{"name":"grey","confidence":0.85}],
@@ -58,12 +43,12 @@ label with a handwritten name.
 "uncertain":["brand: logo too worn to read"],"pii_detected":true,"pii_frames":[2]}
 ''';
 
-/// The system prompt, with the checklist for the finder's category when
-/// there is one.
-String intakeVisionSystemPrompt(String? skill) => [
+/// The system prompt: the rules, the skill for the finder's category, and
+/// the shared example.
+String intakeVisionSystemPrompt(Skill skill) => [
   _rules,
-  if (skill != null) 'For this kind of item:\n$skill\n',
-  _examples,
+  'For this kind of item:\n${skill.body}\n',
+  _baseExample,
 ].join('\n');
 
 /// Response schema (Gemini's OpenAPI subset).

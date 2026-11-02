@@ -200,6 +200,26 @@ void main() {
       }
     });
 
+    test('the skill each answer was graded with is recorded', () async {
+      final view = await claims(_owner).open(await reportFor(_owner), item);
+      await answer(_owner, view.claimId, ['consistent', 'unclear', 'unclear']);
+
+      final s = admin().build();
+      final challenge = (await Challenge.db.findFirstRow(
+        s,
+        where: (t) => t.claimId.equals(view.claimId),
+      ))!;
+      expect(challenge.gradeSkills, hasLength(3));
+      expect(challenge.gradeSkills!.first, 'grade-contents@1');
+      expect(challenge.gradeModel, GeminiModels.defaultGrade);
+
+      final sealed = await ScopedSession(
+        s,
+        scope: SessionScope.admin,
+      ).itemSealed(item);
+      expect(sealed!.contentsPrompt, IntakeVisionAgent.contentsPromptVersion);
+    });
+
     test('grading: one answer and one feature per call, quoted', () async {
       final view = await claims(_owner).open(await reportFor(_owner), item);
       final grader = _Grader(['consistent', 'consistent', 'inconsistent']);
@@ -295,6 +315,7 @@ void main() {
             results: List.filled(3, GradeResult.unclear),
             gradeModel: 'm',
             gradePrompt: 'p',
+            gradeSkills: List.filled(3, 's'),
             status: status,
           );
 

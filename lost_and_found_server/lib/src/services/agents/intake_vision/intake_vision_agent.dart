@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../categories.dart';
 import '../gemini_client.dart';
+import '../skills/skill_registry.dart';
 import 'attributes.dart';
 import 'prompt.dart';
-import 'skills.dart';
 
 /// Agent 1, intake-vision: turns a finder's photos into structured, sealed
 /// attributes.
@@ -12,13 +13,23 @@ import 'skills.dart';
 /// It takes photos and the finder's category tap, and nothing else: it never
 /// receives or returns anything about a claimant.
 class IntakeVisionAgent {
-  IntakeVisionAgent(this._model);
+  IntakeVisionAgent(
+    this._model, {
+    this.model = GeminiModels.defaultVision,
+    SkillRegistry? skills,
+  }) : _skills = skills ?? SkillRegistry.shipped;
 
-  /// Pinned; stored with every result along with [promptVersion].
-  static const modelId = 'gemini-3.7-flash';
+  /// Stored with every result, with [promptVersion] and the skill used.
+  final String model;
   static const promptVersion = intakeVisionPromptVersion;
+  static const contentsPromptVersion = intakeContentsPromptVersion;
 
   final JsonModel _model;
+  final SkillRegistry _skills;
+
+  /// The skill for a category tap. A category from before the list was
+  /// fixed gets the general one.
+  Skill skillFor(String category) => foundCategoryOrOther(category, _skills);
 
   Future<VisionAttributes> analyze(
     List<Uint8List> photos, {
@@ -26,7 +37,7 @@ class IntakeVisionAgent {
   }) async {
     if (photos.isEmpty) throw ArgumentError('No photos to analyse');
     final json = await _model.generateJson(
-      model: modelId,
+      model: model,
       system: intakeVisionSystemPrompt(skillFor(category)),
       schema: intakeVisionSchema,
       parts: [
@@ -52,7 +63,7 @@ class IntakeVisionAgent {
   /// Lists what is visible in the finder's photo of the inside of the item.
   Future<List<String>> readContents(Uint8List photo) async {
     final json = await _model.generateJson(
-      model: modelId,
+      model: model,
       system: intakeContentsPrompt,
       schema: intakeContentsSchema,
       parts: [
@@ -75,3 +86,11 @@ class IntakeVisionAgent {
       ? 'image/png'
       : 'image/jpeg';
 }
+
+/// The intake-vision skill for [category], or the general one for a
+/// category not on the list.
+Skill foundCategoryOrOther(String category, SkillRegistry skills) =>
+    skills.skillFor(
+      SkillRegistry.intakeVisionAgent,
+      foundCategories.contains(category) ? category : 'Other',
+    );

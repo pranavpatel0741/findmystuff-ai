@@ -39,13 +39,15 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
     }
 
     final gemini = GeminiClient(apiKey: key);
+    final models = GeminiModels.from(session.passwords);
     try {
       await process(
         session,
         job,
-        agent: IntakeVisionAgent(gemini),
-        embedder: GeminiEmbedder(gemini),
+        agent: IntakeVisionAgent(gemini, model: models.vision),
+        embedder: GeminiEmbedder(gemini, model: models.embedding),
       );
+      session.log('Intake item ${job.itemId}: ${gemini.usage}');
     } catch (e) {
       if (job.attempt < retryDelays.length) {
         session.log(
@@ -112,8 +114,9 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
       embedding: embedding,
       embeddingModel: embedder.model,
       imageEmbedding: imageEmbedding,
-      visionModel: IntakeVisionAgent.modelId,
+      visionModel: agent.model,
       visionPrompt: IntakeVisionAgent.promptVersion,
+      visionSkill: agent.skillFor(job.category).id,
       piiFrames: attributes.piiFrames,
       unverifiable: attributes.unverifiable,
     );
@@ -125,6 +128,7 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         session,
         job.itemId,
         await agent.readContents(contentsPhoto),
+        prompt: IntakeVisionAgent.contentsPromptVersion,
       );
     }
 

@@ -17,6 +17,7 @@ COPY --from=build /app/server /app/server
 COPY --from=build /app/config/ /app/config/
 COPY --from=build /app/web/ /app/web/
 COPY --from=build /app/migrations/ /app/migrations/
+COPY --from=build /app/skills/ /app/skills/
 COPY --from=build /app/lib/src/generated/protocol.yaml /app/lib/src/generated/protocol.yaml
 
 

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../generated/protocol.dart';
 import '../../challenge.dart';
 import '../gemini_client.dart';
+import '../skills/skill_registry.dart';
 import 'prompt.dart';
 
 /// Agent 6, grade: one claimant answer against one sealed feature, one call
@@ -12,12 +13,23 @@ import 'prompt.dart';
 /// confidence, no summary, and no release decision: the pass rule is
 /// applied in code ([challengePassed]) and a person decides.
 class GradeAgent {
-  GradeAgent(this._model);
+  GradeAgent(
+    this._model, {
+    this.model = GeminiModels.defaultGrade,
+    SkillRegistry? skills,
+  }) : _skills = skills ?? SkillRegistry.shipped;
 
-  static const modelId = 'gemini-3.7-flash';
+  /// Stored with every graded challenge, with [promptVersion] and the
+  /// skills used.
+  final String model;
   static const promptVersion = gradePromptVersion;
 
   final JsonModel _model;
+  final SkillRegistry _skills;
+
+  /// The skill (rubric) for a question kind.
+  Skill skillFor(QuestionKind kind) =>
+      _skills.skillFor(SkillRegistry.gradeAgent, kind.name);
 
   Future<GradeResult> grade({
     required ChallengeFeature feature,
@@ -32,8 +44,8 @@ class GradeAgent {
     }
 
     final json = await _model.generateJson(
-      model: modelId,
-      system: gradeSystemPrompt(feature.kind),
+      model: model,
+      system: gradeSystemPrompt(skillFor(feature.kind)),
       schema: gradeSchema,
       temperature: 0,
       parts: [

@@ -93,7 +93,11 @@ class ReembedCall extends FutureCall<IntakeJob> {
     if (key == null || key.isEmpty) return;
     final gemini = GeminiClient(apiKey: key);
     try {
-      final done = await reembedListed(session, GeminiEmbedder(gemini));
+      final model = GeminiModels.from(session.passwords).embedding;
+      final done = await reembedListed(
+        session,
+        GeminiEmbedder(gemini, model: model),
+      );
       session.log('Re-embedded $done listed items');
     } finally {
       gemini.close();

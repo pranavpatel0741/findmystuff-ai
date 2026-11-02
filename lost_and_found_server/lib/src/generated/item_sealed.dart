@@ -21,9 +21,11 @@ abstract class ItemSealed
     this.sharpImageKeys,
     this.contentsImageKey,
     this.contentsInside,
+    this.contentsPrompt,
     this.attributes,
     this.visionModel,
     this.visionPrompt,
+    this.visionSkill,
     this.piiFrames,
     this.unverifiable,
     this.embedding,
@@ -37,9 +39,11 @@ abstract class ItemSealed
     List<String>? sharpImageKeys,
     String? contentsImageKey,
     List<String>? contentsInside,
+    String? contentsPrompt,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
+    String? visionSkill,
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
@@ -62,9 +66,11 @@ abstract class ItemSealed
           : _i2.Protocol().deserialize<List<String>>(
               jsonSerialization['contentsInside'],
             ),
+      contentsPrompt: jsonSerialization['contentsPrompt'] as String?,
       attributes: jsonSerialization['attributes'] as String?,
       visionModel: jsonSerialization['visionModel'] as String?,
       visionPrompt: jsonSerialization['visionPrompt'] as String?,
+      visionSkill: jsonSerialization['visionSkill'] as String?,
       piiFrames: jsonSerialization['piiFrames'] == null
           ? null
           : _i2.Protocol().deserialize<List<int>>(
@@ -100,11 +106,15 @@ abstract class ItemSealed
 
   List<String>? contentsInside;
 
+  String? contentsPrompt;
+
   String? attributes;
 
   String? visionModel;
 
   String? visionPrompt;
+
+  String? visionSkill;
 
   List<int>? piiFrames;
 
@@ -128,9 +138,11 @@ abstract class ItemSealed
     List<String>? sharpImageKeys,
     String? contentsImageKey,
     List<String>? contentsInside,
+    String? contentsPrompt,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
+    String? visionSkill,
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
@@ -146,9 +158,11 @@ abstract class ItemSealed
       if (sharpImageKeys != null) 'sharpImageKeys': sharpImageKeys?.toJson(),
       if (contentsImageKey != null) 'contentsImageKey': contentsImageKey,
       if (contentsInside != null) 'contentsInside': contentsInside?.toJson(),
+      if (contentsPrompt != null) 'contentsPrompt': contentsPrompt,
       if (attributes != null) 'attributes': attributes,
       if (visionModel != null) 'visionModel': visionModel,
       if (visionPrompt != null) 'visionPrompt': visionPrompt,
+      if (visionSkill != null) 'visionSkill': visionSkill,
       if (piiFrames != null) 'piiFrames': piiFrames?.toJson(),
       if (unverifiable != null) 'unverifiable': unverifiable,
       if (embedding != null) 'embedding': embedding?.toJson(),
@@ -201,9 +215,11 @@ class _ItemSealedImpl extends ItemSealed {
     List<String>? sharpImageKeys,
     String? contentsImageKey,
     List<String>? contentsInside,
+    String? contentsPrompt,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
+    String? visionSkill,
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
@@ -215,9 +231,11 @@ class _ItemSealedImpl extends ItemSealed {
          sharpImageKeys: sharpImageKeys,
          contentsImageKey: contentsImageKey,
          contentsInside: contentsInside,
+         contentsPrompt: contentsPrompt,
          attributes: attributes,
          visionModel: visionModel,
          visionPrompt: visionPrompt,
+         visionSkill: visionSkill,
          piiFrames: piiFrames,
          unverifiable: unverifiable,
          embedding: embedding,
@@ -235,9 +253,11 @@ class _ItemSealedImpl extends ItemSealed {
     Object? sharpImageKeys = _Undefined,
     Object? contentsImageKey = _Undefined,
     Object? contentsInside = _Undefined,
+    Object? contentsPrompt = _Undefined,
     Object? attributes = _Undefined,
     Object? visionModel = _Undefined,
     Object? visionPrompt = _Undefined,
+    Object? visionSkill = _Undefined,
     Object? piiFrames = _Undefined,
     Object? unverifiable = _Undefined,
     Object? embedding = _Undefined,
@@ -256,9 +276,13 @@ class _ItemSealedImpl extends ItemSealed {
       contentsInside: contentsInside is List<String>?
           ? contentsInside
           : this.contentsInside?.map((e0) => e0).toList(),
+      contentsPrompt: contentsPrompt is String?
+          ? contentsPrompt
+          : this.contentsPrompt,
       attributes: attributes is String? ? attributes : this.attributes,
       visionModel: visionModel is String? ? visionModel : this.visionModel,
       visionPrompt: visionPrompt is String? ? visionPrompt : this.visionPrompt,
+      visionSkill: visionSkill is String? ? visionSkill : this.visionSkill,
       piiFrames: piiFrames is List<int>?
           ? piiFrames
           : this.piiFrames?.map((e0) => e0).toList(),
@@ -304,6 +328,12 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
     value,
   );
 
+  _i1.ColumnValue<String, String> contentsPrompt(String? value) =>
+      _i1.ColumnValue(
+        table.contentsPrompt,
+        value,
+      );
+
   _i1.ColumnValue<String, String> attributes(String? value) => _i1.ColumnValue(
     table.attributes,
     value,
@@ -319,6 +349,11 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
         table.visionPrompt,
         value,
       );
+
+  _i1.ColumnValue<String, String> visionSkill(String? value) => _i1.ColumnValue(
+    table.visionSkill,
+    value,
+  );
 
   _i1.ColumnValue<List<int>, List<int>> piiFrames(List<int>? value) =>
       _i1.ColumnValue(
@@ -370,6 +405,10 @@ class ItemSealedTable extends _i1.Table<int?> {
       'contentsInside',
       this,
     );
+    contentsPrompt = _i1.ColumnString(
+      'contentsPrompt',
+      this,
+    );
     attributes = _i1.ColumnString(
       'attributes',
       this,
@@ -380,6 +419,10 @@ class ItemSealedTable extends _i1.Table<int?> {
     );
     visionPrompt = _i1.ColumnString(
       'visionPrompt',
+      this,
+    );
+    visionSkill = _i1.ColumnString(
+      'visionSkill',
       this,
     );
     piiFrames = _i1.ColumnSerializable<List<int>>(
@@ -414,11 +457,15 @@ class ItemSealedTable extends _i1.Table<int?> {
 
   late final _i1.ColumnSerializable<List<String>> contentsInside;
 
+  late final _i1.ColumnString contentsPrompt;
+
   late final _i1.ColumnString attributes;
 
   late final _i1.ColumnString visionModel;
 
   late final _i1.ColumnString visionPrompt;
+
+  late final _i1.ColumnString visionSkill;
 
   late final _i1.ColumnSerializable<List<int>> piiFrames;
 
@@ -437,9 +484,11 @@ class ItemSealedTable extends _i1.Table<int?> {
     sharpImageKeys,
     contentsImageKey,
     contentsInside,
+    contentsPrompt,
     attributes,
     visionModel,
     visionPrompt,
+    visionSkill,
     piiFrames,
     unverifiable,
     embedding,
