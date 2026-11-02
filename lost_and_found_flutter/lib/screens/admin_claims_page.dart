@@ -5,6 +5,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import '../widgets/agent_access_panel.dart';
 
 /// The staff console: what needs attention, claims to decide, and items in
 /// the office. Every release is signed here by a person (I4); staff see
@@ -15,7 +16,7 @@ class AdminClaimsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Staff console'),
@@ -28,11 +29,17 @@ class AdminClaimsPage extends StatelessWidget {
               Tab(text: 'Overview'),
               Tab(text: 'Claims'),
               Tab(text: 'Items'),
+              Tab(text: 'Assistants'),
             ],
           ),
         ),
         body: const TabBarView(
-          children: [_OverviewTab(), _ClaimsTab(), _ItemsTab()],
+          children: [
+            _OverviewTab(),
+            _ClaimsTab(),
+            _ItemsTab(),
+            AgentAccessPanel(kind: AgentKind.staff),
+          ],
         ),
       ),
     );

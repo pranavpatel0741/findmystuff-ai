@@ -155,6 +155,19 @@ class ApiService {
 
   Future<RetentionReport> runRetention() => client.admin.runRetention();
 
+  // ---- AI assistant access ----
+
+  Future<AgentTokenCreated> createAgentToken(
+    AgentKind kind,
+    String label,
+    int days,
+  ) => client.agentAccess.createToken(kind, label, days);
+
+  Future<List<AgentToken>> myAgentTokens() => client.agentAccess.myTokens();
+
+  Future<void> revokeAgentToken(UuidValue id) =>
+      client.agentAccess.revokeToken(id);
+
   Future<bool> isAdmin() async {
     try {
       return await client.claim.isAdmin();

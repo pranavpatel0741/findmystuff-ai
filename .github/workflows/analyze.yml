@@ -24,3 +24,7 @@ jobs:
       - name: Analyze
         working-directory: lost_and_found_server
         run: dart analyze --fatal-infos
+
+      - name: Analyze the MCP/A2A adapters
+        working-directory: findmystuff_agents
+        run: dart pub get && dart analyze --fatal-infos

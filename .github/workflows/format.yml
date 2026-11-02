@@ -25,6 +25,7 @@ jobs:
           (cd lost_and_found_server && dart pub get)
           (cd lost_and_found_client && dart pub get)
           (cd lost_and_found_flutter && flutter pub get)
+          (cd findmystuff_agents && dart pub get)
 
       - name: Check formatting
         run: dart format --set-exit-if-changed .
