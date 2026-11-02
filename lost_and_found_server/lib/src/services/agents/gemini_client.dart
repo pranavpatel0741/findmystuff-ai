@@ -207,7 +207,7 @@ class GeminiClient implements JsonModel {
       'content': {
         'parts': [part],
       },
-      if (taskType != null) 'taskType': taskType,
+      'taskType': ?taskType,
       'outputDimensionality': dimensions,
     });
     final values = (body['embedding']?['values'] as List?)

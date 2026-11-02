@@ -136,7 +136,7 @@ final class ScopedSession {
       _summaryColumns,
       where: where.join(' AND '),
       parameters: {
-        if (ids != null) 'ids': ids,
+        'ids': ?ids,
       },
       orderBy: '"dateLostFound" DESC, "id" DESC',
       limit: limit,
@@ -224,7 +224,7 @@ final class ScopedSession {
         return saved.copyWith(imageUrls: item.imageUrls);
       });
     } catch (_) {
-      for (final key in [...keys, if (contentsKey != null) contentsKey]) {
+      for (final key in [...keys, ?contentsKey]) {
         await _session.storage.deleteFile(storageId: _sealedStorage, path: key);
       }
       rethrow;
@@ -244,7 +244,7 @@ final class ScopedSession {
     List<double>? imageVector,
     required String embeddingModel,
   }) async {
-    final keys = await _storeSharpImages(_session, [if (photo != null) photo]);
+    final keys = await _storeSharpImages(_session, [?photo]);
     return LossReport.db.insertRow(
       _session,
       LossReport(
@@ -402,12 +402,10 @@ Future<List<ByteData>> sealedPhotos(Session session, int itemId) async {
   );
   return [
     for (final key in sealed?.sharpImageKeys ?? const <String>[])
-      if (await session.storage.retrieveFile(
-            storageId: _sealedStorage,
-            path: key,
-          )
-          case final data?)
-        data,
+      ?await session.storage.retrieveFile(
+        storageId: _sealedStorage,
+        path: key,
+      ),
   ];
 }
 
