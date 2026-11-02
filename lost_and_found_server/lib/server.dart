@@ -10,6 +10,8 @@ import 'src/generated/protocol.dart';
 import 'src/services/email/smtp_email_service.dart';
 import 'src/services/admins.dart';
 import 'src/services/intake_vision_call.dart';
+import 'src/services/reembed.dart';
+import 'src/services/retention.dart';
 import 'src/web/routes/app_config_route.dart';
 import 'src/web/routes/root.dart';
 
@@ -20,6 +22,10 @@ void run(List<String> args) async {
 
   // Vision runs in the background after a finder submits.
   pod.registerFutureCall(IntakeVisionCall(), IntakeVisionCall.callName);
+  // Retention runs daily, deleting photos and vectors no longer needed.
+  pod.registerFutureCall(RetentionCall(), RetentionCall.callName);
+  // Re-embeds listed items search cannot compare yet.
+  pod.registerFutureCall(ReembedCall(), ReembedCall.callName);
 
   // Initialize authentication services for the server.
   // Token managers will be used to validate and issue authentication keys,
@@ -47,6 +53,7 @@ void run(List<String> args) async {
               session,
               accounts: {email: authUserId},
               adminEmails: adminEmailsFrom(pod.getPassword('adminEmails')),
+              transaction: transaction,
             ),
       ),
     ],
@@ -96,6 +103,8 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+
+  await RetentionCall.schedule(pod, after: const Duration(minutes: 5));
 
   // Keep the admin scope in line with the admin email list.
   final session = await pod.createSession(enableLogging: false);

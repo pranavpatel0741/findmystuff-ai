@@ -1,0 +1,450 @@
+part of 'seal.dart';
+
+// Re-matching, re-embedding, retention and the staff console.
+// Server-internal functions take a raw Session and never return sealed data
+// to a client; the console goes through an admin-scoped ScopedSession.
+//
+// Updates name the columns they change rather than writing back a whole row
+// read earlier, so one job cannot undo another's change in between.
+
+/// The search vector of a listed found item, or null if it has none from
+/// [model].
+Future<MatchCandidate?> listedCandidate(
+  Session session,
+  int itemId, {
+  required String model,
+}) async {
+  final item = await Item.db.findById(session, itemId);
+  if (item == null ||
+      item.type != ItemType.found ||
+      item.status != ItemStatus.active) {
+    return null;
+  }
+  final sealed = await ItemSealed.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(itemId) & t.embeddingModel.equals(model),
+  );
+  final text = sealed?.embedding;
+  if (text == null || text.isEmpty) return null;
+  return MatchCandidate(
+    itemId: itemId,
+    intakeDate: item.dateLostFound,
+    text: text,
+    image: sealed!.imageEmbedding,
+  );
+}
+
+/// A listed item search cannot see: it has no vector from the current
+/// embedding model. Server-internal.
+typedef StaleItem = ({
+  int itemId,
+  String category,
+  String location,
+  String? attributes,
+});
+
+/// Listed found items with no search vector from [model], with what is
+/// needed to build one. Server-internal.
+Future<List<StaleItem>> staleListedItems(
+  Session session, {
+  required String model,
+}) async {
+  final listed = await Item.db.find(
+    session,
+    where: (t) =>
+        t.type.equals(ItemType.found) & t.status.equals(ItemStatus.active),
+  );
+  if (listed.isEmpty) return [];
+  final sealed = {
+    for (final s in await ItemSealed.db.find(
+      session,
+      where: (t) => t.itemId.inSet({for (final i in listed) i.id!}),
+    ))
+      s.itemId: s,
+  };
+  return [
+    for (final i in listed)
+      if (sealed[i.id] == null ||
+          sealed[i.id]!.embeddingModel != model ||
+          (sealed[i.id]!.embedding?.isEmpty ?? true))
+        (
+          itemId: i.id!,
+          category: i.category,
+          location: i.location,
+          attributes: sealed[i.id]?.attributes,
+        ),
+  ];
+}
+
+/// Replaces item [itemId]'s search vectors with ones from [model].
+Future<void> recordSearchVectors(
+  Session session,
+  int itemId, {
+  required List<double> text,
+  List<double>? image,
+  required String model,
+}) async {
+  final updated = await ItemSealed.db.updateWhere(
+    session,
+    columnValues: (t) => [
+      t.embedding(text),
+      t.imageEmbedding(image),
+      t.embeddingModel(model),
+    ],
+    where: (t) => t.itemId.equals(itemId),
+  );
+  if (updated.isEmpty) {
+    await ItemSealed.db.insertRow(
+      session,
+      ItemSealed(
+        itemId: itemId,
+        embedding: text,
+        imageEmbedding: image,
+        embeddingModel: model,
+      ),
+    );
+  }
+}
+
+/// The sealed text a challenge is built and graded from. Server-internal:
+/// call it only after checking the caller may claim the item, and never
+/// return it.
+Future<SealedSummary?> sealedSummaryFor(Session session, int itemId) async {
+  final sealed = await ItemSealed.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(itemId),
+  );
+  return sealed == null ? null : _summaryOf(sealed);
+}
+
+/// Open loss reports whose vectors came from [model].
+Future<List<LossReport>> openReportsFor(
+  Session session, {
+  required String model,
+}) => LossReport.db.find(
+  session,
+  where: (t) =>
+      t.state.equals(LossReportState.open) & t.embeddingModel.equals(model),
+);
+
+/// Flags [reports] as having new possible matches. Returns the ones newly
+/// flagged, so their seekers are told only once. A report closed or purged
+/// since it was read is left alone.
+Future<List<LossReport>> markAlerted(
+  Session session,
+  List<LossReport> reports,
+) async {
+  if (reports.isEmpty) return [];
+  return LossReport.db.updateWhere(
+    session,
+    columnValues: (t) => [t.alertedAt(DateTime.now().toUtc())],
+    where: (t) =>
+        t.id.inSet(<int>{for (final r in reports) r.id!}) &
+        t.state.equals(LossReportState.open) &
+        t.alertedAt.equals(null) &
+        t.purgedAt.equals(null),
+  );
+}
+
+/// Deletes an item's photos (sharp, contents and blurred) and its sealed
+/// detail, keeping the item row and every claim record (I6).
+Future<void> purgeItemData(
+  Session session,
+  Item item, {
+  required String reason,
+}) async {
+  final sealed = await ItemSealed.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(item.id!),
+  );
+  for (final key in [
+    ...?sealed?.sharpImageKeys,
+    if (sealed?.contentsImageKey != null) sealed!.contentsImageKey!,
+  ]) {
+    await session.storage.deleteFile(storageId: _sealedStorage, path: key);
+  }
+  final view = await ItemPublic.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(item.id!),
+  );
+  if (view != null) {
+    await session.storage.deleteFile(
+      storageId: _publicStorage,
+      path: view.blurredImageKey,
+    );
+    await ItemPublic.db.deleteRow(session, view);
+  }
+  if (sealed != null) await ItemSealed.db.deleteRow(session, sealed);
+  final purged = await Item.db.updateById(
+    session,
+    item.id!,
+    columnValues: (t) => [t.purgedAt(DateTime.now().toUtc())],
+  );
+  await _audit(
+    session,
+    'item',
+    item.id!,
+    purged!.status.name,
+    purged.status.name,
+    null,
+    reason: 'photos and sealed detail deleted: $reason',
+  );
+}
+
+/// Released items whose release was signed before [before] and whose data
+/// is still held.
+Future<List<Item>> releasedBefore(Session session, DateTime before) async {
+  final decisions = await ClaimDecision.db.find(
+    session,
+    where: (t) => t.released.equals(true) & (t.signedAt < before),
+  );
+  if (decisions.isEmpty) return [];
+  final claims = await Claim.db.find(
+    session,
+    where: (t) => t.id.inSet(<int>{for (final d in decisions) d.claimId}),
+  );
+  return Item.db.find(
+    session,
+    where: (t) =>
+        t.id.inSet(<int>{for (final c in claims) c.itemId}) &
+        t.status.equals(ItemStatus.claimed) &
+        t.purgedAt.equals(null),
+  );
+}
+
+/// Deletes a loss report's photo and search vectors, closing it if it is
+/// still open. The report itself and its result sets stay (I6).
+Future<void> purgeLossReport(Session session, LossReport report) async {
+  final key = report.photoKey;
+  if (key != null) {
+    await session.storage.deleteFile(storageId: _sealedStorage, path: key);
+  }
+  final now = DateTime.now().toUtc();
+  final purged = await LossReport.db.updateById(
+    session,
+    report.id!,
+    columnValues: (t) => [
+      t.photoKey(null),
+      t.textVector(null),
+      t.imageVector(null),
+      t.purgedAt(now),
+    ],
+  );
+  final closed = await LossReport.db.updateWhere(
+    session,
+    columnValues: (t) => [
+      t.state(LossReportState.closed),
+      t.closedAt(now),
+    ],
+    where: (t) =>
+        t.id.equals(report.id!) & t.state.equals(LossReportState.open),
+  );
+  if (purged != null && closed.isNotEmpty) {
+    await _audit(
+      session,
+      'loss_report',
+      report.id!,
+      LossReportState.open.name,
+      LossReportState.closed.name,
+      null,
+      reason: 'retention',
+    );
+  }
+}
+
+/// Loss reports still holding data: closed before [closedBefore], or filed
+/// before [filedBefore].
+Future<List<LossReport>> reportsToPurge(
+  Session session, {
+  required DateTime closedBefore,
+  required DateTime filedBefore,
+}) => LossReport.db.find(
+  session,
+  where: (t) =>
+      t.purgedAt.equals(null) &
+      ((t.closedAt < closedBefore) | (t.filedAt < filedBefore)),
+);
+
+extension SeekerReports on ScopedSession {
+  /// How many loss reports the caller has filed since [since].
+  Future<int> ownLossReportsFiledSince(DateTime since) => LossReport.db.count(
+    _session,
+    where: (t) => t.userId.equals(_me) & (t.filedAt > since),
+  );
+
+  /// Clears the "new possible matches" flag on the caller's own report.
+  Future<LossReport> clearOwnAlert(LossReport report) async {
+    if (report.userId != _me) throw StateError('Not the seeker');
+    return (await LossReport.db.updateById(
+      _session,
+      report.id!,
+      columnValues: (t) => [t.alertedAt(null)],
+    ))!;
+  }
+
+  /// The seeker found it, or gave up: stop re-matching their report.
+  Future<LossReport?> closeOwnLossReport(int reportId) async {
+    final report = await ownLossReport(reportId);
+    if (report == null) return null;
+    final closed = await LossReport.db.updateWhere(
+      _session,
+      columnValues: (t) => [
+        t.state(LossReportState.closed),
+        t.closedAt(DateTime.now().toUtc()),
+      ],
+      where: (t) =>
+          t.id.equals(reportId) &
+          t.userId.equals(_me) &
+          t.state.equals(LossReportState.open),
+    );
+    if (closed.isEmpty) return report;
+    await _audit(
+      _session,
+      'loss_report',
+      reportId,
+      LossReportState.open.name,
+      LossReportState.closed.name,
+      _me,
+    );
+    return closed.single;
+  }
+}
+
+/// What staff see of an item's sealed record: text only, never photo
+/// paths. Server-internal.
+class SealedSummary {
+  const SealedSummary({
+    required this.attributes,
+    required this.contentsInside,
+    required this.piiFrames,
+    required this.unverifiable,
+  });
+
+  final String? attributes;
+  final List<String> contentsInside;
+  final List<int> piiFrames;
+  final bool unverifiable;
+}
+
+SealedSummary _summaryOf(ItemSealed r) => SealedSummary(
+  attributes: r.attributes,
+  contentsInside: r.contentsInside ?? const [],
+  piiFrames: r.piiFrames ?? const [],
+  unverifiable: r.unverifiable ?? false,
+);
+
+extension Console on ScopedSession {
+  Future<List<Item>> foundItems() async {
+    _requireAdmin('items');
+    return Item.db.find(
+      _session,
+      where: (t) => t.type.equals(ItemType.found),
+      orderBy: (t) => t.dateLostFound,
+      orderDescending: true,
+    );
+  }
+
+  /// The sealed fields the console shows, by item id.
+  Future<Map<int, SealedSummary>> sealedFor(Set<int> itemIds) async {
+    _requireAdmin('item_sealed');
+    if (itemIds.isEmpty) return {};
+    final rows = await ItemSealed.db.find(
+      _session,
+      where: (t) => t.itemId.inSet(itemIds),
+    );
+    return {for (final r in rows) r.itemId: _summaryOf(r)};
+  }
+
+  Future<List<Claim>> allClaims() async {
+    _requireAdmin('claims');
+    return Claim.db.find(_session);
+  }
+
+  Future<List<LossReport>> openLossReports() async {
+    _requireAdmin('loss_report');
+    return LossReport.db.find(
+      _session,
+      where: (t) => t.state.equals(LossReportState.open),
+    );
+  }
+
+  Future<Item> setBin(Item item, String? bin) async {
+    _requireAdmin('items');
+    final updated = await Item.db.updateById(
+      _session,
+      item.id!,
+      columnValues: (t) => [t.bin(bin)],
+    );
+    await _audit(
+      _session,
+      'item',
+      item.id!,
+      updated!.status.name,
+      updated.status.name,
+      _me,
+      reason: 'bin ${bin ?? '(none)'}',
+    );
+    return updated;
+  }
+
+  /// Staff disposed of the item: record it, then purge its photos and
+  /// sealed detail. An item already released or disposed of stays as it
+  /// is; the item is locked so a release cannot slip in between.
+  Future<void> disposeItem(Item item, {String? note}) async {
+    _requireAdmin('items');
+    await _session.db.transaction((transaction) async {
+      await _lockItem(_session, item.id!, transaction);
+      final current = (await Item.db.findById(
+        _session,
+        item.id!,
+        transaction: transaction,
+      ))!;
+      if (current.status == ItemStatus.claimed ||
+          current.status == ItemStatus.disposed) {
+        throw ClaimRejected(reason: 'That item has already left the office.');
+      }
+      await Item.db.updateById(
+        _session,
+        item.id!,
+        columnValues: (t) => [t.status(ItemStatus.disposed)],
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        item.id!,
+        current.status.name,
+        ItemStatus.disposed.name,
+        _me,
+        reason: note,
+        transaction: transaction,
+      );
+      // Every open claim on it ends: nobody can collect it now.
+      for (final claim in await Claim.db.find(
+        _session,
+        where: (t) =>
+            t.itemId.equals(item.id!) & t.status.inSet(_openClaimStates),
+        transaction: transaction,
+      )) {
+        await Claim.db.updateById(
+          _session,
+          claim.id!,
+          columnValues: (t) => [t.status(ClaimStatus.rejected)],
+          transaction: transaction,
+        );
+        await _audit(
+          _session,
+          'claim',
+          claim.id!,
+          claim.status.name,
+          ClaimStatus.rejected.name,
+          _me,
+          reason: 'item disposed of',
+          transaction: transaction,
+        );
+      }
+    });
+    final fresh = await Item.db.findById(_session, item.id!);
+    await purgeItemData(_session, fresh!, reason: 'disposed of');
+  }
+}

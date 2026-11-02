@@ -9,6 +9,8 @@ fields:
   description: String
   category: String
   location: String
+  # Storage bin the item is kept in, set by staff.
+  bin: String?
   dateLostFound: DateTime
   status: ItemStatus
   # Auth user who reported it. Null only on rows created before reporters
@@ -24,6 +26,8 @@ fields:
   # report's filing time against this, so it is set at publication, never at
   # intake.
   firstPublicVisibility: DateTime?
+  # When photos and sealed detail were deleted under the retention policy.
+  purgedAt: DateTime?
   createdAt: DateTime?, scope=serverOnly
   updatedAt: DateTime?, scope=serverOnly
 indexes:

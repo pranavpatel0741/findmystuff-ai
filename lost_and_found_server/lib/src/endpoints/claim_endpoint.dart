@@ -35,6 +35,11 @@ class ClaimEndpoint extends Endpoint {
     }
   }
 
+  /// The questions of one of the caller's claims still waiting for
+  /// answers, to come back to it later.
+  Future<ChallengeView> myChallenge(Session session, int claimId) =>
+      Claims(session).challenge(claimId);
+
   Future<List<ClaimView>> myClaims(Session session) => Claims(session).mine();
 
   /// Whether the caller can review claims, so the app can show the screen.

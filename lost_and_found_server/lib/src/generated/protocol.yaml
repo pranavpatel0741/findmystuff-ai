@@ -14,9 +14,18 @@ admin:
   - release:
   - reject:
   - allowRetry:
+  - overview:
+  - items:
+  - item:
+  - setBin:
+  - retryPipeline:
+  - disposeItem:
+  - exportItemsCsv:
+  - runRetention:
 claim:
   - openClaim:
   - answerChallenge:
+  - myChallenge:
   - myClaims:
   - isAdmin:
 googlePlaces:
@@ -27,12 +36,11 @@ intake:
 items:
   - getById:
   - getMyReports:
-  - updateStatus:
-  - deleteItem:
 search:
   - fileLossReport:
   - searchAgain:
   - myLossReports:
+  - closeLossReport:
 userProfile:
   - getMyProfile:
   - upsertMyProfile:

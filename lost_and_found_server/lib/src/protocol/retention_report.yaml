@@ -1,0 +1,5 @@
+# What a retention run deleted.
+class: RetentionReport
+fields:
+  itemsPurged: int
+  reportsPurged: int

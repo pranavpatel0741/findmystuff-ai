@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../services/claims.dart';
+import '../services/console.dart';
 
 /// Claim review for lost-and-found staff. Only accounts with the admin scope
 /// (granted from the admin email list) can call any of this.
@@ -38,4 +39,36 @@ class AdminEndpoint extends Endpoint {
   /// Lets the claimant try once more, started in person.
   Future<void> allowRetry(Session session, int claimId) =>
       Claims(session).allowRetry(claimId);
+
+  // ---- Items ----
+
+  Future<AdminOverview> overview(Session session) =>
+      Console(session).overview();
+
+  /// [filter]: "received", "flagged", "disposal", or "all".
+  Future<List<AdminItemView>> items(Session session, String filter) =>
+      Console(session).items(filter);
+
+  Future<AdminItemView> item(Session session, int itemId) =>
+      Console(session).item(itemId);
+
+  Future<AdminItemView> setBin(Session session, int itemId, String? bin) =>
+      Console(session).setBin(itemId, bin);
+
+  /// Runs the intake pipeline again for an item stuck in received.
+  Future<void> retryPipeline(Session session, int itemId) =>
+      Console(session).retryPipeline(itemId);
+
+  /// Records that staff disposed of an item, and purges its photos and
+  /// sealed detail.
+  Future<void> disposeItem(Session session, int itemId, {String? note}) =>
+      Console(session).dispose(itemId, note: note);
+
+  /// Items as CSV: the export allow-list's columns only.
+  Future<String> exportItemsCsv(Session session) =>
+      Console(session).exportCsv();
+
+  /// Runs the retention policy now instead of waiting for the daily run.
+  Future<RetentionReport> runRetention(Session session) =>
+      Console(session).retention();
 }

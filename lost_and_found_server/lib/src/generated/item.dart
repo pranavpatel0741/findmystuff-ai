@@ -24,6 +24,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required this.description,
     required this.category,
     required this.location,
+    this.bin,
     required this.dateLostFound,
     required this.status,
     this.reporterId,
@@ -31,6 +32,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     this.flags,
     this.intakeMillis,
     this.firstPublicVisibility,
+    this.purgedAt,
     this.createdAt,
     this.updatedAt,
   });
@@ -42,6 +44,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required String description,
     required String category,
     required String location,
+    String? bin,
     required DateTime dateLostFound,
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
@@ -49,6 +52,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
     DateTime? firstPublicVisibility,
+    DateTime? purgedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _ItemImpl;
@@ -61,6 +65,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       description: jsonSerialization['description'] as String,
       category: jsonSerialization['category'] as String,
       location: jsonSerialization['location'] as String,
+      bin: jsonSerialization['bin'] as String?,
       dateLostFound: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['dateLostFound'],
       ),
@@ -86,6 +91,9 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
           : _i1.DateTimeJsonExtension.fromJson(
               jsonSerialization['firstPublicVisibility'],
             ),
+      purgedAt: jsonSerialization['purgedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['purgedAt']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -112,6 +120,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   String location;
 
+  String? bin;
+
   DateTime dateLostFound;
 
   _i3.ItemStatus status;
@@ -125,6 +135,8 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
   int? intakeMillis;
 
   DateTime? firstPublicVisibility;
+
+  DateTime? purgedAt;
 
   DateTime? createdAt;
 
@@ -143,6 +155,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     String? description,
     String? category,
     String? location,
+    String? bin,
     DateTime? dateLostFound,
     _i3.ItemStatus? status,
     _i1.UuidValue? reporterId,
@@ -150,6 +163,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
     DateTime? firstPublicVisibility,
+    DateTime? purgedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -163,6 +177,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'description': description,
       'category': category,
       'location': location,
+      if (bin != null) 'bin': bin,
       'dateLostFound': dateLostFound.toJson(),
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
@@ -171,6 +186,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       if (intakeMillis != null) 'intakeMillis': intakeMillis,
       if (firstPublicVisibility != null)
         'firstPublicVisibility': firstPublicVisibility?.toJson(),
+      if (purgedAt != null) 'purgedAt': purgedAt?.toJson(),
       if (createdAt != null) 'createdAt': createdAt?.toJson(),
       if (updatedAt != null) 'updatedAt': updatedAt?.toJson(),
     };
@@ -186,6 +202,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'description': description,
       'category': category,
       'location': location,
+      if (bin != null) 'bin': bin,
       'dateLostFound': dateLostFound.toJson(),
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
@@ -194,6 +211,7 @@ abstract class Item implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       if (intakeMillis != null) 'intakeMillis': intakeMillis,
       if (firstPublicVisibility != null)
         'firstPublicVisibility': firstPublicVisibility?.toJson(),
+      if (purgedAt != null) 'purgedAt': purgedAt?.toJson(),
     };
   }
 
@@ -237,6 +255,7 @@ class _ItemImpl extends Item {
     required String description,
     required String category,
     required String location,
+    String? bin,
     required DateTime dateLostFound,
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
@@ -244,6 +263,7 @@ class _ItemImpl extends Item {
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
     DateTime? firstPublicVisibility,
+    DateTime? purgedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) : super._(
@@ -253,6 +273,7 @@ class _ItemImpl extends Item {
          description: description,
          category: category,
          location: location,
+         bin: bin,
          dateLostFound: dateLostFound,
          status: status,
          reporterId: reporterId,
@@ -260,6 +281,7 @@ class _ItemImpl extends Item {
          flags: flags,
          intakeMillis: intakeMillis,
          firstPublicVisibility: firstPublicVisibility,
+         purgedAt: purgedAt,
          createdAt: createdAt,
          updatedAt: updatedAt,
        );
@@ -275,6 +297,7 @@ class _ItemImpl extends Item {
     String? description,
     String? category,
     String? location,
+    Object? bin = _Undefined,
     DateTime? dateLostFound,
     _i3.ItemStatus? status,
     Object? reporterId = _Undefined,
@@ -282,6 +305,7 @@ class _ItemImpl extends Item {
     Object? flags = _Undefined,
     Object? intakeMillis = _Undefined,
     Object? firstPublicVisibility = _Undefined,
+    Object? purgedAt = _Undefined,
     Object? createdAt = _Undefined,
     Object? updatedAt = _Undefined,
   }) {
@@ -292,6 +316,7 @@ class _ItemImpl extends Item {
       description: description ?? this.description,
       category: category ?? this.category,
       location: location ?? this.location,
+      bin: bin is String? ? bin : this.bin,
       dateLostFound: dateLostFound ?? this.dateLostFound,
       status: status ?? this.status,
       reporterId: reporterId is _i1.UuidValue? ? reporterId : this.reporterId,
@@ -305,6 +330,7 @@ class _ItemImpl extends Item {
       firstPublicVisibility: firstPublicVisibility is DateTime?
           ? firstPublicVisibility
           : this.firstPublicVisibility,
+      purgedAt: purgedAt is DateTime? ? purgedAt : this.purgedAt,
       createdAt: createdAt is DateTime? ? createdAt : this.createdAt,
       updatedAt: updatedAt is DateTime? ? updatedAt : this.updatedAt,
     );
@@ -337,6 +363,11 @@ class ItemUpdateTable extends _i1.UpdateTable<ItemTable> {
 
   _i1.ColumnValue<String, String> location(String value) => _i1.ColumnValue(
     table.location,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> bin(String? value) => _i1.ColumnValue(
+    table.bin,
     value,
   );
 
@@ -378,6 +409,12 @@ class ItemUpdateTable extends _i1.UpdateTable<ItemTable> {
         value,
       );
 
+  _i1.ColumnValue<DateTime, DateTime> purgedAt(DateTime? value) =>
+      _i1.ColumnValue(
+        table.purgedAt,
+        value,
+      );
+
   _i1.ColumnValue<DateTime, DateTime> createdAt(DateTime? value) =>
       _i1.ColumnValue(
         table.createdAt,
@@ -415,6 +452,10 @@ class ItemTable extends _i1.Table<int?> {
       'location',
       this,
     );
+    bin = _i1.ColumnString(
+      'bin',
+      this,
+    );
     dateLostFound = _i1.ColumnDateTime(
       'dateLostFound',
       this,
@@ -440,6 +481,10 @@ class ItemTable extends _i1.Table<int?> {
       'firstPublicVisibility',
       this,
     );
+    purgedAt = _i1.ColumnDateTime(
+      'purgedAt',
+      this,
+    );
     createdAt = _i1.ColumnDateTime(
       'createdAt',
       this,
@@ -462,6 +507,8 @@ class ItemTable extends _i1.Table<int?> {
 
   late final _i1.ColumnString location;
 
+  late final _i1.ColumnString bin;
+
   late final _i1.ColumnDateTime dateLostFound;
 
   late final _i1.ColumnEnum<_i3.ItemStatus> status;
@@ -473,6 +520,8 @@ class ItemTable extends _i1.Table<int?> {
   late final _i1.ColumnInt intakeMillis;
 
   late final _i1.ColumnDateTime firstPublicVisibility;
+
+  late final _i1.ColumnDateTime purgedAt;
 
   late final _i1.ColumnDateTime createdAt;
 
@@ -486,12 +535,14 @@ class ItemTable extends _i1.Table<int?> {
     description,
     category,
     location,
+    bin,
     dateLostFound,
     status,
     reporterId,
     flags,
     intakeMillis,
     firstPublicVisibility,
+    purgedAt,
     createdAt,
     updatedAt,
   ];

@@ -7,3 +7,6 @@ values:
   - claimed
   - matched
   - closed
+  # Held past the retention period and disposed of by staff. Photos and
+  # sealed detail are purged; the record stays (I6).
+  - disposed

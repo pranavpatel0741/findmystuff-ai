@@ -20,6 +20,7 @@ abstract class ResultSet
     required this.reportId,
     required this.shownAt,
     required this.itemIds,
+    this.skippedItemIds,
   });
 
   factory ResultSet({
@@ -27,6 +28,7 @@ abstract class ResultSet
     required int reportId,
     required DateTime shownAt,
     required List<int> itemIds,
+    List<int>? skippedItemIds,
   }) = _ResultSetImpl;
 
   factory ResultSet.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -37,6 +39,11 @@ abstract class ResultSet
       itemIds: _i2.Protocol().deserialize<List<int>>(
         jsonSerialization['itemIds'],
       ),
+      skippedItemIds: jsonSerialization['skippedItemIds'] == null
+          ? null
+          : _i2.Protocol().deserialize<List<int>>(
+              jsonSerialization['skippedItemIds'],
+            ),
     );
   }
 
@@ -53,6 +60,8 @@ abstract class ResultSet
 
   List<int> itemIds;
 
+  List<int>? skippedItemIds;
+
   @override
   _i1.Table<int?> get table => t;
 
@@ -64,6 +73,7 @@ abstract class ResultSet
     int? reportId,
     DateTime? shownAt,
     List<int>? itemIds,
+    List<int>? skippedItemIds,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -73,6 +83,7 @@ abstract class ResultSet
       'reportId': reportId,
       'shownAt': shownAt.toJson(),
       'itemIds': itemIds.toJson(),
+      if (skippedItemIds != null) 'skippedItemIds': skippedItemIds?.toJson(),
     };
   }
 
@@ -119,11 +130,13 @@ class _ResultSetImpl extends ResultSet {
     required int reportId,
     required DateTime shownAt,
     required List<int> itemIds,
+    List<int>? skippedItemIds,
   }) : super._(
          id: id,
          reportId: reportId,
          shownAt: shownAt,
          itemIds: itemIds,
+         skippedItemIds: skippedItemIds,
        );
 
   /// Returns a shallow copy of this [ResultSet]
@@ -135,12 +148,16 @@ class _ResultSetImpl extends ResultSet {
     int? reportId,
     DateTime? shownAt,
     List<int>? itemIds,
+    Object? skippedItemIds = _Undefined,
   }) {
     return ResultSet(
       id: id is int? ? id : this.id,
       reportId: reportId ?? this.reportId,
       shownAt: shownAt ?? this.shownAt,
       itemIds: itemIds ?? this.itemIds.map((e0) => e0).toList(),
+      skippedItemIds: skippedItemIds is List<int>?
+          ? skippedItemIds
+          : this.skippedItemIds?.map((e0) => e0).toList(),
     );
   }
 }
@@ -164,6 +181,12 @@ class ResultSetUpdateTable extends _i1.UpdateTable<ResultSetTable> {
         table.itemIds,
         value,
       );
+
+  _i1.ColumnValue<List<int>, List<int>> skippedItemIds(List<int>? value) =>
+      _i1.ColumnValue(
+        table.skippedItemIds,
+        value,
+      );
 }
 
 class ResultSetTable extends _i1.Table<int?> {
@@ -181,6 +204,10 @@ class ResultSetTable extends _i1.Table<int?> {
       'itemIds',
       this,
     );
+    skippedItemIds = _i1.ColumnSerializable<List<int>>(
+      'skippedItemIds',
+      this,
+    );
   }
 
   late final ResultSetUpdateTable updateTable;
@@ -191,12 +218,15 @@ class ResultSetTable extends _i1.Table<int?> {
 
   late final _i1.ColumnSerializable<List<int>> itemIds;
 
+  late final _i1.ColumnSerializable<List<int>> skippedItemIds;
+
   @override
   List<_i1.Column> get columns => [
     id,
     reportId,
     shownAt,
     itemIds,
+    skippedItemIds,
   ];
 }
 

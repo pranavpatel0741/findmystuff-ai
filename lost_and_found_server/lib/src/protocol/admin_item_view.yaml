@@ -1,0 +1,20 @@
+# One item as staff see it: sealed text included, but never the sharp
+# photos, which do not leave the server (I5).
+class: AdminItemView
+fields:
+  id: int
+  category: String
+  status: ItemStatus
+  location: String
+  bin: String?
+  flags: List<IntakeFlag>
+  intakeDate: DateTime
+  firstPublicVisibility: DateTime?
+  blurredImageUrl: String?
+  # Distinguishing features, as intake-vision recorded them.
+  features: List<String>
+  contentsInside: List<String>
+  personalDetailsInFrames: List<int>
+  unverifiable: bool
+  dueForDisposal: bool
+  purged: bool

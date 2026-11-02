@@ -8,6 +8,7 @@ import '../generated/protocol.dart';
 import '../services/match.dart';
 
 part 'claims.dart';
+part 'operations.dart';
 
 /// The only columns another user may read. Every other column of every
 /// table, including any table or column added later, is SEALED (I1).
@@ -121,7 +122,6 @@ final class ScopedSession {
   /// Summaries of reports, newest first. [ids] limits to those reports.
   Future<List<ItemSummary>> summaries({
     List<int>? ids,
-    String? category,
     int? limit,
     int? offset,
   }) async {
@@ -130,7 +130,6 @@ final class ScopedSession {
     final where = [
       '"status" <> \'${ItemStatus.received.name}\'',
       if (ids != null) '"id" = ANY(@ids)',
-      if (category != null) '"category" = @category',
     ];
     final rows = await _select(
       'items',
@@ -138,7 +137,6 @@ final class ScopedSession {
       where: where.join(' AND '),
       parameters: {
         if (ids != null) 'ids': ids,
-        if (category != null) 'category': category,
       },
       orderBy: '"dateLostFound" DESC, "id" DESC',
       limit: limit,
@@ -233,16 +231,6 @@ final class ScopedSession {
     }
   }
 
-  Future<Item> updateOwnItem(Item item) async {
-    if (item.reporterId != _me) throw StateError('Not the reporter');
-    return Item.db.updateRow(_session, item);
-  }
-
-  Future<void> deleteOwnItem(Item item) async {
-    if (item.reporterId != _me) throw StateError('Not the reporter');
-    await Item.db.deleteRow(_session, item);
-  }
-
   // ---- The seeker's own loss reports ----
 
   /// Files a loss report as the caller's. The optional [photo] goes to
@@ -335,9 +323,9 @@ final class ScopedSession {
 /// server, and callers turn the ids back into [ItemSummary]s through a
 /// claimant-scoped session.
 ///
-/// Returns how many listed items were skipped for lacking such a vector, so
-/// they are not silently forgotten.
-Future<(List<MatchCandidate>, int skipped)> matchCandidates(
+/// Also returns the listed items skipped for lacking such a vector, so they
+/// are recorded and re-embedded rather than silently missed.
+Future<(List<MatchCandidate>, List<int> skipped)> matchCandidates(
   Session session, {
   required String model,
 }) async {
@@ -346,7 +334,7 @@ Future<(List<MatchCandidate>, int skipped)> matchCandidates(
     where: (t) =>
         t.type.equals(ItemType.found) & t.status.equals(ItemStatus.active),
   );
-  if (listed.isEmpty) return (<MatchCandidate>[], 0);
+  if (listed.isEmpty) return (<MatchCandidate>[], <int>[]);
   final sealed = await ItemSealed.db.find(
     session,
     where: (t) =>
@@ -364,7 +352,14 @@ Future<(List<MatchCandidate>, int skipped)> matchCandidates(
           image: s.imageEmbedding,
         ),
   ];
-  return (candidates, listed.length - candidates.length);
+  final searchable = {for (final c in candidates) c.itemId};
+  return (
+    candidates,
+    [
+      for (final i in listed)
+        if (!searchable.contains(i.id)) i.id!,
+    ],
+  );
 }
 
 /// The photo a seeker attached to [report], for re-embedding. Never send it
@@ -379,19 +374,21 @@ Future<Uint8List?> lossReportPhoto(Session session, LossReport report) async {
   return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
 }
 
-/// Records what loss report [reportId] was shown, even when it was nothing
-/// (I6).
+/// Records what loss report [reportId] was shown, even when it was nothing,
+/// and which listed items it could not be compared with (I6).
 Future<void> recordResultSet(
   Session session,
   int reportId,
-  List<int> itemIds,
-) async {
+  List<int> itemIds, {
+  List<int> skipped = const [],
+}) async {
   await ResultSet.db.insertRow(
     session,
     ResultSet(
       reportId: reportId,
       shownAt: DateTime.now().toUtc(),
       itemIds: itemIds,
+      skippedItemIds: skipped.isEmpty ? null : skipped,
     ),
   );
 }
@@ -470,9 +467,10 @@ Future<void> recordVisionOutput(
       transaction: transaction,
     );
     if (item == null) return;
-    await Item.db.updateRow(
+    await Item.db.updateById(
       session,
-      item.copyWith(title: title, description: description),
+      itemId,
+      columnValues: (t) => [t.title(title), t.description(description)],
       transaction: transaction,
     );
     final sealed = await ItemSealed.db.findFirstRow(
@@ -538,16 +536,27 @@ Future<void> publishItem(
       ),
       transaction: transaction,
     );
-    await Item.db.updateRow(
+    await Item.db.updateById(
       session,
-      item.copyWith(
-        status: item.status == ItemStatus.received
-            ? ItemStatus.active
-            : item.status,
-        firstPublicVisibility: now,
-      ),
+      itemId,
+      columnValues: (t) => [
+        if (item.status == ItemStatus.received) t.status(ItemStatus.active),
+        t.firstPublicVisibility(now),
+      ],
       transaction: transaction,
     );
+    if (item.status == ItemStatus.received) {
+      await _audit(
+        session,
+        'item',
+        itemId,
+        ItemStatus.received.name,
+        ItemStatus.active.name,
+        null,
+        reason: 'published',
+        transaction: transaction,
+      );
+    }
   });
 }
 

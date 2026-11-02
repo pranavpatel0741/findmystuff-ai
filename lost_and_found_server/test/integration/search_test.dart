@@ -7,6 +7,7 @@ import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
+import 'package:lost_and_found_server/src/services/reembed.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
 
@@ -279,6 +280,72 @@ void main() {
       expect(stored!.photoKey, isNotNull);
       expect(stored.textVector, isNotNull);
       expect(stored.imageVector, isNotNull);
+    });
+
+    test(
+      'an item search cannot compare yet is recorded, then re-embedded',
+      () async {
+        // As after the embedding model changes, or for an item listed before
+        // vectors were kept.
+        await ItemSealed.db.updateWhere(
+          as(_admin, {Scope.admin}).build(),
+          columnValues: (t) => [
+            t.embedding(null),
+            t.imageEmbedding(null),
+            t.embeddingModel(null),
+          ],
+          where: (t) => t.itemId.equals(backpack),
+        );
+        final text = 'navy North Face backpack with a concert sticker';
+        final missed = await search.file(seeker(), text: text, fields: []);
+        expect(missed.items.map((i) => i.id), isNot(contains(backpack)));
+        expect(
+          (await resultSets(missed.reportId)).single.skippedItemIds,
+          [backpack],
+          reason: 'a miss is never silent',
+        );
+
+        final done = await reembedListed(
+          as(_admin, {Scope.admin}).build(),
+          HashingEmbedder(),
+        );
+        expect(done, 1);
+        final found = await search.searchAgain(seeker(), missed.reportId);
+        expect(found.items.map((i) => i.id), contains(backpack));
+        expect((await resultSets(missed.reportId)).last.skippedItemIds, isNull);
+      },
+    );
+
+    test('reports per day are capped; searching again is not', () async {
+      final first = await search.file(seeker(), text: 'navy bag', fields: []);
+      for (var i = 1; i < LossSearch.maxReportsPerDay; i++) {
+        await search.file(seeker(), text: 'navy bag $i', fields: []);
+      }
+      await expectLater(
+        search.file(seeker(), text: 'one more', fields: []),
+        throwsA(isA<LossReportRejected>()),
+      );
+      await search.searchAgain(seeker(), first.reportId);
+      // Someone else is not held to this seeker's count.
+      await search.file(seeker(_other), text: 'navy bag', fields: []);
+    });
+
+    test('a report with too many details is refused', () async {
+      await expectLater(
+        search.file(
+          seeker(),
+          text: 'bag',
+          fields: [
+            for (var i = 0; i <= LossSearch.maxFields; i++)
+              LossField(
+                field: LossFieldType.colour,
+                value: 'navy $i',
+                sure: true,
+              ),
+          ],
+        ),
+        throwsA(isA<LossReportRejected>()),
+      );
     });
 
     test('found items are indexed with an image vector too', () async {

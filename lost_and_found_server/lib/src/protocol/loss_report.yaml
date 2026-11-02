@@ -11,6 +11,13 @@ fields:
   lostAt: DateTime?
   filedAt: DateTime
   state: LossReportState
+  # A newly listed item may match this report. Cleared when the seeker
+  # searches again. Says nothing about which item or how close.
+  alertedAt: DateTime?
+  closedAt: DateTime?
+  # When the photo and search vectors were deleted under the retention
+  # policy.
+  purgedAt: DateTime?, scope=serverOnly
   # Private-storage path of the seeker's optional photo.
   photoKey: String?, scope=serverOnly
   textVector: List<double>?, scope=serverOnly

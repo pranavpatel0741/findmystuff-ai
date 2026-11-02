@@ -8,6 +8,9 @@ fields:
   reportId: int, relation(parent=loss_report, onDelete=Cascade)
   shownAt: DateTime
   itemIds: List<int>
+  # Listed items it could not be compared with: no vector from the current
+  # embedding model yet. Recorded so a miss is never silent.
+  skippedItemIds: List<int>?
 indexes:
   result_set_report_idx:
     fields: reportId

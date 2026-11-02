@@ -44,4 +44,37 @@ void main() {
       expect(await scopesOf(session, student), isEmpty);
     });
   });
+
+  // Real transactions, as at sign-up: the default rollback runs every test
+  // in one shared transaction, which hides this.
+  withServerpod(
+    'Admin list at sign-up',
+    rollbackDatabase: RollbackDatabase.disabled,
+    (
+      sessionBuilder,
+      endpoints,
+    ) {
+      const users = AuthUsers();
+
+      test('sees the account its own transaction just created', () async {
+        final session = sessionBuilder.build();
+        final id = await session.db.transaction((transaction) async {
+          final user = await users.create(session, transaction: transaction);
+          await applyAdminList(
+            session,
+            accounts: {'staff@uni.edu': user.id},
+            adminEmails: {'staff@uni.edu'},
+            transaction: transaction,
+          );
+          return user.id;
+        });
+        addTearDown(() => users.delete(session, authUserId: id));
+
+        expect(
+          (await users.get(session, authUserId: id)).scopeNames,
+          contains(Scope.admin.name),
+        );
+      });
+    },
+  );
 }

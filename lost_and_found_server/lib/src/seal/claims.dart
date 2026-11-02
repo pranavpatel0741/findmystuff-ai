@@ -1,27 +1,39 @@
 part of 'seal.dart';
 
-/// What opening a claim needs, read from the sealed store. Server-internal.
+/// What opening a claim needs. Holds nothing sealed: the questions are
+/// chosen from [sealedSummaryFor], which only server-internal code calls.
 class ClaimContext {
   ClaimContext({
-    required this.item,
-    required this.sealed,
-    required this.report,
+    required this.itemId,
+    required this.category,
+    required this.reportId,
     required this.previousSelections,
-    required this.priorClaim,
   });
 
-  final Item item;
-  final ItemSealed? sealed;
-  final LossReport report;
+  final int itemId;
+  final String category;
+  final int reportId;
 
   /// Feature keys every earlier claim on this item was asked about.
   final List<List<String>> previousSelections;
-
-  /// The caller's most recent claim on this item, if any.
-  final Claim? priorClaim;
 }
 
-/// A claim with everything recorded about it. Server-internal.
+/// A claim as its claimant may hold it: their claim, its questions and the
+/// item's category. No item row and nothing sealed. Server-internal; the
+/// claimant gets a ClaimView or ChallengeView.
+class OwnClaim {
+  OwnClaim({
+    required this.claim,
+    required this.challenge,
+    required this.category,
+  });
+
+  final Claim claim;
+  final Challenge challenge;
+  final String category;
+}
+
+/// A claim with everything recorded about it, for staff. Server-internal.
 class ClaimRecord {
   ClaimRecord({
     required this.claim,
@@ -37,6 +49,17 @@ class ClaimRecord {
   final ItemSealed? sealed;
   final LossReport report;
 }
+
+/// Claim states a person still has to act on.
+const _openClaimStates = {
+  ClaimStatus.challenged,
+  ClaimStatus.inReview,
+  ClaimStatus.notVerified,
+};
+
+const _alreadyTried =
+    'You’ve already tried to claim this item. Ask the lost-and-found '
+    'office if you’d like another try.';
 
 extension ClaimStore on ScopedSession {
   // ---- Claimant ----
@@ -54,20 +77,22 @@ extension ClaimStore on ScopedSession {
     );
     if (!shown.any((r) => r.itemIds.contains(itemId))) return null;
 
-    final item = await Item.db.findById(_session, itemId);
+    // Through the allow-list, like any claimant read of an item.
+    final item = (await select('items', [
+      'id',
+      'type',
+      'category',
+      'status',
+    ], id: itemId)).firstOrNull;
     if (item == null ||
-        item.type != ItemType.found ||
-        item.status != ItemStatus.active) {
+        ItemType.fromJson(item['type']) != ItemType.found ||
+        ItemStatus.fromJson(item['status']) != ItemStatus.active) {
       return null;
     }
-    final sealed = await ItemSealed.db.findFirstRow(
-      _session,
-      where: (t) => t.itemId.equals(itemId),
-    );
     final claims = await Claim.db.find(
       _session,
       where: (t) => t.itemId.equals(itemId),
-      orderBy: (t) => t.openedAt,
+      orderBy: (t) => t.id,
     );
     final challenges = claims.isEmpty
         ? <Challenge>[]
@@ -75,40 +100,64 @@ extension ClaimStore on ScopedSession {
             _session,
             where: (t) => t.claimId.inSet({for (final c in claims) c.id!}),
           );
-    final mine = [
-      for (final c in claims)
-        if (c.claimantId == _me) c,
-    ];
     return ClaimContext(
-      item: item,
-      sealed: sealed,
-      report: report,
+      itemId: itemId,
+      category: item['category'] as String,
+      reportId: reportId,
       previousSelections: [for (final c in challenges) c.featureKeys],
-      priorClaim: mine.lastOrNull,
     );
   }
 
-  /// Opens a claim with its challenge, as the caller's.
-  Future<ClaimRecord> insertClaim(
+  /// Opens a claim with its challenge, as the caller's. Checks again, with
+  /// the item locked, that it is still listed and the caller has no
+  /// attempt left over: two opens sent at once get one claim.
+  Future<OwnClaim> insertClaim(
     ClaimContext context, {
     required List<String> featureKeys,
     required List<String> questions,
     required int required,
     required bool unverifiable,
   }) {
-    final listedAt = context.item.firstPublicVisibility;
     return _session.db.transaction((transaction) async {
+      await _lockItem(_session, context.itemId, transaction);
+      final item = await Item.db.findById(
+        _session,
+        context.itemId,
+        transaction: transaction,
+      );
+      if (item == null ||
+          item.type != ItemType.found ||
+          item.status != ItemStatus.active) {
+        throw ClaimRejected(reason: 'That item can’t be claimed now.');
+      }
+      final prior = await Claim.db.findFirstRow(
+        _session,
+        where: (t) =>
+            t.itemId.equals(context.itemId) & t.claimantId.equals(_me),
+        orderBy: (t) => t.id,
+        orderDescending: true,
+        transaction: transaction,
+      );
+      if (prior != null && !prior.retryAllowed) {
+        throw ClaimRejected(reason: _alreadyTried);
+      }
+      final report = await LossReport.db.findById(
+        _session,
+        context.reportId,
+        transaction: transaction,
+      );
+      final listedAt = item.firstPublicVisibility;
       final claim = await Claim.db.insertRow(
         _session,
         Claim(
-          itemId: context.item.id!,
-          reportId: context.report.id!,
+          itemId: context.itemId,
+          reportId: context.reportId,
           claimantId: _me,
           openedAt: DateTime.now().toUtc(),
           // Nothing to answer: straight to a person.
           status: unverifiable ? ClaimStatus.inReview : ClaimStatus.challenged,
           reportPredatesListing:
-              listedAt != null && context.report.filedAt.isBefore(listedAt),
+              listedAt != null && report!.filedAt.isBefore(listedAt),
           retryAllowed: false,
         ),
         transaction: transaction,
@@ -133,52 +182,61 @@ extension ClaimStore on ScopedSession {
         _me,
         transaction: transaction,
       );
-      return ClaimRecord(
+      return OwnClaim(
         claim: claim,
         challenge: challenge,
-        item: context.item,
-        sealed: context.sealed,
-        report: context.report,
+        category: item.category,
       );
     });
   }
 
   /// The caller's own claim [claimId], or null if it is not theirs.
-  Future<ClaimRecord?> ownClaim(int claimId) async {
+  Future<OwnClaim?> ownClaim(int claimId) async {
     final claim = await Claim.db.findFirstRow(
       _session,
       where: (t) => t.id.equals(claimId) & t.claimantId.equals(_me),
     );
-    return claim == null ? null : _record(claim);
+    return claim == null ? null : _own(claim);
   }
 
-  Future<List<ClaimRecord>> ownClaims() async {
+  Future<List<OwnClaim>> ownClaims() async {
     final claims = await Claim.db.find(
       _session,
       where: (t) => t.claimantId.equals(_me),
-      orderBy: (t) => t.openedAt,
+      orderBy: (t) => t.id,
       orderDescending: true,
     );
-    return [for (final c in claims) await _record(c)];
+    return [for (final c in claims) await _own(c)];
   }
 
-  /// Stores how the caller's answers graded, once.
+  /// Stores how the caller's answers graded. Only the first set of answers
+  /// counts: one sent in parallel finds the claim already moved on, and
+  /// learns nothing from it.
   Future<void> recordGrades(
-    ClaimRecord record, {
+    OwnClaim own, {
     required List<String> answers,
     required List<GradeResult> results,
     required String gradeModel,
     required String gradePrompt,
     required ClaimStatus status,
   }) async {
-    if (record.claim.claimantId != _me ||
-        record.claim.status != ClaimStatus.challenged) {
-      throw StateError('Claim is not awaiting answers');
-    }
     await _session.db.transaction((transaction) async {
+      await _lockItem(_session, own.claim.itemId, transaction);
+      final moved = await Claim.db.updateWhere(
+        _session,
+        columnValues: (t) => [t.status(status)],
+        where: (t) =>
+            t.id.equals(own.claim.id!) &
+            t.claimantId.equals(_me) &
+            t.status.equals(ClaimStatus.challenged),
+        transaction: transaction,
+      );
+      if (moved.isEmpty) {
+        throw ClaimRejected(reason: 'This claim has already been answered.');
+      }
       await Challenge.db.updateRow(
         _session,
-        record.challenge.copyWith(
+        own.challenge.copyWith(
           answers: answers,
           results: results,
           gradeModel: gradeModel,
@@ -187,21 +245,31 @@ extension ClaimStore on ScopedSession {
         ),
         transaction: transaction,
       );
-      await Claim.db.updateRow(
-        _session,
-        record.claim.copyWith(status: status),
-        transaction: transaction,
-      );
       await _audit(
         _session,
         'claim',
-        record.claim.id!,
-        record.claim.status.name,
+        own.claim.id!,
+        ClaimStatus.challenged.name,
         status.name,
         _me,
         transaction: transaction,
       );
     });
+  }
+
+  Future<OwnClaim> _own(Claim claim) async {
+    final challenge = await Challenge.db.findFirstRow(
+      _session,
+      where: (t) => t.claimId.equals(claim.id!),
+    );
+    final item = (await select('items', [
+      'category',
+    ], id: claim.itemId)).single;
+    return OwnClaim(
+      claim: claim,
+      challenge: challenge!,
+      category: item['category'] as String,
+    );
   }
 
   // ---- Admin ----
@@ -222,7 +290,13 @@ extension ClaimStore on ScopedSession {
     return claim == null ? null : _record(claim);
   }
 
-  /// A person's signed decision (I4). Releasing marks the item claimed.
+  /// A person's signed decision (I4). A release needs an answered claim on
+  /// an item still listed; it marks the item claimed, closes the owner's
+  /// report and ends every other claim on the item. A no can also close a
+  /// claim left unanswered.
+  ///
+  /// The item is locked throughout, so two releases of one item, or a
+  /// release racing a disposal, cannot both happen.
   Future<void> decide(
     ClaimRecord record, {
     required bool release,
@@ -232,18 +306,40 @@ extension ClaimStore on ScopedSession {
     String? reason,
   }) async {
     _requireAdmin('claims');
-    final from = record.claim.status;
-    if (from != ClaimStatus.inReview && from != ClaimStatus.notVerified) {
-      throw StateError('Claim is not awaiting a decision');
-    }
+    final id = record.claim.id!;
     final to = release ? ClaimStatus.released : ClaimStatus.rejected;
+    final from = {
+      ClaimStatus.inReview,
+      ClaimStatus.notVerified,
+      if (!release) ClaimStatus.challenged,
+    };
     await _session.db.transaction((transaction) async {
+      await _lockItem(_session, record.claim.itemId, transaction);
+      final claim = await Claim.db.findById(
+        _session,
+        id,
+        transaction: transaction,
+      );
+      if (claim == null || !from.contains(claim.status)) {
+        throw ClaimRejected(reason: 'This claim isn’t waiting for a decision.');
+      }
+      final item = (await Item.db.findById(
+        _session,
+        claim.itemId,
+        transaction: transaction,
+      ))!;
+      if (release && item.status != ItemStatus.active) {
+        throw ClaimRejected(
+          reason: 'This item is no longer here to release.',
+        );
+      }
+      final now = DateTime.now().toUtc();
       await ClaimDecision.db.insertRow(
         _session,
         ClaimDecision(
-          claimId: record.claim.id!,
+          claimId: id,
           signerId: _me,
-          signedAt: DateTime.now().toUtc(),
+          signedAt: now,
           released: release,
           tier: tier,
           possessionProof: possessionProof,
@@ -252,34 +348,74 @@ extension ClaimStore on ScopedSession {
         ),
         transaction: transaction,
       );
-      await Claim.db.updateRow(
+      await Claim.db.updateById(
         _session,
-        record.claim.copyWith(status: to),
+        id,
+        columnValues: (t) => [t.status(to)],
         transaction: transaction,
       );
       await _audit(
         _session,
         'claim',
-        record.claim.id!,
-        from.name,
+        id,
+        claim.status.name,
         to.name,
         _me,
         reason: reason,
         transaction: transaction,
       );
-      if (release) {
-        await Item.db.updateRow(
+      if (!release) return;
+
+      // The owner has their item: stop re-matching their report.
+      await LossReport.db.updateWhere(
+        _session,
+        columnValues: (t) => [
+          t.state(LossReportState.closed),
+          t.closedAt(now),
+        ],
+        where: (t) =>
+            t.id.equals(claim.reportId) & t.state.equals(LossReportState.open),
+        transaction: transaction,
+      );
+      await Item.db.updateById(
+        _session,
+        item.id!,
+        columnValues: (t) => [t.status(ItemStatus.claimed)],
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        item.id!,
+        item.status.name,
+        ItemStatus.claimed.name,
+        _me,
+        transaction: transaction,
+      );
+      // Anyone else's claim on it ends here, on the record.
+      final others = await Claim.db.find(
+        _session,
+        where: (t) =>
+            t.itemId.equals(item.id!) &
+            t.id.notEquals(id) &
+            t.status.inSet(_openClaimStates),
+        transaction: transaction,
+      );
+      for (final other in others) {
+        await Claim.db.updateById(
           _session,
-          record.item.copyWith(status: ItemStatus.claimed),
+          other.id!,
+          columnValues: (t) => [t.status(ClaimStatus.rejected)],
           transaction: transaction,
         );
         await _audit(
           _session,
-          'item',
-          record.item.id!,
-          record.item.status.name,
-          ItemStatus.claimed.name,
+          'claim',
+          other.id!,
+          other.status.name,
+          ClaimStatus.rejected.name,
           _me,
+          reason: 'item released on claim $id',
           transaction: transaction,
         );
       }
@@ -287,13 +423,22 @@ extension ClaimStore on ScopedSession {
   }
 
   /// Lets the claimant of [record] try once more, started by an admin in
-  /// person.
+  /// person. Only for a claim that could not be verified or was turned
+  /// down: a live attempt cannot be given a second one alongside it.
   Future<void> allowRetry(ClaimRecord record) async {
     _requireAdmin('claims');
-    await Claim.db.updateRow(
+    final updated = await Claim.db.updateWhere(
       _session,
-      record.claim.copyWith(retryAllowed: true),
+      columnValues: (t) => [t.retryAllowed(true)],
+      where: (t) =>
+          t.id.equals(record.claim.id!) &
+          t.status.inSet({ClaimStatus.notVerified, ClaimStatus.rejected}),
     );
+    if (updated.isEmpty) {
+      throw ClaimRejected(
+        reason: 'Only a claim that was not verified can be tried again.',
+      );
+    }
     await _audit(
       _session,
       'claim',
@@ -328,6 +473,22 @@ extension ClaimStore on ScopedSession {
       report: report!,
     );
   }
+}
+
+/// Holds item [itemId]'s row until [transaction] ends. Everything that
+/// changes who an item belongs to (opening or answering a claim, a
+/// release, a disposal) takes this first, so those changes happen one at a
+/// time and each sees the last one's result.
+Future<void> _lockItem(
+  Session session,
+  int itemId,
+  Transaction transaction,
+) async {
+  await session.db.unsafeQuery(
+    'SELECT "id" FROM "items" WHERE "id" = @id FOR UPDATE',
+    parameters: QueryParameters.named({'id': itemId}),
+    transaction: transaction,
+  );
 }
 
 /// Appends to the audit log. Nothing ever updates or deletes a row.

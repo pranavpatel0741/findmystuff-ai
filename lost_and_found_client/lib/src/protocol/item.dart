@@ -24,6 +24,7 @@ abstract class Item implements _i1.SerializableModel {
     required this.description,
     required this.category,
     required this.location,
+    this.bin,
     required this.dateLostFound,
     required this.status,
     this.reporterId,
@@ -31,6 +32,7 @@ abstract class Item implements _i1.SerializableModel {
     this.flags,
     this.intakeMillis,
     this.firstPublicVisibility,
+    this.purgedAt,
   });
 
   factory Item({
@@ -40,6 +42,7 @@ abstract class Item implements _i1.SerializableModel {
     required String description,
     required String category,
     required String location,
+    String? bin,
     required DateTime dateLostFound,
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
@@ -47,6 +50,7 @@ abstract class Item implements _i1.SerializableModel {
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
     DateTime? firstPublicVisibility,
+    DateTime? purgedAt,
   }) = _ItemImpl;
 
   factory Item.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -57,6 +61,7 @@ abstract class Item implements _i1.SerializableModel {
       description: jsonSerialization['description'] as String,
       category: jsonSerialization['category'] as String,
       location: jsonSerialization['location'] as String,
+      bin: jsonSerialization['bin'] as String?,
       dateLostFound: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['dateLostFound'],
       ),
@@ -82,6 +87,9 @@ abstract class Item implements _i1.SerializableModel {
           : _i1.DateTimeJsonExtension.fromJson(
               jsonSerialization['firstPublicVisibility'],
             ),
+      purgedAt: jsonSerialization['purgedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['purgedAt']),
     );
   }
 
@@ -100,6 +108,8 @@ abstract class Item implements _i1.SerializableModel {
 
   String location;
 
+  String? bin;
+
   DateTime dateLostFound;
 
   _i3.ItemStatus status;
@@ -114,6 +124,8 @@ abstract class Item implements _i1.SerializableModel {
 
   DateTime? firstPublicVisibility;
 
+  DateTime? purgedAt;
+
   /// Returns a shallow copy of this [Item]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -124,6 +136,7 @@ abstract class Item implements _i1.SerializableModel {
     String? description,
     String? category,
     String? location,
+    String? bin,
     DateTime? dateLostFound,
     _i3.ItemStatus? status,
     _i1.UuidValue? reporterId,
@@ -131,6 +144,7 @@ abstract class Item implements _i1.SerializableModel {
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
     DateTime? firstPublicVisibility,
+    DateTime? purgedAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -142,6 +156,7 @@ abstract class Item implements _i1.SerializableModel {
       'description': description,
       'category': category,
       'location': location,
+      if (bin != null) 'bin': bin,
       'dateLostFound': dateLostFound.toJson(),
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
@@ -150,6 +165,7 @@ abstract class Item implements _i1.SerializableModel {
       if (intakeMillis != null) 'intakeMillis': intakeMillis,
       if (firstPublicVisibility != null)
         'firstPublicVisibility': firstPublicVisibility?.toJson(),
+      if (purgedAt != null) 'purgedAt': purgedAt?.toJson(),
     };
   }
 
@@ -169,6 +185,7 @@ class _ItemImpl extends Item {
     required String description,
     required String category,
     required String location,
+    String? bin,
     required DateTime dateLostFound,
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
@@ -176,6 +193,7 @@ class _ItemImpl extends Item {
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
     DateTime? firstPublicVisibility,
+    DateTime? purgedAt,
   }) : super._(
          id: id,
          type: type,
@@ -183,6 +201,7 @@ class _ItemImpl extends Item {
          description: description,
          category: category,
          location: location,
+         bin: bin,
          dateLostFound: dateLostFound,
          status: status,
          reporterId: reporterId,
@@ -190,6 +209,7 @@ class _ItemImpl extends Item {
          flags: flags,
          intakeMillis: intakeMillis,
          firstPublicVisibility: firstPublicVisibility,
+         purgedAt: purgedAt,
        );
 
   /// Returns a shallow copy of this [Item]
@@ -203,6 +223,7 @@ class _ItemImpl extends Item {
     String? description,
     String? category,
     String? location,
+    Object? bin = _Undefined,
     DateTime? dateLostFound,
     _i3.ItemStatus? status,
     Object? reporterId = _Undefined,
@@ -210,6 +231,7 @@ class _ItemImpl extends Item {
     Object? flags = _Undefined,
     Object? intakeMillis = _Undefined,
     Object? firstPublicVisibility = _Undefined,
+    Object? purgedAt = _Undefined,
   }) {
     return Item(
       id: id is int? ? id : this.id,
@@ -218,6 +240,7 @@ class _ItemImpl extends Item {
       description: description ?? this.description,
       category: category ?? this.category,
       location: location ?? this.location,
+      bin: bin is String? ? bin : this.bin,
       dateLostFound: dateLostFound ?? this.dateLostFound,
       status: status ?? this.status,
       reporterId: reporterId is _i1.UuidValue? ? reporterId : this.reporterId,
@@ -231,6 +254,7 @@ class _ItemImpl extends Item {
       firstPublicVisibility: firstPublicVisibility is DateTime?
           ? firstPublicVisibility
           : this.firstPublicVisibility,
+      purgedAt: purgedAt is DateTime? ? purgedAt : this.purgedAt,
     );
   }
 }

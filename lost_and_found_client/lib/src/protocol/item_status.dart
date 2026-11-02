@@ -17,7 +17,8 @@ enum ItemStatus implements _i1.SerializableModel {
   active,
   claimed,
   matched,
-  closed;
+  closed,
+  disposed;
 
   static ItemStatus fromJson(String name) {
     switch (name) {
@@ -31,6 +32,8 @@ enum ItemStatus implements _i1.SerializableModel {
         return ItemStatus.matched;
       case 'closed':
         return ItemStatus.closed;
+      case 'disposed':
+        return ItemStatus.disposed;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "ItemStatus"',

@@ -44,6 +44,18 @@ class SearchEndpoint extends Endpoint {
   Future<List<LossReport>> myLossReports(Session session) =>
       ScopedSession(session, scope: SessionScope.claimant).ownLossReports();
 
+  /// Stops re-matching one of the caller's reports: they found it, or gave
+  /// up.
+  Future<void> closeLossReport(Session session, int reportId) async {
+    final closed = await ScopedSession(
+      session,
+      scope: SessionScope.claimant,
+    ).closeOwnLossReport(reportId);
+    if (closed == null) {
+      throw LossReportRejected(reason: 'That report is not yours.');
+    }
+  }
+
   static Future<T> _withSearch<T>(
     Session session,
     Future<T> Function(LossSearch search) run,

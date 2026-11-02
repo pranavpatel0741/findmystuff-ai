@@ -4,8 +4,10 @@ class: Claim
 serverOnly: true
 table: claims
 fields:
-  itemId: int, relation(parent=items, onDelete=Cascade)
-  reportId: int, relation(parent=loss_report, onDelete=Cascade)
+  # Restrict: deleting an item or report must never erase a claim or the
+  # signed decision on it (I6).
+  itemId: int, relation(parent=items, onDelete=Restrict)
+  reportId: int, relation(parent=loss_report, onDelete=Restrict)
   claimantId: UuidValue
   openedAt: DateTime
   status: ClaimStatus

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:image/image.dart' as img;
 import 'package:lost_and_found_server/src/generated/protocol.dart';
+import 'package:lost_and_found_server/src/seal/seal.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/grade/grade_agent.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
@@ -21,7 +22,11 @@ const _impostor = '10000000-0000-4000-8000-000000000003';
 const _admin = '10000000-0000-4000-8000-000000000004';
 
 /// Answers every vision call with the same reply, contents included.
+/// [seen] is what shows of the contents from outside.
 class _Vision implements JsonModel {
+  _Vision([this.seen = const []]);
+  final List<String> seen;
+
   @override
   Future<Map<String, dynamic>> generateJson({
     required String model,
@@ -58,7 +63,7 @@ class _Vision implements JsonModel {
       },
     ],
     'text_visible': [],
-    'contents_visible': [],
+    'contents_visible': seen,
     'uncertain': [],
     'pii_detected': false,
     'pii_frames': [],
@@ -122,17 +127,18 @@ void main() {
       return id;
     }
 
-    Future<void> publish(int id) => IntakeVisionCall.process(
-      admin().build(),
-      IntakeJob(
-        itemId: id,
-        category: 'Bag/Backpack',
-        location: 'Snell Library',
-        attempt: 0,
-      ),
-      agent: IntakeVisionAgent(_Vision()),
-      embedder: HashingEmbedder(),
-    );
+    Future<void> publish(int id, [JsonModel? vision]) =>
+        IntakeVisionCall.process(
+          admin().build(),
+          IntakeJob(
+            itemId: id,
+            category: 'Bag/Backpack',
+            location: 'Snell Library',
+            attempt: 0,
+          ),
+          agent: IntakeVisionAgent(vision ?? _Vision()),
+          embedder: HashingEmbedder(),
+        );
 
     /// A report from [user] whose results include [item].
     Future<int> reportFor(String user) async {
@@ -271,6 +277,120 @@ void main() {
       },
     );
 
+    test('answers sent twice at once are graded once', () async {
+      final view = await claims(
+        _impostor,
+      ).open(await reportFor(_impostor), item);
+      final claimant = ScopedSession(
+        as(_impostor).build(),
+        scope: SessionScope.claimant,
+      );
+      // Both requests read the claim before either records its grades.
+      final first = (await claimant.ownClaim(view.claimId))!;
+      final second = (await claimant.ownClaim(view.claimId))!;
+      Future<void> record(OwnClaim own, ClaimStatus status) =>
+          claimant.recordGrades(
+            own,
+            answers: ['a', 'b', 'c'],
+            results: List.filled(3, GradeResult.unclear),
+            gradeModel: 'm',
+            gradePrompt: 'p',
+            status: status,
+          );
+
+      await record(first, ClaimStatus.notVerified);
+      await expectLater(
+        record(second, ClaimStatus.inReview),
+        throwsA(isA<ClaimRejected>()),
+      );
+      expect(
+        (await claims(_impostor).mine()).single.status,
+        ClaimStatus.notVerified,
+      );
+    });
+
+    test('two opens at once make one claim', () async {
+      final report = await reportFor(_impostor);
+      final claimant = ScopedSession(
+        as(_impostor).build(),
+        scope: SessionScope.claimant,
+      );
+      // Both requests pass the first check before either has a claim.
+      final a = (await claimant.claimContext(report, item))!;
+      final b = (await claimant.claimContext(report, item))!;
+      Future<OwnClaim> insert(ClaimContext c) => claimant.insertClaim(
+        c,
+        featureKeys: ['contents'],
+        questions: [questionTemplates[QuestionKind.contents]!],
+        required: 2,
+        unverifiable: false,
+      );
+
+      await insert(a);
+      await expectLater(insert(b), throwsA(isA<ClaimRejected>()));
+      expect(await claims(_impostor).mine(), hasLength(1));
+    });
+
+    test('an unanswered claim can be picked up again', () async {
+      final view = await claims(_owner).open(await reportFor(_owner), item);
+      final again = await endpoints.claim.myChallenge(
+        as(_owner),
+        view.claimId,
+      );
+      expect(again.questions, view.questions);
+      await expectLater(
+        endpoints.claim.myChallenge(as(_impostor), view.claimId),
+        throwsA(isA<ClaimRejected>()),
+      );
+
+      await answer(_owner, view.claimId, [
+        'consistent',
+        'consistent',
+        'unclear',
+      ]);
+      await expectLater(
+        endpoints.claim.myChallenge(as(_owner), view.claimId),
+        throwsA(isA<ClaimRejected>()),
+      );
+    });
+
+    test(
+      'staff can close an unanswered claim, not release or retry it',
+      () async {
+        final view = await claims(
+          _impostor,
+        ).open(await reportFor(_impostor), item);
+        await expectLater(
+          endpoints.admin.release(admin(), view.claimId, possessionProof: true),
+          throwsA(isA<ClaimRejected>()),
+        );
+        await expectLater(
+          endpoints.admin.allowRetry(admin(), view.claimId),
+          throwsA(isA<ClaimRejected>()),
+          reason: 'a live attempt cannot get a second one alongside it',
+        );
+        await endpoints.admin.reject(admin(), view.claimId, reason: 'left');
+        expect(
+          (await claims(_impostor).mine()).single.status,
+          ClaimStatus.rejected,
+        );
+      },
+    );
+
+    test('overlong answers are turned away before grading', () async {
+      final view = await claims(_owner).open(await reportFor(_owner), item);
+      final grader = _Grader(['consistent', 'consistent', 'consistent']);
+      await expectLater(
+        claims(_owner).answer(view.claimId, [
+          'x' * (Claims.maxAnswerLength + 1),
+          'b',
+          'c',
+        ], GradeAgent(grader)),
+        throwsA(isA<ClaimRejected>()),
+      );
+      expect(grader.sent, isEmpty);
+    });
+
     test('two claimants get different questions', () async {
       final a = await claims(_owner).open(await reportFor(_owner), item);
       final b = await claims(_impostor).open(await reportFor(_impostor), item);
@@ -407,6 +527,153 @@ void main() {
           'Could not be verified.',
         );
       });
+
+      test('one item goes to one person; the other claims end', () async {
+        final owner = await claims(_owner).open(await reportFor(_owner), item);
+        final other = await claims(
+          _impostor,
+        ).open(await reportFor(_impostor), item);
+        await answer(_owner, owner.claimId, [
+          'consistent',
+          'consistent',
+          'unclear',
+        ]);
+        await answer(_impostor, other.claimId, [
+          'consistent',
+          'consistent',
+          'consistent',
+        ]);
+
+        await endpoints.admin.release(
+          admin(),
+          owner.claimId,
+          possessionProof: false,
+        );
+        await expectLater(
+          endpoints.admin.release(
+            admin(),
+            other.claimId,
+            possessionProof: true,
+          ),
+          throwsA(isA<ClaimRejected>()),
+        );
+        expect(
+          await ClaimDecision.db.count(
+            admin().build(),
+            where: (t) => t.released.equals(true),
+          ),
+          1,
+        );
+        final log = await AuditLog.db.find(
+          admin().build(),
+          where: (t) =>
+              t.entity.equals('claim') & t.entityId.equals(other.claimId),
+          orderBy: (t) => t.id,
+        );
+        expect(log.last.toState, 'rejected');
+        expect(log.last.reason, 'item released on claim ${owner.claimId}');
+      });
+
+      test('an item no longer listed cannot be released', () async {
+        final view = await claims(_owner).open(await reportFor(_owner), item);
+        await answer(_owner, view.claimId, [
+          'consistent',
+          'consistent',
+          'consistent',
+        ]);
+        await Item.db.updateById(
+          admin().build(),
+          item,
+          columnValues: (t) => [t.status(ItemStatus.disposed)],
+        );
+        await expectLater(
+          endpoints.admin.release(admin(), view.claimId, possessionProof: true),
+          throwsA(isA<ClaimRejected>()),
+        );
+        expect(
+          (await claims(_owner).mine()).single.status,
+          ClaimStatus.inReview,
+        );
+      });
+
+      test('disposing of an item ends the claims on it', () async {
+        final view = await claims(_owner).open(await reportFor(_owner), item);
+        await answer(_owner, view.claimId, [
+          'consistent',
+          'consistent',
+          'consistent',
+        ]);
+        await endpoints.admin.disposeItem(admin(), item, note: 'donated');
+        expect(
+          (await claims(_owner).mine()).single.status,
+          ClaimStatus.rejected,
+        );
+      });
+
+      test('contents seen from outside are not tier 3', () async {
+        final open = await endpoints.intake.submitFound(
+          as(_finder),
+          photos: [_photo, _photo, _photo],
+          category: 'Bag/Backpack',
+          flags: [],
+          location: 'Snell Library',
+        );
+        await publish(open, _Vision(['black phone charger']));
+        final result = await LossSearch(HashingEmbedder()).file(
+          as(_owner).build(),
+          text: 'navy North Face backpack, concert sticker, Snell Library',
+          fields: [],
+        );
+        final view = await claims(_owner).open(result.reportId, open);
+        expect(view.questions.first, questionTemplates[QuestionKind.contents]);
+        await answer(_owner, view.claimId, [
+          'consistent',
+          'consistent',
+          'consistent',
+        ]);
+
+        final packet = await endpoints.admin.evidencePacket(
+          admin(),
+          view.claimId,
+        );
+        expect(packet.answers.first.source, 'intake-vision');
+        expect(packet.contentsMatched, isFalse);
+        expect(packet.tier, 2);
+      });
+
+      test(
+        'naming the contents without passing still needs a reason',
+        () async {
+          final view = await claims(
+            _impostor,
+          ).open(await reportFor(_impostor), item);
+          await answer(_impostor, view.claimId, [
+            'consistent',
+            'unclear',
+            'unclear',
+          ]);
+          final packet = await endpoints.admin.evidencePacket(
+            admin(),
+            view.claimId,
+          );
+          expect((packet.passed, packet.tier), (false, 3));
+
+          await expectLater(
+            endpoints.admin.release(
+              admin(),
+              view.claimId,
+              possessionProof: false,
+            ),
+            throwsA(isA<ClaimRejected>()),
+          );
+          await endpoints.admin.release(
+            admin(),
+            view.claimId,
+            possessionProof: false,
+            reason: 'described the ID card photo in detail at the desk',
+          );
+        },
+      );
 
       test('nothing is released without a person', () async {
         final view = await claims(_owner).open(await reportFor(_owner), item);

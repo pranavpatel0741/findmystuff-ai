@@ -87,7 +87,9 @@ List<ChallengeFeature> challengeFeatures({
     for (final c in (parsed['contents_visible'] as List? ?? const []))
       if (c is String && c.trim().isNotEmpty) c.trim(),
   ];
-  for (final c in [...inside, ...seen]) {
+  // What the finder photographed inside a closed item is the stronger
+  // proof (tier 3); what shows from outside is used only without it.
+  for (final c in inside.isNotEmpty ? inside : seen) {
     add(QuestionKind.contents, c);
   }
 

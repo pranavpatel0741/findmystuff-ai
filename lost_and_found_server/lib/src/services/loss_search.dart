@@ -7,6 +7,7 @@ import '../seal/seal.dart';
 import 'agents/canonical.dart';
 import 'agents/embedder.dart';
 import 'match.dart';
+import 'reembed.dart';
 
 /// The seeker's side of search: file a loss report, turn it into a query,
 /// match it against listed found items, and record what was shown.
@@ -18,6 +19,12 @@ class LossSearch {
 
   static const maxTextLength = 2000;
   static const maxFieldLength = 200;
+  static const maxFields = 20;
+
+  /// New reports per person per day. Searching again is not limited. The
+  /// cap keeps the relevance floor from being used to probe a listed
+  /// item's sealed detail one report at a time.
+  static const maxReportsPerDay = 5;
 
   final Embedder _embedder;
 
@@ -39,24 +46,32 @@ class LossSearch {
       );
     }
     if (words.length > maxTextLength ||
+        details.length > maxFields ||
         details.any((f) => f.value.length > maxFieldLength)) {
       throw LossReportRejected(reason: 'Keep the description shorter.');
     }
+    final claimant = ScopedSession(session, scope: SessionScope.claimant);
+    final today = await claimant.ownLossReportsFiledSince(
+      DateTime.now().toUtc().subtract(const Duration(days: 1)),
+    );
+    if (today >= maxReportsPerDay) {
+      throw LossReportRejected(
+        reason:
+            'You’ve filed the most reports allowed for today. Search again '
+            'from My reports, or ask the lost-and-found office.',
+      );
+    }
 
     final query = await _query(words, details, photo);
-    final report =
-        await ScopedSession(
-          session,
-          scope: SessionScope.claimant,
-        ).insertOwnLossReport(
-          text: words,
-          fields: details,
-          lostAt: lostAt,
-          photo: photo,
-          textVector: query.text,
-          imageVector: query.image,
-          embeddingModel: _embedder.model,
-        );
+    final report = await claimant.insertOwnLossReport(
+      text: words,
+      fields: details,
+      lostAt: lostAt,
+      photo: photo,
+      textVector: query.text,
+      imageVector: query.image,
+      embeddingModel: _embedder.model,
+    );
     return run(session, report);
   }
 
@@ -81,6 +96,9 @@ class LossSearch {
         embeddingModel: _embedder.model,
       );
     }
+    if (report.alertedAt != null) {
+      report = await claimant.clearOwnAlert(report);
+    }
     return run(session, report);
   }
 
@@ -90,12 +108,13 @@ class LossSearch {
       session,
       model: _embedder.model,
     );
-    if (skipped > 0) {
+    if (skipped.isNotEmpty) {
       session.log(
-        'Search skipped $skipped listed items without a '
-        '${_embedder.model} vector',
+        'Search could not compare ${skipped.length} listed items without a '
+        '${_embedder.model} vector; re-embedding them',
         level: LogLevel.warning,
       );
+      await ReembedCall.queue(session.serverpod);
     }
 
     final ids = (report.textVector == null && report.imageVector == null)
@@ -104,7 +123,7 @@ class LossSearch {
             MatchQuery(text: report.textVector, image: report.imageVector),
             candidates,
           );
-    await recordResultSet(session, report.id!, ids);
+    await recordResultSet(session, report.id!, ids, skipped: skipped);
 
     final items = await ScopedSession(
       session,

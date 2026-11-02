@@ -1,0 +1,14 @@
+# Counts for the staff console's front page.
+class: AdminOverview
+fields:
+  receivedNotListed: int
+  personalDetailsFlagged: int
+  unverifiable: int
+  dueForDisposal: int
+  claimsChallenged: int
+  claimsInReview: int
+  claimsNotVerified: int
+  claimsReleased: int
+  claimsRejected: int
+  openReports: int
+  reportsWithNewMatches: int

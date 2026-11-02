@@ -1,55 +1,183 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
 
-/// Staff claim review. Every release is signed here by a person (I4):
-/// nothing in the system releases an item on its own.
-class AdminClaimsPage extends StatefulWidget {
+/// The staff console: what needs attention, claims to decide, and items in
+/// the office. Every release is signed here by a person (I4); staff see
+/// sealed text but never the sharp photos, which stay on the server (I5).
+class AdminClaimsPage extends StatelessWidget {
   const AdminClaimsPage({super.key});
 
   @override
-  State<AdminClaimsPage> createState() => _AdminClaimsPageState();
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Staff console'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.go('/dashboard'),
+          ),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Overview'),
+              Tab(text: 'Claims'),
+              Tab(text: 'Items'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [_OverviewTab(), _ClaimsTab(), _ItemsTab()],
+        ),
+      ),
+    );
+  }
 }
 
-class _AdminClaimsPageState extends State<AdminClaimsPage> {
+void _show(BuildContext context, String message, {bool error = false}) =>
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red : null,
+      ),
+    );
+
+class _OverviewTab extends StatefulWidget {
+  const _OverviewTab();
+
+  @override
+  State<_OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends State<_OverviewTab> {
+  late Future<AdminOverview> _overview = ApiService().adminOverview();
+
+  Future<void> _export() async {
+    try {
+      final csv = await ApiService().exportItemsCsv();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Items export'),
+          content: const Text(
+            'Only the export list’s columns are included: no vision '
+            'detail, no photos.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: csv));
+                if (context.mounted) Navigator.of(context).pop();
+              },
+              child: const Text('Copy CSV'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) _show(context, 'Export failed', error: true);
+    }
+  }
+
+  Future<void> _retention() async {
+    try {
+      final r = await ApiService().runRetention();
+      if (!mounted) return;
+      _show(
+        context,
+        'Purged ${r.itemsPurged} items and ${r.reportsPurged} reports',
+      );
+      setState(() => _overview = ApiService().adminOverview());
+    } catch (_) {
+      if (mounted) _show(context, 'Retention run failed', error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AdminOverview>(
+      future: _overview,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('Only staff can see this.'));
+        }
+        final o = snapshot.data;
+        if (o == null) return const Center(child: CircularProgressIndicator());
+        final counts = {
+          'Handed in, not listed yet': o.receivedNotListed,
+          'Personal details in photos': o.personalDetailsFlagged,
+          'Can’t be verified by questions': o.unverifiable,
+          'Due for disposal': o.dueForDisposal,
+          'Claims needing a decision': o.claimsInReview,
+          'Claims waiting for answers': o.claimsChallenged,
+          'Claims not verified': o.claimsNotVerified,
+          'Released': o.claimsReleased,
+          'Rejected': o.claimsRejected,
+          'Open loss reports': o.openReports,
+          'Reports with new possible matches': o.reportsWithNewMatches,
+        };
+        return ListView(
+          padding: AppTheme.getResponsivePadding(context),
+          children: [
+            for (final e in counts.entries)
+              ListTile(title: Text(e.key), trailing: Text('${e.value}')),
+            const SizedBox(height: AppTheme.spaceLG),
+            Wrap(
+              spacing: AppTheme.spaceSM,
+              children: [
+                OutlinedButton(
+                  onPressed: _export,
+                  child: const Text('Export items'),
+                ),
+                OutlinedButton(
+                  onPressed: _retention,
+                  child: const Text('Run retention now'),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ClaimsTab extends StatefulWidget {
+  const _ClaimsTab();
+
+  @override
+  State<_ClaimsTab> createState() => _ClaimsTabState();
+}
+
+class _ClaimsTabState extends State<_ClaimsTab> {
   late Future<List<ClaimQueueEntry>> _queue = ApiService().claimQueue();
 
   void _reload() => setState(() => _queue = ApiService().claimQueue());
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Claims to review'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
-        ),
-        actions: [
-          IconButton(
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
-      body: FutureBuilder<List<ClaimQueueEntry>>(
-        future: _queue,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Only staff can review claims.'));
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final claims = snapshot.data!;
-          if (claims.isEmpty) {
-            return const Center(child: Text('No claims yet'));
-          }
-          return ListView(
+    return FutureBuilder<List<ClaimQueueEntry>>(
+      future: _queue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('Only staff can review claims.'));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final claims = snapshot.data!;
+        if (claims.isEmpty) {
+          return const Center(child: Text('No claims yet'));
+        }
+        return RefreshIndicator(
+          onRefresh: () async => _reload(),
+          child: ListView(
             padding: AppTheme.getResponsivePadding(context),
             children: [
               for (final c in claims)
@@ -68,6 +196,249 @@ class _AdminClaimsPageState extends State<AdminClaimsPage> {
                     },
                   ),
                 ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ItemsTab extends StatefulWidget {
+  const _ItemsTab();
+
+  @override
+  State<_ItemsTab> createState() => _ItemsTabState();
+}
+
+class _ItemsTabState extends State<_ItemsTab> {
+  static const _filters = {
+    'received': 'Not listed yet',
+    'flagged': 'Flagged',
+    'disposal': 'Due for disposal',
+    'all': 'All',
+  };
+  String _filter = 'received';
+  late Future<List<AdminItemView>> _items = ApiService().adminItems(_filter);
+
+  void _load(String filter) => setState(() {
+    _filter = filter;
+    _items = ApiService().adminItems(filter);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(AppTheme.spaceSM),
+          child: Wrap(
+            spacing: AppTheme.spaceSM,
+            children: [
+              for (final e in _filters.entries)
+                ChoiceChip(
+                  label: Text(e.value),
+                  selected: _filter == e.key,
+                  onSelected: (_) => _load(e.key),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<List<AdminItemView>>(
+            future: _items,
+            builder: (context, snapshot) {
+              final items = snapshot.data;
+              if (snapshot.hasError) {
+                return const Center(child: Text('Couldn’t load items.'));
+              }
+              if (items == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (items.isEmpty) {
+                return const Center(child: Text('Nothing here'));
+              }
+              return ListView(
+                padding: AppTheme.getResponsivePadding(context),
+                children: [
+                  for (final item in items)
+                    Card(
+                      child: ListTile(
+                        title: Text('${item.category} · #${item.id}'),
+                        subtitle: Text(
+                          [
+                            item.status.name,
+                            if (item.bin != null) 'bin ${item.bin}',
+                            if (item.personalDetailsInFrames.isNotEmpty)
+                              'personal details in photos',
+                            if (item.unverifiable) 'unverifiable',
+                            if (item.dueForDisposal) 'due for disposal',
+                          ].join(' · '),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => _ItemPage(itemId: item.id),
+                            ),
+                          );
+                          _load(_filter);
+                        },
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One item: its blurred public image, sealed text, bin, and actions.
+class _ItemPage extends StatefulWidget {
+  const _ItemPage({required this.itemId});
+
+  final int itemId;
+
+  @override
+  State<_ItemPage> createState() => _ItemPageState();
+}
+
+class _ItemPageState extends State<_ItemPage> {
+  late Future<AdminItemView> _item = ApiService().adminItem(widget.itemId);
+  final _bin = TextEditingController();
+  bool _binFilled = false;
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _bin.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _do(Future<void> Function() action, String done) async {
+    try {
+      await action();
+      if (!mounted) return;
+      _show(context, done);
+      setState(() => _item = ApiService().adminItem(widget.itemId));
+    } on ClaimRejected catch (e) {
+      if (mounted) _show(context, e.reason, error: true);
+    } catch (_) {
+      if (mounted) _show(context, 'That didn’t work. Try again.', error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: Text('Item #${widget.itemId}')),
+      body: FutureBuilder<AdminItemView>(
+        future: _item,
+        builder: (context, snapshot) {
+          final item = snapshot.data;
+          if (snapshot.hasError) {
+            return const Center(child: Text('Couldn’t load this item.'));
+          }
+          if (item == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!_binFilled) {
+            _bin.text = item.bin ?? '';
+            _binFilled = true;
+          }
+          final active =
+              item.status == ItemStatus.received ||
+              item.status == ItemStatus.active;
+          return ListView(
+            padding: AppTheme.getResponsivePadding(
+              context,
+            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+            children: [
+              if (item.blurredImageUrl != null)
+                AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Image.network(
+                    item.blurredImageUrl!,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              const SizedBox(height: AppTheme.spaceMD),
+              Text(
+                '${item.category} · ${item.status.name}',
+                style: text.titleLarge,
+              ),
+              Text('Found at ${item.location}'),
+              if (item.purged)
+                const Text('Photos and sealed detail have been deleted.'),
+              if (item.personalDetailsInFrames.isNotEmpty)
+                Text(
+                  'Personal details in photo frames '
+                  '${item.personalDetailsInFrames.join(', ')}: never published.',
+                ),
+              if (item.unverifiable)
+                const Text(
+                  'No distinguishing features: claims need proof in person.',
+                ),
+              const SizedBox(height: AppTheme.spaceMD),
+              Text('On record', style: text.titleMedium),
+              for (final f in item.features) Text('• $f'),
+              if (item.contentsInside.isNotEmpty)
+                Text('Inside: ${item.contentsInside.join(', ')}'),
+              const Divider(height: AppTheme.space2XL),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _bin,
+                      decoration: const InputDecoration(labelText: 'Bin'),
+                    ),
+                  ),
+                  const SizedBox(width: AppTheme.spaceSM),
+                  OutlinedButton(
+                    onPressed: () => _do(
+                      () => ApiService().setBin(item.id, _bin.text),
+                      'Bin saved',
+                    ),
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTheme.spaceLG),
+              if (item.status == ItemStatus.received)
+                OutlinedButton(
+                  onPressed: () => _do(
+                    () => ApiService().retryPipeline(item.id),
+                    'Queued to be read and listed again',
+                  ),
+                  child: const Text('Try listing it again'),
+                ),
+              if (active) ...[
+                const SizedBox(height: AppTheme.spaceLG),
+                TextField(
+                  controller: _note,
+                  decoration: const InputDecoration(
+                    labelText: 'Disposal note (donated, recycled...)',
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                OutlinedButton(
+                  onPressed: () => _do(
+                    () => ApiService().disposeItem(
+                      item.id,
+                      note: _note.text.trim().isEmpty
+                          ? null
+                          : _note.text.trim(),
+                    ),
+                    'Recorded as disposed',
+                  ),
+                  child: const Text('Record as disposed'),
+                ),
+              ],
             ],
           );
         },
@@ -148,6 +519,8 @@ class _PacketPageState extends State<_PacketPage> {
           final decidable =
               p.status == ClaimStatus.inReview ||
               p.status == ClaimStatus.notVerified;
+          // Never answered: it can be closed, not released.
+          final unanswered = p.status == ClaimStatus.challenged;
           return ListView(
             padding: AppTheme.getResponsivePadding(
               context,
@@ -238,6 +611,26 @@ class _PacketPageState extends State<_PacketPage> {
                       child: const Text('Reject'),
                     ),
                   ],
+                ),
+              ],
+              if (unanswered) ...[
+                const SizedBox(height: AppTheme.spaceLG),
+                TextField(
+                  controller: _reason,
+                  decoration: const InputDecoration(labelText: 'Reason'),
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _act(
+                          () => ApiService().rejectClaim(
+                            widget.claimId,
+                            reason: _why,
+                          ),
+                          'Closed',
+                        ),
+                  child: const Text('Close unanswered claim'),
                 ),
               ],
               if (p.status == ClaimStatus.notVerified ||

@@ -70,6 +70,10 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/claim',
+      // Reached only from a search result or My reports; a reload loses the
+      // questions, which My reports can fetch again.
+      redirect: (context, state) =>
+          state.extra is ChallengeView ? null : '/my-reports',
       builder: (context, state) => SignInScreen(
         child: ChallengePage(challenge: state.extra as ChallengeView),
       ),
@@ -80,6 +84,8 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/results',
+      redirect: (context, state) =>
+          state.extra is LossReportResult ? null : '/my-reports',
       builder: (context, state) => SignInScreen(
         child: SearchResultsPage(result: state.extra as LossReportResult),
       ),

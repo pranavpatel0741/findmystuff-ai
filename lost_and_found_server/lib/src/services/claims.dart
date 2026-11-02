@@ -24,6 +24,9 @@ class Claims {
 
   // ---- Claimant ----
 
+  /// The longest answer graded; longer ones are turned away unsent.
+  static const maxAnswerLength = 500;
+
   /// Opens a claim on [itemId], which must have been shown to the caller's
   /// report [reportId]. One attempt per person per item, unless an admin
   /// allows another.
@@ -34,23 +37,16 @@ class Claims {
         reason: 'That item can’t be claimed from this report.',
       );
     }
-    final prior = context.priorClaim;
-    if (prior != null && !prior.retryAllowed) {
-      throw ClaimRejected(
-        reason:
-            'You’ve already tried to claim this item. Ask the '
-            'lost-and-found office if you’d like another try.',
-      );
-    }
 
+    final sealed = await sealedSummaryFor(_session, itemId);
     final selection = selectChallenge(
       challengeFeatures(
-        attributes: context.sealed?.attributes,
-        contentsInside: context.sealed?.contentsInside,
+        attributes: sealed?.attributes,
+        contentsInside: sealed?.contentsInside,
       ),
       previous: context.previousSelections,
     );
-    final record = await _claimant.insertClaim(
+    final own = await _claimant.insertClaim(
       context,
       featureKeys: selection.keys,
       questions: selection.questions,
@@ -58,9 +54,26 @@ class Claims {
       unverifiable: selection.unverifiable,
     );
     return ChallengeView(
-      claimId: record.claim.id!,
+      claimId: own.claim.id!,
       questions: selection.questions,
       unverifiable: selection.unverifiable,
+    );
+  }
+
+  /// The questions of the caller's own claim [claimId] while it still waits
+  /// for answers, so leaving the screen does not cost the attempt.
+  Future<ChallengeView> challenge(int claimId) async {
+    final own = await _claimant.ownClaim(claimId);
+    if (own == null) {
+      throw ClaimRejected(reason: 'That claim isn’t yours.');
+    }
+    if (own.claim.status != ClaimStatus.challenged) {
+      throw ClaimRejected(reason: 'This claim has already been answered.');
+    }
+    return ChallengeView(
+      claimId: claimId,
+      questions: own.challenge.questions,
+      unverifiable: own.challenge.unverifiable,
     );
   }
 
@@ -72,22 +85,26 @@ class Claims {
     List<String> answers,
     GradeAgent grader,
   ) async {
-    final record = await _claimant.ownClaim(claimId);
-    if (record == null) {
+    final own = await _claimant.ownClaim(claimId);
+    if (own == null) {
       throw ClaimRejected(reason: 'That claim isn’t yours.');
     }
-    if (record.claim.status != ClaimStatus.challenged) {
+    if (own.claim.status != ClaimStatus.challenged) {
       throw ClaimRejected(reason: 'This claim has already been answered.');
     }
-    final challenge = record.challenge;
+    final challenge = own.challenge;
     if (answers.length != challenge.questions.length) {
       throw ClaimRejected(reason: 'Answer every question.');
     }
+    if (answers.any((a) => a.length > maxAnswerLength)) {
+      throw ClaimRejected(reason: 'Keep each answer shorter.');
+    }
 
+    final sealed = await sealedSummaryFor(_session, own.claim.itemId);
     final features = {
       for (final f in challengeFeatures(
-        attributes: record.sealed?.attributes,
-        contentsInside: record.sealed?.contentsInside,
+        attributes: sealed?.attributes,
+        contentsInside: sealed?.contentsInside,
       ))
         f.key: f,
     };
@@ -105,24 +122,24 @@ class Claims {
         : ClaimStatus.notVerified;
 
     await _claimant.recordGrades(
-      record,
+      own,
       answers: answers,
       results: results,
       gradeModel: GradeAgent.modelId,
       gradePrompt: GradeAgent.promptVersion,
       status: status,
     );
-    return _view(record.claim.copyWith(status: status), record.item);
+    return _view(own.claim.copyWith(status: status), own.category);
   }
 
   Future<List<ClaimView>> mine() async => [
-    for (final r in await _claimant.ownClaims()) _view(r.claim, r.item),
+    for (final c in await _claimant.ownClaims()) _view(c.claim, c.category),
   ];
 
-  static ClaimView _view(Claim claim, Item item) => ClaimView(
+  static ClaimView _view(Claim claim, String category) => ClaimView(
     claimId: claim.id!,
     itemId: claim.itemId,
-    category: item.category,
+    category: category,
     status: claim.status,
     message: switch (claim.status) {
       ClaimStatus.challenged => 'Answer the questions to continue.',
@@ -189,8 +206,8 @@ class Claims {
     );
   }
 
-  /// Records a person's signed decision. Releasing on evidence below a
-  /// passed challenge needs a written reason.
+  /// Records a person's signed decision. Releasing without a passed
+  /// challenge or proof in person needs a written reason.
   Future<void> decide(
     int claimId, {
     required bool release,
@@ -207,7 +224,10 @@ class Claims {
       possessionProof: possessionProof,
     );
     final why = reason?.trim();
-    if (release && tier < 2 && (why == null || why.isEmpty)) {
+    if (release &&
+        !possessionProof &&
+        !evidence.passed &&
+        (why == null || why.isEmpty)) {
       throw ClaimRejected(
         reason: 'Give a reason for releasing on weak evidence.',
       );
@@ -222,18 +242,14 @@ class Claims {
           'result': a.result.name,
         },
     ]);
-    try {
-      await _admin.decide(
-        record,
-        release: release,
-        tier: tier,
-        possessionProof: possessionProof,
-        transcript: transcript,
-        reason: why == null || why.isEmpty ? null : why,
-      );
-    } on StateError {
-      throw ClaimRejected(reason: 'This claim isn’t waiting for a decision.');
-    }
+    await _admin.decide(
+      record,
+      release: release,
+      tier: tier,
+      possessionProof: possessionProof,
+      transcript: transcript,
+      reason: why == null || why.isEmpty ? null : why,
+    );
   }
 
   Future<void> allowRetry(int claimId) async =>
@@ -276,9 +292,12 @@ class Claims {
           result: results.elementAtOrNull(i) ?? GradeResult.unclear,
         ),
     ];
+    // Tier 3 is naming what the finder photographed inside a closed item;
+    // contents seen from outside are in the photos and prove nothing extra.
     final contentsMatched = [
       for (final (i, key) in challenge.featureKeys.indexed)
         if (key == QuestionKind.contents.name &&
+            (features[key]?.fromFinder ?? false) &&
             results.elementAtOrNull(i) == GradeResult.consistent)
           true,
     ].isNotEmpty;

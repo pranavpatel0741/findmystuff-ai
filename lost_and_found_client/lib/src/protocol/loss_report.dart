@@ -24,6 +24,8 @@ abstract class LossReport implements _i1.SerializableModel {
     this.lostAt,
     required this.filedAt,
     required this.state,
+    this.alertedAt,
+    this.closedAt,
   });
 
   factory LossReport({
@@ -34,6 +36,8 @@ abstract class LossReport implements _i1.SerializableModel {
     DateTime? lostAt,
     required DateTime filedAt,
     required _i3.LossReportState state,
+    DateTime? alertedAt,
+    DateTime? closedAt,
   }) = _LossReportImpl;
 
   factory LossReport.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -51,6 +55,12 @@ abstract class LossReport implements _i1.SerializableModel {
       state: _i3.LossReportState.fromJson(
         (jsonSerialization['state'] as String),
       ),
+      alertedAt: jsonSerialization['alertedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['alertedAt']),
+      closedAt: jsonSerialization['closedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['closedAt']),
     );
   }
 
@@ -71,6 +81,10 @@ abstract class LossReport implements _i1.SerializableModel {
 
   _i3.LossReportState state;
 
+  DateTime? alertedAt;
+
+  DateTime? closedAt;
+
   /// Returns a shallow copy of this [LossReport]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -82,6 +96,8 @@ abstract class LossReport implements _i1.SerializableModel {
     DateTime? lostAt,
     DateTime? filedAt,
     _i3.LossReportState? state,
+    DateTime? alertedAt,
+    DateTime? closedAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -94,6 +110,8 @@ abstract class LossReport implements _i1.SerializableModel {
       if (lostAt != null) 'lostAt': lostAt?.toJson(),
       'filedAt': filedAt.toJson(),
       'state': state.toJson(),
+      if (alertedAt != null) 'alertedAt': alertedAt?.toJson(),
+      if (closedAt != null) 'closedAt': closedAt?.toJson(),
     };
   }
 
@@ -114,6 +132,8 @@ class _LossReportImpl extends LossReport {
     DateTime? lostAt,
     required DateTime filedAt,
     required _i3.LossReportState state,
+    DateTime? alertedAt,
+    DateTime? closedAt,
   }) : super._(
          id: id,
          userId: userId,
@@ -122,6 +142,8 @@ class _LossReportImpl extends LossReport {
          lostAt: lostAt,
          filedAt: filedAt,
          state: state,
+         alertedAt: alertedAt,
+         closedAt: closedAt,
        );
 
   /// Returns a shallow copy of this [LossReport]
@@ -136,6 +158,8 @@ class _LossReportImpl extends LossReport {
     Object? lostAt = _Undefined,
     DateTime? filedAt,
     _i3.LossReportState? state,
+    Object? alertedAt = _Undefined,
+    Object? closedAt = _Undefined,
   }) {
     return LossReport(
       id: id is int? ? id : this.id,
@@ -145,6 +169,8 @@ class _LossReportImpl extends LossReport {
       lostAt: lostAt is DateTime? ? lostAt : this.lostAt,
       filedAt: filedAt ?? this.filedAt,
       state: state ?? this.state,
+      alertedAt: alertedAt is DateTime? ? alertedAt : this.alertedAt,
+      closedAt: closedAt is DateTime? ? closedAt : this.closedAt,
     );
   }
 }

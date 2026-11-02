@@ -42,13 +42,6 @@ void main() {
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
       });
-
-      test('for writing', () async {
-        await expectLater(
-          endpoints.items.deleteItem(sessionBuilder, 1),
-          throwsA(isA<ServerpodUnauthenticatedException>()),
-        );
-      });
     });
 
     test('a report belongs to the signed-in user', () async {
@@ -65,25 +58,59 @@ void main() {
       );
     });
 
-    test('only the reporter can change or delete an item', () async {
+    test('the app cannot change or delete an item, even its finder\'s', () {
+      // A finder who could set a status could relist a released item, hide
+      // one from search or skip review; one who could delete it would take
+      // the claims and signed decisions with it. State changes go through
+      // the pipeline and the staff console, both audited.
+      final api = File('lib/src/generated/protocol.yaml').readAsLinesSync();
+      final start = api.indexOf('items:');
+      final methods = [
+        for (final line
+            in api.skip(start + 1).takeWhile((l) => l.startsWith('  ')))
+          line.trim().replaceAll(RegExp(r'^- |:$'), ''),
+      ];
+      expect(methods, ['getById', 'getMyReports']);
+    });
+
+    test('an item with a claim on it cannot be deleted', () async {
+      final session = sessionBuilder.build();
       final item = await report(_alice);
-
-      await expectLater(
-        endpoints.items.updateStatus(as(_bob), item.id!, ItemStatus.closed),
-        throwsA(isA<Exception>()),
+      final filed = await LossReport.db.insertRow(
+        session,
+        LossReport(
+          userId: UuidValue.fromString(_bob),
+          text: 'navy backpack',
+          fields: [],
+          filedAt: DateTime.now().toUtc(),
+          state: LossReportState.open,
+          embeddingModel: 'm',
+        ),
+      );
+      await Claim.db.insertRow(
+        session,
+        Claim(
+          itemId: item.id!,
+          reportId: filed.id!,
+          claimantId: UuidValue.fromString(_bob),
+          openedAt: DateTime.now().toUtc(),
+          status: ClaimStatus.inReview,
+          reportPredatesListing: false,
+          retryAllowed: false,
+        ),
       );
       await expectLater(
-        endpoints.items.deleteItem(as(_bob), item.id!),
-        throwsA(isA<Exception>()),
+        session.db.transaction(
+          (t) => Item.db.deleteRow(session, item, transaction: t),
+        ),
+        throwsA(isA<DatabaseException>()),
       );
-
-      final updated = await endpoints.items.updateStatus(
-        as(_alice),
-        item.id!,
-        ItemStatus.closed,
+      await expectLater(
+        session.db.transaction(
+          (t) => LossReport.db.deleteRow(session, filed, transaction: t),
+        ),
+        throwsA(isA<DatabaseException>()),
       );
-      expect(updated.status, ItemStatus.closed);
-      expect(await endpoints.items.deleteItem(as(_alice), item.id!), isTrue);
     });
 
     test('another user gets a summary, never the sealed detail', () async {

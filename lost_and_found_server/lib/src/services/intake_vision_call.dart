@@ -8,6 +8,7 @@ import 'agents/gemini_client.dart';
 import 'agents/intake_vision/intake_vision_agent.dart';
 import 'agents/embedder.dart';
 import 'blur_view.dart';
+import 'rematch.dart';
 
 /// The ingest pipeline that runs after a finder submits, so the finder never
 /// waits for it: intake-vision, then the search vector, then blur-view and
@@ -149,5 +150,15 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         if (attributes.mainColour != null) 'colour': attributes.mainColour!,
       },
     );
+
+    // Tell seekers whose open reports this item could match.
+    try {
+      await rematchNewItem(session, job.itemId, model: embedder.model);
+    } catch (e) {
+      session.log(
+        'Re-match after publishing item ${job.itemId} failed: $e',
+        level: LogLevel.warning,
+      );
+    }
   }
 }

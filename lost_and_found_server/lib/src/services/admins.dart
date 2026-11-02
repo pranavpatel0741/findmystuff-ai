@@ -15,14 +15,22 @@ Set<String> adminEmailsFrom(String? raw) => {
 /// whose email is in [adminEmails], and takes it away from the rest. A
 /// changed scope reaches the user's app the next time their sign-in
 /// refreshes.
+///
+/// Pass the [transaction] that created an account still being set up: the
+/// new user is not visible outside it until it commits.
 Future<void> applyAdminList(
   Session session, {
   required Map<String, UuidValue> accounts,
   required Set<String> adminEmails,
+  Transaction? transaction,
 }) async {
   const users = AuthUsers();
   for (final MapEntry(key: email, value: id) in accounts.entries) {
-    final user = await users.get(session, authUserId: id);
+    final user = await users.get(
+      session,
+      authUserId: id,
+      transaction: transaction,
+    );
     final scopes = {
       for (final name in user.scopeNames) Scope(name),
     };
@@ -35,7 +43,12 @@ Future<void> applyAdminList(
     } else {
       updated.remove(Scope.admin);
     }
-    await users.update(session, authUserId: id, scopes: updated);
+    await users.update(
+      session,
+      authUserId: id,
+      scopes: updated,
+      transaction: transaction,
+    );
   }
 }
 

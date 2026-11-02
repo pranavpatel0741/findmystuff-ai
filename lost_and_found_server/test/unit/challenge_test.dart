@@ -54,6 +54,23 @@ void main() {
   );
 
   group('features', () {
+    test('the finder\'s contents photo outranks what shows outside', () {
+      ChallengeFeature contents(List<String>? inside) => challengeFeatures(
+        attributes: jsonEncode({
+          'contents_visible': ['umbrella poking out of the top'],
+        }),
+        contentsInside: inside,
+      ).singleWhere((f) => f.kind == QuestionKind.contents);
+
+      final photographed = contents(['black phone charger']);
+      expect(photographed.details, ['black phone charger']);
+      expect(photographed.fromFinder, isTrue);
+
+      final seen = contents(null);
+      expect(seen.details, ['umbrella poking out of the top']);
+      expect(seen.fromFinder, isFalse, reason: 'not tier 3');
+    });
+
     test('are grouped by kind, most memorable first', () {
       final features = _features(rich);
       expect(

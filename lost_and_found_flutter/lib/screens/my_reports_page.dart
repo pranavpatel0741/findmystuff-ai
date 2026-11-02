@@ -200,7 +200,43 @@ class _MyReportsPageState extends State<MyReportsPage>
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text('Reported ${filed.day}/${filed.month}/${filed.year}'),
+        subtitle: Text(
+          [
+            'Reported ${filed.day}/${filed.month}/${filed.year}',
+            if (report.state == LossReportState.closed) 'closed',
+            if (report.alertedAt != null) 'New items may match',
+          ].join(' · '),
+          style: report.alertedAt != null
+              ? const TextStyle(fontWeight: FontWeight.w600)
+              : null,
+        ),
+        onLongPress: report.state == LossReportState.closed
+            ? null
+            : () async {
+                final close = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Close this report?'),
+                    content: const Text(
+                      'We’ll stop checking new items against it.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Keep it open'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Close it'),
+                      ),
+                    ],
+                  ),
+                );
+                if (close == true) {
+                  await ApiService().closeLossReport(report.id!);
+                  if (mounted) setState(() {});
+                }
+              },
         trailing: TextButton(
           onPressed: () async {
             try {
@@ -240,12 +276,39 @@ class _MyReportsPageState extends State<MyReportsPage>
                 leading: const Icon(Icons.verified_outlined),
                 title: Text(c.category),
                 subtitle: Text(c.message),
+                // Unanswered: pick the questions up where they were left.
+                trailing: c.status == ClaimStatus.challenged
+                    ? const Icon(Icons.chevron_right)
+                    : null,
+                onTap: c.status == ClaimStatus.challenged
+                    ? () => _resumeClaim(c.claimId)
+                    : null,
               ),
             ),
         ],
       );
     },
   );
+
+  Future<void> _resumeClaim(int claimId) async {
+    try {
+      final challenge = await ApiService().myChallenge(claimId);
+      if (mounted) context.push('/claim', extra: challenge);
+    } on ClaimRejected catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        setState(() {});
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t open the claim. Try again.')),
+        );
+      }
+    }
+  }
 
   Widget _buildItemCard(Item item) {
     Color statusColor = AppTheme.accentColor;

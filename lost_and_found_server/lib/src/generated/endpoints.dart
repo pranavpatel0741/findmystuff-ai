@@ -21,12 +21,11 @@ import '../endpoints/items_endpoint.dart' as _i8;
 import '../endpoints/search_endpoint.dart' as _i9;
 import '../endpoints/user_profile_endpoint.dart' as _i10;
 import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i11;
-import 'package:lost_and_found_server/src/generated/item_status.dart' as _i12;
-import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i13;
+import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i12;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
-    as _i14;
+    as _i13;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
-    as _i15;
+    as _i14;
 
 class Endpoints extends _i1.EndpointDispatch {
   @override
@@ -386,6 +385,140 @@ class Endpoints extends _i1.EndpointDispatch {
                 params['claimId'],
               ),
         ),
+        'overview': _i1.MethodConnector(
+          name: 'overview',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['admin'] as _i4.AdminEndpoint).overview(session),
+        ),
+        'items': _i1.MethodConnector(
+          name: 'items',
+          params: {
+            'filter': _i1.ParameterDescription(
+              name: 'filter',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _i4.AdminEndpoint).items(
+                session,
+                params['filter'],
+              ),
+        ),
+        'item': _i1.MethodConnector(
+          name: 'item',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _i4.AdminEndpoint).item(
+                session,
+                params['itemId'],
+              ),
+        ),
+        'setBin': _i1.MethodConnector(
+          name: 'setBin',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'bin': _i1.ParameterDescription(
+              name: 'bin',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _i4.AdminEndpoint).setBin(
+                session,
+                params['itemId'],
+                params['bin'],
+              ),
+        ),
+        'retryPipeline': _i1.MethodConnector(
+          name: 'retryPipeline',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['admin'] as _i4.AdminEndpoint).retryPipeline(
+                    session,
+                    params['itemId'],
+                  ),
+        ),
+        'disposeItem': _i1.MethodConnector(
+          name: 'disposeItem',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'note': _i1.ParameterDescription(
+              name: 'note',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _i4.AdminEndpoint).disposeItem(
+                session,
+                params['itemId'],
+                note: params['note'],
+              ),
+        ),
+        'exportItemsCsv': _i1.MethodConnector(
+          name: 'exportItemsCsv',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _i4.AdminEndpoint)
+                  .exportItemsCsv(session),
+        ),
+        'runRetention': _i1.MethodConnector(
+          name: 'runRetention',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _i4.AdminEndpoint).runRetention(
+                session,
+              ),
+        ),
       },
     );
     connectors['claim'] = _i1.EndpointConnector(
@@ -440,6 +573,24 @@ class Endpoints extends _i1.EndpointDispatch {
                     params['claimId'],
                     params['answers'],
                   ),
+        ),
+        'myChallenge': _i1.MethodConnector(
+          name: 'myChallenge',
+          params: {
+            'claimId': _i1.ParameterDescription(
+              name: 'claimId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['claim'] as _i5.ClaimEndpoint).myChallenge(
+                session,
+                params['claimId'],
+              ),
         ),
         'myClaims': _i1.MethodConnector(
           name: 'myClaims',
@@ -595,48 +746,6 @@ class Endpoints extends _i1.EndpointDispatch {
                 session,
               ),
         ),
-        'updateStatus': _i1.MethodConnector(
-          name: 'updateStatus',
-          params: {
-            'id': _i1.ParameterDescription(
-              name: 'id',
-              type: _i1.getType<int>(),
-              nullable: false,
-            ),
-            'newStatus': _i1.ParameterDescription(
-              name: 'newStatus',
-              type: _i1.getType<_i12.ItemStatus>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i8.ItemsEndpoint).updateStatus(
-                session,
-                params['id'],
-                params['newStatus'],
-              ),
-        ),
-        'deleteItem': _i1.MethodConnector(
-          name: 'deleteItem',
-          params: {
-            'id': _i1.ParameterDescription(
-              name: 'id',
-              type: _i1.getType<int>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _i1.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i8.ItemsEndpoint).deleteItem(
-                session,
-                params['id'],
-              ),
-        ),
       },
     );
     connectors['search'] = _i1.EndpointConnector(
@@ -653,7 +762,7 @@ class Endpoints extends _i1.EndpointDispatch {
             ),
             'fields': _i1.ParameterDescription(
               name: 'fields',
-              type: _i1.getType<List<_i13.LossField>>(),
+              type: _i1.getType<List<_i12.LossField>>(),
               nullable: false,
             ),
             'photo': _i1.ParameterDescription(
@@ -708,6 +817,25 @@ class Endpoints extends _i1.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['search'] as _i9.SearchEndpoint)
                   .myLossReports(session),
+        ),
+        'closeLossReport': _i1.MethodConnector(
+          name: 'closeLossReport',
+          params: {
+            'reportId': _i1.ParameterDescription(
+              name: 'reportId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['search'] as _i9.SearchEndpoint).closeLossReport(
+                    session,
+                    params['reportId'],
+                  ),
         ),
       },
     );
@@ -770,9 +898,9 @@ class Endpoints extends _i1.EndpointDispatch {
         ),
       },
     );
-    modules['serverpod_auth_idp'] = _i14.Endpoints()
+    modules['serverpod_auth_idp'] = _i13.Endpoints()
       ..initializeEndpoints(server);
-    modules['serverpod_auth_core'] = _i15.Endpoints()
+    modules['serverpod_auth_core'] = _i14.Endpoints()
       ..initializeEndpoints(server);
   }
 }

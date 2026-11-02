@@ -95,6 +95,10 @@ class ApiService {
 
   Future<List<LossReport>> myLossReports() => client.search.myLossReports();
 
+  /// Stops re-matching one of your reports: you found it, or gave up.
+  Future<void> closeLossReport(int reportId) =>
+      client.search.closeLossReport(reportId);
+
   /// Starts a claim on an item from one of your searches. Returns the
   /// questions to answer.
   Future<ChallengeView> openClaim(int reportId, int itemId) =>
@@ -104,6 +108,10 @@ class ApiService {
       client.claim.answerChallenge(claimId, answers);
 
   Future<List<ClaimView>> myClaims() => client.claim.myClaims();
+
+  /// The questions of a claim still waiting for answers.
+  Future<ChallengeView> myChallenge(int claimId) =>
+      client.claim.myChallenge(claimId);
 
   // ---- Staff (admin scope only) ----
 
@@ -126,6 +134,26 @@ class ApiService {
       client.admin.reject(claimId, reason: reason);
 
   Future<void> allowRetry(int claimId) => client.admin.allowRetry(claimId);
+
+  Future<AdminOverview> adminOverview() => client.admin.overview();
+
+  /// [filter]: "received", "flagged", "disposal", or "all".
+  Future<List<AdminItemView>> adminItems(String filter) =>
+      client.admin.items(filter);
+
+  Future<AdminItemView> adminItem(int itemId) => client.admin.item(itemId);
+
+  Future<AdminItemView> setBin(int itemId, String? bin) =>
+      client.admin.setBin(itemId, bin);
+
+  Future<void> retryPipeline(int itemId) => client.admin.retryPipeline(itemId);
+
+  Future<void> disposeItem(int itemId, {String? note}) =>
+      client.admin.disposeItem(itemId, note: note);
+
+  Future<String> exportItemsCsv() => client.admin.exportItemsCsv();
+
+  Future<RetentionReport> runRetention() => client.admin.runRetention();
 
   Future<bool> isAdmin() async {
     try {

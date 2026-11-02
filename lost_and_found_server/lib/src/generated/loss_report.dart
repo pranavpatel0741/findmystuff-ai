@@ -25,6 +25,9 @@ abstract class LossReport
     this.lostAt,
     required this.filedAt,
     required this.state,
+    this.alertedAt,
+    this.closedAt,
+    this.purgedAt,
     this.photoKey,
     this.textVector,
     this.imageVector,
@@ -39,6 +42,9 @@ abstract class LossReport
     DateTime? lostAt,
     required DateTime filedAt,
     required _i3.LossReportState state,
+    DateTime? alertedAt,
+    DateTime? closedAt,
+    DateTime? purgedAt,
     String? photoKey,
     List<double>? textVector,
     List<double>? imageVector,
@@ -60,6 +66,15 @@ abstract class LossReport
       state: _i3.LossReportState.fromJson(
         (jsonSerialization['state'] as String),
       ),
+      alertedAt: jsonSerialization['alertedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['alertedAt']),
+      closedAt: jsonSerialization['closedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['closedAt']),
+      purgedAt: jsonSerialization['purgedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['purgedAt']),
       photoKey: jsonSerialization['photoKey'] as String?,
       textVector: jsonSerialization['textVector'] == null
           ? null
@@ -94,6 +109,12 @@ abstract class LossReport
 
   _i3.LossReportState state;
 
+  DateTime? alertedAt;
+
+  DateTime? closedAt;
+
+  DateTime? purgedAt;
+
   String? photoKey;
 
   List<double>? textVector;
@@ -116,6 +137,9 @@ abstract class LossReport
     DateTime? lostAt,
     DateTime? filedAt,
     _i3.LossReportState? state,
+    DateTime? alertedAt,
+    DateTime? closedAt,
+    DateTime? purgedAt,
     String? photoKey,
     List<double>? textVector,
     List<double>? imageVector,
@@ -132,6 +156,9 @@ abstract class LossReport
       if (lostAt != null) 'lostAt': lostAt?.toJson(),
       'filedAt': filedAt.toJson(),
       'state': state.toJson(),
+      if (alertedAt != null) 'alertedAt': alertedAt?.toJson(),
+      if (closedAt != null) 'closedAt': closedAt?.toJson(),
+      if (purgedAt != null) 'purgedAt': purgedAt?.toJson(),
       if (photoKey != null) 'photoKey': photoKey,
       if (textVector != null) 'textVector': textVector?.toJson(),
       if (imageVector != null) 'imageVector': imageVector?.toJson(),
@@ -150,6 +177,8 @@ abstract class LossReport
       if (lostAt != null) 'lostAt': lostAt?.toJson(),
       'filedAt': filedAt.toJson(),
       'state': state.toJson(),
+      if (alertedAt != null) 'alertedAt': alertedAt?.toJson(),
+      if (closedAt != null) 'closedAt': closedAt?.toJson(),
     };
   }
 
@@ -194,6 +223,9 @@ class _LossReportImpl extends LossReport {
     DateTime? lostAt,
     required DateTime filedAt,
     required _i3.LossReportState state,
+    DateTime? alertedAt,
+    DateTime? closedAt,
+    DateTime? purgedAt,
     String? photoKey,
     List<double>? textVector,
     List<double>? imageVector,
@@ -206,6 +238,9 @@ class _LossReportImpl extends LossReport {
          lostAt: lostAt,
          filedAt: filedAt,
          state: state,
+         alertedAt: alertedAt,
+         closedAt: closedAt,
+         purgedAt: purgedAt,
          photoKey: photoKey,
          textVector: textVector,
          imageVector: imageVector,
@@ -224,6 +259,9 @@ class _LossReportImpl extends LossReport {
     Object? lostAt = _Undefined,
     DateTime? filedAt,
     _i3.LossReportState? state,
+    Object? alertedAt = _Undefined,
+    Object? closedAt = _Undefined,
+    Object? purgedAt = _Undefined,
     Object? photoKey = _Undefined,
     Object? textVector = _Undefined,
     Object? imageVector = _Undefined,
@@ -237,6 +275,9 @@ class _LossReportImpl extends LossReport {
       lostAt: lostAt is DateTime? ? lostAt : this.lostAt,
       filedAt: filedAt ?? this.filedAt,
       state: state ?? this.state,
+      alertedAt: alertedAt is DateTime? ? alertedAt : this.alertedAt,
+      closedAt: closedAt is DateTime? ? closedAt : this.closedAt,
+      purgedAt: purgedAt is DateTime? ? purgedAt : this.purgedAt,
       photoKey: photoKey is String? ? photoKey : this.photoKey,
       textVector: textVector is List<double>?
           ? textVector
@@ -291,6 +332,24 @@ class LossReportUpdateTable extends _i1.UpdateTable<LossReportTable> {
     value,
   );
 
+  _i1.ColumnValue<DateTime, DateTime> alertedAt(DateTime? value) =>
+      _i1.ColumnValue(
+        table.alertedAt,
+        value,
+      );
+
+  _i1.ColumnValue<DateTime, DateTime> closedAt(DateTime? value) =>
+      _i1.ColumnValue(
+        table.closedAt,
+        value,
+      );
+
+  _i1.ColumnValue<DateTime, DateTime> purgedAt(DateTime? value) =>
+      _i1.ColumnValue(
+        table.purgedAt,
+        value,
+      );
+
   _i1.ColumnValue<String, String> photoKey(String? value) => _i1.ColumnValue(
     table.photoKey,
     value,
@@ -344,6 +403,18 @@ class LossReportTable extends _i1.Table<int?> {
       this,
       _i1.EnumSerialization.byName,
     );
+    alertedAt = _i1.ColumnDateTime(
+      'alertedAt',
+      this,
+    );
+    closedAt = _i1.ColumnDateTime(
+      'closedAt',
+      this,
+    );
+    purgedAt = _i1.ColumnDateTime(
+      'purgedAt',
+      this,
+    );
     photoKey = _i1.ColumnString(
       'photoKey',
       this,
@@ -376,6 +447,12 @@ class LossReportTable extends _i1.Table<int?> {
 
   late final _i1.ColumnEnum<_i3.LossReportState> state;
 
+  late final _i1.ColumnDateTime alertedAt;
+
+  late final _i1.ColumnDateTime closedAt;
+
+  late final _i1.ColumnDateTime purgedAt;
+
   late final _i1.ColumnString photoKey;
 
   late final _i1.ColumnSerializable<List<double>> textVector;
@@ -393,6 +470,9 @@ class LossReportTable extends _i1.Table<int?> {
     lostAt,
     filedAt,
     state,
+    alertedAt,
+    closedAt,
+    purgedAt,
     photoKey,
     textVector,
     imageVector,
