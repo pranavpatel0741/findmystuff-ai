@@ -35,7 +35,7 @@ Future<void> main() async {
       ('GEMINI_VISION_RESOLUTION', 'geminiVisionResolution'),
       ('GEMINI_VISION_THINKING', 'geminiVisionThinking'),
     ])
-      if (setting(env, name) case final value?) name: value,
+      name: ?setting(env, name),
   };
   final models = GeminiModels.from(settings);
 

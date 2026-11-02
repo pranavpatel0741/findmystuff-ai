@@ -40,12 +40,9 @@ Future<void> main(List<String> args) async {
   final out = Directory(args[1])..createSync(recursive: true);
   final gemini = GeminiClient(apiKey: key);
   final settings = GeminiModels.from({
-    if (Platform.environment['GEMINI_VISION_MODEL'] case final m?)
-      'geminiVisionModel': m,
-    if (Platform.environment['GEMINI_VISION_RESOLUTION'] case final r?)
-      'geminiVisionResolution': r,
-    if (Platform.environment['GEMINI_VISION_THINKING'] case final t?)
-      'geminiVisionThinking': t,
+    'geminiVisionModel': ?Platform.environment['GEMINI_VISION_MODEL'],
+    'geminiVisionResolution': ?Platform.environment['GEMINI_VISION_RESOLUTION'],
+    'geminiVisionThinking': ?Platform.environment['GEMINI_VISION_THINKING'],
   });
   final agent = IntakeVisionAgent(
     gemini,

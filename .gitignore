@@ -4,8 +4,9 @@
 .dart_tool/
 .packages
 build/
-# If you're building an application, you may want to check-in your pubspec.lock
-pubspec.lock
+# pubspec.lock is committed for the server, the Flutter app and the agents,
+# so CI and the Docker images use the package versions tested locally (the
+# client library ignores its own).
 
 # Directory created by dartdoc
 # If you don't generate documentation locally you can remove this line.
