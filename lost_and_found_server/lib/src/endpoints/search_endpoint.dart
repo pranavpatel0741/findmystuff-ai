@@ -4,8 +4,6 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
-import '../services/agents/embedder.dart';
-import '../services/agents/gemini_client.dart';
 import '../services/loss_search.dart';
 import '../services/photo.dart';
 import '../services/agent_access.dart';
@@ -29,7 +27,7 @@ class SearchEndpoint extends Endpoint {
     DateTime? lostAt,
   }) {
     final bytes = photo == null ? null : _photo(photo);
-    return _withSearch(
+    return LossSearch.withGemini(
       session,
       (search) => search.file(
         session,
@@ -44,7 +42,10 @@ class SearchEndpoint extends Endpoint {
   /// Runs one of the caller's own reports again, against what is listed
   /// now.
   Future<LossReportResult> searchAgain(Session session, int reportId) =>
-      _withSearch(session, (search) => search.searchAgain(session, reportId));
+      LossSearch.withGemini(
+        session,
+        (search) => search.searchAgain(session, reportId),
+      );
 
   Future<List<LossReport>> myLossReports(Session session) =>
       ScopedSession(session, scope: SessionScope.claimant).ownLossReports();
@@ -58,30 +59,6 @@ class SearchEndpoint extends Endpoint {
     ).closeOwnLossReport(reportId);
     if (closed == null) {
       throw LossReportRejected(reason: 'That report is not yours.');
-    }
-  }
-
-  static Future<T> _withSearch<T>(
-    Session session,
-    Future<T> Function(LossSearch search) run,
-  ) async {
-    final key =
-        session.passwords['geminiApiKey'] ??
-        session.passwords['GEMINI_API_KEY'];
-    if (key == null || key.isEmpty) {
-      throw LossReportRejected(reason: 'Search is not available right now.');
-    }
-    final gemini = GeminiClient(apiKey: key);
-    try {
-      final model = GeminiModels.from(session.passwords).embedding;
-      return await run(LossSearch(GeminiEmbedder(gemini, model: model)));
-    } on GeminiException catch (e) {
-      session.log('Search unavailable: $e', level: LogLevel.warning);
-      throw LossReportRejected(
-        reason: 'Search isn’t available right now. Try again in a while.',
-      );
-    } finally {
-      gemini.close();
     }
   }
 

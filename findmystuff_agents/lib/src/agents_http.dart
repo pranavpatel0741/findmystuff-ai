@@ -1,26 +1,45 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:mcp_dart/mcp_dart.dart';
 
+import 'campus_a2a.dart';
+import 'search_api.dart';
 import 'staff_api.dart';
 import 'staff_mcp.dart';
 
-/// Serves the assistants over HTTP: MCP for staff at `/mcp`, and `/health`.
+/// Serves the assistants over HTTP:
+/// - `/mcp`: staff assistants (MCP 2026-07-28);
+/// - `/.well-known/agent-card.json` and `/a2a`: students' campus agents
+///   (A2A, JSON-RPC);
+/// - `/health`.
 ///
-/// Every MCP request is answered by a fresh server bound to the caller's own
-/// FindMyStuff token (MCP 2026-07-28 is stateless), so one person's
-/// assistant never acts with another person's sign-in. The token is passed
-/// through to the FindMyStuff server, which checks it on every call.
+/// Every request is answered with the caller's own FindMyStuff token, passed
+/// through to the FindMyStuff server, which checks it on every call: one
+/// person's assistant never acts with another person's sign-in.
 class AgentsHttpServer {
-  AgentsHttpServer({required this.staffApi, this.allowedOrigins = const {}});
+  AgentsHttpServer({
+    required this.staffApi,
+    this.searchApi,
+    this.a2a,
+    this.allowedOrigins = const {},
+  });
 
   /// Builds the staff API for one caller's token.
   final StaffApi Function(String token) staffApi;
 
+  /// Builds the student search API for one caller's token; with [a2a], turns
+  /// A2A on.
+  final SearchApi Function(String token)? searchApi;
+  final CampusA2a? a2a;
+
   /// Browser origins allowed to call (`Origin` header). Requests without
   /// one, from desktop assistants and other servers, are allowed.
   final Set<String> allowedOrigins;
+
+  /// The largest A2A request body read; anything bigger is refused.
+  static const maxA2aBody = 64 * 1024;
 
   HttpServer? _server;
 
@@ -41,6 +60,10 @@ class AgentsHttpServer {
           await request.response.close();
         case '/mcp':
           await _mcp(request);
+        case '/.well-known/agent-card.json' when a2a != null:
+          await _agentCard(request);
+        case '/a2a' when a2a != null && searchApi != null:
+          await _a2a(request);
         default:
           request.response.statusCode = HttpStatus.notFound;
           await request.response.close();
@@ -55,25 +78,36 @@ class AgentsHttpServer {
     }
   }
 
-  Future<void> _mcp(HttpRequest request) async {
+  /// The caller's token, after the origin check; null once a refusal has
+  /// been sent.
+  Future<String?> _admit(HttpRequest request, String who) async {
     final origin = request.headers.value('origin');
     if (origin != null && !allowedOrigins.contains(origin)) {
       request.response.statusCode = HttpStatus.forbidden;
       await request.response.close();
-      return;
+      return null;
     }
     final token = bearerToken(request.headers.value('authorization'));
     if (token == null) {
-      request.response
-        ..statusCode = HttpStatus.unauthorized
-        ..headers.set(
-          'WWW-Authenticate',
-          'Bearer realm="findmystuff", error="invalid_token", '
-              'error_description="Send a FindMyStuff staff assistant token"',
-        );
-      await request.response.close();
-      return;
+      await _unauthorized(request, 'Send a FindMyStuff $who token');
     }
+    return token;
+  }
+
+  Future<void> _unauthorized(HttpRequest request, String why) async {
+    request.response
+      ..statusCode = HttpStatus.unauthorized
+      ..headers.set(
+        'WWW-Authenticate',
+        'Bearer realm="findmystuff", error="invalid_token", '
+            'error_description="$why"',
+      );
+    await request.response.close();
+  }
+
+  Future<void> _mcp(HttpRequest request) async {
+    final token = await _admit(request, 'staff assistant');
+    if (token == null) return;
 
     final mcp = staffMcpServer(staffApi(token));
     final transport = StreamableHTTPServerTransport(
@@ -91,6 +125,73 @@ class AgentsHttpServer {
     } finally {
       await mcp.close();
     }
+  }
+
+  /// Public, so any agent can discover what this one does and how to sign
+  /// in.
+  Future<void> _agentCard(HttpRequest request) async {
+    if (request.method != 'GET') {
+      request.response.statusCode = HttpStatus.methodNotAllowed;
+      await request.response.close();
+      return;
+    }
+    request.response
+      ..headers.contentType = ContentType.json
+      ..headers.set('Access-Control-Allow-Origin', '*')
+      ..headers.set('Cache-Control', 'public, max-age=300')
+      ..write(jsonEncode(a2a!.agentCard()));
+    await request.response.close();
+  }
+
+  Future<void> _a2a(HttpRequest request) async {
+    if (request.method != 'POST') {
+      request.response.statusCode = HttpStatus.methodNotAllowed;
+      await request.response.close();
+      return;
+    }
+    final token = await _admit(request, 'campus assistant');
+    if (token == null) return;
+
+    final bytes = <int>[];
+    await for (final chunk in request) {
+      bytes.addAll(chunk);
+      if (bytes.length > maxA2aBody) {
+        request.response.statusCode = HttpStatus.requestEntityTooLarge;
+        await request.response.close();
+        return;
+      }
+    }
+    Object? body;
+    try {
+      body = jsonDecode(utf8.decode(bytes));
+    } on FormatException {
+      return _json(request, {
+        'jsonrpc': '2.0',
+        'id': null,
+        'error': {'code': -32700, 'message': 'Parse error'},
+      });
+    }
+    try {
+      final answer = await a2a!.handle(
+        body,
+        versionHeader: request.headers.value('a2a-version'),
+        api: searchApi!(token),
+      );
+      await _json(request, answer);
+    } on A2aUnauthorized {
+      await _unauthorized(
+        request,
+        'The campus assistant token was refused: it may have expired or '
+        'been revoked',
+      );
+    }
+  }
+
+  Future<void> _json(HttpRequest request, Object? body) async {
+    request.response
+      ..headers.contentType = ContentType.json
+      ..write(jsonEncode(body));
+    await request.response.close();
   }
 }
 

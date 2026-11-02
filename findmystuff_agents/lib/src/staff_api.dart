@@ -20,7 +20,7 @@ class ServerpodStaffApi implements StaffApi {
   ServerpodStaffApi(String serverUrl, String token)
     : _endpoint = (Client(
         serverUrl,
-      )..authKeyProvider = _Token(token)).staffAgent;
+      )..authKeyProvider = BearerToken(token)).staffAgent;
 
   final EndpointStaffAgent _endpoint;
 
@@ -53,8 +53,8 @@ class ServerpodStaffApi implements StaffApi {
 }
 
 /// A fixed agent token, sent as a bearer header on every call.
-class _Token implements ClientAuthKeyProvider {
-  _Token(this._token);
+class BearerToken implements ClientAuthKeyProvider {
+  BearerToken(this._token);
   final String _token;
 
   @override

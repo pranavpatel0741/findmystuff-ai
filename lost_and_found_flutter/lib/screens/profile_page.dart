@@ -545,6 +545,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         onPressed: () => _startEditing(profile),
                         child: const Text('Edit Profile'),
                       ),
+                      const SizedBox(height: AppTheme.spaceSM),
+                      TextButton.icon(
+                        onPressed: () => context.go('/assistants'),
+                        icon: const Icon(Icons.smart_toy_outlined),
+                        label: const Text('Campus assistant'),
+                      ),
                     ],
                     const SizedBox(height: AppTheme.space2XL),
 

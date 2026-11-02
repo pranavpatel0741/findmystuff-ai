@@ -1,0 +1,9 @@
+# One of a student's loss reports, as their campus agent sees it.
+class: AgentReportView
+fields:
+  reportId: int
+  text: String
+  filedAt: DateTime
+  state: LossReportState
+  # A newly listed item may match: search again to see it.
+  newMatches: bool

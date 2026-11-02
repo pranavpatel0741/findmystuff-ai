@@ -14,6 +14,8 @@ import 'screens/sign_in_screen.dart';
 import 'screens/search_results_page.dart';
 import 'screens/challenge_page.dart';
 import 'screens/admin_claims_page.dart';
+import 'screens/report_results_page.dart';
+import 'widgets/agent_access_panel.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 /// GoRouter configuration for the application
@@ -76,6 +78,32 @@ final GoRouter router = GoRouter(
           state.extra is ChallengeView ? null : '/my-reports',
       builder: (context, state) => SignInScreen(
         child: ChallengePage(challenge: state.extra as ChallengeView),
+      ),
+    ),
+    GoRoute(
+      // Where a campus agent's "open in the app" link lands.
+      path: '/reports/:id',
+      redirect: (context, state) =>
+          int.tryParse(state.pathParameters['id'] ?? '') == null
+          ? '/my-reports'
+          : null,
+      builder: (context, state) => SignInScreen(
+        child: reportResultsFor(int.parse(state.pathParameters['id']!)),
+      ),
+    ),
+    GoRoute(
+      path: '/assistants',
+      builder: (context, state) => SignInScreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Campus assistant'),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.go('/profile'),
+            ),
+          ),
+          body: const AgentAccessPanel(kind: AgentKind.search),
+        ),
       ),
     ),
     GoRoute(

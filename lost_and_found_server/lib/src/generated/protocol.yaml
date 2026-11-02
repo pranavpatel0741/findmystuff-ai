@@ -40,6 +40,10 @@ intake:
 items:
   - getById:
   - getMyReports:
+searchAgent:
+  - findItems:
+  - searchAgain:
+  - myReports:
 search:
   - fileLossReport:
   - searchAgain:
