@@ -42,9 +42,12 @@ class GeminiClient implements JsonModel {
   final String _apiKey;
   final http.Client _http;
 
-  /// Waits between attempts. Only rate limits and server errors are retried;
-  /// a billing or request error will not fix itself.
+  /// Waits between attempts. Only rate limits, server errors and no answer
+  /// at all are retried; a billing or request error will not fix itself.
   final List<Duration> retryDelays;
+
+  /// How long one request may take before it counts as no answer.
+  static const requestTimeout = Duration(seconds: 60);
 
   @override
   Future<Map<String, dynamic>> generateJson({
@@ -138,15 +141,28 @@ class GeminiClient implements JsonModel {
     Map<String, dynamic> request,
   ) async {
     for (var attempt = 0; ; attempt++) {
-      final response = await _http.post(
-        Uri.parse('$_api/$method'),
-        // The key goes in a header, never the URL, so it stays out of logs.
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': _apiKey,
-        },
-        body: jsonEncode(request),
-      );
+      final http.Response response;
+      try {
+        response = await _http
+            .post(
+              Uri.parse('$_api/$method'),
+              // The key goes in a header, never the URL, so it stays out of
+              // logs.
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': _apiKey,
+              },
+              body: jsonEncode(request),
+            )
+            .timeout(requestTimeout);
+      } on Exception catch (e) {
+        // Offline, DNS or a timeout: no answer at all, retried like a 5xx.
+        if (attempt >= retryDelays.length) {
+          throw GeminiException('No response: ${e.runtimeType}');
+        }
+        await Future<void>.delayed(retryDelays[attempt]);
+        continue;
+      }
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
       }

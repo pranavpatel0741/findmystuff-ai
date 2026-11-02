@@ -242,8 +242,15 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
   }
 
   Widget _buildQuickActions(BuildContext context) {
-    final isMobile = AppTheme.isMobile(context);
+    // Three cards side by side need room for their text; decide from the
+    // space they actually get (the side menu takes some), not the screen.
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _quickActions(context, stacked: constraints.maxWidth < 840),
+    );
+  }
 
+  Widget _quickActions(BuildContext context, {required bool stacked}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -254,7 +261,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           ),
         ),
         const SizedBox(height: AppTheme.spaceLG),
-        if (isMobile)
+        if (stacked)
           Column(
             children: [
               _buildActionCard(

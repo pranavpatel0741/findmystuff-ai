@@ -30,6 +30,13 @@ class ClaimEndpoint extends Endpoint {
       return await Claims(
         session,
       ).answer(claimId, answers, GradeAgent(gemini));
+    } on GeminiException catch (e) {
+      // Nothing was recorded: the claim still waits for answers, so the
+      // claimant can send them again later.
+      session.log('Grading unavailable: $e', level: LogLevel.warning);
+      throw ClaimRejected(
+        reason: 'Answers can’t be checked right now. Try again in a while.',
+      );
     } finally {
       gemini.close();
     }

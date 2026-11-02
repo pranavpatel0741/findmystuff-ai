@@ -619,6 +619,16 @@ class _SignInScreenState extends State<SignInScreen> {
                               ),
                               child: SignInWidget(
                                 client: client,
+                                // Without this a wrong password, an expired
+                                // code or a lockout fails silently.
+                                onError: (error) {
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(content: Text('$error')),
+                                    );
+                                },
                                 onAuthenticated: () async {
                                   final profile = await client.userProfile
                                       .getMyProfile();

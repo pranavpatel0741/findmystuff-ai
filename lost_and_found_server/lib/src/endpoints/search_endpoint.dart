@@ -69,6 +69,11 @@ class SearchEndpoint extends Endpoint {
     final gemini = GeminiClient(apiKey: key);
     try {
       return await run(LossSearch(GeminiEmbedder(gemini)));
+    } on GeminiException catch (e) {
+      session.log('Search unavailable: $e', level: LogLevel.warning);
+      throw LossReportRejected(
+        reason: 'Search isn’t available right now. Try again in a while.',
+      );
     } finally {
       gemini.close();
     }
