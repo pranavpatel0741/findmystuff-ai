@@ -477,6 +477,62 @@ class Endpoints extends _i1.EndpointDispatch {
                 params['bin'],
               ),
         ),
+        'addPrivateDetail': _i1.MethodConnector(
+          name: 'addPrivateDetail',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'kind': _i1.ParameterDescription(
+              name: 'kind',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'detail': _i1.ParameterDescription(
+              name: 'detail',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['admin'] as _i4.AdminEndpoint).addPrivateDetail(
+                    session,
+                    params['itemId'],
+                    params['kind'],
+                    params['detail'],
+                  ),
+        ),
+        'removePrivateDetail': _i1.MethodConnector(
+          name: 'removePrivateDetail',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'detailId': _i1.ParameterDescription(
+              name: 'detailId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['admin'] as _i4.AdminEndpoint).removePrivateDetail(
+                    session,
+                    params['itemId'],
+                    params['detailId'],
+                  ),
+        ),
         'retryPipeline': _i1.MethodConnector(
           name: 'retryPipeline',
           params: {
@@ -783,6 +839,11 @@ class Endpoints extends _i1.EndpointDispatch {
               type: _i1.getType<String?>(),
               nullable: true,
             ),
+            'finderNote': _i1.ParameterDescription(
+              name: 'finderNote',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -797,6 +858,7 @@ class Endpoints extends _i1.EndpointDispatch {
                     location: params['location'],
                     intakeMillis: params['intakeMillis'],
                     contentsPhoto: params['contentsPhoto'],
+                    finderNote: params['finderNote'],
                   ),
         ),
       },

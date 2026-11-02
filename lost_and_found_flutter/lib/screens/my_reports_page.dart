@@ -5,6 +5,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../main.dart';
 import '../services/api_service.dart';
+import '../utils/dates.dart';
 
 /// My Reports Page - History of user's reports
 class MyReportsPage extends StatefulWidget {
@@ -202,7 +203,7 @@ class _MyReportsPageState extends State<MyReportsPage>
         ),
         subtitle: Text(
           [
-            'Reported ${filed.day}/${filed.month}/${filed.year}',
+            'Reported ${shortDate(filed)}',
             if (report.state == LossReportState.closed) 'closed',
             if (report.alertedAt != null) 'New items may match',
           ].join(' · '),

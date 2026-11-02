@@ -157,7 +157,9 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                     ),
                     const SizedBox(height: AppTheme.spaceSM),
                     Text(
-                      'Add photos of the item',
+                      widget.maxPhotos == 1
+                          ? 'Add a photo'
+                          : 'Add photos of the item',
                       style: TextStyle(
                         color: Colors.grey.shade600,
                         fontSize: 16,
@@ -165,7 +167,9 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                     ),
                     const SizedBox(height: AppTheme.spaceXS),
                     Text(
-                      'Up to ${widget.maxPhotos} photos',
+                      widget.maxPhotos == 1
+                          ? 'One photo'
+                          : 'Up to ${widget.maxPhotos} photos',
                       style: TextStyle(
                         color: Colors.grey.shade500,
                         fontSize: 14,
@@ -260,7 +264,8 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                       ),
                     ),
                   ),
-                  if (index == 0)
+                  // Only a set of photos has a main one.
+                  if (index == 0 && widget.maxPhotos > 1)
                     Positioned(
                       bottom: 4,
                       left: 4,

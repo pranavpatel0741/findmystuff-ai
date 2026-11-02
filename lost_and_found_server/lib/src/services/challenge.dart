@@ -33,13 +33,47 @@ const questionTemplates = <QuestionKind, String>{
       'Describe anything that would set it apart from others like it.',
 };
 
+/// Where a sealed detail came from, as staff see it next to each answer.
+abstract final class DetailSource {
+  static const vision = 'intake-vision';
+  static const contentsPhoto = 'finder’s photo of the contents';
+  static const finderNote = 'finder’s note';
+  static String staff(String email) => 'staff, $email';
+}
+
+/// A detail a person wrote down from the item itself.
+class AddedDetail {
+  const AddedDetail(this.kind, this.detail, this.source);
+
+  final QuestionKind kind;
+  final String detail;
+  final String source;
+}
+
+/// [details] as challenge input, labelled with who added each one. A kind
+/// this version doesn't know is left out.
+List<AddedDetail> staffAdded(List<StaffDetail> details) => [
+  for (final d in details)
+    if (QuestionKind.values.asNameMap()[d.kind] case final kind?)
+      AddedDetail(kind, d.detail, DetailSource.staff(d.addedByEmail)),
+];
+
 /// One thing about an item that only its owner should know, grouped by
 /// kind so each question is asked once.
 class ChallengeFeature {
-  ChallengeFeature(this.kind, this.details, {this.fromFinder = false});
+  ChallengeFeature(
+    this.kind,
+    this.details, {
+    this.fromFinder = false,
+    List<String>? detailSources,
+  }) : detailSources =
+           detailSources ?? List.filled(details.length, DetailSource.vision);
 
   final QuestionKind kind;
   final List<String> details;
+
+  /// Where each of [details] came from, in the same order.
+  final List<String> detailSources;
 
   /// From the finder's photo of what was inside: evidence tier 3.
   final bool fromFinder;
@@ -47,58 +81,109 @@ class ChallengeFeature {
   String get key => kind.name;
   String get question => questionTemplates[kind]!;
   String get detail => details.join('; ');
+
+  /// Every source of this feature's details, once each.
+  String get source => detailSources.toSet().join(', ');
 }
 
-/// The sealed features a challenge can draw on, from an item's vision
-/// [attributes] (JSON) and what the finder photographed inside, most
-/// memorable first:
+/// The sealed features a challenge can draw on, most memorable first:
 /// owners remember what was in their bag and the sticker on it long before
-/// a scratch or a brand.
+/// a scratch or a brand. From an item's vision [attributes] (JSON, which
+/// also holds what the finder's note added), what the finder photographed
+/// inside, and details staff [added] from the item itself.
 List<ChallengeFeature> challengeFeatures({
   String? attributes,
   List<String>? contentsInside,
+  List<AddedDetail> added = const [],
 }) {
   final parsed = attributes == null
       ? const <String, dynamic>{}
       : jsonDecode(attributes) as Map<String, dynamic>;
 
-  final byKind = <QuestionKind, List<String>>{};
-  void add(QuestionKind kind, String detail) =>
-      (byKind[kind] ??= []).add(detail);
+  final byKind = <QuestionKind, List<(String, String)>>{};
+  void add(QuestionKind kind, String detail, String source) =>
+      (byKind[kind] ??= []).add((detail, source));
 
   for (final d in (parsed['distinguishing'] as List? ?? const [])) {
     if (d is! Map) continue;
     final feature = '${d['feature'] ?? ''}'.trim();
     final detail = '${d['detail'] ?? ''}'.trim();
     if (detail.isEmpty) continue;
-    add(_kindOf(feature), feature.isEmpty ? detail : '$feature: $detail');
+    add(
+      _kindOf(feature),
+      feature.isEmpty ? detail : '$feature: $detail',
+      DetailSource.vision,
+    );
   }
   for (final t in (parsed['text_visible'] as List? ?? const [])) {
     if (t is Map && '${t['text'] ?? ''}'.trim().isNotEmpty) {
-      add(QuestionKind.writing, '"${t['text']}" at ${t['where'] ?? 'unknown'}');
+      add(
+        QuestionKind.writing,
+        '"${t['text']}" at ${t['where'] ?? 'unknown'}',
+        DetailSource.vision,
+      );
     }
   }
   final brand = parsed['brand'];
   if (brand is Map && (brand['confidence'] as num? ?? 0) >= 0.5) {
-    add(QuestionKind.brand, '${brand['value']} (${brand['visible_where']})');
+    add(
+      QuestionKind.brand,
+      '${brand['value']} (${brand['visible_where']})',
+      DetailSource.vision,
+    );
   }
+
+  // What the finder's note says that no photo shows. Contents named there
+  // are kept apart: a photo of the inside outranks them.
+  final noteContents = <String>[];
+  for (final d in (parsed['finder_reported'] as List? ?? const [])) {
+    if (d is! Map) continue;
+    final feature = '${d['feature'] ?? ''}'.trim();
+    final detail = '${d['detail'] ?? ''}'.trim();
+    if (detail.isEmpty) continue;
+    if (feature.toLowerCase().contains('content')) {
+      noteContents.add(detail);
+    } else {
+      add(
+        _kindOf(feature),
+        feature.isEmpty ? detail : '$feature: $detail',
+        DetailSource.finderNote,
+      );
+    }
+  }
+
   final inside = contentsInside ?? const <String>[];
   final seen = [
     for (final c in (parsed['contents_visible'] as List? ?? const []))
       if (c is String && c.trim().isNotEmpty) c.trim(),
   ];
   // What the finder photographed inside a closed item is the stronger
-  // proof (tier 3); what shows from outside is used only without it.
-  for (final c in inside.isNotEmpty ? inside : seen) {
-    add(QuestionKind.contents, c);
+  // proof (tier 3); what shows from outside, or what the note says, is used
+  // only without it.
+  if (inside.isNotEmpty) {
+    for (final c in inside) {
+      add(QuestionKind.contents, c, DetailSource.contentsPhoto);
+    }
+  } else {
+    for (final c in seen) {
+      add(QuestionKind.contents, c, DetailSource.vision);
+    }
+    for (final c in noteContents) {
+      add(QuestionKind.contents, c, DetailSource.finderNote);
+    }
+  }
+
+  for (final d in added) {
+    if (d.detail.trim().isNotEmpty) add(d.kind, d.detail.trim(), d.source);
   }
 
   return [
     for (final kind in QuestionKind.values)
-      if (byKind[kind] case final details?)
+      if (byKind[kind] case final entries?)
         ChallengeFeature(
           kind,
-          details,
+          [for (final (detail, _) in entries) detail],
+          detailSources: [for (final (_, source) in entries) source],
           fromFinder: kind == QuestionKind.contents && inside.isNotEmpty,
         ),
   ];
@@ -149,6 +234,34 @@ class ChallengeSelection {
   bool get unverifiable => features.isEmpty;
   List<String> get questions => [for (final f in features) f.question];
   List<String> get keys => [for (final f in features) f.key];
+
+  /// What each question is checked against, and where it came from: saved
+  /// with the claim so later changes to the item don't alter it.
+  List<String> get details => [for (final f in features) f.detail];
+  List<String> get sources => [for (final f in features) f.source];
+}
+
+/// The features claim [challenge] asked about, by key: the copy saved when
+/// it opened, or, for a claim from before copies were kept, null.
+Map<String, ChallengeFeature>? savedFeatures(Challenge challenge) {
+  final details = challenge.sealedDetails;
+  final sources = challenge.detailSources;
+  if (details == null || sources == null) return null;
+  return {
+    for (final (i, key) in challenge.featureKeys.indexed)
+      if (QuestionKind.values.asNameMap()[key] case final kind?)
+        if (details.elementAtOrNull(i) case final detail?)
+          key: ChallengeFeature(
+            kind,
+            [detail],
+            detailSources: [sources.elementAtOrNull(i) ?? DetailSource.vision],
+            fromFinder:
+                kind == QuestionKind.contents &&
+                (sources.elementAtOrNull(i) ?? '').contains(
+                  DetailSource.contentsPhoto,
+                ),
+          ),
+  };
 }
 
 /// Picks the questions for a new claim. Three features when there are

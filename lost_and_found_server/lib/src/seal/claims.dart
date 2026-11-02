@@ -117,6 +117,8 @@ extension ClaimStore on ScopedSession {
     required List<String> questions,
     required int required,
     required bool unverifiable,
+    List<String>? sealedDetails,
+    List<String>? detailSources,
   }) {
     return _session.db.transaction((transaction) async {
       await _lockItem(_session, context.itemId, transaction);
@@ -168,6 +170,8 @@ extension ClaimStore on ScopedSession {
           claimId: claim.id!,
           featureKeys: featureKeys,
           questions: questions,
+          sealedDetails: sealedDetails,
+          detailSources: detailSources,
           required: required,
           unverifiable: unverifiable,
         ),

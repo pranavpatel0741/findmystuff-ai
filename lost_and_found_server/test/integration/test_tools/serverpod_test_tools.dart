@@ -832,6 +832,78 @@ class _AdminEndpoint {
     });
   }
 
+  _i3.Future<_i8.AdminItemView> addPrivateDetail(
+    _i1.TestSessionBuilder sessionBuilder,
+    int itemId,
+    String kind,
+    String detail,
+  ) async {
+    return _i1.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _i1.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'admin',
+            method: 'addPrivateDetail',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'admin',
+          methodName: 'addPrivateDetail',
+          parameters: _i1.testObjectToJson({
+            'itemId': itemId,
+            'kind': kind,
+            'detail': detail,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _i3.Future<_i8.AdminItemView>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _i3.Future<_i8.AdminItemView> removePrivateDetail(
+    _i1.TestSessionBuilder sessionBuilder,
+    int itemId,
+    int detailId,
+  ) async {
+    return _i1.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _i1.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'admin',
+            method: 'removePrivateDetail',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'admin',
+          methodName: 'removePrivateDetail',
+          parameters: _i1.testObjectToJson({
+            'itemId': itemId,
+            'detailId': detailId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _i3.Future<_i8.AdminItemView>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _i3.Future<void> retryPipeline(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
@@ -1329,6 +1401,7 @@ class _IntakeEndpoint {
     required String location,
     int? intakeMillis,
     String? contentsPhoto,
+    String? finderNote,
   }) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -1348,6 +1421,7 @@ class _IntakeEndpoint {
             'location': location,
             'intakeMillis': intakeMillis,
             'contentsPhoto': contentsPhoto,
+            'finderNote': finderNote,
           }),
           serializationManager: _serializationManager,
         );

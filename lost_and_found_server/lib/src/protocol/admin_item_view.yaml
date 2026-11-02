@@ -11,9 +11,14 @@ fields:
   intakeDate: DateTime
   firstPublicVisibility: DateTime?
   blurredImageUrl: String?
-  # Distinguishing features, as intake-vision recorded them.
+  # The details questions can be built from: what intake-vision saw and
+  # what the finder's note added.
   features: List<String>
   contentsInside: List<String>
+  # What the finder wrote at hand-in.
+  finderNote: String?
+  # Details staff wrote down from the item itself.
+  privateDetails: List<PrivateDetail>
   personalDetailsInFrames: List<int>
   unverifiable: bool
   dueForDisposal: bool

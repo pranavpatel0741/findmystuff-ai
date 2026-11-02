@@ -134,6 +134,7 @@ void main() {
       intakeDate: DateTime.utc(2026, 11, 1),
       features: ['sticker: faded concert sticker'],
       contentsInside: ['black charger'],
+      privateDetails: [],
       personalDetailsInFrames: [],
       unverifiable: false,
       dueForDisposal: false,

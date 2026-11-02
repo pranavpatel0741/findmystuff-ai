@@ -17,7 +17,7 @@ abstract class ItemPublic implements _i1.SerializableModel {
   ItemPublic._({
     this.id,
     required this.itemId,
-    required this.blurredImageKey,
+    this.blurredImageKey,
     required this.coarseAttrs,
     required this.intakeDate,
   });
@@ -25,7 +25,7 @@ abstract class ItemPublic implements _i1.SerializableModel {
   factory ItemPublic({
     int? id,
     required int itemId,
-    required String blurredImageKey,
+    String? blurredImageKey,
     required Map<String, String> coarseAttrs,
     required DateTime intakeDate,
   }) = _ItemPublicImpl;
@@ -34,7 +34,7 @@ abstract class ItemPublic implements _i1.SerializableModel {
     return ItemPublic(
       id: jsonSerialization['id'] as int?,
       itemId: jsonSerialization['itemId'] as int,
-      blurredImageKey: jsonSerialization['blurredImageKey'] as String,
+      blurredImageKey: jsonSerialization['blurredImageKey'] as String?,
       coarseAttrs: _i2.Protocol().deserialize<Map<String, String>>(
         jsonSerialization['coarseAttrs'],
       ),
@@ -51,7 +51,7 @@ abstract class ItemPublic implements _i1.SerializableModel {
 
   int itemId;
 
-  String blurredImageKey;
+  String? blurredImageKey;
 
   Map<String, String> coarseAttrs;
 
@@ -73,7 +73,7 @@ abstract class ItemPublic implements _i1.SerializableModel {
       '__className__': 'ItemPublic',
       if (id != null) 'id': id,
       'itemId': itemId,
-      'blurredImageKey': blurredImageKey,
+      if (blurredImageKey != null) 'blurredImageKey': blurredImageKey,
       'coarseAttrs': coarseAttrs.toJson(),
       'intakeDate': intakeDate.toJson(),
     };
@@ -91,7 +91,7 @@ class _ItemPublicImpl extends ItemPublic {
   _ItemPublicImpl({
     int? id,
     required int itemId,
-    required String blurredImageKey,
+    String? blurredImageKey,
     required Map<String, String> coarseAttrs,
     required DateTime intakeDate,
   }) : super._(
@@ -109,14 +109,16 @@ class _ItemPublicImpl extends ItemPublic {
   ItemPublic copyWith({
     Object? id = _Undefined,
     int? itemId,
-    String? blurredImageKey,
+    Object? blurredImageKey = _Undefined,
     Map<String, String>? coarseAttrs,
     DateTime? intakeDate,
   }) {
     return ItemPublic(
       id: id is int? ? id : this.id,
       itemId: itemId ?? this.itemId,
-      blurredImageKey: blurredImageKey ?? this.blurredImageKey,
+      blurredImageKey: blurredImageKey is String?
+          ? blurredImageKey
+          : this.blurredImageKey,
       coarseAttrs:
           coarseAttrs ??
           this.coarseAttrs.map(

@@ -22,6 +22,7 @@ abstract class ItemSealed
     this.contentsImageKey,
     this.contentsInside,
     this.contentsPrompt,
+    this.finderNote,
     this.attributes,
     this.visionModel,
     this.visionPrompt,
@@ -40,6 +41,7 @@ abstract class ItemSealed
     String? contentsImageKey,
     List<String>? contentsInside,
     String? contentsPrompt,
+    String? finderNote,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
@@ -67,6 +69,7 @@ abstract class ItemSealed
               jsonSerialization['contentsInside'],
             ),
       contentsPrompt: jsonSerialization['contentsPrompt'] as String?,
+      finderNote: jsonSerialization['finderNote'] as String?,
       attributes: jsonSerialization['attributes'] as String?,
       visionModel: jsonSerialization['visionModel'] as String?,
       visionPrompt: jsonSerialization['visionPrompt'] as String?,
@@ -108,6 +111,8 @@ abstract class ItemSealed
 
   String? contentsPrompt;
 
+  String? finderNote;
+
   String? attributes;
 
   String? visionModel;
@@ -139,6 +144,7 @@ abstract class ItemSealed
     String? contentsImageKey,
     List<String>? contentsInside,
     String? contentsPrompt,
+    String? finderNote,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
@@ -159,6 +165,7 @@ abstract class ItemSealed
       if (contentsImageKey != null) 'contentsImageKey': contentsImageKey,
       if (contentsInside != null) 'contentsInside': contentsInside?.toJson(),
       if (contentsPrompt != null) 'contentsPrompt': contentsPrompt,
+      if (finderNote != null) 'finderNote': finderNote,
       if (attributes != null) 'attributes': attributes,
       if (visionModel != null) 'visionModel': visionModel,
       if (visionPrompt != null) 'visionPrompt': visionPrompt,
@@ -216,6 +223,7 @@ class _ItemSealedImpl extends ItemSealed {
     String? contentsImageKey,
     List<String>? contentsInside,
     String? contentsPrompt,
+    String? finderNote,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
@@ -232,6 +240,7 @@ class _ItemSealedImpl extends ItemSealed {
          contentsImageKey: contentsImageKey,
          contentsInside: contentsInside,
          contentsPrompt: contentsPrompt,
+         finderNote: finderNote,
          attributes: attributes,
          visionModel: visionModel,
          visionPrompt: visionPrompt,
@@ -254,6 +263,7 @@ class _ItemSealedImpl extends ItemSealed {
     Object? contentsImageKey = _Undefined,
     Object? contentsInside = _Undefined,
     Object? contentsPrompt = _Undefined,
+    Object? finderNote = _Undefined,
     Object? attributes = _Undefined,
     Object? visionModel = _Undefined,
     Object? visionPrompt = _Undefined,
@@ -279,6 +289,7 @@ class _ItemSealedImpl extends ItemSealed {
       contentsPrompt: contentsPrompt is String?
           ? contentsPrompt
           : this.contentsPrompt,
+      finderNote: finderNote is String? ? finderNote : this.finderNote,
       attributes: attributes is String? ? attributes : this.attributes,
       visionModel: visionModel is String? ? visionModel : this.visionModel,
       visionPrompt: visionPrompt is String? ? visionPrompt : this.visionPrompt,
@@ -333,6 +344,11 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
         table.contentsPrompt,
         value,
       );
+
+  _i1.ColumnValue<String, String> finderNote(String? value) => _i1.ColumnValue(
+    table.finderNote,
+    value,
+  );
 
   _i1.ColumnValue<String, String> attributes(String? value) => _i1.ColumnValue(
     table.attributes,
@@ -409,6 +425,10 @@ class ItemSealedTable extends _i1.Table<int?> {
       'contentsPrompt',
       this,
     );
+    finderNote = _i1.ColumnString(
+      'finderNote',
+      this,
+    );
     attributes = _i1.ColumnString(
       'attributes',
       this,
@@ -459,6 +479,8 @@ class ItemSealedTable extends _i1.Table<int?> {
 
   late final _i1.ColumnString contentsPrompt;
 
+  late final _i1.ColumnString finderNote;
+
   late final _i1.ColumnString attributes;
 
   late final _i1.ColumnString visionModel;
@@ -485,6 +507,7 @@ class ItemSealedTable extends _i1.Table<int?> {
     contentsImageKey,
     contentsInside,
     contentsPrompt,
+    finderNote,
     attributes,
     visionModel,
     visionPrompt,

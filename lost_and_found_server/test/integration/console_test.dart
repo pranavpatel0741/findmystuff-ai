@@ -95,7 +95,7 @@ void main() {
     Session server() => admin().build();
     final search = LossSearch(HashingEmbedder());
 
-    Future<int> handInAndPublish() async {
+    Future<int> handInAndPublish({JsonModel? vision}) async {
       final id = await endpoints.intake.submitFound(
         as(_finder),
         photos: [_photo, _photo, _photo],
@@ -111,7 +111,7 @@ void main() {
           location: 'Snell Library',
           attempt: 0,
         ),
-        agent: IntakeVisionAgent(_vision),
+        agent: IntakeVisionAgent(vision ?? _vision),
         embedder: HashingEmbedder(),
       );
       return id;
@@ -252,7 +252,7 @@ void main() {
           expect(
             await s.storage.fileExists(
               storageId: 'public',
-              path: view.blurredImageKey,
+              path: view.blurredImageKey!,
             ),
             isFalse,
           );
@@ -420,6 +420,218 @@ void main() {
           where: (t) => t.entity.equals('item') & t.entityId.equals(item),
         );
         expect(log.map((e) => e.reason), contains('bin B-12'));
+      });
+    });
+
+    group('private details staff add', () {
+      // Nothing to see: no distinguishing feature, no brand.
+      final plain = _Json({
+        for (final e in _vision.reply.entries)
+          if (e.key != 'brand') e.key: e.value,
+        'distinguishing': [],
+      });
+
+      test('are sealed, audited and shown with who added them', () async {
+        final item = await handInAndPublish();
+        final view = await endpoints.admin.addPrivateDetail(
+          admin(),
+          item,
+          'damage',
+          '  scratch across the base  ',
+        );
+        final added = view.privateDetails.single;
+        expect(added.detail, 'scratch across the base');
+        expect(added.kind, 'damage');
+        expect(added.question, startsWith('Describe any damage'));
+        expect(added.addedBy, isNotEmpty);
+
+        final log = await AuditLog.db.find(
+          server(),
+          where: (t) => t.entity.equals('item') & t.entityId.equals(item),
+        );
+        expect(
+          log.map((e) => e.reason),
+          contains('private detail ${added.id} added (damage)'),
+        );
+        expect(
+          log.map((e) => e.reason).join(' '),
+          isNot(contains('scratch')),
+          reason: 'the log says a detail was added, never what it is',
+        );
+        final seen = (await endpoints.items.getById(as(_seeker), item))!;
+        expect('${seen.toJsonForProtocol()}', isNot(contains('scratch')));
+
+        final removed = await endpoints.admin.removePrivateDetail(
+          admin(),
+          item,
+          added.id,
+        );
+        expect(removed.privateDetails, isEmpty);
+      });
+
+      test('are staff-only and checked', () async {
+        final item = await handInAndPublish();
+        await expectLater(
+          endpoints.admin.addPrivateDetail(
+            as(_seeker),
+            item,
+            'damage',
+            'x y z',
+          ),
+          throwsA(isA<ServerpodInsufficientAccessException>()),
+        );
+        await expectLater(
+          endpoints.admin.addPrivateDetail(admin(), item, 'colour', 'navy'),
+          throwsA(isA<ClaimRejected>()),
+        );
+        await expectLater(
+          endpoints.admin.addPrivateDetail(admin(), item, 'damage', ' a '),
+          throwsA(isA<ClaimRejected>()),
+        );
+      });
+
+      test('make an item the photos said little about checkable', () async {
+        final item = await handInAndPublish(vision: plain);
+        expect(
+          (await endpoints.admin.item(admin(), item)).unverifiable,
+          isTrue,
+        );
+
+        await endpoints.admin.addPrivateDetail(
+          admin(),
+          item,
+          'damage',
+          'dent near the bottom zip',
+        );
+        final view = await endpoints.admin.addPrivateDetail(
+          admin(),
+          item,
+          'writing',
+          'initials K.L. inside the flap',
+        );
+        expect(view.unverifiable, isFalse);
+
+        final filed = await search.file(
+          as(_seeker).build(),
+          text: _description,
+          fields: [],
+        );
+        final challenge = await Claims(
+          as(_seeker).build(),
+        ).open(filed.reportId, item);
+        expect(challenge.unverifiable, isFalse);
+        expect(challenge.questions, hasLength(2));
+
+        final fewer = await endpoints.admin.removePrivateDetail(
+          admin(),
+          item,
+          view.privateDetails.first.id,
+        );
+        expect(fewer.unverifiable, isTrue);
+      });
+
+      test("never change what an earlier claim was asked", () async {
+        final item = await handInAndPublish();
+        final filed = await search.file(
+          as(_seeker).build(),
+          text: _description,
+          fields: [],
+        );
+        final claims = Claims(as(_seeker).build());
+        final opened = await claims.open(filed.reportId, item);
+
+        // Added after the claim opened, to a kind it asks about.
+        await endpoints.admin.addPrivateDetail(
+          admin(),
+          item,
+          'marking',
+          'a second sticker under the flap',
+        );
+        await claims.answer(
+          opened.claimId,
+          ['a band sticker', 'frayed strap', 'North Face'],
+          GradeAgent(_Json({'result': 'consistent'})),
+        );
+
+        final packet = await endpoints.admin.evidencePacket(
+          admin(),
+          opened.claimId,
+        );
+        expect(
+          packet.answers.map((a) => a.sealedDetail).join(' '),
+          isNot(contains('second sticker')),
+        );
+        expect(packet.answers.map((a) => a.source).toSet(), {
+          'intake-vision',
+        });
+      });
+
+      test('a claim built on them is graded on them', () async {
+        final item = await handInAndPublish(vision: plain);
+        for (final (kind, detail) in [
+          ('damage', 'dent near the bottom zip'),
+          ('writing', 'initials K.L. inside the flap'),
+        ]) {
+          await endpoints.admin.addPrivateDetail(admin(), item, kind, detail);
+        }
+        final filed = await search.file(
+          as(_seeker).build(),
+          text: _description,
+          fields: [],
+        );
+        final claims = Claims(as(_seeker).build());
+        final opened = await claims.open(filed.reportId, item);
+        // Staff remove one after the claim opened: its question stands.
+        final view = await endpoints.admin.item(admin(), item);
+        await endpoints.admin.removePrivateDetail(
+          admin(),
+          item,
+          view.privateDetails.first.id,
+        );
+
+        final answered = await claims.answer(
+          opened.claimId,
+          ['a dent by the zip', 'K.L. written inside'],
+          GradeAgent(_Json({'result': 'consistent'})),
+        );
+        expect(answered.status, ClaimStatus.inReview);
+        final packet = await endpoints.admin.evidencePacket(
+          admin(),
+          opened.claimId,
+        );
+        expect(packet.passed, isTrue);
+        expect(
+          packet.answers.map((a) => a.sealedDetail),
+          containsAll([
+            'dent near the bottom zip',
+            'initials K.L. inside the flap',
+          ]),
+        );
+        expect(
+          packet.answers.map((a) => a.source),
+          everyElement(startsWith('staff, ')),
+        );
+      });
+
+      test('are deleted with the rest of the sealed detail', () async {
+        final (item, _) = await released();
+        await endpoints.admin.addPrivateDetail(
+          admin(),
+          item,
+          'damage',
+          'scratch across the base',
+        );
+        await runRetention(
+          server(),
+          now: DateTime.now().add(const Duration(days: 31)),
+        );
+        expect(
+          await StaffDetail.db.count(
+            server(),
+            where: (t) => t.itemId.equals(item),
+          ),
+          0,
+        );
       });
     });
   });

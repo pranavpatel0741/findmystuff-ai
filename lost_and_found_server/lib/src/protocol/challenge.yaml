@@ -7,6 +7,11 @@ fields:
   # Which sealed features were used ("distinguishing:0", "contents:1", ...).
   featureKeys: List<String>
   questions: List<String>
+  # The sealed detail each question was checked against, and where it came
+  # from, in question order, saved when the claim opened: details added to
+  # the item later never change what an earlier claim asked about.
+  sealedDetails: List<String>?
+  detailSources: List<String>?
   # Consistent answers needed to pass: 2 of 3, or 2 of 2.
   required: int
   # Fewer than two usable features: cannot be verified by questions.

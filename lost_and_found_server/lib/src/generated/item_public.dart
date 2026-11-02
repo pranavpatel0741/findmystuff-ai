@@ -18,7 +18,7 @@ abstract class ItemPublic
   ItemPublic._({
     this.id,
     required this.itemId,
-    required this.blurredImageKey,
+    this.blurredImageKey,
     required this.coarseAttrs,
     required this.intakeDate,
   });
@@ -26,7 +26,7 @@ abstract class ItemPublic
   factory ItemPublic({
     int? id,
     required int itemId,
-    required String blurredImageKey,
+    String? blurredImageKey,
     required Map<String, String> coarseAttrs,
     required DateTime intakeDate,
   }) = _ItemPublicImpl;
@@ -35,7 +35,7 @@ abstract class ItemPublic
     return ItemPublic(
       id: jsonSerialization['id'] as int?,
       itemId: jsonSerialization['itemId'] as int,
-      blurredImageKey: jsonSerialization['blurredImageKey'] as String,
+      blurredImageKey: jsonSerialization['blurredImageKey'] as String?,
       coarseAttrs: _i2.Protocol().deserialize<Map<String, String>>(
         jsonSerialization['coarseAttrs'],
       ),
@@ -54,7 +54,7 @@ abstract class ItemPublic
 
   int itemId;
 
-  String blurredImageKey;
+  String? blurredImageKey;
 
   Map<String, String> coarseAttrs;
 
@@ -79,7 +79,7 @@ abstract class ItemPublic
       '__className__': 'ItemPublic',
       if (id != null) 'id': id,
       'itemId': itemId,
-      'blurredImageKey': blurredImageKey,
+      if (blurredImageKey != null) 'blurredImageKey': blurredImageKey,
       'coarseAttrs': coarseAttrs.toJson(),
       'intakeDate': intakeDate.toJson(),
     };
@@ -91,7 +91,7 @@ abstract class ItemPublic
       '__className__': 'ItemPublic',
       if (id != null) 'id': id,
       'itemId': itemId,
-      'blurredImageKey': blurredImageKey,
+      if (blurredImageKey != null) 'blurredImageKey': blurredImageKey,
       'coarseAttrs': coarseAttrs.toJson(),
       'intakeDate': intakeDate.toJson(),
     };
@@ -133,7 +133,7 @@ class _ItemPublicImpl extends ItemPublic {
   _ItemPublicImpl({
     int? id,
     required int itemId,
-    required String blurredImageKey,
+    String? blurredImageKey,
     required Map<String, String> coarseAttrs,
     required DateTime intakeDate,
   }) : super._(
@@ -151,14 +151,16 @@ class _ItemPublicImpl extends ItemPublic {
   ItemPublic copyWith({
     Object? id = _Undefined,
     int? itemId,
-    String? blurredImageKey,
+    Object? blurredImageKey = _Undefined,
     Map<String, String>? coarseAttrs,
     DateTime? intakeDate,
   }) {
     return ItemPublic(
       id: id is int? ? id : this.id,
       itemId: itemId ?? this.itemId,
-      blurredImageKey: blurredImageKey ?? this.blurredImageKey,
+      blurredImageKey: blurredImageKey is String?
+          ? blurredImageKey
+          : this.blurredImageKey,
       coarseAttrs:
           coarseAttrs ??
           this.coarseAttrs.map(
@@ -183,7 +185,7 @@ class ItemPublicUpdateTable extends _i1.UpdateTable<ItemPublicTable> {
     value,
   );
 
-  _i1.ColumnValue<String, String> blurredImageKey(String value) =>
+  _i1.ColumnValue<String, String> blurredImageKey(String? value) =>
       _i1.ColumnValue(
         table.blurredImageKey,
         value,

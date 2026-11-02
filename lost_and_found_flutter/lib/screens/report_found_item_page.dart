@@ -15,6 +15,7 @@ class ReportFoundItemPage extends StatefulWidget {
 
   static const minPhotos = 3;
   static const maxPhotos = 5;
+  static const maxNoteLength = 500;
 
   @override
   State<ReportFoundItemPage> createState() => _ReportFoundItemPageState();
@@ -22,6 +23,7 @@ class ReportFoundItemPage extends StatefulWidget {
 
 class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
   final _locationController = TextEditingController();
+  final _noteController = TextEditingController();
   final _timer = Stopwatch()..start();
   List<XFile> _photos = [];
   XFile? _contentsPhoto;
@@ -51,6 +53,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
   @override
   void dispose() {
     _locationController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -83,6 +86,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
         contentsPhoto: _flags.contains(IntakeFlag.closedWithContents)
             ? _contentsPhoto
             : null,
+        finderNote: _noteController.text.trim(),
       );
       if (!mounted) return;
       _show('Thanks, you’re done. Receipt #$receipt.', error: false);
@@ -136,7 +140,8 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                 const SizedBox(height: AppTheme.spaceXS),
                 Text(
                   '${ReportFoundItemPage.minPhotos} to '
-                  '${ReportFoundItemPage.maxPhotos} photos. No need to describe it.',
+                  '${ReportFoundItemPage.maxPhotos} photos. Include one where '
+                  'no name, address or ID card can be read.',
                   style: text.bodyMedium?.copyWith(
                     color: AppTheme.textSecondary,
                   ),
@@ -198,6 +203,22 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                   ),
                 ],
                 const SizedBox(height: AppTheme.spaceXL),
+
+                TextField(
+                  controller: _noteController,
+                  maxLength: ReportFoundItemPage.maxNoteLength,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Anything the photos can’t show? (optional)',
+                    hintText:
+                        'Front zip pocket has a bus pass; strap clip is broken',
+                    helperText:
+                        'Only staff see this. It helps check who the owner is.',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spaceLG),
 
                 TextField(
                   controller: _locationController,

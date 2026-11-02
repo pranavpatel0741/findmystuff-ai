@@ -313,16 +313,30 @@ class _ItemPage extends StatefulWidget {
   State<_ItemPage> createState() => _ItemPageState();
 }
 
+/// The questions a private detail can answer, as the server names them.
+const _detailKinds = {
+  'contents': 'What was inside it',
+  'marking': 'Stickers, labels or patches',
+  'attachment': 'Keychain, charm or tag',
+  'damage': 'Damage or wear',
+  'writing': 'Writing, engraving or printing',
+  'brand': 'Brand or logo',
+  'other': 'Anything else that sets it apart',
+};
+
 class _ItemPageState extends State<_ItemPage> {
   late Future<AdminItemView> _item = ApiService().adminItem(widget.itemId);
   final _bin = TextEditingController();
   bool _binFilled = false;
   final _note = TextEditingController();
+  final _detail = TextEditingController();
+  String _detailKind = 'damage';
 
   @override
   void dispose() {
     _bin.dispose();
     _note.dispose();
+    _detail.dispose();
     super.dispose();
   }
 
@@ -387,15 +401,99 @@ class _ItemPageState extends State<_ItemPage> {
                   'Personal details in photo frames '
                   '${item.personalDetailsInFrames.join(', ')}: never published.',
                 ),
+              if (item.blurredImageUrl == null &&
+                  item.status == ItemStatus.active &&
+                  !item.purged)
+                const Text(
+                  'Listed without a photo: every photo shows personal '
+                  'details.',
+                ),
               if (item.unverifiable)
                 const Text(
-                  'No distinguishing features: claims need proof in person.',
+                  'Too little to ask about: add details from the item below, '
+                  'or check claims in person.',
                 ),
               const SizedBox(height: AppTheme.spaceMD),
               Text('On record', style: text.titleMedium),
               for (final f in item.features) Text('• $f'),
               if (item.contentsInside.isNotEmpty)
                 Text('Inside: ${item.contentsInside.join(', ')}'),
+              if (item.finderNote != null) ...[
+                const SizedBox(height: AppTheme.spaceMD),
+                Text('Finder’s note', style: text.titleMedium),
+                Text(item.finderNote!),
+              ],
+              const SizedBox(height: AppTheme.spaceMD),
+              Text('Details added by staff', style: text.titleMedium),
+              if (item.privateDetails.isEmpty)
+                Text(
+                  'None yet.',
+                  style: text.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              for (final d in item.privateDetails)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(d.detail),
+                  subtitle: Text(
+                    '${_detailKinds[d.kind] ?? d.kind} · ${d.addedBy}',
+                  ),
+                  trailing: active && !item.purged
+                      ? IconButton(
+                          tooltip: 'Remove',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _do(
+                            () => ApiService().removePrivateDetail(
+                              item.id,
+                              d.id,
+                            ),
+                            'Detail removed',
+                          ),
+                        )
+                      : null,
+                ),
+              if (active && !item.purged) ...[
+                const SizedBox(height: AppTheme.spaceSM),
+                DropdownButtonFormField<String>(
+                  initialValue: _detailKind,
+                  decoration: const InputDecoration(
+                    labelText: 'Which question it answers',
+                  ),
+                  items: [
+                    for (final e in _detailKinds.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  ],
+                  onChanged: (v) => setState(() => _detailKind = v ?? 'damage'),
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                TextField(
+                  controller: _detail,
+                  maxLength: 300,
+                  decoration: const InputDecoration(
+                    labelText: 'A detail only the owner would know',
+                    hintText: 'Scratch across the base, left of the logo',
+                    helperText:
+                        'Write what you see on the item itself. Only staff '
+                        'see this.',
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton(
+                    onPressed: () => _do(() async {
+                      await ApiService().addPrivateDetail(
+                        item.id,
+                        _detailKind,
+                        _detail.text,
+                      );
+                      _detail.clear();
+                    }, 'Detail added'),
+                    child: const Text('Add detail'),
+                  ),
+                ),
+              ],
               const Divider(height: AppTheme.space2XL),
               Row(
                 children: [

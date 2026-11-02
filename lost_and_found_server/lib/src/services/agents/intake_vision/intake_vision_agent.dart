@@ -40,15 +40,23 @@ class IntakeVisionAgent {
   /// fixed gets the general one.
   Skill skillFor(String category) => foundCategoryOrOther(category, _skills);
 
+  /// Reads [photos] of an item the finder filed under [category]. The
+  /// finder's [finderNote], if any, is sent as quoted JSON, never as part of
+  /// the instructions.
   Future<VisionAttributes> analyze(
     List<Uint8List> photos, {
     required String category,
+    String? finderNote,
   }) async {
     if (photos.isEmpty) throw ArgumentError('No photos to analyse');
+    final note = finderNote?.trim() ?? '';
     final json = await _model.generateJson(
       model: model,
-      system: intakeVisionSystemPrompt(skillFor(category)),
-      schema: intakeVisionSchema,
+      system: intakeVisionSystemPrompt(
+        skillFor(category),
+        withNote: note.isNotEmpty,
+      ),
+      schema: note.isEmpty ? intakeVisionSchema : intakeVisionNoteSchema,
       thinking: thinking,
       parts: [
         {
@@ -60,6 +68,10 @@ class IntakeVisionAgent {
           {'text': 'Frame $i'},
           _image(photo),
         ],
+        if (note.isNotEmpty)
+          {
+            'text': jsonEncode({'finder_note': note}),
+          },
       ],
     );
     return VisionAttributes.fromModel(json, frameCount: photos.length);

@@ -1,0 +1,18 @@
+# A detail a staff member wrote down from the item itself, so an item the
+# photos say little about can still be checked with questions. SEALED: not
+# generated into the client package.
+class: StaffDetail
+serverOnly: true
+table: staff_detail
+fields:
+  itemId: int, relation(parent=items, onDelete=Cascade)
+  # The question kind it answers (challenge.dart QuestionKind).
+  kind: String
+  detail: String
+  addedBy: UuidValue
+  # The staff member's email when they added it, shown as its source.
+  addedByEmail: String
+  addedAt: DateTime
+indexes:
+  staff_detail_item_idx:
+    fields: itemId

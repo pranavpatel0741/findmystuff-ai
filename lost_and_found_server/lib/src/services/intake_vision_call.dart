@@ -95,7 +95,11 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
     ];
     if (photos.isEmpty) return;
 
-    final attributes = await agent.analyze(photos, category: job.category);
+    final attributes = await agent.analyze(
+      photos,
+      category: job.category,
+      finderNote: await sealedFinderNote(session, job.itemId),
+    );
     final embedding = await embedder.text(
       attributes.canonicalText(place: job.location),
     );
@@ -142,22 +146,24 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
     }
 
     // The public image comes from a frame with no legible personal details.
+    // With none, the item is still listed, without a picture: an owner who
+    // can't find it is worse off than one who can't see it.
     final safe = [
       for (final (i, photo) in photos.indexed)
         if (!attributes.piiFrames.contains(i)) photo,
     ];
     if (safe.isEmpty) {
       session.log(
-        'Item ${job.itemId} not published: personal details in every frame',
+        'Item ${job.itemId} listed without a photo: personal details in '
+        'every frame',
         level: LogLevel.warning,
       );
-      return;
     }
 
     await publishItem(
       session,
       job.itemId,
-      blurredImage: blurForPublic(safe.first),
+      blurredImage: safe.isEmpty ? null : blurForPublic(safe.first),
       coarseAttrs: {
         'category': job.category,
         if (attributes.mainColour != null) 'colour': attributes.mainColour!,

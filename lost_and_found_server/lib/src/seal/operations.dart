@@ -114,7 +114,13 @@ Future<SealedSummary?> sealedSummaryFor(Session session, int itemId) async {
     session,
     where: (t) => t.itemId.equals(itemId),
   );
-  return sealed == null ? null : _summaryOf(sealed);
+  if (sealed == null) return null;
+  final staff = await StaffDetail.db.find(
+    session,
+    where: (t) => t.itemId.equals(itemId),
+    orderBy: (t) => t.id,
+  );
+  return _summaryOf(sealed, staff);
 }
 
 /// Open loss reports whose vectors came from [model].
@@ -168,13 +174,18 @@ Future<void> purgeItemData(
     where: (t) => t.itemId.equals(item.id!),
   );
   if (view != null) {
-    await session.storage.deleteFile(
-      storageId: _publicStorage,
-      path: view.blurredImageKey,
-    );
+    if (view.blurredImageKey case final key?) {
+      await session.storage.deleteFile(storageId: _publicStorage, path: key);
+    }
     await ItemPublic.db.deleteRow(session, view);
   }
   if (sealed != null) await ItemSealed.db.deleteRow(session, sealed);
+  // The finder's note goes with item_sealed; details staff added are
+  // sealed too.
+  await StaffDetail.db.deleteWhere(
+    session,
+    where: (t) => t.itemId.equals(item.id!),
+  );
   final purged = await Item.db.updateById(
     session,
     item.id!,
@@ -318,19 +329,30 @@ class SealedSummary {
     required this.contentsInside,
     required this.piiFrames,
     required this.unverifiable,
+    this.finderNote,
+    this.staffDetails = const [],
   });
 
   final String? attributes;
   final List<String> contentsInside;
   final List<int> piiFrames;
   final bool unverifiable;
+  final String? finderNote;
+
+  /// Details staff wrote down from the item itself, oldest first.
+  final List<StaffDetail> staffDetails;
 }
 
-SealedSummary _summaryOf(ItemSealed r) => SealedSummary(
+SealedSummary _summaryOf(
+  ItemSealed r, [
+  List<StaffDetail> staff = const [],
+]) => SealedSummary(
   attributes: r.attributes,
   contentsInside: r.contentsInside ?? const [],
   piiFrames: r.piiFrames ?? const [],
   unverifiable: r.unverifiable ?? false,
+  finderNote: r.finderNote,
+  staffDetails: staff,
 );
 
 extension Console on ScopedSession {
@@ -352,7 +374,94 @@ extension Console on ScopedSession {
       _session,
       where: (t) => t.itemId.inSet(itemIds),
     );
-    return {for (final r in rows) r.itemId: _summaryOf(r)};
+    final staff = <int, List<StaffDetail>>{};
+    for (final d in await StaffDetail.db.find(
+      _session,
+      where: (t) => t.itemId.inSet(itemIds),
+      orderBy: (t) => t.id,
+    )) {
+      (staff[d.itemId] ??= []).add(d);
+    }
+    return {
+      for (final r in rows) r.itemId: _summaryOf(r, staff[r.itemId] ?? []),
+    };
+  }
+
+  /// Records a detail the signed-in staff member wrote down from the item
+  /// itself. [email] is shown as its source.
+  Future<StaffDetail> addStaffDetail(
+    Item item, {
+    required String kind,
+    required String detail,
+    required String email,
+  }) async {
+    _requireAdmin('staff_detail');
+    return _session.db.transaction((transaction) async {
+      final saved = await StaffDetail.db.insertRow(
+        _session,
+        StaffDetail(
+          itemId: item.id!,
+          kind: kind,
+          detail: detail,
+          addedBy: _me,
+          addedByEmail: email,
+          addedAt: DateTime.now().toUtc(),
+        ),
+        transaction: transaction,
+      );
+      // The detail itself stays sealed; the log says only that one was
+      // added, and of which kind.
+      await _audit(
+        _session,
+        'item',
+        item.id!,
+        item.status.name,
+        item.status.name,
+        _me,
+        reason: 'private detail ${saved.id} added ($kind)',
+        transaction: transaction,
+      );
+      return saved;
+    });
+  }
+
+  /// Removes staff detail [detailId] of [item], if it is there.
+  Future<void> removeStaffDetail(Item item, int detailId) async {
+    _requireAdmin('staff_detail');
+    await _session.db.transaction((transaction) async {
+      final detail = await StaffDetail.db.findFirstRow(
+        _session,
+        where: (t) => t.id.equals(detailId) & t.itemId.equals(item.id!),
+        transaction: transaction,
+      );
+      if (detail == null) return;
+      await StaffDetail.db.deleteRow(
+        _session,
+        detail,
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        item.id!,
+        item.status.name,
+        item.status.name,
+        _me,
+        reason: 'private detail $detailId removed (${detail.kind})',
+        transaction: transaction,
+      );
+    });
+  }
+
+  /// Whether [item] can be checked with questions, after its details
+  /// changed.
+  Future<void> setUnverifiable(Item item, bool unverifiable) async {
+    _requireAdmin('item_sealed');
+    await ItemSealed.db.updateWhere(
+      _session,
+      columnValues: (t) => [t.unverifiable(unverifiable)],
+      where: (t) => t.itemId.equals(item.id!),
+    );
   }
 
   Future<List<Claim>> allClaims() async {

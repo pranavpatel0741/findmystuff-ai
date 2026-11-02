@@ -1,4 +1,8 @@
 import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/core.dart'
+    show AuthenticationInfoAuthUserId;
+import 'package:serverpod_auth_idp_server/providers/email.dart'
+    show EmailAccount;
 
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
@@ -109,6 +113,64 @@ class Console {
   Future<void> dispose(int itemId, {String? note}) async =>
       _admin.disposeItem(await _found(itemId), note: note);
 
+  /// Longest private detail staff can add.
+  static const maxDetailLength = 300;
+
+  /// Records a detail the signed-in staff member wrote down from item
+  /// [itemId] itself, to be asked about as a [kind] question. An item that
+  /// had too little to ask about can then be checked with questions.
+  Future<AdminItemView> addPrivateDetail(
+    int itemId,
+    String kind,
+    String detail,
+  ) async {
+    if (!QuestionKind.values.asNameMap().containsKey(kind)) {
+      throw ClaimRejected(reason: 'Pick which question it answers.');
+    }
+    final text = detail.trim();
+    if (text.length < 3) {
+      throw ClaimRejected(reason: 'Describe the detail.');
+    }
+    if (text.length > maxDetailLength) {
+      throw ClaimRejected(reason: 'Keep the detail shorter.');
+    }
+    final item = await _found(itemId);
+    final me = _session.authenticated!.authUserId;
+    final account = await EmailAccount.db.findFirstRow(
+      _session,
+      where: (t) => t.authUserId.equals(me),
+    );
+    await _admin.addStaffDetail(
+      item,
+      kind: kind,
+      detail: text,
+      email: account?.email ?? '$me',
+    );
+    return _afterDetailsChanged(item);
+  }
+
+  Future<AdminItemView> removePrivateDetail(int itemId, int detailId) async {
+    final item = await _found(itemId);
+    await _admin.removeStaffDetail(item, detailId);
+    return _afterDetailsChanged(item);
+  }
+
+  /// Whether the item can be checked with questions follows from what is on
+  /// record now. Claims already open keep the questions they were given.
+  Future<AdminItemView> _afterDetailsChanged(Item item) async {
+    final sealed = (await _admin.sealedFor({item.id!}))[item.id!];
+    final features = challengeFeatures(
+      attributes: sealed?.attributes,
+      contentsInside: sealed?.contentsInside,
+      added: staffAdded(sealed?.staffDetails ?? const []),
+    );
+    await _admin.setUnverifiable(
+      item,
+      selectChallenge(features).unverifiable,
+    );
+    return this.item(item.id!);
+  }
+
   Future<String> exportCsv() => exportItemsCsv(_admin);
 
   Future<RetentionReport> retention() async {
@@ -129,12 +191,10 @@ class Console {
     DateTime now,
   ) async {
     final public = await _admin.itemPublic(item.id!);
-    final url = public == null
+    final key = public?.blurredImageKey;
+    final url = key == null
         ? null
-        : await _session.storage.getPublicUrl(
-            storageId: 'public',
-            path: public.blurredImageKey,
-          );
+        : await _session.storage.getPublicUrl(storageId: 'public', path: key);
     return AdminItemView(
       id: item.id!,
       category: item.category,
@@ -150,9 +210,26 @@ class Console {
           attributes: sealed?.attributes,
           contentsInside: sealed?.contentsInside,
         ))
-          for (final d in f.details) d,
+          for (final (i, d) in f.details.indexed)
+            f.detailSources[i] == DetailSource.finderNote
+                ? '$d (finder’s note)'
+                : d,
       ],
       contentsInside: sealed?.contentsInside ?? const [],
+      finderNote: sealed?.finderNote,
+      privateDetails: [
+        for (final d in sealed?.staffDetails ?? const <StaffDetail>[])
+          PrivateDetail(
+            id: d.id!,
+            kind: d.kind,
+            question:
+                questionTemplates[QuestionKind.values.asNameMap()[d.kind]] ??
+                d.kind,
+            detail: d.detail,
+            addedBy: d.addedByEmail,
+            addedAt: d.addedAt,
+          ),
+      ],
       personalDetailsInFrames: sealed?.piiFrames ?? const [],
       unverifiable: sealed?.unverifiable ?? false,
       dueForDisposal: dueForDisposal(item, now),
