@@ -433,6 +433,12 @@ class _SignInScreenState extends State<SignInScreen> {
       return widget.child;
     }
 
+    // On a phone the sign-in form needs every pixel: it adds its own 24px
+    // sides, so it gets the card's full width (only the heading is inset),
+    // the page gutter shrinks, and the content starts below the back button
+    // instead of under it.
+    final mobile = AppTheme.isMobile(context);
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       body: Stack(
@@ -495,7 +501,14 @@ class _SignInScreenState extends State<SignInScreen> {
           Center(
             child: SingleChildScrollView(
               controller: _scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: AppTheme.spaceLG),
+              padding: mobile
+                  ? const EdgeInsets.fromLTRB(
+                      AppTheme.spaceSM,
+                      96,
+                      AppTheme.spaceSM,
+                      0,
+                    )
+                  : const EdgeInsets.symmetric(horizontal: AppTheme.spaceLG),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -533,7 +546,11 @@ class _SignInScreenState extends State<SignInScreen> {
                       filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
                       child: Container(
                         constraints: const BoxConstraints(maxWidth: 420),
-                        padding: const EdgeInsets.all(40),
+                        padding: mobile
+                            ? const EdgeInsets.symmetric(
+                                vertical: AppTheme.spaceXL,
+                              )
+                            : const EdgeInsets.all(40),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(
                             0.65,
@@ -546,25 +563,34 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                         child: Column(
                           children: [
-                            Text(
-                              'Welcome Back',
-                              style: GoogleFonts.poppins(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.darkColor,
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: mobile ? AppTheme.spaceLG : 0,
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'Welcome Back',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.darkColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Securely sign in to manage your items.',
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 15,
+                                      color: AppTheme.textSecondary,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Securely sign in to manage your items.',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.inter(
-                                fontSize: 15,
-                                color: AppTheme.textSecondary,
-                                height: 1.5,
-                              ),
-                            ),
-                            const SizedBox(height: 40),
+                            SizedBox(height: mobile ? AppTheme.spaceMD : 40),
 
                             // Serverpod Sign In Widget
                             // Wrapping it to ensure it fits the theme

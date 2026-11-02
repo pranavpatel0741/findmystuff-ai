@@ -210,23 +210,26 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
 
               const SizedBox(height: 40),
 
-              // Morphing Text
-              Text(
-                'AGENTGUARD',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.montserrat(
-                  // Hyround uses similiar clean sans
-                  fontSize: isMobile ? 40 : 64,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: isMobile ? 2 : 4,
-                  color: AppTheme.darkColor,
+              // Morphing Text: one line, shrunk to fit a narrow screen
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'FINDMYSTUFF AI',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.montserrat(
+                    // Hyround uses similiar clean sans
+                    fontSize: isMobile ? 40 : 64,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: isMobile ? 2 : 4,
+                    color: AppTheme.darkColor,
+                  ),
                 ),
               ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.3, end: 0),
 
               const SizedBox(height: 20),
 
               Text(
-                'THE FUTURE OF LOST & FOUND',
+                'A SMARTER WAY TO RECOVER LOST ITEMS',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   fontSize: isMobile ? 14 : 18,
