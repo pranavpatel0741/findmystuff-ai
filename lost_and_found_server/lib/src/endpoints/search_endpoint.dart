@@ -8,6 +8,7 @@ import '../services/agents/embedder.dart';
 import '../services/agents/gemini_client.dart';
 import '../services/loss_search.dart';
 import '../services/photo.dart';
+import '../services/agent_access.dart';
 
 /// The seeker's search: describe what you lost (sure or not sure of each
 /// detail, optionally a photo of one like it) and get back the published
@@ -15,6 +16,10 @@ import '../services/photo.dart';
 class SearchEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
+
+  /// People signed in to the app only; agent tokens are turned away.
+  @override
+  Set<Scope> get requiredScopes => {AgentAccess.person};
 
   Future<LossReportResult> fileLossReport(
     Session session, {

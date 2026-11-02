@@ -1,4 +1,5 @@
 import 'package:lost_and_found_server/src/services/admins.dart';
+import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
 import 'package:test/test.dart';
@@ -41,7 +42,7 @@ void main() {
         await scopesOf(session, former),
         isNot(contains(Scope.admin.name)),
       );
-      expect(await scopesOf(session, student), isEmpty);
+      expect(await scopesOf(session, student), {AgentAccess.person.name});
     });
   });
 

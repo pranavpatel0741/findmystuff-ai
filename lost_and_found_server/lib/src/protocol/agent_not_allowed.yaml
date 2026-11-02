@@ -1,0 +1,4 @@
+# Something an AI assistant may not do, or agent access is not set up.
+exception: AgentNotAllowed
+fields:
+  reason: String

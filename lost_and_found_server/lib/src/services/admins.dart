@@ -3,6 +3,8 @@ import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
 import 'package:serverpod_auth_idp_server/providers/email.dart'
     show EmailAccount;
 
+import 'agent_access.dart';
+
 /// Who may review claims and sign releases: the emails listed in the
 /// `adminEmails` password (config/passwords.yaml or the matching
 /// environment variable), separated by commas or spaces.
@@ -11,10 +13,11 @@ Set<String> adminEmailsFrom(String? raw) => {
     if (e.trim().isNotEmpty) e.trim().toLowerCase(),
 };
 
-/// Gives Serverpod's admin scope to each of [accounts] (email to auth user)
-/// whose email is in [adminEmails], and takes it away from the rest. A
-/// changed scope reaches the user's app the next time their sign-in
-/// refreshes.
+/// Gives every one of [accounts] (email to auth user) the
+/// [AgentAccess.person] scope that app endpoints require, and Serverpod's
+/// admin scope to those whose email is in [adminEmails], taking it away
+/// from the rest. A changed scope reaches the user's app the next time
+/// their sign-in refreshes.
 ///
 /// Pass the [transaction] that created an account still being set up: the
 /// new user is not visible outside it until it commits.
@@ -34,14 +37,14 @@ Future<void> applyAdminList(
     final scopes = {
       for (final name in user.scopeNames) Scope(name),
     };
-    final isAdmin = scopes.contains(Scope.admin);
-    final shouldBe = adminEmails.contains(email.toLowerCase());
-    if (isAdmin == shouldBe) continue;
-    final updated = {...scopes};
-    if (shouldBe) {
+    final updated = {...scopes, AgentAccess.person};
+    if (adminEmails.contains(email.toLowerCase())) {
       updated.add(Scope.admin);
     } else {
       updated.remove(Scope.admin);
+    }
+    if (updated.length == scopes.length && updated.containsAll(scopes)) {
+      continue;
     }
     await users.update(
       session,

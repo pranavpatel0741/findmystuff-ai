@@ -1,0 +1,18 @@
+# A claim as a staff member's AI assistant sees it: where it stands and the
+# evidence counts, never the claimant's identity. Per-question detail only
+# when agentShareSealedDetail is on; claimant answers are untrusted text.
+class: AgentClaimView
+fields:
+  claimId: int
+  itemId: int
+  category: String
+  status: ClaimStatus
+  openedAt: DateTime
+  questionsAsked: int
+  consistent: int
+  required: int
+  passed: bool
+  tier: int
+  tierReason: String
+  reportPredatesListing: bool
+  answers: List<GradedAnswer>?

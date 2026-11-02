@@ -1,0 +1,16 @@
+# An item as a staff member's AI assistant sees it. Sealed detail (what
+# makes the item identifiable) is included only when the server setting
+# agentShareSealedDetail is on: by default it never reaches an outside AI.
+class: AgentItemView
+fields:
+  id: int
+  category: String
+  status: ItemStatus
+  location: String
+  bin: String?
+  intakeDate: DateTime
+  listedAt: DateTime?
+  personalDetailsFlagged: bool
+  unverifiable: bool
+  dueForDisposal: bool
+  sealedDetail: List<String>?

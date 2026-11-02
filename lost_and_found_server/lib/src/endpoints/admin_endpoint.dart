@@ -3,6 +3,7 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../services/claims.dart';
 import '../services/console.dart';
+import '../services/agent_access.dart';
 
 /// Claim review for lost-and-found staff. Only accounts with the admin scope
 /// (granted from the admin email list) can call any of this.
@@ -10,8 +11,10 @@ class AdminEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
 
+  /// Staff signed in to the app; a staff AI assistant uses
+  /// StaffAgentEndpoint, which has no release, disposal or export.
   @override
-  Set<Scope> get requiredScopes => {Scope.admin};
+  Set<Scope> get requiredScopes => {Scope.admin, AgentAccess.person};
 
   Future<List<ClaimQueueEntry>> claimQueue(Session session) =>
       Claims(session).queue();

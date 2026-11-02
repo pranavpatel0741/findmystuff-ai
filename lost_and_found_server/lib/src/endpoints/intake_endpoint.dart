@@ -7,6 +7,7 @@ import '../seal/seal.dart';
 import '../services/categories.dart';
 import '../services/intake_vision_call.dart';
 import '../services/photo.dart';
+import '../services/agent_access.dart';
 
 /// Finder intake: photos, a category tap, one-tap flags and where it was
 /// found. The location is the only typed field, and the finder gets back a
@@ -21,6 +22,10 @@ class IntakeEndpoint extends Endpoint {
 
   @override
   bool get requireLogin => true;
+
+  /// People signed in to the app only; agent tokens are turned away.
+  @override
+  Set<Scope> get requiredScopes => {AgentAccess.person};
 
   Future<int> submitFound(
     Session session, {

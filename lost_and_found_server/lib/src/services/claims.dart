@@ -216,6 +216,7 @@ class Claims {
     required bool release,
     bool possessionProof = false,
     String? reason,
+    Set<ClaimStatus>? onlyFrom,
   }) async {
     final record = await _record(claimId);
     final evidence = _evidence(record);
@@ -252,8 +253,17 @@ class Claims {
       possessionProof: possessionProof,
       transcript: transcript,
       reason: why == null || why.isEmpty ? null : why,
+      onlyFrom: onlyFrom,
     );
   }
+
+  /// Closes a claim its claimant never answered, and nothing else.
+  Future<void> closeUnanswered(int claimId, {String? reason}) => decide(
+    claimId,
+    release: false,
+    reason: reason ?? 'closed unanswered',
+    onlyFrom: {ClaimStatus.challenged},
+  );
 
   Future<void> allowRetry(int claimId) async =>
       _admin.allowRetry(await _record(claimId));

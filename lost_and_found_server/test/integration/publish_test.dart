@@ -8,6 +8,7 @@ import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_v
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
 import 'package:serverpod/serverpod.dart';
+import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
@@ -75,7 +76,8 @@ void main() {
         sessionBuilder.copyWith(
           authentication: AuthenticationOverride.authenticationInfo(
             user,
-            scopes,
+            // Signed in to the app, as every account is.
+            {...scopes, AgentAccess.person},
           ),
         );
     Session adminSession() => as(_admin, {Scope.admin}).build();

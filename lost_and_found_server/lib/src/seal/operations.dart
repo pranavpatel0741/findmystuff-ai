@@ -448,3 +448,10 @@ extension Console on ScopedSession {
     await purgeItemData(_session, fresh!, reason: 'disposed of');
   }
 }
+
+/// Records that [actor] created or revoked an AI assistant's token.
+Future<void> auditAgentToken(
+  Session session,
+  UuidValue actor,
+  String change,
+) => _audit(session, 'agent_token', 0, null, 'changed', actor, reason: change);
