@@ -39,13 +39,15 @@ import 'package:lost_and_found_client/src/protocol/item.dart' as _i19;
 import 'package:lost_and_found_client/src/protocol/loss_report_result.dart'
     as _i20;
 import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i21;
-import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i22;
+import 'package:lost_and_found_client/src/protocol/agent_report_view.dart'
+    as _i22;
+import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i23;
 import 'package:lost_and_found_client/src/protocol/agent_item_view.dart'
-    as _i23;
-import 'package:lost_and_found_client/src/protocol/agent_claim_view.dart'
     as _i24;
-import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i25;
-import 'protocol.dart' as _i26;
+import 'package:lost_and_found_client/src/protocol/agent_claim_view.dart'
+    as _i25;
+import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i26;
+import 'protocol.dart' as _i27;
 
 /// By extending [EmailIdpBaseEndpoint], the email identity provider endpoints
 /// are made available on the server and enable the corresponding sign-in widget
@@ -576,6 +578,49 @@ class EndpointItems extends _i2.EndpointRef {
       );
 }
 
+/// What a student's campus agent may do, over A2A: search handed-in items as
+/// that student, search one of their reports again, and list their reports.
+///
+/// The same search as in the app: it files a loss report as the student,
+/// counts towards their reports-per-day limit, is recorded (I6), and
+/// returns only public summaries in intake-date order with no scores (I1,
+/// I2). Claiming, and answering the questions, happen only in the app.
+/// {@category Endpoint}
+class EndpointSearchAgent extends _i2.EndpointRef {
+  EndpointSearchAgent(_i2.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'searchAgent';
+
+  _i3.Future<_i20.LossReportResult> findItems(
+    String text,
+    List<_i21.LossField> fields,
+    DateTime? lostAt,
+  ) => caller.callServerEndpoint<_i20.LossReportResult>(
+    'searchAgent',
+    'findItems',
+    {
+      'text': text,
+      'fields': fields,
+      'lostAt': lostAt,
+    },
+  );
+
+  _i3.Future<_i20.LossReportResult> searchAgain(int reportId) =>
+      caller.callServerEndpoint<_i20.LossReportResult>(
+        'searchAgent',
+        'searchAgain',
+        {'reportId': reportId},
+      );
+
+  _i3.Future<List<_i22.AgentReportView>> myReports() =>
+      caller.callServerEndpoint<List<_i22.AgentReportView>>(
+        'searchAgent',
+        'myReports',
+        {},
+      );
+}
+
 /// The seeker's search: describe what you lost (sure or not sure of each
 /// detail, optionally a photo of one like it) and get back the published
 /// found items that could be it, in intake-date order, with no scores.
@@ -611,8 +656,8 @@ class EndpointSearch extends _i2.EndpointRef {
         {'reportId': reportId},
       );
 
-  _i3.Future<List<_i22.LossReport>> myLossReports() =>
-      caller.callServerEndpoint<List<_i22.LossReport>>(
+  _i3.Future<List<_i23.LossReport>> myLossReports() =>
+      caller.callServerEndpoint<List<_i23.LossReport>>(
         'search',
         'myLossReports',
         {},
@@ -654,15 +699,15 @@ class EndpointStaffAgent extends _i2.EndpointRef {
       );
 
   /// [filter]: "received", "flagged", "disposal" or "all".
-  _i3.Future<List<_i23.AgentItemView>> items(String filter) =>
-      caller.callServerEndpoint<List<_i23.AgentItemView>>(
+  _i3.Future<List<_i24.AgentItemView>> items(String filter) =>
+      caller.callServerEndpoint<List<_i24.AgentItemView>>(
         'staffAgent',
         'items',
         {'filter': filter},
       );
 
-  _i3.Future<_i23.AgentItemView> item(int itemId) =>
-      caller.callServerEndpoint<_i23.AgentItemView>(
+  _i3.Future<_i24.AgentItemView> item(int itemId) =>
+      caller.callServerEndpoint<_i24.AgentItemView>(
         'staffAgent',
         'item',
         {'itemId': itemId},
@@ -677,17 +722,17 @@ class EndpointStaffAgent extends _i2.EndpointRef {
 
   /// Where a claim stands and how strong its evidence is. Never who the
   /// claimant is.
-  _i3.Future<_i24.AgentClaimView> claimStatus(int claimId) =>
-      caller.callServerEndpoint<_i24.AgentClaimView>(
+  _i3.Future<_i25.AgentClaimView> claimStatus(int claimId) =>
+      caller.callServerEndpoint<_i25.AgentClaimView>(
         'staffAgent',
         'claimStatus',
         {'claimId': claimId},
       );
 
-  _i3.Future<_i23.AgentItemView> setBin(
+  _i3.Future<_i24.AgentItemView> setBin(
     int itemId,
     String bin,
-  ) => caller.callServerEndpoint<_i23.AgentItemView>(
+  ) => caller.callServerEndpoint<_i24.AgentItemView>(
     'staffAgent',
     'setBin',
     {
@@ -725,20 +770,20 @@ class EndpointUserProfile extends _i2.EndpointRef {
   @override
   String get name => 'userProfile';
 
-  _i3.Future<_i25.UserProfile?> getMyProfile() =>
-      caller.callServerEndpoint<_i25.UserProfile?>(
+  _i3.Future<_i26.UserProfile?> getMyProfile() =>
+      caller.callServerEndpoint<_i26.UserProfile?>(
         'userProfile',
         'getMyProfile',
         {},
       );
 
-  _i3.Future<_i25.UserProfile> upsertMyProfile({
+  _i3.Future<_i26.UserProfile> upsertMyProfile({
     required String name,
     String? fullAddress,
     required String city,
     required String state,
     required String country,
-  }) => caller.callServerEndpoint<_i25.UserProfile>(
+  }) => caller.callServerEndpoint<_i26.UserProfile>(
     'userProfile',
     'upsertMyProfile',
     {
@@ -782,7 +827,7 @@ class Client extends _i2.ServerpodClientShared {
     bool? disconnectStreamsOnLostInternetConnection,
   }) : super(
          host,
-         _i26.Protocol(),
+         _i27.Protocol(),
          securityContext: securityContext,
          streamingConnectionTimeout: streamingConnectionTimeout,
          connectionTimeout: connectionTimeout,
@@ -799,6 +844,7 @@ class Client extends _i2.ServerpodClientShared {
     googlePlaces = EndpointGooglePlaces(this);
     intake = EndpointIntake(this);
     items = EndpointItems(this);
+    searchAgent = EndpointSearchAgent(this);
     search = EndpointSearch(this);
     staffAgent = EndpointStaffAgent(this);
     userProfile = EndpointUserProfile(this);
@@ -821,6 +867,8 @@ class Client extends _i2.ServerpodClientShared {
 
   late final EndpointItems items;
 
+  late final EndpointSearchAgent searchAgent;
+
   late final EndpointSearch search;
 
   late final EndpointStaffAgent staffAgent;
@@ -839,6 +887,7 @@ class Client extends _i2.ServerpodClientShared {
     'googlePlaces': googlePlaces,
     'intake': intake,
     'items': items,
+    'searchAgent': searchAgent,
     'search': search,
     'staffAgent': staffAgent,
     'userProfile': userProfile,

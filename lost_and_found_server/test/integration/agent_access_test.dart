@@ -8,6 +8,7 @@ import 'package:lost_and_found_server/src/endpoints/claim_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/google_places_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/intake_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/items_endpoint.dart';
+import 'package:lost_and_found_server/src/endpoints/search_agent_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/search_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/staff_agent_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/user_profile_endpoint.dart';
@@ -115,9 +116,11 @@ void main() {
       declared,
       [
         ...[for (final e in _appEndpoints) '${e.runtimeType}'],
+        'SearchAgentEndpoint',
         'StaffAgentEndpoint',
       ]..sort(),
     );
+    expect(SearchAgentEndpoint().requiredScopes, {AgentAccess.search});
   });
 
   test('an assistant sees sealed detail only when the server shares it', () {
@@ -329,6 +332,79 @@ void main() {
       });
     });
 
+    group('what a student\'s agent can do (A2A)', () {
+      Future<LossReportResult> find(String text) =>
+          SearchAgentEndpointCaller(studentAgent()).find(text);
+
+      test('search as the student: recorded, public summaries only', () async {
+        final item = await handInAndPublish();
+        final result = await find(
+          'navy North Face backpack, concert sticker, Snell Library',
+        );
+        expect(result.items.map((i) => i.id), contains(item));
+        final wire = jsonEncode(result.toJson());
+        for (final sealed in ['concert', 'frayed', 'North Face', 'Snell']) {
+          expect(wire, isNot(contains(sealed)));
+        }
+
+        // The report is the student's own, as if filed in the app.
+        final s = sessionBuilder.build();
+        final report = await LossReport.db.findById(s, result.reportId);
+        expect(report!.userId, student);
+        expect(
+          await ResultSet.db.count(
+            s,
+            where: (t) => t.reportId.equals(result.reportId),
+          ),
+          1,
+          reason: 'every run is recorded (I6)',
+        );
+
+        final reports = await SearchAgentEndpointCaller(
+          studentAgent(),
+        ).myReports();
+        expect(reports.single.reportId, result.reportId);
+        final again = await SearchAgentEndpointCaller(
+          studentAgent(),
+        ).again(result.reportId);
+        expect(again.items.map((i) => i.id), contains(item));
+      });
+
+      test('shares the student\'s daily report limit with the app', () async {
+        for (var i = 0; i < LossSearch.maxReportsPerDay - 1; i++) {
+          await LossSearch(
+            HashingEmbedder(),
+          ).file(person(student).build(), text: 'navy bag $i', fields: []);
+        }
+        await find('one through the agent');
+        await expectLater(
+          find('one too many'),
+          throwsA(isA<LossReportRejected>()),
+        );
+      });
+
+      test('cannot search someone else\'s report', () async {
+        final theirs = await LossSearch(
+          HashingEmbedder(),
+        ).file(person(finder).build(), text: 'navy bag', fields: []);
+        await expectLater(
+          SearchAgentEndpointCaller(studentAgent()).again(theirs.reportId),
+          throwsA(isA<LossReportRejected>()),
+        );
+      });
+
+      test('only a search token reaches it', () async {
+        await expectLater(
+          endpoints.searchAgent.myReports(person(student)),
+          throwsA(isA<ServerpodInsufficientAccessException>()),
+        );
+        await expectLater(
+          endpoints.searchAgent.myReports(staffAgent()),
+          throwsA(isA<ServerpodInsufficientAccessException>()),
+        );
+      });
+    });
+
     group('agent tokens', () {
       test('created, used, listed and revoked by their owner', () async {
         final created = await endpoints.agentAccess.createToken(
@@ -432,4 +508,22 @@ void main() {
       });
     });
   });
+}
+
+/// Drives the student agent endpoint's logic with an offline embedder: the
+/// endpoint itself needs a Gemini key, so tests call [LossSearch] the way it
+/// does, with the same signed-in session.
+class SearchAgentEndpointCaller {
+  SearchAgentEndpointCaller(this._builder);
+  final TestSessionBuilder _builder;
+
+  Future<LossReportResult> find(String text) => LossSearch(
+    HashingEmbedder(),
+  ).file(_builder.build(), text: text, fields: []);
+
+  Future<LossReportResult> again(int reportId) =>
+      LossSearch(HashingEmbedder()).searchAgain(_builder.build(), reportId);
+
+  Future<List<AgentReportView>> myReports() =>
+      SearchAgentEndpoint().myReports(_builder.build());
 }

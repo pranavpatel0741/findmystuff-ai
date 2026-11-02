@@ -6,6 +6,7 @@ import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'agents/canonical.dart';
 import 'agents/embedder.dart';
+import 'agents/gemini_client.dart';
 import 'match.dart';
 import 'reembed.dart';
 
@@ -16,6 +17,32 @@ import 'reembed.dart';
 /// run is recorded, including the ones that find nothing (I6).
 class LossSearch {
   LossSearch(this._embedder);
+
+  /// Runs [run] with a search on the configured Gemini embedding model. A
+  /// Gemini outage is a clear "not available" for the seeker, not a 500.
+  static Future<T> withGemini<T>(
+    Session session,
+    Future<T> Function(LossSearch search) run,
+  ) async {
+    final key =
+        session.passwords['geminiApiKey'] ??
+        session.passwords['GEMINI_API_KEY'];
+    if (key == null || key.isEmpty) {
+      throw LossReportRejected(reason: 'Search is not available right now.');
+    }
+    final gemini = GeminiClient(apiKey: key);
+    try {
+      final model = GeminiModels.from(session.passwords).embedding;
+      return await run(LossSearch(GeminiEmbedder(gemini, model: model)));
+    } on GeminiException catch (e) {
+      session.log('Search unavailable: $e', level: LogLevel.warning);
+      throw LossReportRejected(
+        reason: 'Search isn’t available right now. Try again in a while.',
+      );
+    } finally {
+      gemini.close();
+    }
+  }
 
   static const maxTextLength = 2000;
   static const maxFieldLength = 200;
