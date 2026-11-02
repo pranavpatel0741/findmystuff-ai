@@ -218,6 +218,7 @@ extension ClaimStore on ScopedSession {
     required List<GradeResult> results,
     required String gradeModel,
     required String gradePrompt,
+    required List<String> gradeSkills,
     required ClaimStatus status,
   }) async {
     await _session.db.transaction((transaction) async {
@@ -241,6 +242,7 @@ extension ClaimStore on ScopedSession {
           results: results,
           gradeModel: gradeModel,
           gradePrompt: gradePrompt,
+          gradeSkills: gradeSkills,
           answeredAt: DateTime.now().toUtc(),
         ),
         transaction: transaction,

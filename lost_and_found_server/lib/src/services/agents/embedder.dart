@@ -16,25 +16,23 @@ abstract interface class Embedder {
 }
 
 class GeminiEmbedder implements Embedder {
-  GeminiEmbedder(this._gemini);
+  GeminiEmbedder(this._gemini, {this.model = GeminiModels.defaultEmbedding});
 
-  /// Pinned. Multimodal, so text and images share one vector space.
-  static const modelId = 'gemini-embedding-2';
   static const size = 768;
 
   final GeminiClient _gemini;
 
   @override
-  String get model => modelId;
+  final String model;
 
   @override
   int get dimensions => size;
 
   @override
   Future<List<double>> text(String text, {bool query = false}) =>
-      _gemini.embed(model: modelId, text: text, dimensions: size, query: query);
+      _gemini.embed(model: model, text: text, dimensions: size, query: query);
 
   @override
   Future<List<double>> image(Uint8List photo) =>
-      _gemini.embedImage(model: modelId, image: photo, dimensions: size);
+      _gemini.embedImage(model: model, image: photo, dimensions: size);
 }

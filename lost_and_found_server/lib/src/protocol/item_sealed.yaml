@@ -13,11 +13,15 @@ fields:
   # the public view (evidence tier 3).
   contentsImageKey: String?
   contentsInside: List<String>?
+  # Prompt version that read [contentsInside].
+  contentsPrompt: String?
   # Vision Agent JSON.
   attributes: String?
-  # Model and prompt version that produced [attributes].
+  # Model, prompt version and skill (name@version) that produced
+  # [attributes].
   visionModel: String?
   visionPrompt: String?
+  visionSkill: String?
   # Frames with a legible name, address or ID: never published, flagged
   # for an admin.
   piiFrames: List<int>?

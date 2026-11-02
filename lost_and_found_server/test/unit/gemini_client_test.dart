@@ -47,6 +47,62 @@ void main() {
     expect(calls, 1);
   });
 
+  test('counts the tokens each JSON answer used', () async {
+    final c = client(
+      (_) async => http.Response(
+        jsonEncode({
+          'candidates': [
+            {
+              'content': {
+                'parts': [
+                  {'text': '{"ok":true}'},
+                ],
+              },
+            },
+          ],
+          'usageMetadata': {'promptTokenCount': 120, 'candidatesTokenCount': 5},
+        }),
+        200,
+      ),
+    );
+    for (var i = 0; i < 2; i++) {
+      await c.generateJson(model: 'm', system: 's', parts: [], schema: {});
+    }
+    expect(c.usage.calls, 2);
+    expect(c.usage.promptTokens, 240);
+    expect(c.usage.outputTokens, 10);
+  });
+
+  test('lists models without their prefix, with what each can do', () async {
+    final c = client(
+      (request) async => request.method == 'GET'
+          ? http.Response(
+              jsonEncode({
+                'models': [
+                  {
+                    'name': 'models/gemini-3.8-flash',
+                    'supportedGenerationMethods': ['generateContent'],
+                  },
+                ],
+              }),
+              200,
+            )
+          : http.Response('', 404),
+    );
+    final models = await c.listModels();
+    expect(models.single.id, 'gemini-3.8-flash');
+    expect(models.single.methods, {'generateContent'});
+  });
+
+  test('model names come from the passwords, with current defaults', () {
+    final defaults = GeminiModels.from({});
+    expect(defaults.vision, GeminiModels.defaultVision);
+    expect(
+      GeminiModels.from({'geminiVisionModel': 'gemini-3.7-flash'}).vision,
+      'gemini-3.7-flash',
+    );
+  });
+
   test('a server error is retried and can succeed', () async {
     var calls = 0;
     final c = client((_) async {

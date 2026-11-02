@@ -68,7 +68,8 @@ class SearchEndpoint extends Endpoint {
     }
     final gemini = GeminiClient(apiKey: key);
     try {
-      return await run(LossSearch(GeminiEmbedder(gemini)));
+      final model = GeminiModels.from(session.passwords).embedding;
+      return await run(LossSearch(GeminiEmbedder(gemini, model: model)));
     } on GeminiException catch (e) {
       session.log('Search unavailable: $e', level: LogLevel.warning);
       throw LossReportRejected(

@@ -109,6 +109,7 @@ class Claims {
         f.key: f,
     };
     final results = <GradeResult>[];
+    final skills = <String>[];
     for (final (i, key) in challenge.featureKeys.indexed) {
       final feature = features[key];
       results.add(
@@ -116,6 +117,7 @@ class Claims {
             ? GradeResult.unclear
             : await grader.grade(feature: feature, answer: answers[i]),
       );
+      skills.add(feature == null ? 'none' : grader.skillFor(feature.kind).id);
     }
     final status = challengePassed(results, challenge.required)
         ? ClaimStatus.inReview
@@ -125,8 +127,9 @@ class Claims {
       own,
       answers: answers,
       results: results,
-      gradeModel: GradeAgent.modelId,
+      gradeModel: grader.model,
       gradePrompt: GradeAgent.promptVersion,
+      gradeSkills: skills,
       status: status,
     );
     return _view(own.claim.copyWith(status: status), own.category);

@@ -8,8 +8,11 @@ class GooglePlacesEndpoint extends Endpoint {
   // For now, we will read it from the session or config, but let's assume
   // it's passed or stored in server config.
   // Ideally: session.serverpod.getPassword('googleMapsApiKey')
-  
-  Future<List<GooglePlacePrediction>> search(Session session, String input) async {
+
+  Future<List<GooglePlacePrediction>> search(
+    Session session,
+    String input,
+  ) async {
     final apiKey = session.serverpod.getPassword('googleMapsApiKey');
     if (apiKey == null) {
       throw Exception('Google Maps API key not configured on server');
@@ -32,9 +35,11 @@ class GooglePlacesEndpoint extends Endpoint {
     }
 
     final data = jsonDecode(response.body);
-    
+
     if (data['status'] != 'OK' && data['status'] != 'ZERO_RESULTS') {
-       throw Exception('Google Places API Error: ${data['status']} - ${data['error_message']}');
+      throw Exception(
+        'Google Places API Error: ${data['status']} - ${data['error_message']}',
+      );
     }
 
     final predictions = (data['predictions'] as List).map((p) {
@@ -72,7 +77,9 @@ class GooglePlacesEndpoint extends Endpoint {
     final data = jsonDecode(response.body);
 
     if (data['status'] != 'OK') {
-      throw Exception('Google Places API Error: ${data['status']} - ${data['error_message']}');
+      throw Exception(
+        'Google Places API Error: ${data['status']} - ${data['error_message']}',
+      );
     }
 
     final result = data['result'];
@@ -92,10 +99,10 @@ class GooglePlacesEndpoint extends Endpoint {
         country = c['long_name'];
       }
     }
-    
+
     // Fallback for city if locality is missing (e.g. some places use postal_town or sublocality)
     if (city == null) {
-       for (var c in components) {
+      for (var c in components) {
         final types = (c['types'] as List).cast<String>();
         if (types.contains('postal_town') || types.contains('sublocality')) {
           city = c['long_name'];

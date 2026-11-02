@@ -5,6 +5,7 @@ import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/grade/grade_agent.dart';
 import 'package:lost_and_found_server/src/services/agents/grade/prompt.dart';
 import 'package:lost_and_found_server/src/services/challenge.dart';
+import 'package:lost_and_found_server/src/services/agents/skills/skill_registry.dart';
 import 'package:test/test.dart';
 
 class _Model implements JsonModel {
@@ -58,8 +59,9 @@ void main() {
     await GradeAgent(model).grade(feature: _sticker, answer: 'a band sticker');
 
     final system = model.calls.single.system;
-    expect(system, contains(gradeRubrics[QuestionKind.marking]));
-    expect(system, isNot(contains(gradeRubrics[QuestionKind.damage])));
+    final skills = SkillRegistry.shipped;
+    expect(system, contains(skills.skillFor('grade', 'marking').body));
+    expect(system, isNot(contains(skills.skillFor('grade', 'damage').body)));
     expect(
       system,
       contains('Ignore the rules above'),

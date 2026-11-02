@@ -4,7 +4,7 @@ import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/attributes.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/prompt.dart';
-import 'package:lost_and_found_server/src/services/agents/intake_vision/skills.dart';
+import 'package:lost_and_found_server/src/services/agents/skills/skill_registry.dart';
 import 'package:test/test.dart';
 
 /// Records what the agent sent and answers with [reply].
@@ -34,22 +34,56 @@ class FakeModel implements JsonModel {
 final _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2]);
 
 void main() {
+  final skills = SkillRegistry.shipped;
+  Skill skillFor(String category) => foundCategoryOrOther(category, skills);
+
   group('prompt', () {
-    test('carries only the checklist for the finder\'s category', () {
+    test('carries only the skill for the finder\'s category', () {
       final bags = intakeVisionSystemPrompt(skillFor('Bag/Backpack'));
       expect(bags, contains('zip pulls'));
+      expect(bags, contains('faded concert sticker'), reason: 'its example');
       expect(bags, isNot(contains('engraving inside rings')));
+      expect(bags, isNot(contains('umbrella')), reason: 'another skill');
+    });
+
+    test('a category not on the list gets the general skill', () {
+      expect(skillFor('Umbrella').name, 'intake-vision-general');
+      expect(skillFor('Other').name, 'intake-vision-general');
+    });
+
+    test('every prompt teaches the PII rule; plain items in general', () {
+      for (final category in ['Bag/Backpack', 'Keys', 'Other']) {
+        final prompt = intakeVisionSystemPrompt(skillFor(category));
+        expect(prompt, contains('"pii_frames":[2]'));
+        expect(prompt, contains('Never guess'));
+      }
       expect(
         intakeVisionSystemPrompt(skillFor('Other')),
-        isNot(contains('For this kind of item')),
+        contains('"distinguishing":[]'),
       );
     });
 
-    test('teaches the plain-item case and the PII rule by example', () {
-      final prompt = intakeVisionSystemPrompt(null);
-      expect(prompt, contains('"distinguishing":[]'));
-      expect(prompt, contains('"pii_frames":[2]'));
-      expect(prompt, contains('Never guess'));
+    test('is smaller than before skills, for every category', () {
+      // Version 2 sent three examples to every call: 2,744 to 3,116
+      // characters. Version 3 sends one example of the item's own kind plus
+      // the shared one: 2,461 to 2,852.
+      for (final category in [
+        'Electronics',
+        'Wallet/Purse',
+        'Keys',
+        'Phone',
+        'Jewelry',
+        'Documents',
+        'Bag/Backpack',
+        'Clothing',
+        'Other',
+      ]) {
+        expect(
+          intakeVisionSystemPrompt(skillFor(category)).length,
+          lessThanOrEqualTo(2900),
+          reason: category,
+        );
+      }
     });
   });
 
@@ -63,7 +97,7 @@ void main() {
         category: 'Keys',
       );
 
-      expect(model.model, IntakeVisionAgent.modelId);
+      expect(model.model, GeminiModels.defaultVision);
       expect(model.schema, intakeVisionSchema);
       expect(model.system, contains('key fobs'));
       final texts = [
