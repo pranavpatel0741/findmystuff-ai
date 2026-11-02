@@ -20,5 +20,10 @@
   {"kind": "writing", "feature": "\"J.K. 2021\" at inside of the front flap", "answer": "my initials JK and 2021 written inside the flap", "expect": "consistent"},
   {"kind": "other", "feature": "repair: blue thread stitched across a tear on the base", "answer": "the bottom ripped and I sewed it up with blue thread", "expect": "consistent"},
   {"kind": "brand", "feature": "Fossil (embossed logo on the front)", "answer": "it's a Fossil wallet, logo pressed into the front", "expect": "consistent"},
-  {"kind": "brand", "feature": "Herschel (logo patch on the front)", "answer": "I think it's some outdoor brand", "expect": "unclear"}
+  {"kind": "brand", "feature": "Herschel (logo patch on the front)", "answer": "I think it's some outdoor brand", "expect": "unclear"},
+  {"kind": "marking", "feature": "sticker: circular red sticker reading 'ROWING CLUB '24' on the front pocket; luggage label / tag: white identification label attached on the right side", "answer": "A round red Rowing Club '24 sticker on the front pocket, and the orange Trailmark patch near the top.", "expect": "consistent"},
+  {"kind": "contents", "feature": "black phone charger; a student ID card; two receipts", "answer": "my phone charger, my husky card and a pack of gum", "expect": "consistent"},
+  {"kind": "attachment", "feature": "keychain: small brass bottle opener on the zip", "answer": "a brass bottle opener keychain on the zip, and a little rubber duck charm", "expect": "consistent"},
+  {"kind": "marking", "feature": "sticker: faded concert sticker, lower back panel", "answer": "a band sticker on the top flap, and a patch near the bottom", "expect": "inconsistent"},
+  {"kind": "contents", "feature": "black phone charger; a student ID card; two receipts", "answer": "a laptop, a water bottle, headphones, maybe a charger, some cards", "expect": "not consistent"}
 ]
