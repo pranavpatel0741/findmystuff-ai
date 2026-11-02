@@ -1,0 +1,6 @@
+# A new agent token. [token] is the secret to paste into the assistant; the
+# server keeps only its hash and never shows it again.
+class: AgentTokenCreated
+fields:
+  token: String
+  info: AgentToken

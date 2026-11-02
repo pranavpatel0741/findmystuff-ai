@@ -1,7 +1,15 @@
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
+import '../services/agent_access.dart';
 
 class UserProfileEndpoint extends Endpoint {
+  @override
+  bool get requireLogin => true;
+
+  /// People signed in to the app only; agent tokens are turned away.
+  @override
+  Set<Scope> get requiredScopes => {AgentAccess.person};
+
   Future<UserProfile?> getMyProfile(Session session) async {
     final userIdentifier = session.authenticated?.userIdentifier;
     if (userIdentifier == null) return null;

@@ -1,0 +1,10 @@
+# An AI assistant's sign-in, as its owner sees it in the app. The secret
+# itself is shown once, at creation (AgentTokenCreated).
+class: AgentToken
+fields:
+  id: UuidValue
+  kind: AgentKind
+  label: String
+  created: DateTime
+  lastUsed: DateTime
+  expiresAt: DateTime?

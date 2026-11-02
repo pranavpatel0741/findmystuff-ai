@@ -26,6 +26,7 @@ void main() {
       final former = (await users.create(session, scopes: {Scope.admin})).id;
       final student = (await users.create(session)).id;
 
+      final signedOut = <UuidValue>[];
       await applyAdminList(
         session,
         accounts: {
@@ -34,6 +35,12 @@ void main() {
           'student@uni.edu': student,
         },
         adminEmails: {'staff@uni.edu'},
+        signOut: (session, id, transaction) async => signedOut.add(id),
+      );
+      expect(
+        signedOut,
+        [former],
+        reason: 'removed staff lose access at once, not at their next sign-in',
       );
 
       expect(await scopesOf(session, staff), contains(Scope.admin.name));

@@ -9,6 +9,7 @@ import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
 import 'src/services/email/smtp_email_service.dart';
 import 'src/services/admins.dart';
+import 'src/services/agent_access.dart';
 import 'src/services/agents/skills/skill_registry.dart';
 import 'src/services/intake_vision_call.dart';
 import 'src/services/reembed.dart';
@@ -32,6 +33,9 @@ void run(List<String> args) async {
   // Re-embeds listed items search cannot compare yet.
   pod.registerFutureCall(ReembedCall(), ReembedCall.callName);
 
+  final agentTokensConfigured =
+      (pod.getPassword('serverSideSessionKeyHashPepper') ?? '').length >= 10;
+
   // Initialize authentication services for the server.
   // Token managers will be used to validate and issue authentication keys,
   // and the identity providers will be the authentication options available for users.
@@ -39,6 +43,9 @@ void run(List<String> args) async {
     tokenManagerBuilders: [
       // Use JWT for authentication keys towards the server.
       JwtConfigFromPasswords(),
+      // AI assistants' tokens (agent access): long-lived, revocable,
+      // stored hashed. Only when a pepper is configured.
+      if (agentTokensConfigured) ServerSideSessionsConfigFromPasswords(),
     ],
     identityProviderBuilders: [
       // Configure the email identity provider for email/password authentication.
@@ -63,6 +70,10 @@ void run(List<String> args) async {
       ),
     ],
   );
+
+  // App sign-ins carry the person scope the app endpoints require; agent
+  // tokens never do, so they can only reach the agent endpoints.
+  pod.authenticationHandler = withPersonScope(pod.authenticationHandler!);
 
   // Setup a default page at the web root.
   // These are used by the default page.
@@ -109,6 +120,17 @@ void run(List<String> args) async {
   // Start the server.
   await pod.start();
 
+  if (agentTokensConfigured) {
+    AgentTokens.sessions = ServerSideSessions(
+      config: ServerSideSessionsConfigFromPasswords(),
+    );
+  } else {
+    stderr.writeln(
+      'Agent access is off: set serverSideSessionKeyHashPepper (10+ '
+      'characters) to let staff and students connect AI assistants.',
+    );
+  }
+
   await RetentionCall.schedule(pod, after: const Duration(minutes: 5));
 
   // Keep the admin scope in line with the admin email list.
@@ -117,11 +139,24 @@ void run(List<String> args) async {
     await syncAdminScopes(
       session,
       adminEmailsFrom(pod.getPassword('adminEmails')),
+      signOut: _signOutEverywhere,
     );
   } finally {
     await session.close();
   }
 }
+
+/// Ends every sign-in and agent token of a user, e.g. one removed from the
+/// admin list.
+Future<void> _signOutEverywhere(
+  Session session,
+  UuidValue authUserId,
+  Transaction? transaction,
+) => AuthServices.instance.tokenManager.revokeAllTokens(
+  session,
+  authUserId: authUserId,
+  transaction: transaction,
+);
 
 void _sendRegistrationCode(
   Session session, {

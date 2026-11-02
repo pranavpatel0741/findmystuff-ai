@@ -22,6 +22,10 @@ admin:
   - disposeItem:
   - exportItemsCsv:
   - runRetention:
+agentAccess:
+  - createToken:
+  - myTokens:
+  - revokeToken:
 claim:
   - openClaim:
   - answerChallenge:
@@ -41,6 +45,15 @@ search:
   - searchAgain:
   - myLossReports:
   - closeLossReport:
+staffAgent:
+  - overview:
+  - items:
+  - item:
+  - claimQueue:
+  - claimStatus:
+  - setBin:
+  - retryListing:
+  - closeUnansweredClaim:
 userProfile:
   - getMyProfile:
   - upsertMyProfile:

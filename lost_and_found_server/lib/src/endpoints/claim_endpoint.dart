@@ -4,12 +4,17 @@ import '../generated/protocol.dart';
 import '../services/agents/gemini_client.dart';
 import '../services/agents/grade/grade_agent.dart';
 import '../services/claims.dart';
+import '../services/agent_access.dart';
 
 /// A claimant proving an item is theirs: open a claim on an item from one
 /// of your searches, answer its questions, and see where it stands.
 class ClaimEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
+
+  /// People signed in to the app only; agent tokens are turned away.
+  @override
+  Set<Scope> get requiredScopes => {AgentAccess.person};
 
   Future<ChallengeView> openClaim(Session session, int reportId, int itemId) =>
       Claims(session).open(reportId, itemId);

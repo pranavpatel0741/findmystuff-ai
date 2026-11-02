@@ -2,8 +2,17 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
+import '../services/agent_access.dart';
 
 class GooglePlacesEndpoint extends Endpoint {
+  // Signed-in people only: each call spends the Maps API key.
+  @override
+  bool get requireLogin => true;
+
+  /// People signed in to the app only; agent tokens are turned away.
+  @override
+  Set<Scope> get requiredScopes => {AgentAccess.person};
+
   // You should store this in your passwords.yaml or environment variables
   // For now, we will read it from the session or config, but let's assume
   // it's passed or stored in server config.

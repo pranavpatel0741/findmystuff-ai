@@ -306,15 +306,18 @@ extension ClaimStore on ScopedSession {
     required bool possessionProof,
     required String transcript,
     String? reason,
+    Set<ClaimStatus>? onlyFrom,
   }) async {
     _requireAdmin('claims');
     final id = record.claim.id!;
     final to = release ? ClaimStatus.released : ClaimStatus.rejected;
+    // [onlyFrom] narrows this further, checked under the lock: closing an
+    // unanswered claim must not reject one answered a moment ago.
     final from = {
       ClaimStatus.inReview,
       ClaimStatus.notVerified,
       if (!release) ClaimStatus.challenged,
-    };
+    }.intersection(onlyFrom ?? ClaimStatus.values.toSet());
     await _session.db.transaction((transaction) async {
       await _lockItem(_session, record.claim.itemId, transaction);
       final claim = await Claim.db.findById(

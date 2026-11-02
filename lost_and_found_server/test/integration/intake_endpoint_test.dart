@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/seal/seal.dart';
 import 'package:serverpod/serverpod.dart';
+import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -23,7 +24,8 @@ void main() {
         sessionBuilder.copyWith(
           authentication: AuthenticationOverride.authenticationInfo(
             user,
-            scopes,
+            // Signed in to the app, as every account is.
+            {...scopes, AgentAccess.person},
           ),
         );
 

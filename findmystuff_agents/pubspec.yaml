@@ -1,0 +1,17 @@
+name: findmystuff_agents
+description: >-
+  MCP (staff) and A2A (students) adapters for FindMyStuff AI. A thin layer
+  over the server's typed API: every rule is enforced by the server.
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  lost_and_found_client:
+    path: ../lost_and_found_client
+  mcp_dart: ^2.4.3
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.5

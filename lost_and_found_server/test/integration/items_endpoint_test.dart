@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
+import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -14,7 +15,9 @@ const _bob = '22222222-2222-4222-8222-222222222222';
 void main() {
   withServerpod('ItemsEndpoint', (sessionBuilder, endpoints) {
     TestSessionBuilder as(String user) => sessionBuilder.copyWith(
-      authentication: AuthenticationOverride.authenticationInfo(user, {}),
+      authentication: AuthenticationOverride.authenticationInfo(user, {
+        AgentAccess.person,
+      }),
     );
 
     Future<Item> report(String user) async {

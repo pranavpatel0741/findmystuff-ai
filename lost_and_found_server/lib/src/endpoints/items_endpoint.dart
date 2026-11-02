@@ -1,6 +1,7 @@
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
+import '../services/agent_access.dart';
 
 /// Reports, as seen by a signed-in user. Their own reports come back whole;
 /// anyone else's come back as an [ItemSummary] (I1). All item data goes
@@ -13,6 +14,10 @@ import '../seal/seal.dart';
 class ItemsEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
+
+  /// People signed in to the app only; agent tokens are turned away.
+  @override
+  Set<Scope> get requiredScopes => {AgentAccess.person};
 
   static ScopedSession _claimant(Session session) =>
       ScopedSession(session, scope: SessionScope.claimant);

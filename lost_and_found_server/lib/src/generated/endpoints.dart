@@ -14,18 +14,21 @@ import 'package:serverpod/serverpod.dart' as _i1;
 import '../auth/email_idp_endpoint.dart' as _i2;
 import '../auth/jwt_refresh_endpoint.dart' as _i3;
 import '../endpoints/admin_endpoint.dart' as _i4;
-import '../endpoints/claim_endpoint.dart' as _i5;
-import '../endpoints/google_places_endpoint.dart' as _i6;
-import '../endpoints/intake_endpoint.dart' as _i7;
-import '../endpoints/items_endpoint.dart' as _i8;
-import '../endpoints/search_endpoint.dart' as _i9;
-import '../endpoints/user_profile_endpoint.dart' as _i10;
-import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i11;
-import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i12;
+import '../endpoints/agent_access_endpoint.dart' as _i5;
+import '../endpoints/claim_endpoint.dart' as _i6;
+import '../endpoints/google_places_endpoint.dart' as _i7;
+import '../endpoints/intake_endpoint.dart' as _i8;
+import '../endpoints/items_endpoint.dart' as _i9;
+import '../endpoints/search_endpoint.dart' as _i10;
+import '../endpoints/staff_agent_endpoint.dart' as _i11;
+import '../endpoints/user_profile_endpoint.dart' as _i12;
+import 'package:lost_and_found_server/src/generated/agent_kind.dart' as _i13;
+import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i14;
+import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i15;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
-    as _i13;
+    as _i16;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
-    as _i14;
+    as _i17;
 
 class Endpoints extends _i1.EndpointDispatch {
   @override
@@ -49,37 +52,49 @@ class Endpoints extends _i1.EndpointDispatch {
           'admin',
           null,
         ),
-      'claim': _i5.ClaimEndpoint()
+      'agentAccess': _i5.AgentAccessEndpoint()
+        ..initialize(
+          server,
+          'agentAccess',
+          null,
+        ),
+      'claim': _i6.ClaimEndpoint()
         ..initialize(
           server,
           'claim',
           null,
         ),
-      'googlePlaces': _i6.GooglePlacesEndpoint()
+      'googlePlaces': _i7.GooglePlacesEndpoint()
         ..initialize(
           server,
           'googlePlaces',
           null,
         ),
-      'intake': _i7.IntakeEndpoint()
+      'intake': _i8.IntakeEndpoint()
         ..initialize(
           server,
           'intake',
           null,
         ),
-      'items': _i8.ItemsEndpoint()
+      'items': _i9.ItemsEndpoint()
         ..initialize(
           server,
           'items',
           null,
         ),
-      'search': _i9.SearchEndpoint()
+      'search': _i10.SearchEndpoint()
         ..initialize(
           server,
           'search',
           null,
         ),
-      'userProfile': _i10.UserProfileEndpoint()
+      'staffAgent': _i11.StaffAgentEndpoint()
+        ..initialize(
+          server,
+          'staffAgent',
+          null,
+        ),
+      'userProfile': _i12.UserProfileEndpoint()
         ..initialize(
           server,
           'userProfile',
@@ -521,6 +536,72 @@ class Endpoints extends _i1.EndpointDispatch {
         ),
       },
     );
+    connectors['agentAccess'] = _i1.EndpointConnector(
+      name: 'agentAccess',
+      endpoint: endpoints['agentAccess']!,
+      methodConnectors: {
+        'createToken': _i1.MethodConnector(
+          name: 'createToken',
+          params: {
+            'kind': _i1.ParameterDescription(
+              name: 'kind',
+              type: _i1.getType<_i13.AgentKind>(),
+              nullable: false,
+            ),
+            'label': _i1.ParameterDescription(
+              name: 'label',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+            'days': _i1.ParameterDescription(
+              name: 'days',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['agentAccess'] as _i5.AgentAccessEndpoint)
+                  .createToken(
+                    session,
+                    params['kind'],
+                    params['label'],
+                    params['days'],
+                  ),
+        ),
+        'myTokens': _i1.MethodConnector(
+          name: 'myTokens',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['agentAccess'] as _i5.AgentAccessEndpoint)
+                  .myTokens(session),
+        ),
+        'revokeToken': _i1.MethodConnector(
+          name: 'revokeToken',
+          params: {
+            'id': _i1.ParameterDescription(
+              name: 'id',
+              type: _i1.getType<_i1.UuidValue>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['agentAccess'] as _i5.AgentAccessEndpoint)
+                  .revokeToken(
+                    session,
+                    params['id'],
+                  ),
+        ),
+      },
+    );
     connectors['claim'] = _i1.EndpointConnector(
       name: 'claim',
       endpoint: endpoints['claim']!,
@@ -543,7 +624,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['claim'] as _i5.ClaimEndpoint).openClaim(
+              ) async => (endpoints['claim'] as _i6.ClaimEndpoint).openClaim(
                 session,
                 params['reportId'],
                 params['itemId'],
@@ -568,7 +649,7 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['claim'] as _i5.ClaimEndpoint).answerChallenge(
+                  (endpoints['claim'] as _i6.ClaimEndpoint).answerChallenge(
                     session,
                     params['claimId'],
                     params['answers'],
@@ -587,7 +668,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['claim'] as _i5.ClaimEndpoint).myChallenge(
+              ) async => (endpoints['claim'] as _i6.ClaimEndpoint).myChallenge(
                 session,
                 params['claimId'],
               ),
@@ -600,7 +681,7 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['claim'] as _i5.ClaimEndpoint).myClaims(session),
+                  (endpoints['claim'] as _i6.ClaimEndpoint).myClaims(session),
         ),
         'isAdmin': _i1.MethodConnector(
           name: 'isAdmin',
@@ -610,7 +691,7 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['claim'] as _i5.ClaimEndpoint).isAdmin(session),
+                  (endpoints['claim'] as _i6.ClaimEndpoint).isAdmin(session),
         ),
       },
     );
@@ -631,7 +712,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['googlePlaces'] as _i6.GooglePlacesEndpoint)
+              ) async => (endpoints['googlePlaces'] as _i7.GooglePlacesEndpoint)
                   .search(
                     session,
                     params['input'],
@@ -650,7 +731,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['googlePlaces'] as _i6.GooglePlacesEndpoint)
+              ) async => (endpoints['googlePlaces'] as _i7.GooglePlacesEndpoint)
                   .getDetails(
                     session,
                     params['placeId'],
@@ -677,7 +758,7 @@ class Endpoints extends _i1.EndpointDispatch {
             ),
             'flags': _i1.ParameterDescription(
               name: 'flags',
-              type: _i1.getType<List<_i11.IntakeFlag>>(),
+              type: _i1.getType<List<_i14.IntakeFlag>>(),
               nullable: false,
             ),
             'location': _i1.ParameterDescription(
@@ -701,7 +782,7 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['intake'] as _i7.IntakeEndpoint).submitFound(
+                  (endpoints['intake'] as _i8.IntakeEndpoint).submitFound(
                     session,
                     photos: params['photos'],
                     category: params['category'],
@@ -730,7 +811,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i8.ItemsEndpoint).getById(
+              ) async => (endpoints['items'] as _i9.ItemsEndpoint).getById(
                 session,
                 params['id'],
               ),
@@ -742,7 +823,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['items'] as _i8.ItemsEndpoint).getMyReports(
+              ) async => (endpoints['items'] as _i9.ItemsEndpoint).getMyReports(
                 session,
               ),
         ),
@@ -762,7 +843,7 @@ class Endpoints extends _i1.EndpointDispatch {
             ),
             'fields': _i1.ParameterDescription(
               name: 'fields',
-              type: _i1.getType<List<_i12.LossField>>(),
+              type: _i1.getType<List<_i15.LossField>>(),
               nullable: false,
             ),
             'photo': _i1.ParameterDescription(
@@ -781,7 +862,7 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['search'] as _i9.SearchEndpoint).fileLossReport(
+                  (endpoints['search'] as _i10.SearchEndpoint).fileLossReport(
                     session,
                     text: params['text'],
                     fields: params['fields'],
@@ -803,7 +884,7 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['search'] as _i9.SearchEndpoint).searchAgain(
+                  (endpoints['search'] as _i10.SearchEndpoint).searchAgain(
                     session,
                     params['reportId'],
                   ),
@@ -815,7 +896,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['search'] as _i9.SearchEndpoint)
+              ) async => (endpoints['search'] as _i10.SearchEndpoint)
                   .myLossReports(session),
         ),
         'closeLossReport': _i1.MethodConnector(
@@ -832,9 +913,161 @@ class Endpoints extends _i1.EndpointDispatch {
                 _i1.Session session,
                 Map<String, dynamic> params,
               ) async =>
-                  (endpoints['search'] as _i9.SearchEndpoint).closeLossReport(
+                  (endpoints['search'] as _i10.SearchEndpoint).closeLossReport(
                     session,
                     params['reportId'],
+                  ),
+        ),
+      },
+    );
+    connectors['staffAgent'] = _i1.EndpointConnector(
+      name: 'staffAgent',
+      endpoint: endpoints['staffAgent']!,
+      methodConnectors: {
+        'overview': _i1.MethodConnector(
+          name: 'overview',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['staffAgent'] as _i11.StaffAgentEndpoint)
+                  .overview(session),
+        ),
+        'items': _i1.MethodConnector(
+          name: 'items',
+          params: {
+            'filter': _i1.ParameterDescription(
+              name: 'filter',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['staffAgent'] as _i11.StaffAgentEndpoint).items(
+                    session,
+                    params['filter'],
+                  ),
+        ),
+        'item': _i1.MethodConnector(
+          name: 'item',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['staffAgent'] as _i11.StaffAgentEndpoint).item(
+                    session,
+                    params['itemId'],
+                  ),
+        ),
+        'claimQueue': _i1.MethodConnector(
+          name: 'claimQueue',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['staffAgent'] as _i11.StaffAgentEndpoint)
+                  .claimQueue(session),
+        ),
+        'claimStatus': _i1.MethodConnector(
+          name: 'claimStatus',
+          params: {
+            'claimId': _i1.ParameterDescription(
+              name: 'claimId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['staffAgent'] as _i11.StaffAgentEndpoint)
+                  .claimStatus(
+                    session,
+                    params['claimId'],
+                  ),
+        ),
+        'setBin': _i1.MethodConnector(
+          name: 'setBin',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'bin': _i1.ParameterDescription(
+              name: 'bin',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['staffAgent'] as _i11.StaffAgentEndpoint).setBin(
+                    session,
+                    params['itemId'],
+                    params['bin'],
+                  ),
+        ),
+        'retryListing': _i1.MethodConnector(
+          name: 'retryListing',
+          params: {
+            'itemId': _i1.ParameterDescription(
+              name: 'itemId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['staffAgent'] as _i11.StaffAgentEndpoint)
+                  .retryListing(
+                    session,
+                    params['itemId'],
+                  ),
+        ),
+        'closeUnansweredClaim': _i1.MethodConnector(
+          name: 'closeUnansweredClaim',
+          params: {
+            'claimId': _i1.ParameterDescription(
+              name: 'claimId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'reason': _i1.ParameterDescription(
+              name: 'reason',
+              type: _i1.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['staffAgent'] as _i11.StaffAgentEndpoint)
+                  .closeUnansweredClaim(
+                    session,
+                    params['claimId'],
+                    params['reason'],
                   ),
         ),
       },
@@ -850,7 +1083,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['userProfile'] as _i10.UserProfileEndpoint)
+              ) async => (endpoints['userProfile'] as _i12.UserProfileEndpoint)
                   .getMyProfile(session),
         ),
         'upsertMyProfile': _i1.MethodConnector(
@@ -886,7 +1119,7 @@ class Endpoints extends _i1.EndpointDispatch {
               (
                 _i1.Session session,
                 Map<String, dynamic> params,
-              ) async => (endpoints['userProfile'] as _i10.UserProfileEndpoint)
+              ) async => (endpoints['userProfile'] as _i12.UserProfileEndpoint)
                   .upsertMyProfile(
                     session,
                     name: params['name'],
@@ -898,9 +1131,9 @@ class Endpoints extends _i1.EndpointDispatch {
         ),
       },
     );
-    modules['serverpod_auth_idp'] = _i13.Endpoints()
+    modules['serverpod_auth_idp'] = _i16.Endpoints()
       ..initializeEndpoints(server);
-    modules['serverpod_auth_core'] = _i14.Endpoints()
+    modules['serverpod_auth_core'] = _i17.Endpoints()
       ..initializeEndpoints(server);
   }
 }

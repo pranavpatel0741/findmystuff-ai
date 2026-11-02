@@ -1,0 +1,7 @@
+# Who an agent token acts for: a staff member's AI assistant (MCP) or a
+# student's campus agent (A2A).
+enum: AgentKind
+serialized: byName
+values:
+  - staff
+  - search

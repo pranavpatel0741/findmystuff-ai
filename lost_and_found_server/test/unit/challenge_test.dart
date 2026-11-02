@@ -14,7 +14,7 @@ ItemSealed _sealed({
   attributes: jsonEncode({
     'distinguishing': distinguishing,
     'text_visible': text,
-    if (brand != null) 'brand': brand,
+    'brand': ?brand,
   }),
   contentsInside: inside,
 );

@@ -41,6 +41,10 @@ jobs:
         working-directory: lost_and_found_server
         run: dart test
 
+      - name: Test the MCP/A2A adapters
+        working-directory: findmystuff_agents
+        run: dart pub get && dart test
+
       - name: Stop containers
         if: always()
         working-directory: lost_and_found_server
