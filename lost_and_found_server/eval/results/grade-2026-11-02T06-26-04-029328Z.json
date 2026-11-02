@@ -1,0 +1,40 @@
+{
+  "agent": "grade",
+  "model": "gemini-3.1-flash-lite",
+  "prompt": "grade/1",
+  "at": "2026-11-02T06:26:04.029328Z",
+  "skills": {
+    "grade-marking@1": {
+      "passed": 5,
+      "total": 6
+    },
+    "grade-damage@1": {
+      "passed": 3,
+      "total": 3
+    },
+    "grade-contents@1": {
+      "passed": 4,
+      "total": 5
+    },
+    "grade-attachment@1": {
+      "passed": 4,
+      "total": 4
+    },
+    "grade-writing@1": {
+      "passed": 3,
+      "total": 3
+    },
+    "grade-brand@1": {
+      "passed": 3,
+      "total": 3
+    },
+    "grade-other@1": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "calls": 27,
+  "promptTokens": 17566,
+  "outputTokens": 177,
+  "thoughtTokens": 0
+}

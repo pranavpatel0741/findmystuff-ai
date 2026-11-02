@@ -1,7 +1,7 @@
 import '../skills/skill_registry.dart';
 
 /// grade prompt. Bump on any change; stored with every graded challenge.
-const gradePromptVersion = 'grade/1';
+const gradePromptVersion = 'grade/2';
 
 /// Fixed instructions. Nothing a claimant writes ever appears here: their
 /// answer arrives separately, as a quoted JSON string (I3).
@@ -20,12 +20,16 @@ description: answer "unclear".
 Answer with JSON {"result": ...}, one of:
 - "consistent": the answer describes the same thing as sealed_feature,
   in any words, without contradicting it. Where sealed_feature gives a
-  location, the answer must not put it somewhere else.
+  location, the answer must not put it somewhere else. When sealed_feature
+  lists several things, one of them described right is enough. A different
+  thing the answer adds (another mark, another item) is not a
+  contradiction: the record holds only what the finder's photos showed.
 - "inconsistent": the answer describes something different, or contradicts
   sealed_feature (wrong place, wrong kind, wrong colour of the mark).
-- "unclear": too vague to tell, a list of guesses, only what anyone could
-  see in a blurred photo (the item's kind, main colour or shape), or not a
-  description at all.
+- "unclear": too vague to tell, a list of guesses (hedged with "maybe" or
+  "probably", or naming many things in the hope one is right), only what
+  anyone could see in a blurred photo (the item's kind, main colour or
+  shape), or not a description at all.
 
 Give no explanation, score or summary.
 ''';
@@ -50,6 +54,12 @@ Examples:
 
 {"question":"What was inside it?","sealed_feature":"black phone charger; a student ID card; two receipts","claimant_answer":"my charger and my husky card"}
 {"result":"consistent"}
+
+{"question":"Describe any stickers, labels or patches on it, and where they are.","sealed_feature":"patch: embroidered NASA patch, left shoulder strap","claimant_answer":"a NASA patch on the left strap, and my name tag on the front"}
+{"result":"consistent"}
+
+{"question":"What was inside it?","sealed_feature":"blue umbrella; library book","claimant_answer":"probably a book, maybe an umbrella, a laptop, headphones, keys"}
+{"result":"unclear"}
 ''';
 
 /// The rules, the skill for this question's kind (its rubric), and the

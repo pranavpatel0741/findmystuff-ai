@@ -6,7 +6,7 @@ Run these from `lost_and_found_server/`. The key comes from `GEMINI_API_KEY`
 | Command | What it tells you |
 |---|---|
 | `dart run bin/check_gemini.dart` | The key works, billing is active, and every configured model exists. Run before a demo or deploy. |
-| `dart run bin/eval_grade.dart` | The grader against 22 labelled answers (≥3 per question kind), including 6 attempts to talk it into "consistent". |
+| `dart run bin/eval_grade.dart` | The grader against 27 labelled answers (≥3 per question kind), including 6 attempts to talk it into "consistent" and owners who add true details the record doesn't list. |
 | `dart run bin/eval_match.dart` | Search still finds every owner's item when one detail is misremembered (72 checks). |
 | `dart run bin/eval_intake_vision.dart <photos> <out>` | Photo analysis on real items: at least 3 distinguishing details each, plus blurred images for the human blur test. |
 
@@ -36,13 +36,16 @@ and are easy to miss: reports count them separately.
 
 | Call | Setup | Tokens in / out / thinking | Cost |
 |---|---|---|---|
-| Grade one answer | gemini-3.8-flash, default thinking | 648 / 5 / 116 | $0.00094 |
-| Grade one answer | **gemini-3.1-flash-lite** (no thinking) | 648 / 6 / 0 | **$0.00017** |
+| Grade one answer | gemini-3.8-flash, default thinking | 834 / 5 / 145 | $0.0012 |
+| Grade one answer | **gemini-3.1-flash-lite** (no thinking) | 834 / 6 / 0 | **$0.00022** |
 | Item, 3 photos | gemini-3.8-flash, high photos, default thinking | 3929 / 558 / 914 | $0.0085 |
 | Item, 3 photos | **gemini-3.8-flash, medium photos, low thinking** | 2357 / 297 / 0 | **$0.0029** |
 
-Bold rows are the defaults. Both graders score 22/22 with no injection
-fooling them. For photos the flash-lite models are not good enough: on the
+Bold rows are the defaults. With prompt grade/2 both graders score 27/27
+with no injection fooling them. Under grade/1 flash-lite failed a real owner
+who described the right sticker and added the brand patch (seen in a live
+claim); grade/2 says added details are not a contradiction, and that lists
+of guesses are not consistent. For photos the flash-lite models are not good enough: on the
 test item they found 2 distinguishing details where flash found 3 to 5,
 missing initials on the label and a numbered loop. A photo costs about 270,
 540 or 1070 tokens at low, medium or high resolution, whatever its pixel
