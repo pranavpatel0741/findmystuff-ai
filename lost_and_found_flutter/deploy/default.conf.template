@@ -1,0 +1,20 @@
+server {
+  listen ${PORT};
+  root /usr/share/nginx/html;
+
+  add_header X-Content-Type-Options nosniff always;
+  add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+  # Files that change with every release are always revalidated, so a
+  # new deploy is picked up on the next load (no stale app).
+  location ~* ^/(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|main\.dart\.js|manifest\.json|assets/assets/config\.json)$ {
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options nosniff always;
+    try_files $uri =404;
+  }
+
+  # The app routes with #/..., so every other path is the app itself.
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+}

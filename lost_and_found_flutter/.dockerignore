@@ -1,0 +1,4 @@
+# Only the web build and the nginx files go into the image.
+*
+!build/web/
+!deploy/
