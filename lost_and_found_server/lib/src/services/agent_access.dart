@@ -16,7 +16,26 @@ abstract final class AgentAccess {
 
   /// A student's campus agent, over A2A.
   static const search = Scope('agent:search');
+
+  static bool isAgentScope(Scope scope) =>
+      scope.name?.startsWith('agent:') ?? false;
 }
+
+/// Wraps the server's sign-in check so a normal app sign-in carries
+/// [AgentAccess.person] and an agent token never does. Added on every
+/// request rather than stored, so it cannot go stale in a sign-in made
+/// before it existed, and no one has to sign in again.
+AuthenticationHandler withPersonScope(AuthenticationHandler verify) =>
+    (session, key) async {
+      final info = await verify(session, key);
+      if (info == null || info.scopes.any(AgentAccess.isAgentScope)) {
+        return info;
+      }
+      return AuthenticationInfo(info.userIdentifier, {
+        ...info.scopes,
+        AgentAccess.person,
+      }, authId: info.authId);
+    };
 
 /// Long-lived, revocable sign-ins for an AI assistant acting for one person,
 /// built on Serverpod's server-side sessions: only a hash is stored, each

@@ -1,5 +1,4 @@
 import 'package:lost_and_found_server/src/services/admins.dart';
-import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
 import 'package:test/test.dart';
@@ -27,6 +26,7 @@ void main() {
       final former = (await users.create(session, scopes: {Scope.admin})).id;
       final student = (await users.create(session)).id;
 
+      final signedOut = <UuidValue>[];
       await applyAdminList(
         session,
         accounts: {
@@ -35,6 +35,12 @@ void main() {
           'student@uni.edu': student,
         },
         adminEmails: {'staff@uni.edu'},
+        signOut: (session, id, transaction) async => signedOut.add(id),
+      );
+      expect(
+        signedOut,
+        [former],
+        reason: 'removed staff lose access at once, not at their next sign-in',
       );
 
       expect(await scopesOf(session, staff), contains(Scope.admin.name));
@@ -42,7 +48,7 @@ void main() {
         await scopesOf(session, former),
         isNot(contains(Scope.admin.name)),
       );
-      expect(await scopesOf(session, student), {AgentAccess.person.name});
+      expect(await scopesOf(session, student), isEmpty);
     });
   });
 

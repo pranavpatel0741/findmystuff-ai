@@ -40,13 +40,6 @@ void run(List<String> args) async {
   // Token managers will be used to validate and issue authentication keys,
   // and the identity providers will be the authentication options available for users.
   pod.initializeAuthServices(
-    // Every account is a person in the app from its first sign-in: the
-    // scope the app endpoints require, and that agent tokens never carry.
-    authUsersConfig: AuthUsersConfig(
-      onBeforeAuthUserCreated:
-          (session, scopes, blocked, {required transaction}) =>
-              (scopes: {...scopes, AgentAccess.person}, blocked: blocked),
-    ),
     tokenManagerBuilders: [
       // Use JWT for authentication keys towards the server.
       JwtConfigFromPasswords(),
@@ -77,6 +70,10 @@ void run(List<String> args) async {
       ),
     ],
   );
+
+  // App sign-ins carry the person scope the app endpoints require; agent
+  // tokens never do, so they can only reach the agent endpoints.
+  pod.authenticationHandler = withPersonScope(pod.authenticationHandler!);
 
   // Setup a default page at the web root.
   // These are used by the default page.
@@ -142,11 +139,24 @@ void run(List<String> args) async {
     await syncAdminScopes(
       session,
       adminEmailsFrom(pod.getPassword('adminEmails')),
+      signOut: _signOutEverywhere,
     );
   } finally {
     await session.close();
   }
 }
+
+/// Ends every sign-in and agent token of a user, e.g. one removed from the
+/// admin list.
+Future<void> _signOutEverywhere(
+  Session session,
+  UuidValue authUserId,
+  Transaction? transaction,
+) => AuthServices.instance.tokenManager.revokeAllTokens(
+  session,
+  authUserId: authUserId,
+  transaction: transaction,
+);
 
 void _sendRegistrationCode(
   Session session, {

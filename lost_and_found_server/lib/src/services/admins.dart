@@ -3,8 +3,6 @@ import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
 import 'package:serverpod_auth_idp_server/providers/email.dart'
     show EmailAccount;
 
-import 'agent_access.dart';
-
 /// Who may review claims and sign releases: the emails listed in the
 /// `adminEmails` password (config/passwords.yaml or the matching
 /// environment variable), separated by commas or spaces.
@@ -13,11 +11,21 @@ Set<String> adminEmailsFrom(String? raw) => {
     if (e.trim().isNotEmpty) e.trim().toLowerCase(),
 };
 
-/// Gives every one of [accounts] (email to auth user) the
-/// [AgentAccess.person] scope that app endpoints require, and Serverpod's
-/// admin scope to those whose email is in [adminEmails], taking it away
-/// from the rest. A changed scope reaches the user's app the next time
-/// their sign-in refreshes.
+/// Signs a user out everywhere: every app sign-in and every agent token.
+typedef SignOutEverywhere =
+    Future<void> Function(
+      Session session,
+      UuidValue authUserId,
+      Transaction? transaction,
+    );
+
+/// Gives Serverpod's admin scope to each of [accounts] (email to auth user)
+/// whose email is in [adminEmails], and takes it away from the rest.
+///
+/// A sign-in keeps the scopes it started with, so someone added to the list
+/// gets staff access when they next sign in. Someone removed is signed out
+/// everywhere at once with [signOut], so staff access ends immediately,
+/// assistants' tokens included.
 ///
 /// Pass the [transaction] that created an account still being set up: the
 /// new user is not visible outside it until it commits.
@@ -25,6 +33,7 @@ Future<void> applyAdminList(
   Session session, {
   required Map<String, UuidValue> accounts,
   required Set<String> adminEmails,
+  SignOutEverywhere? signOut,
   Transaction? transaction,
 }) async {
   const users = AuthUsers();
@@ -37,14 +46,14 @@ Future<void> applyAdminList(
     final scopes = {
       for (final name in user.scopeNames) Scope(name),
     };
-    final updated = {...scopes, AgentAccess.person};
-    if (adminEmails.contains(email.toLowerCase())) {
+    final isAdmin = scopes.contains(Scope.admin);
+    final shouldBe = adminEmails.contains(email.toLowerCase());
+    if (isAdmin == shouldBe) continue;
+    final updated = {...scopes};
+    if (shouldBe) {
       updated.add(Scope.admin);
     } else {
       updated.remove(Scope.admin);
-    }
-    if (updated.length == scopes.length && updated.containsAll(scopes)) {
-      continue;
     }
     await users.update(
       session,
@@ -52,16 +61,22 @@ Future<void> applyAdminList(
       scopes: updated,
       transaction: transaction,
     );
+    if (!shouldBe) await signOut?.call(session, id, transaction);
   }
 }
 
 /// Brings every email account in line with the admin list. Run at start-up,
 /// so editing the list and restarting the server is enough.
-Future<void> syncAdminScopes(Session session, Set<String> adminEmails) async {
+Future<void> syncAdminScopes(
+  Session session,
+  Set<String> adminEmails, {
+  SignOutEverywhere? signOut,
+}) async {
   final accounts = await EmailAccount.db.find(session);
   await applyAdminList(
     session,
     accounts: {for (final a in accounts) a.email: a.authUserId},
     adminEmails: adminEmails,
+    signOut: signOut,
   );
 }
