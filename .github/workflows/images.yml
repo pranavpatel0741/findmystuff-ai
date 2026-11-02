@@ -1,0 +1,40 @@
+name: Images
+
+# Builds the deployable images on every change, so a broken Dockerfile is
+# caught in review rather than during a deploy. Nothing is pushed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Server
+        run: docker build -t findmystuff-server lost_and_found_server
+
+      - name: No secrets in the server image
+        run: |
+          if docker run --rm --entrypoint sh findmystuff-server -c \
+              'test -e /app/config/passwords.yaml'; then
+            echo "passwords.yaml is in the image" >&2
+            exit 1
+          fi
+
+      - name: Assistant adapters
+        run: docker build -f findmystuff_agents/Dockerfile -t findmystuff-agents .
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+
+      - name: Web app
+        working-directory: lost_and_found_flutter
+        run: |
+          flutter pub get
+          flutter build web --release --pwa-strategy=none
+          docker build -t findmystuff-web .

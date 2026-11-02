@@ -1,0 +1,14 @@
+# Never in an image: secrets come from the environment (SERVERPOD_PASSWORD_*).
+config/passwords.yaml
+config/firebase_service_account_key.json
+**/.env*
+
+# Build and tool output, rebuilt inside the image.
+.dart_tool/
+build/
+**/.DS_Store
+
+# Not needed at runtime. (Skills are SKILL.md files and must stay in.)
+test/
+eval/results/
+web/app/

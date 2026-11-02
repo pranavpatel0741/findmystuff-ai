@@ -1,7 +1,8 @@
 name: Deploy to Cloud Run
 
-# Manual until the production setup (M7d) is in place: background jobs,
-# migrations and secrets are not ready for an automatic deploy yet.
+# Run by hand (Actions → Deploy to Cloud Run → Run workflow), after the
+# one-time setup in deploy/README.md. Builds the server, web and assistant
+# images, applies migrations, then rolls out all three services.
 on:
   workflow_dispatch:
 
@@ -9,9 +10,14 @@ permissions:
   contents: read
   id-token: write
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - uses: actions/checkout@v4
 
@@ -21,36 +27,24 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
 
-      - uses: google-github-actions/deploy-cloudrun@v3
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - uses: subosito/flutter-action@v2
         with:
-          service: ${{ vars.CLOUD_RUN_API_SERVICE }}
-          region: ${{ vars.GCP_REGION }}
-          source: ./lost_and_found_server
-      
-          flags: >-
-            --add-cloudsql-instances=${{ vars.CLOUDSQL_CONN }}
-            --service-account=${{ vars.RUNTIME_SA_EMAIL }}
-            --build-service-account=projects/${{ vars.GCP_PROJECT_ID }}/serviceAccounts/cloudrun-build@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
-            --allow-unauthenticated
-      
-          env_vars: |-
-            SERVERPOD_RUN_MODE=production
-            SERVERPOD_SERVER_ROLE=serverless
-            SERVERPOD_LOGGING_MODE=verbose
-      
-          secrets: |-
-            SERVERPOD_PASSWORD_database=sp-db-password:latest
-            SERVERPOD_PASSWORD_serviceSecret=sp-service-secret:latest
-            SERVERPOD_PASSWORD_emailSecretHashPepper=sp-email-pepper:latest
-            SERVERPOD_PASSWORD_jwtHmacSha512PrivateKey=sp-jwt-private:latest
-            SERVERPOD_PASSWORD_jwtRefreshTokenHashPepper=sp-jwt-pepper:latest
+          flutter-version: '3.38.5'
 
-            SERVERPOD_PASSWORD_SMTP_SSL=sp-smtp-ssl:latest
-            SERVERPOD_PASSWORD_SMTP_ALLOW_INSECURE=sp-smtp-allow-insecure:latest
-            SERVERPOD_PASSWORD_SMTP_HOST=sp-smtp-host:latest
-            SERVERPOD_PASSWORD_SMTP_PORT=sp-smtp-port:latest
-            SERVERPOD_PASSWORD_SMTP_USERNAME=sp-smtp-username:latest
-            SERVERPOD_PASSWORD_SMTP_PASSWORD=sp-smtp-password:latest
-            SERVERPOD_PASSWORD_SMTP_FROM=sp-smtp-from:latest
-
-            
+      - name: Deploy
+        run: deploy/cloud-run.sh
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION }}
+          ARTIFACT_REPO: ${{ vars.ARTIFACT_REPO }}
+          CLOUDSQL_CONN: ${{ vars.CLOUDSQL_CONN }}
+          RUNTIME_SA_EMAIL: ${{ vars.RUNTIME_SA_EMAIL }}
+          API_SERVICE: ${{ vars.CLOUD_RUN_API_SERVICE }}
+          API_PUBLIC_HOST: ${{ vars.API_PUBLIC_HOST }}
+          WEB_PUBLIC_URL: ${{ vars.WEB_PUBLIC_URL }}
+          AGENTS_PUBLIC_URL: ${{ vars.AGENTS_PUBLIC_URL }}
+          DB_USER: ${{ vars.DB_USER }}
+          SMTP_SECRETS: ${{ vars.SMTP_SECRETS }}
+          TAG: ${{ github.sha }}
