@@ -4,6 +4,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import '../utils/dates.dart';
 
 /// What a seeker sees after describing their item: published found items
 /// that could be it, newest first. Only blurred photos, category and date,
@@ -162,7 +163,7 @@ class _ResultCard extends StatelessWidget {
                 : null,
             subtitle: Text(
               '${item.type == ItemType.found ? 'Found' : 'Lost'} '
-              '${date.day}/${date.month}/${date.year}',
+              '${shortDate(date)}',
             ),
           ),
         ],

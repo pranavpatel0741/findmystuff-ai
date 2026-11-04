@@ -154,9 +154,12 @@ final class ScopedSession {
     );
     final imageUrls = <int, String>{};
     for (final view in views) {
+      // Listed without a picture when every photo showed personal details.
+      final key = view['blurredImageKey'] as String?;
+      if (key == null) continue;
       final url = await _session.storage.getPublicUrl(
         storageId: _publicStorage,
-        path: view['blurredImageKey'] as String,
+        path: key,
       );
       if (url != null) imageUrls[view['itemId'] as int] = '$url';
     }
@@ -184,11 +187,13 @@ final class ScopedSession {
   );
 
   /// Saves a report as the caller's. [sharpImages] go to private storage and
-  /// the Vision Agent's output, when there is any, is sealed alongside.
+  /// the Vision Agent's output, when there is any, is sealed alongside, as
+  /// is the finder's [finderNote].
   Future<Item> insertOwnItem(
     Item item, {
     List<Uint8List>? sharpImages,
     Uint8List? contentsImage,
+    String? finderNote,
     String? attributes,
     List<double>? embedding,
     String? embeddingModel,
@@ -206,6 +211,7 @@ final class ScopedSession {
         );
         if (keys.isNotEmpty ||
             contentsKey != null ||
+            finderNote != null ||
             attributes != null ||
             embedding != null) {
           await ItemSealed.db.insertRow(
@@ -214,6 +220,7 @@ final class ScopedSession {
               itemId: saved.id!,
               sharpImageKeys: keys.isEmpty ? null : keys,
               contentsImageKey: contentsKey,
+              finderNote: finderNote,
               attributes: attributes,
               embedding: embedding,
               embeddingModel: embeddingModel,
@@ -425,6 +432,16 @@ Future<Uint8List?> sealedContentsPhoto(Session session, int itemId) async {
   return data?.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
 }
 
+/// What the finder wrote about item [itemId] at hand-in, if anything. For
+/// intake-vision, which reads it as quoted data; never sent to a claimant.
+Future<String?> sealedFinderNote(Session session, int itemId) async {
+  final sealed = await ItemSealed.db.findFirstRow(
+    session,
+    where: (t) => t.itemId.equals(itemId),
+  );
+  return sealed?.finderNote;
+}
+
 /// Records what vision read from the finder's contents photo, and the
 /// prompt version that read it.
 Future<void> recordContents(
@@ -502,10 +519,13 @@ Future<void> recordVisionOutput(
 /// storage, writes item_public, and makes the item listed. Sets
 /// [Item.firstPublicVisibility], which evidence tier 1 relies on. Does
 /// nothing if the item is already published.
+///
+/// [blurredImage] is null when every photo shows personal details: the
+/// item is still listed, without a picture, so its owner can find it.
 Future<void> publishItem(
   Session session,
   int itemId, {
-  required Uint8List blurredImage,
+  required Uint8List? blurredImage,
   required Map<String, String> coarseAttrs,
 }) async {
   final existing = await ItemPublic.db.findFirstRow(
@@ -514,12 +534,16 @@ Future<void> publishItem(
   );
   if (existing != null) return;
 
-  final key = 'items/$itemId/${const Uuid().v4()}.jpg';
-  await session.storage.storeFile(
-    storageId: _publicStorage,
-    path: key,
-    byteData: ByteData.sublistView(blurredImage),
-  );
+  final key = blurredImage == null
+      ? null
+      : 'items/$itemId/${const Uuid().v4()}.jpg';
+  if (key != null) {
+    await session.storage.storeFile(
+      storageId: _publicStorage,
+      path: key,
+      byteData: ByteData.sublistView(blurredImage!),
+    );
+  }
   final now = DateTime.now().toUtc();
   await session.db.transaction((transaction) async {
     final item = await Item.db.findById(

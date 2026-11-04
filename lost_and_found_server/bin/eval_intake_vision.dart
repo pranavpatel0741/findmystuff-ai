@@ -2,9 +2,9 @@
 //
 //   GEMINI_API_KEY=... dart run bin/eval_intake_vision.dart <items-dir> <out-dir>
 //
-// <items-dir> has one folder per item, holding its 3-5 photos (.jpg/.png)
-// and optionally category.txt with the finder's category tap (for example
-// "Bag/Backpack"). For each item this writes <out-dir>/<item>/attributes.json
+// <items-dir> has one folder per item, holding its 3-5 photos (.jpg/.png),
+// optionally category.txt with the finder's category tap (for example
+// "Bag/Backpack") and note.txt with what the finder wrote. For each item this writes <out-dir>/<item>/attributes.json
 // and <out-dir>/<item>/public.jpg, the blurred image for the human blur test,
 // and prints whether intake-vision found at least 3 distinguishing features.
 //
@@ -76,7 +76,14 @@ Future<void> main(List<String> args) async {
           : 'Other';
 
       final bytes = [for (final p in photos) p.readAsBytesSync()];
-      final attributes = await agent.analyze(bytes, category: category);
+      final noteFile = File('${dir.path}/note.txt');
+      final attributes = await agent.analyze(
+        bytes,
+        category: category,
+        finderNote: noteFile.existsSync()
+            ? noteFile.readAsStringSync().trim()
+            : null,
+      );
       final features = attributes.distinguishing.length;
       final ok = features >= _target;
       if (ok) passed++;
@@ -103,6 +110,8 @@ Future<void> main(List<String> args) async {
 
       stdout.writeln(
         '${ok ? 'PASS' : 'FAIL'}  $name: $features distinguishing features'
+        '${noteFile.existsSync() ? ', ${attributes.finderReported.length} '
+                  'from the note' : ''}'
         '${attributes.unverifiable ? ' (unverifiable)' : ''}'
         '${attributes.piiDetected ? ', PII in frames ${attributes.piiFrames}' : ''}',
       );

@@ -355,6 +355,36 @@ class EndpointAdmin extends _i2.EndpointRef {
     },
   );
 
+  /// Records a detail staff wrote down from the item itself, asked about as
+  /// a [kind] question (contents, marking, attachment, damage, writing,
+  /// brand or other). People only: no assistant can change what proves
+  /// ownership.
+  _i3.Future<_i8.AdminItemView> addPrivateDetail(
+    int itemId,
+    String kind,
+    String detail,
+  ) => caller.callServerEndpoint<_i8.AdminItemView>(
+    'admin',
+    'addPrivateDetail',
+    {
+      'itemId': itemId,
+      'kind': kind,
+      'detail': detail,
+    },
+  );
+
+  _i3.Future<_i8.AdminItemView> removePrivateDetail(
+    int itemId,
+    int detailId,
+  ) => caller.callServerEndpoint<_i8.AdminItemView>(
+    'admin',
+    'removePrivateDetail',
+    {
+      'itemId': itemId,
+      'detailId': detailId,
+    },
+  );
+
   /// Runs the intake pipeline again for an item stuck in received.
   _i3.Future<void> retryPipeline(int itemId) => caller.callServerEndpoint<void>(
     'admin',
@@ -532,6 +562,7 @@ class EndpointIntake extends _i2.EndpointRef {
     required String location,
     int? intakeMillis,
     String? contentsPhoto,
+    String? finderNote,
   }) => caller.callServerEndpoint<int>(
     'intake',
     'submitFound',
@@ -542,6 +573,7 @@ class EndpointIntake extends _i2.EndpointRef {
       'location': location,
       'intakeMillis': intakeMillis,
       'contentsPhoto': contentsPhoto,
+      'finderNote': finderNote,
     },
   );
 }

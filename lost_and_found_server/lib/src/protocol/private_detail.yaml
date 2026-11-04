@@ -1,0 +1,11 @@
+# A detail staff added to an item, as the staff console shows it.
+# Admin-only.
+class: PrivateDetail
+fields:
+  id: int
+  kind: String
+  # The question this detail answers.
+  question: String
+  detail: String
+  addedBy: String
+  addedAt: DateTime

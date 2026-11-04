@@ -19,6 +19,7 @@ class VisionAttributes {
     required this.contentsVisible,
     required this.uncertain,
     required this.piiFrames,
+    this.finderReported = const [],
   });
 
   final List<String> category;
@@ -36,11 +37,16 @@ class VisionAttributes {
   /// public view; flagged for an admin.
   final List<int> piiFrames;
 
+  /// Details from the finder's note that no photo shows, such as what is
+  /// in a closed pocket. Kept apart from what the photos showed.
+  final List<ReportedDetail> finderReported;
+
   bool get piiDetected => piiFrames.isNotEmpty;
 
-  /// No distinguishing features: nothing to build an ownership challenge
-  /// from. A correct outcome for a plain item, not an error.
-  bool get unverifiable => distinguishing.isEmpty;
+  /// No distinguishing features and nothing from the finder's note:
+  /// nothing to build an ownership challenge from. A correct outcome for a
+  /// plain item, not an error.
+  bool get unverifiable => distinguishing.isEmpty && finderReported.isEmpty;
 
   /// The most confident colour, for the public view's coarse attributes.
   String? get mainColour => colours.isEmpty
@@ -113,6 +119,14 @@ class VisionAttributes {
       contentsVisible: _strings(json['contents_visible']),
       uncertain: uncertain,
       piiFrames: piiFrames,
+      finderReported: [
+        for (final d in (json['finder_reported'] as List? ?? const []))
+          if (d is Map &&
+              _text(d['feature']).isNotEmpty &&
+              _text(d['detail']).isNotEmpty &&
+              !_looksPersonal('${d['feature']} ${d['detail']}'))
+            ReportedDetail(_text(d['feature']), _text(d['detail'])),
+      ],
     );
   }
 
@@ -128,6 +142,7 @@ class VisionAttributes {
     'uncertain': uncertain,
     'pii_detected': piiDetected,
     'pii_frames': piiFrames,
+    'finder_reported': [for (final d in finderReported) d.toJson()],
   };
 
   /// These attributes in the shared canonical form; [place] is where the
@@ -137,7 +152,10 @@ class VisionAttributes {
     colours: [for (final c in colours) c.name],
     brand: brand?.value,
     material: material,
-    features: [for (final d in distinguishing) '${d.feature} ${d.detail}'],
+    features: [
+      for (final d in distinguishing) '${d.feature} ${d.detail}',
+      for (final d in finderReported) '${d.feature} ${d.detail}',
+    ],
     text: [for (final t in textVisible) t.text],
     contents: contentsVisible,
     place: place,
@@ -179,6 +197,14 @@ class Feature {
   };
 }
 
+/// Something the finder's note says about the item that no photo shows.
+class ReportedDetail {
+  ReportedDetail(this.feature, this.detail);
+  final String feature;
+  final String detail;
+  Map<String, dynamic> toJson() => {'feature': feature, 'detail': detail};
+}
+
 class SeenText {
   SeenText(this.text, this.where);
   final String text;
@@ -194,3 +220,9 @@ List<String> _strings(Object? v) => [
 ];
 
 double _confidence(Object? v) => v is num ? v.toDouble().clamp(0.0, 1.0) : 0.0;
+
+/// An email address, or a run of digits as long as a phone or ID number.
+/// The prompt tells the model never to copy these from the note; this
+/// catches the times it does anyway. A name can't be caught this way.
+bool _looksPersonal(String s) =>
+    s.contains('@') || RegExp(r'\d[\d \-]{5,}\d').hasMatch(s);

@@ -18,6 +18,8 @@ admin:
   - items:
   - item:
   - setBin:
+  - addPrivateDetail:
+  - removePrivateDetail:
   - retryPipeline:
   - disposeItem:
   - exportItemsCsv:

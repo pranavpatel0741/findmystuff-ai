@@ -55,6 +55,7 @@ class ApiService {
     required String location,
     required Duration timeTaken,
     XFile? contentsPhoto,
+    String? finderNote,
   }) async {
     final contents = contentsPhoto == null
         ? <String>[]
@@ -66,6 +67,7 @@ class ApiService {
       location: location,
       intakeMillis: timeTaken.inMilliseconds,
       contentsPhoto: contents.firstOrNull,
+      finderNote: finderNote == null || finderNote.isEmpty ? null : finderNote,
     );
   }
 
@@ -145,6 +147,17 @@ class ApiService {
 
   Future<AdminItemView> setBin(int itemId, String? bin) =>
       client.admin.setBin(itemId, bin);
+
+  /// Records a detail staff wrote down from the item itself, asked about as
+  /// a [kind] question.
+  Future<AdminItemView> addPrivateDetail(
+    int itemId,
+    String kind,
+    String detail,
+  ) => client.admin.addPrivateDetail(itemId, kind, detail);
+
+  Future<AdminItemView> removePrivateDetail(int itemId, int detailId) =>
+      client.admin.removePrivateDetail(itemId, detailId);
 
   Future<void> retryPipeline(int itemId) => client.admin.retryPipeline(itemId);
 

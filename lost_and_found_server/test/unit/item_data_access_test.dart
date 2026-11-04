@@ -18,6 +18,7 @@ void main() {
     'challenge',
     'claim_decision',
     'audit_log',
+    'staff_detail',
   };
   final itemClasses = {
     for (final t in Protocol.targetTableDefinitions)
@@ -50,6 +51,7 @@ void main() {
       'Challenge',
       'ClaimDecision',
       'AuditLog',
+      'StaffDetail',
     });
 
     expect(violationsIn('Item.db.find(session)', itemClasses), ['Item.db']);

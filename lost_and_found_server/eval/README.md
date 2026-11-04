@@ -72,6 +72,12 @@ measured. Don't include real people's names or ID numbers you don't have
 permission to use; a frame with a legible name is fine for testing the
 personal-details flag if it's your own.
 
+An optional `note.txt` holds what the finder would write at hand-in ("front
+zip pocket has a bus pass; strap clip is broken"). Details from it that no
+photo shows go to `finder_reported` in `attributes.json`, never into the
+photo fields; the run prints how many there were. The note is sent as
+quoted data, so a note that tries to give orders is a useful test case too.
+
 ## Skills
 
 The instructions each agent receives live in `skills/<name>/SKILL.md` (open

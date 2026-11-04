@@ -43,6 +43,7 @@ class Claims {
       challengeFeatures(
         attributes: sealed?.attributes,
         contentsInside: sealed?.contentsInside,
+        added: staffAdded(sealed?.staffDetails ?? const []),
       ),
       previous: context.previousSelections,
     );
@@ -50,6 +51,8 @@ class Claims {
       context,
       featureKeys: selection.keys,
       questions: selection.questions,
+      sealedDetails: selection.details,
+      detailSources: selection.sources,
       required: selection.required,
       unverifiable: selection.unverifiable,
     );
@@ -100,14 +103,10 @@ class Claims {
       throw ClaimRejected(reason: 'Keep each answer shorter.');
     }
 
-    final sealed = await sealedSummaryFor(_session, own.claim.itemId);
-    final features = {
-      for (final f in challengeFeatures(
-        attributes: sealed?.attributes,
-        contentsInside: sealed?.contentsInside,
-      ))
-        f.key: f,
-    };
+    // Graded against what the claim was asked about when it opened, even
+    // if staff have added details to the item since.
+    final features =
+        savedFeatures(challenge) ?? await _rebuiltFeatures(own.claim.itemId);
     final results = <GradeResult>[];
     final skills = <String>[];
     for (final (i, key) in challenge.featureKeys.indexed) {
@@ -133,6 +132,19 @@ class Claims {
       status: status,
     );
     return _view(own.claim.copyWith(status: status), own.category);
+  }
+
+  /// The features of item [itemId] as they are now, for a claim opened
+  /// before each claim kept its own copy.
+  Future<Map<String, ChallengeFeature>> _rebuiltFeatures(int itemId) async {
+    final sealed = await sealedSummaryFor(_session, itemId);
+    return {
+      for (final f in challengeFeatures(
+        attributes: sealed?.attributes,
+        contentsInside: sealed?.contentsInside,
+      ))
+        f.key: f,
+    };
   }
 
   Future<List<ClaimView>> mine() async => [
@@ -282,13 +294,15 @@ class Claims {
   })
   _evidence(ClaimRecord record) {
     final challenge = record.challenge;
-    final features = {
-      for (final f in challengeFeatures(
-        attributes: record.sealed?.attributes,
-        contentsInside: record.sealed?.contentsInside,
-      ))
-        f.key: f,
-    };
+    final features =
+        savedFeatures(challenge) ??
+        {
+          for (final f in challengeFeatures(
+            attributes: record.sealed?.attributes,
+            contentsInside: record.sealed?.contentsInside,
+          ))
+            f.key: f,
+        };
     final results = challenge.results ?? const <GradeResult>[];
     final answers = [
       for (final (i, key) in challenge.featureKeys.indexed)
@@ -296,9 +310,7 @@ class Claims {
           question: challenge.questions[i],
           sealedDetail:
               features[key]?.detail ?? '(feature no longer on record)',
-          source: features[key]?.fromFinder ?? false
-              ? 'finder’s photo of the contents'
-              : 'intake-vision',
+          source: features[key]?.source ?? DetailSource.vision,
           answer:
               (challenge.answers ?? const []).elementAtOrNull(i) ??
               '(not answered)',

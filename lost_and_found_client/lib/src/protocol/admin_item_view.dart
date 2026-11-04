@@ -13,7 +13,8 @@
 import 'package:serverpod_client/serverpod_client.dart' as _i1;
 import 'item_status.dart' as _i2;
 import 'intake_flag.dart' as _i3;
-import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i4;
+import 'private_detail.dart' as _i4;
+import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i5;
 
 abstract class AdminItemView implements _i1.SerializableModel {
   AdminItemView._({
@@ -28,6 +29,8 @@ abstract class AdminItemView implements _i1.SerializableModel {
     this.blurredImageUrl,
     required this.features,
     required this.contentsInside,
+    this.finderNote,
+    required this.privateDetails,
     required this.personalDetailsInFrames,
     required this.unverifiable,
     required this.dueForDisposal,
@@ -46,6 +49,8 @@ abstract class AdminItemView implements _i1.SerializableModel {
     String? blurredImageUrl,
     required List<String> features,
     required List<String> contentsInside,
+    String? finderNote,
+    required List<_i4.PrivateDetail> privateDetails,
     required List<int> personalDetailsInFrames,
     required bool unverifiable,
     required bool dueForDisposal,
@@ -59,7 +64,7 @@ abstract class AdminItemView implements _i1.SerializableModel {
       status: _i2.ItemStatus.fromJson((jsonSerialization['status'] as String)),
       location: jsonSerialization['location'] as String,
       bin: jsonSerialization['bin'] as String?,
-      flags: _i4.Protocol().deserialize<List<_i3.IntakeFlag>>(
+      flags: _i5.Protocol().deserialize<List<_i3.IntakeFlag>>(
         jsonSerialization['flags'],
       ),
       intakeDate: _i1.DateTimeJsonExtension.fromJson(
@@ -71,13 +76,17 @@ abstract class AdminItemView implements _i1.SerializableModel {
               jsonSerialization['firstPublicVisibility'],
             ),
       blurredImageUrl: jsonSerialization['blurredImageUrl'] as String?,
-      features: _i4.Protocol().deserialize<List<String>>(
+      features: _i5.Protocol().deserialize<List<String>>(
         jsonSerialization['features'],
       ),
-      contentsInside: _i4.Protocol().deserialize<List<String>>(
+      contentsInside: _i5.Protocol().deserialize<List<String>>(
         jsonSerialization['contentsInside'],
       ),
-      personalDetailsInFrames: _i4.Protocol().deserialize<List<int>>(
+      finderNote: jsonSerialization['finderNote'] as String?,
+      privateDetails: _i5.Protocol().deserialize<List<_i4.PrivateDetail>>(
+        jsonSerialization['privateDetails'],
+      ),
+      personalDetailsInFrames: _i5.Protocol().deserialize<List<int>>(
         jsonSerialization['personalDetailsInFrames'],
       ),
       unverifiable: jsonSerialization['unverifiable'] as bool,
@@ -108,6 +117,10 @@ abstract class AdminItemView implements _i1.SerializableModel {
 
   List<String> contentsInside;
 
+  String? finderNote;
+
+  List<_i4.PrivateDetail> privateDetails;
+
   List<int> personalDetailsInFrames;
 
   bool unverifiable;
@@ -131,6 +144,8 @@ abstract class AdminItemView implements _i1.SerializableModel {
     String? blurredImageUrl,
     List<String>? features,
     List<String>? contentsInside,
+    String? finderNote,
+    List<_i4.PrivateDetail>? privateDetails,
     List<int>? personalDetailsInFrames,
     bool? unverifiable,
     bool? dueForDisposal,
@@ -152,6 +167,8 @@ abstract class AdminItemView implements _i1.SerializableModel {
       if (blurredImageUrl != null) 'blurredImageUrl': blurredImageUrl,
       'features': features.toJson(),
       'contentsInside': contentsInside.toJson(),
+      if (finderNote != null) 'finderNote': finderNote,
+      'privateDetails': privateDetails.toJson(valueToJson: (v) => v.toJson()),
       'personalDetailsInFrames': personalDetailsInFrames.toJson(),
       'unverifiable': unverifiable,
       'dueForDisposal': dueForDisposal,
@@ -180,6 +197,8 @@ class _AdminItemViewImpl extends AdminItemView {
     String? blurredImageUrl,
     required List<String> features,
     required List<String> contentsInside,
+    String? finderNote,
+    required List<_i4.PrivateDetail> privateDetails,
     required List<int> personalDetailsInFrames,
     required bool unverifiable,
     required bool dueForDisposal,
@@ -196,6 +215,8 @@ class _AdminItemViewImpl extends AdminItemView {
          blurredImageUrl: blurredImageUrl,
          features: features,
          contentsInside: contentsInside,
+         finderNote: finderNote,
+         privateDetails: privateDetails,
          personalDetailsInFrames: personalDetailsInFrames,
          unverifiable: unverifiable,
          dueForDisposal: dueForDisposal,
@@ -218,6 +239,8 @@ class _AdminItemViewImpl extends AdminItemView {
     Object? blurredImageUrl = _Undefined,
     List<String>? features,
     List<String>? contentsInside,
+    Object? finderNote = _Undefined,
+    List<_i4.PrivateDetail>? privateDetails,
     List<int>? personalDetailsInFrames,
     bool? unverifiable,
     bool? dueForDisposal,
@@ -240,6 +263,10 @@ class _AdminItemViewImpl extends AdminItemView {
       features: features ?? this.features.map((e0) => e0).toList(),
       contentsInside:
           contentsInside ?? this.contentsInside.map((e0) => e0).toList(),
+      finderNote: finderNote is String? ? finderNote : this.finderNote,
+      privateDetails:
+          privateDetails ??
+          this.privateDetails.map((e0) => e0.copyWith()).toList(),
       personalDetailsInFrames:
           personalDetailsInFrames ??
           this.personalDetailsInFrames.map((e0) => e0).toList(),

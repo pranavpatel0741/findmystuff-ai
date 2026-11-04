@@ -6,6 +6,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
+import '../utils/dates.dart';
 
 /// Describe what you lost. Your own words, then whatever details you
 /// remember, each marked sure or not sure. A detail you're not sure of
@@ -139,7 +140,7 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
                   title: Text(
                     _lostAt == null
                         ? 'When did you lose it? (optional)'
-                        : 'Lost on ${_lostAt!.day}/${_lostAt!.month}/${_lostAt!.year}',
+                        : 'Lost on ${shortDate(_lostAt!)}',
                   ),
                   onTap: () async {
                     final date = await showDatePicker(

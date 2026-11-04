@@ -58,6 +58,23 @@ class AdminEndpoint extends Endpoint {
   Future<AdminItemView> setBin(Session session, int itemId, String? bin) =>
       Console(session).setBin(itemId, bin);
 
+  /// Records a detail staff wrote down from the item itself, asked about as
+  /// a [kind] question (contents, marking, attachment, damage, writing,
+  /// brand or other). People only: no assistant can change what proves
+  /// ownership.
+  Future<AdminItemView> addPrivateDetail(
+    Session session,
+    int itemId,
+    String kind,
+    String detail,
+  ) => Console(session).addPrivateDetail(itemId, kind, detail);
+
+  Future<AdminItemView> removePrivateDetail(
+    Session session,
+    int itemId,
+    int detailId,
+  ) => Console(session).removePrivateDetail(itemId, detailId);
+
   /// Runs the intake pipeline again for an item stuck in received.
   Future<void> retryPipeline(Session session, int itemId) =>
       Console(session).retryPipeline(itemId);

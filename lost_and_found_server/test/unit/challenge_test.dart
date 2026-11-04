@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/services/challenge.dart';
+import 'package:serverpod/serverpod.dart' show UuidValue;
 import 'package:test/test.dart';
 
 ItemSealed _sealed({
@@ -94,6 +95,137 @@ void main() {
         brand: {'value': 'Nike', 'confidence': 0.3, 'visible_where': 'side'},
       );
       expect(_features(unsure), isEmpty);
+    });
+  });
+
+  group('sources beyond the photos', () {
+    String notes(List<Map<String, dynamic>> reported, {List<String>? inside}) =>
+        jsonEncode({
+          'distinguishing': [_f('sticker', 'red sticker on the front pocket')],
+          'contents_visible': ['a water bottle'],
+          'finder_reported': reported,
+        });
+
+    test("the finder's note adds details, labelled as its own", () {
+      final features = challengeFeatures(
+        attributes: notes([
+          {'feature': 'damage', 'detail': 'small tear inside the main pocket'},
+        ]),
+      );
+      final damage = features.singleWhere(
+        (f) => f.kind == QuestionKind.damage,
+      );
+      expect(damage.detail, contains('small tear inside the main pocket'));
+      expect(damage.source, DetailSource.finderNote);
+      final marking = features.singleWhere(
+        (f) => f.kind == QuestionKind.marking,
+      );
+      expect(marking.source, DetailSource.vision);
+    });
+
+    test("note contents count only without a photo of the inside", () {
+      final reported = [
+        {'feature': 'contents', 'detail': 'a bus pass in the front pocket'},
+      ];
+      final without = challengeFeatures(attributes: notes(reported));
+      final contents = without.singleWhere(
+        (f) => f.kind == QuestionKind.contents,
+      );
+      expect(contents.details, [
+        'a water bottle',
+        'a bus pass in the front pocket',
+      ]);
+      expect(
+        contents.source,
+        '${DetailSource.vision}, ${DetailSource.finderNote}',
+      );
+      expect(contents.fromFinder, isFalse, reason: 'tier 3 is photo-only');
+
+      final withPhoto = challengeFeatures(
+        attributes: notes(reported),
+        contentsInside: ['black phone charger'],
+      );
+      final inside = withPhoto.singleWhere(
+        (f) => f.kind == QuestionKind.contents,
+      );
+      expect(inside.details, ['black phone charger']);
+      expect(inside.fromFinder, isTrue);
+      expect(inside.source, DetailSource.contentsPhoto);
+    });
+
+    test('details staff added count, under their name', () {
+      final added = staffAdded([
+        StaffDetail(
+          itemId: 1,
+          kind: 'damage',
+          detail: 'scratch across the bottom',
+          addedBy: UuidValue.fromString('99999999-9999-4999-8999-999999999999'),
+          addedByEmail: 'demo@findmystuff.test',
+          addedAt: DateTime.utc(2026, 11, 2),
+        ),
+        StaffDetail(
+          itemId: 1,
+          kind: 'no-such-kind',
+          detail: 'ignored',
+          addedBy: UuidValue.fromString('99999999-9999-4999-8999-999999999999'),
+          addedByEmail: 'demo@findmystuff.test',
+          addedAt: DateTime.utc(2026, 11, 2),
+        ),
+      ]);
+      expect(added, hasLength(1));
+      final damage = challengeFeatures(
+        attributes: notes([]),
+        added: added,
+      ).singleWhere((f) => f.kind == QuestionKind.damage);
+      expect(damage.detail, 'scratch across the bottom');
+      expect(damage.source, 'staff, demo@findmystuff.test');
+    });
+
+    test('a plain item becomes askable once staff add details', () {
+      final plain = jsonEncode({'distinguishing': []});
+      expect(
+        selectChallenge(challengeFeatures(attributes: plain)).unverifiable,
+        isTrue,
+      );
+      final added = [
+        const AddedDetail(QuestionKind.damage, 'dent near the cap', 'staff, a'),
+        const AddedDetail(
+          QuestionKind.writing,
+          '"K.L." on the base',
+          'staff, a',
+        ),
+      ];
+      final selection = selectChallenge(
+        challengeFeatures(attributes: plain, added: added),
+      );
+      expect(selection.unverifiable, isFalse);
+      expect(selection.required, 2);
+    });
+
+    test('a claim keeps the details it was asked about', () {
+      final selection = selectChallenge(
+        challengeFeatures(
+          attributes: rich.attributes,
+          contentsInside: ['charger'],
+        ),
+      );
+      final challenge = Challenge(
+        claimId: 1,
+        featureKeys: selection.keys,
+        questions: selection.questions,
+        sealedDetails: selection.details,
+        detailSources: selection.sources,
+        required: selection.required,
+        unverifiable: selection.unverifiable,
+      );
+      final saved = savedFeatures(challenge)!;
+      expect(saved.keys, selection.keys);
+      for (final f in selection.features) {
+        expect(saved[f.key]!.detail, f.detail);
+        expect(saved[f.key]!.fromFinder, f.fromFinder);
+      }
+      // A claim from before copies were kept has none.
+      expect(savedFeatures(challenge.copyWith(sealedDetails: null)), isNull);
     });
   });
 

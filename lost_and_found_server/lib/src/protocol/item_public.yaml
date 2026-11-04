@@ -4,8 +4,9 @@ class: ItemPublic
 table: item_public
 fields:
   itemId: int, relation(parent=items, onDelete=Cascade)
-  # Object-storage key of the server-generated blurred image.
-  blurredImageKey: String
+  # Object-storage key of the server-generated blurred image. Null when
+  # every photo shows personal details: the item is listed without one.
+  blurredImageKey: String?
   coarseAttrs: Map<String, String>
   intakeDate: DateTime
 indexes:

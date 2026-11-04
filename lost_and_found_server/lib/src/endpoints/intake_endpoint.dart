@@ -19,6 +19,7 @@ class IntakeEndpoint extends Endpoint {
   static const minPhotos = 3;
   static const maxPhotos = 5;
   static const maxLocationLength = 200;
+  static const maxNoteLength = 500;
 
   @override
   bool get requireLogin => true;
@@ -35,6 +36,8 @@ class IntakeEndpoint extends Endpoint {
     required String location,
     int? intakeMillis,
     String? contentsPhoto,
+    // Optional: what the photos can't show. Sealed; only staff see it.
+    String? finderNote,
   }) async {
     if (photos.length < minPhotos || photos.length > maxPhotos) {
       throw IntakeRejected(reason: 'Add $minPhotos to $maxPhotos photos.');
@@ -45,6 +48,10 @@ class IntakeEndpoint extends Endpoint {
     }
     if (place.length > maxLocationLength) {
       throw IntakeRejected(reason: 'Keep the location short.');
+    }
+    final note = finderNote?.trim();
+    if (note != null && note.length > maxNoteLength) {
+      throw IntakeRejected(reason: 'Keep the note shorter.');
     }
     // Only the listed categories: each has its intake-vision skill.
     if (!foundCategories.contains(category.trim())) {
@@ -71,6 +78,7 @@ class IntakeEndpoint extends Endpoint {
           ),
           sharpImages: images,
           contentsImage: contents,
+          finderNote: note == null || note.isEmpty ? null : note,
         );
 
     await session.serverpod.futureCallWithDelay(
