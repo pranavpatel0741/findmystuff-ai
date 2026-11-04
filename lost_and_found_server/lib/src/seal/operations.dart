@@ -106,6 +106,34 @@ Future<void> recordSearchVectors(
   }
 }
 
+/// The sealed attributes of up to [limit] other listed found items in
+/// [category], newest first, so a claim can ask about what sets item
+/// [excluding] apart from them. Server-internal: never returned.
+Future<List<String>> listedLookalikes(
+  Session session, {
+  required String category,
+  required int excluding,
+  int limit = 50,
+}) async {
+  final items = await Item.db.find(
+    session,
+    where: (t) =>
+        t.type.equals(ItemType.found) &
+        t.status.equals(ItemStatus.active) &
+        t.category.equals(category) &
+        t.id.notEquals(excluding),
+    orderBy: (t) => t.dateLostFound,
+    orderDescending: true,
+    limit: limit,
+  );
+  if (items.isEmpty) return [];
+  final sealed = await ItemSealed.db.find(
+    session,
+    where: (t) => t.itemId.inSet(<int>{for (final i in items) i.id!}),
+  );
+  return [for (final s in sealed) ?s.attributes];
+}
+
 /// The sealed text a challenge is built and graded from. Server-internal:
 /// call it only after checking the caller may claim the item, and never
 /// return it.

@@ -3,12 +3,24 @@ import 'dart:io';
 
 /// How one skill did in an eval run.
 class SkillScore {
-  SkillScore({this.passed = 0, this.total = 0});
+  SkillScore({
+    this.passed = 0,
+    this.total = 0,
+    this.invented = 0,
+    this.neverHits = 0,
+  });
 
   int passed;
   int total;
 
+  /// Recorded details that match nothing the item is known to show, and
+  /// things that must never be recorded, over all cases (vision evals).
+  int invented;
+  int neverHits;
+
   double get rate => total == 0 ? 0 : passed / total;
+  double get inventedRate => total == 0 ? 0 : invented / total;
+  double get neverRate => total == 0 ? 0 : neverHits / total;
 }
 
 /// One run of an agent eval, saved so the next run can be compared with
@@ -38,6 +50,8 @@ class EvalReport {
         key: SkillScore(
           passed: value['passed'] as int,
           total: value['total'] as int,
+          invented: value['invented'] as int? ?? 0,
+          neverHits: value['neverHits'] as int? ?? 0,
         ),
     },
     settings: json['settings'] as String?,
@@ -72,7 +86,12 @@ class EvalReport {
     'at': at.toUtc().toIso8601String(),
     'skills': {
       for (final MapEntry(:key, :value) in skills.entries)
-        key: {'passed': value.passed, 'total': value.total},
+        key: {
+          'passed': value.passed,
+          'total': value.total,
+          if (value.invented > 0) 'invented': value.invented,
+          if (value.neverHits > 0) 'neverHits': value.neverHits,
+        },
     },
     'settings': ?settings,
     'calls': calls,
@@ -90,10 +109,17 @@ class EvalReport {
     };
     return [
       for (final e in skills.entries)
-        if (before[nameOf(e.key)] case final old?
-            when old.total > 0 && e.value.rate < old.rate)
-          '${e.key}: ${_percent(e.value.rate)} '
-              '(was ${_percent(old.rate)} in ${nameOf(e.key)})',
+        if (before[nameOf(e.key)] case final old? when old.total > 0) ...[
+          if (e.value.rate < old.rate)
+            '${e.key}: ${_percent(e.value.rate)} '
+                '(was ${_percent(old.rate)} in ${nameOf(e.key)})',
+          if (e.value.inventedRate > old.inventedRate)
+            '${e.key}: ${e.value.invented} invented details in '
+                '${e.value.total} cases (was ${old.invented} in ${old.total})',
+          if (e.value.neverRate > old.neverRate)
+            '${e.key}: ${e.value.neverHits} never-record hits '
+                '(was ${old.neverHits})',
+        ],
     ];
   }
 

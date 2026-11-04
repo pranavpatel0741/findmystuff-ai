@@ -20,6 +20,7 @@ import 'dart:io';
 
 import 'package:lost_and_found_server/src/services/agents/eval_report.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
+import 'package:lost_and_found_server/src/services/agents/intake_vision/expected.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/blur_view.dart';
 
@@ -85,7 +86,13 @@ Future<void> main(List<String> args) async {
             : null,
       );
       final features = attributes.distinguishing.length;
-      final ok = features >= _target;
+      final expectedFile = File('${dir.path}/expected.json');
+      final check = expectedFile.existsSync()
+          ? ExpectedDetails.parse(
+              expectedFile.readAsStringSync(),
+            ).check(attributes)
+          : null;
+      final ok = check?.passed ?? features >= _target;
       if (ok) passed++;
       final score = scores.putIfAbsent(
         agent.skillFor(category).id,
@@ -93,6 +100,8 @@ Future<void> main(List<String> args) async {
       );
       score.total++;
       if (ok) score.passed++;
+      score.invented += check?.invented ?? 0;
+      score.neverHits += check?.neverHits ?? 0;
 
       final itemOut = Directory('${out.path}/$name')..createSync();
       File('${itemOut.path}/attributes.json').writeAsStringSync(
@@ -110,6 +119,7 @@ Future<void> main(List<String> args) async {
 
       stdout.writeln(
         '${ok ? 'PASS' : 'FAIL'}  $name: $features distinguishing features'
+        '${check == null ? '' : ' ($check)'}'
         '${noteFile.existsSync() ? ', ${attributes.finderReported.length} '
                   'from the note' : ''}'
         '${attributes.unverifiable ? ' (unverifiable)' : ''}'
@@ -121,8 +131,9 @@ Future<void> main(List<String> args) async {
   }
 
   stdout.writeln(
-    '\n$passed of ${items.length} items have at least $_target '
-    'distinguishing features. Prompt ${IntakeVisionAgent.promptVersion}, '
+    '\n$passed of ${items.length} items passed (with expected.json: the '
+    'known details found and nothing invented; without: at least $_target '
+    'distinguishing features). Prompt ${IntakeVisionAgent.promptVersion}, '
     'model ${agent.model}, $setup.',
   );
   stdout.writeln('Blurred images for the human test are in ${out.path}.');

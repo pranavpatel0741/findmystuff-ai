@@ -12,6 +12,9 @@ fields:
   # the item later never change what an earlier claim asked about.
   sealedDetails: List<String>?
   detailSources: List<String>?
+  # How the questions were chosen, e.g. "lookalike/1, 3 similar items": the
+  # details other listed items share were asked last.
+  selection: String?
   # Consistent answers needed to pass: 2 of 3, or 2 of 2.
   required: int
   # Fewer than two usable features: cannot be verified by questions.

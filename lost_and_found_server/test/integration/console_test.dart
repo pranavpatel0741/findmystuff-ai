@@ -423,6 +423,50 @@ void main() {
       });
     });
 
+    group('lookalike questions', () {
+      test('a detail another listed item shares is left out, and why is '
+          'recorded', () async {
+        // Listed first: the same sticker, nothing else in common.
+        await handInAndPublish(
+          vision: _Json({
+            for (final e in _vision.reply.entries)
+              if (e.key != 'brand') e.key: e.value,
+            'distinguishing': [_vision.reply['distinguishing'][0]],
+          }),
+        );
+        final item = await handInAndPublish(
+          vision: _Json({
+            ..._vision.reply,
+            'distinguishing': [
+              ..._vision.reply['distinguishing'],
+              {
+                'kind': 'attachment',
+                'feature': 'keychain',
+                'detail': 'brass bottle opener on the main zip',
+                'visibility': 'clear',
+              },
+            ],
+          }),
+        );
+        final filed = await search.file(
+          as(_seeker).build(),
+          text: _description,
+          fields: [],
+        );
+        final opened = await Claims(as(_seeker).build()).open(
+          filed.reportId,
+          item,
+        );
+        final challenge = (await Challenge.db.findFirstRow(
+          server(),
+          where: (t) => t.claimId.equals(opened.claimId),
+        ))!;
+        expect(challenge.featureKeys, isNot(contains('marking')));
+        expect(challenge.featureKeys, hasLength(3));
+        expect(challenge.selection, 'lookalike/1, 1 similar items');
+      });
+    });
+
     group('private details staff add', () {
       // Nothing to see: no distinguishing feature, no brand.
       final plain = _Json({

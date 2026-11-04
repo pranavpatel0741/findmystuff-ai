@@ -44,9 +44,8 @@ void main() {
   group('prompt', () {
     test('carries only the skill for the finder\'s category', () {
       final bags = intakeVisionSystemPrompt(skillFor('Bag/Backpack'));
-      expect(bags, contains('zip pulls'));
-      expect(bags, contains('faded concert sticker'), reason: 'its example');
-      expect(bags, isNot(contains('engraving inside rings')));
+      expect(bags, contains('which zip or strap they hang from'));
+      expect(bags, isNot(contains('inscription')), reason: 'jewellery');
       expect(bags, isNot(contains('umbrella')), reason: 'another skill');
     });
 
@@ -59,18 +58,32 @@ void main() {
       for (final category in ['Bag/Backpack', 'Keys', 'Other']) {
         final prompt = intakeVisionSystemPrompt(skillFor(category));
         expect(prompt, contains('"pii_frames":[2]'));
-        expect(prompt, contains('Never guess'));
+        expect(prompt, contains('Record only what you can see'));
+        expect(prompt, contains('Never record key teeth'));
       }
       expect(
         intakeVisionSystemPrompt(skillFor('Other')),
-        contains('"distinguishing":[]'),
+        contains('A plain item with nothing distinctive'),
       );
+    });
+
+    test('checklists ask "if present", and carry no examples to copy', () {
+      for (final skill in skills.skills.where(
+        (s) => s.agent == SkillRegistry.intakeVisionAgent,
+      )) {
+        expect(skill.body, contains('If present'), reason: skill.name);
+        expect(skill.body, isNot(contains('{"')), reason: skill.name);
+      }
+      final keys = intakeVisionSystemPrompt(skillFor('Keys'));
+      expect(keys, contains('never describe the blades'));
+      expect(keys, isNot(contains('stamped numbers')));
     });
 
     test('is smaller than before skills, for every category', () {
       // Version 2 sent three examples to every call: 2,744 to 3,116
-      // characters. Version 3 sends one example of the item's own kind plus
-      // the shared one: 2,461 to 2,852.
+      // characters. Version 3 sent one example of the item's own kind plus
+      // the shared one: 2,461 to 2,852. Version 5 sends checklists and the
+      // shared example only: 2,427 to 2,574.
       for (final category in [
         'Electronics',
         'Wallet/Purse',
@@ -84,7 +97,7 @@ void main() {
       ]) {
         expect(
           intakeVisionSystemPrompt(skillFor(category)).length,
-          lessThanOrEqualTo(2900),
+          lessThanOrEqualTo(2600),
           reason: category,
         );
       }
@@ -103,7 +116,7 @@ void main() {
 
       expect(model.model, GeminiModels.defaultVision);
       expect(model.schema, intakeVisionSchema);
-      expect(model.system, contains('key fobs'));
+      expect(model.system, contains('car fobs'));
       final texts = [
         for (final p in model.parts) p['text'],
       ].whereType<String>();
@@ -177,6 +190,92 @@ void main() {
   group('attributes from the model are checked, not trusted', () {
     VisionAttributes parse(Map<String, dynamic> json, {int frames = 3}) =>
         VisionAttributes.fromModel(json, frameCount: frames);
+
+    test(
+      'details carry their kind, frame and visibility; old rows still read',
+      () {
+        final a = parse({
+          'brand': {
+            'value': 'Trailmark',
+            'visible_where': 'front patch',
+            'visibility': 'partial',
+          },
+          'distinguishing': [
+            {
+              'kind': 'marking',
+              'feature': 'patch',
+              'detail': 'red patch on the front pocket',
+              'frame': 1,
+              'visibility': 'clear',
+            },
+            {
+              'kind': 'not-a-kind',
+              'feature': 'loop',
+              'detail': 'green loop on the left',
+              'frame': 9,
+              'visibility': 'partial',
+            },
+            // A row written before intake-vision/5.
+            {
+              'feature': 'sticker',
+              'detail': 'faded sticker',
+              'confidence': 0.7,
+            },
+          ],
+          'size_estimate': 'about 25 litres',
+        });
+        final [patch, loop, old] = a.distinguishing;
+        expect(
+          (patch.kind, patch.frame, patch.visibility),
+          ('marking', 1, 'clear'),
+        );
+        expect(patch.confidence, 0.9);
+        expect(
+          (loop.kind, loop.frame),
+          (null, null),
+          reason: 'checked, not trusted',
+        );
+        expect(loop.confidence, 0.5);
+        expect((old.kind, old.confidence), (null, 0.7));
+        expect(a.brand!.confidence, 0.5);
+        expect(a.sizeEstimate, 'about 25 litres');
+
+        final json = a.toJson();
+        expect(json['distinguishing'][0], containsPair('kind', 'marking'));
+        expect(json['distinguishing'][0], containsPair('confidence', 0.9));
+        expect(json['size_estimate'], 'about 25 litres');
+      },
+    );
+
+    test('numbers it must never keep are dropped wherever they appear', () {
+      final a = parse({
+        'distinguishing': [
+          {
+            'kind': 'attachment',
+            'feature': 'gym tag',
+            'detail': 'tag with number 0042 7781 9930',
+            'visibility': 'clear',
+          },
+          {
+            'kind': 'attachment',
+            'feature': 'gym tag',
+            'detail': 'white Marino Gym tag',
+            'visibility': 'clear',
+          },
+        ],
+        'text_visible': [
+          {'text': '4000 1234 5678 9010', 'where': 'card'},
+          {'text': 'MARINO GYM', 'where': 'tag'},
+        ],
+      });
+      expect(
+        [for (final d in a.distinguishing) d.detail],
+        [
+          'white Marino Gym tag',
+        ],
+      );
+      expect([for (final t in a.textVisible) t.text], ['MARINO GYM']);
+    });
 
     test("what the note added is kept apart, without personal details", () {
       final a = parse({
