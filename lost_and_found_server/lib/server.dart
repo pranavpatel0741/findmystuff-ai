@@ -12,6 +12,7 @@ import 'src/services/admins.dart';
 import 'src/services/agent_access.dart';
 import 'src/services/agents/skills/skill_registry.dart';
 import 'src/services/intake_vision_call.dart';
+import 'src/services/photo_check_call.dart';
 import 'src/services/reembed.dart';
 import 'src/services/retention.dart';
 import 'src/web/routes/app_config_route.dart';
@@ -28,6 +29,8 @@ void run(List<String> args) async {
 
   // Vision runs in the background after a finder submits.
   pod.registerFutureCall(IntakeVisionCall(), IntakeVisionCall.callName);
+  // A claimant's own photo, checked against the record in the background.
+  pod.registerFutureCall(PhotoCheckCall(), PhotoCheckCall.callName);
   // Retention runs daily, deleting photos and vectors no longer needed.
   pod.registerFutureCall(RetentionCall(), RetentionCall.callName);
   // Re-embeds listed items search cannot compare yet.

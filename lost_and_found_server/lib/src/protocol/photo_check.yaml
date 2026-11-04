@@ -1,0 +1,27 @@
+# A claimant's own old photo of the item they claim, and how it compared
+# with what is on record, detail by detail. Sealed: the photo never leaves
+# the server, and only staff see the results.
+class: PhotoCheck
+serverOnly: true
+table: photo_check
+fields:
+  claimId: int, relation(parent=claims, onDelete=Cascade)
+  # Private-storage path of the photo. Null once purged under retention.
+  photoKey: String?
+  # When the photo's own data (EXIF) says it was taken. Anyone can edit
+  # that, so staff see it labelled as such.
+  takenAt: DateTime?
+  addedAt: DateTime
+  status: PhotoCheckStatus
+  # The sealed details compared and the result for each, in order, saved
+  # when the check ran.
+  details: List<String>?
+  results: List<PhotoMatch>?
+  model: String?
+  prompt: String?
+  checkedAt: DateTime?
+  purgedAt: DateTime?
+indexes:
+  photo_check_claim_idx:
+    fields: claimId
+    unique: true

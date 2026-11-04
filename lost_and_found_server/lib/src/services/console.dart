@@ -9,6 +9,7 @@ import '../seal/seal.dart';
 import 'challenge.dart';
 import 'export.dart';
 import 'intake_vision_call.dart';
+import 'match_notes.dart';
 import 'retention.dart';
 
 /// The staff console: what needs attention, each item's sealed record, bins,
@@ -169,6 +170,106 @@ class Console {
       selectChallenge(features).unverifiable,
     );
     return this.item(item.id!);
+  }
+
+  // ---- Loss reports ----
+
+  /// Open loss reports, newest first, with how many items each was shown.
+  Future<List<ReportView>> openReports() async {
+    final reports = await _admin.openLossReports();
+    final sets = await _admin.resultSetsFor({for (final r in reports) r.id!});
+    final emails = await _emails({for (final r in reports) r.userId});
+    return [
+      for (final r in reports)
+        _reportView(r, emails, [
+          for (final s in sets)
+            if (s.reportId == r.id) s,
+        ]),
+    ];
+  }
+
+  /// Loss report [reportId] and every item it was shown, newest search
+  /// first, each with match notes. For staff only: the notes say which of
+  /// the seeker's words the record bears out, which would teach a false
+  /// claimant the answers. Nothing here changes what the seeker sees.
+  Future<ReportMatches> reportMatches(int reportId) async {
+    final report = await _admin.lossReport(reportId);
+    if (report == null) throw ClaimRejected(reason: 'No such report.');
+    final sets = await _admin.resultSetsFor({reportId});
+    final order = <int>{
+      for (final s in sets) ...s.itemIds,
+    };
+    final items = {
+      for (final i in await _admin.foundItemsById(order)) i.id!: i,
+    };
+    final sealed = await _admin.sealedFor(items.keys.toSet());
+    final claims = {
+      for (final c in await _admin.claimsFromReport(reportId)) c.itemId: c.id!,
+    };
+    final matches = <ReportMatch>[];
+    for (final id in order) {
+      final item = items[id];
+      if (item == null) continue;
+      final s = sealed[id];
+      final public = await _admin.itemPublic(id);
+      final key = public?.blurredImageKey;
+      final url = key == null
+          ? null
+          : await _session.storage.getPublicUrl(storageId: 'public', path: key);
+      matches.add(
+        ReportMatch(
+          itemId: id,
+          category: item.category,
+          status: item.status,
+          location: item.location,
+          intakeDate: item.dateLostFound,
+          blurredImageUrl: url?.toString(),
+          notes: compareFields(
+            report.fields,
+            itemRecord(
+              tap: item.category,
+              location: item.location,
+              foundAt: item.dateLostFound,
+              attributes: s?.attributes,
+              contentsInside: s?.contentsInside ?? const [],
+              added: staffAdded(s?.staffDetails ?? const []),
+            ),
+            lostAt: report.lostAt,
+          ),
+          claimId: claims[id],
+        ),
+      );
+    }
+    return ReportMatches(
+      report: _reportView(report, await _emails({report.userId}), sets),
+      items: matches,
+    );
+  }
+
+  ReportView _reportView(
+    LossReport r,
+    Map<UuidValue, String> emails,
+    List<ResultSet> sets,
+  ) => ReportView(
+    reportId: r.id!,
+    seeker: emails[r.userId] ?? '${r.userId}',
+    text: r.text,
+    fields: r.fields,
+    lostAt: r.lostAt,
+    filedAt: r.filedAt,
+    alerted: r.alertedAt != null,
+    shown: {for (final s in sets) ...s.itemIds}.length,
+  );
+
+  Future<Map<UuidValue, String>> _emails(Set<UuidValue> users) async {
+    if (users.isEmpty) return {};
+    return {
+      for (final a in await EmailAccount.db.find(
+        _session,
+        where: (t) => t.authUserId.inSet(users),
+      ))
+        a.authUserId: a.email,
+    };
   }
 
   Future<String> exportCsv() => exportItemsCsv(_admin);

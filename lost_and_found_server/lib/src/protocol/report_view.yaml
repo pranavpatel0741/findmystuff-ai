@@ -1,0 +1,13 @@
+# An open loss report as staff see it in the console. Admin-only.
+class: ReportView
+fields:
+  reportId: int
+  seeker: String
+  text: String
+  fields: List<LossField>
+  lostAt: DateTime?
+  filedAt: DateTime
+  # A newly listed item may match it; the seeker hasn't searched since.
+  alerted: bool
+  # Distinct items the report has been shown, over every search.
+  shown: int

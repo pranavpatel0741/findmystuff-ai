@@ -296,9 +296,11 @@ void main() {
           ).open(report.reportId, item)).claimId;
         }
 
+        // Not the finder: nobody claims an item they handed in.
+        final owner = (await users.create(sessionBuilder.build())).id;
         final unanswered = await claimBy(student);
-        final answered = await claimBy(finder);
-        await Claims(person(finder).build()).answer(
+        final answered = await claimBy(owner);
+        await Claims(person(owner).build()).answer(
           answered,
           ['a band sticker', 'frayed strap', 'North Face'],
           GradeAgent(_Json({'result': 'consistent'})),

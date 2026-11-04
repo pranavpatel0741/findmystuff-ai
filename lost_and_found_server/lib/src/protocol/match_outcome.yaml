@@ -1,0 +1,10 @@
+# How one thing a seeker said compares with an item's record, by word
+# match. Not a decision.
+enum: MatchOutcome
+serialized: byName
+values:
+  - agrees
+  - differs
+  # The record says nothing about it, or the mark may just not show in the
+  # photos.
+  - notOnRecord

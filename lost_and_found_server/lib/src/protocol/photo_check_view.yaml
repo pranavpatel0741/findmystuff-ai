@@ -1,0 +1,13 @@
+# The photo check as staff see it in the evidence packet. Admin-only; the
+# claimant never sees any of it.
+class: PhotoCheckView
+fields:
+  status: PhotoCheckStatus
+  addedAt: DateTime
+  takenAt: DateTime?
+  # What [takenAt] is worth, said every time: it comes from the photo's own
+  # data, which anyone can edit.
+  takenNote: String
+  rows: List<PhotoCheckRow>
+  # The photo was deleted under retention; the results stay on record.
+  purged: bool

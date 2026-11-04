@@ -43,6 +43,17 @@ class AdminEndpoint extends Endpoint {
   Future<void> allowRetry(Session session, int claimId) =>
       Claims(session).allowRetry(claimId);
 
+  // ---- Loss reports ----
+
+  /// Open loss reports, newest first. People only, like everything here.
+  Future<List<ReportView>> openReports(Session session) =>
+      Console(session).openReports();
+
+  /// A loss report and the items it was shown, with match notes: which of
+  /// the seeker's words each item's record agrees with. Staff-only.
+  Future<ReportMatches> reportMatches(Session session, int reportId) =>
+      Console(session).reportMatches(reportId);
+
   // ---- Items ----
 
   Future<AdminOverview> overview(Session session) =>

@@ -1,0 +1,12 @@
+# One item a loss report was shown, with match notes. Admin-only.
+class: ReportMatch
+fields:
+  itemId: int
+  category: String
+  status: ItemStatus
+  location: String
+  intakeDate: DateTime
+  blurredImageUrl: String?
+  notes: List<MatchNote>
+  # This report's claim on the item, if the seeker opened one.
+  claimId: int?

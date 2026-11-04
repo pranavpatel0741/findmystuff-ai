@@ -1,0 +1,158 @@
+/* AUTOMATICALLY GENERATED CODE DO NOT MODIFY */
+/*   To generate run: "serverpod generate"    */
+
+// ignore_for_file: implementation_imports
+// ignore_for_file: library_private_types_in_public_api
+// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: public_member_api_docs
+// ignore_for_file: type_literal_in_constant_pattern
+// ignore_for_file: use_super_parameters
+// ignore_for_file: invalid_use_of_internal_member
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:serverpod_client/serverpod_client.dart' as _i1;
+import 'item_status.dart' as _i2;
+import 'match_note.dart' as _i3;
+import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i4;
+
+abstract class ReportMatch implements _i1.SerializableModel {
+  ReportMatch._({
+    required this.itemId,
+    required this.category,
+    required this.status,
+    required this.location,
+    required this.intakeDate,
+    this.blurredImageUrl,
+    required this.notes,
+    this.claimId,
+  });
+
+  factory ReportMatch({
+    required int itemId,
+    required String category,
+    required _i2.ItemStatus status,
+    required String location,
+    required DateTime intakeDate,
+    String? blurredImageUrl,
+    required List<_i3.MatchNote> notes,
+    int? claimId,
+  }) = _ReportMatchImpl;
+
+  factory ReportMatch.fromJson(Map<String, dynamic> jsonSerialization) {
+    return ReportMatch(
+      itemId: jsonSerialization['itemId'] as int,
+      category: jsonSerialization['category'] as String,
+      status: _i2.ItemStatus.fromJson((jsonSerialization['status'] as String)),
+      location: jsonSerialization['location'] as String,
+      intakeDate: _i1.DateTimeJsonExtension.fromJson(
+        jsonSerialization['intakeDate'],
+      ),
+      blurredImageUrl: jsonSerialization['blurredImageUrl'] as String?,
+      notes: _i4.Protocol().deserialize<List<_i3.MatchNote>>(
+        jsonSerialization['notes'],
+      ),
+      claimId: jsonSerialization['claimId'] as int?,
+    );
+  }
+
+  int itemId;
+
+  String category;
+
+  _i2.ItemStatus status;
+
+  String location;
+
+  DateTime intakeDate;
+
+  String? blurredImageUrl;
+
+  List<_i3.MatchNote> notes;
+
+  int? claimId;
+
+  /// Returns a shallow copy of this [ReportMatch]
+  /// with some or all fields replaced by the given arguments.
+  @_i1.useResult
+  ReportMatch copyWith({
+    int? itemId,
+    String? category,
+    _i2.ItemStatus? status,
+    String? location,
+    DateTime? intakeDate,
+    String? blurredImageUrl,
+    List<_i3.MatchNote>? notes,
+    int? claimId,
+  });
+  @override
+  Map<String, dynamic> toJson() {
+    return {
+      '__className__': 'ReportMatch',
+      'itemId': itemId,
+      'category': category,
+      'status': status.toJson(),
+      'location': location,
+      'intakeDate': intakeDate.toJson(),
+      if (blurredImageUrl != null) 'blurredImageUrl': blurredImageUrl,
+      'notes': notes.toJson(valueToJson: (v) => v.toJson()),
+      if (claimId != null) 'claimId': claimId,
+    };
+  }
+
+  @override
+  String toString() {
+    return _i1.SerializationManager.encode(this);
+  }
+}
+
+class _Undefined {}
+
+class _ReportMatchImpl extends ReportMatch {
+  _ReportMatchImpl({
+    required int itemId,
+    required String category,
+    required _i2.ItemStatus status,
+    required String location,
+    required DateTime intakeDate,
+    String? blurredImageUrl,
+    required List<_i3.MatchNote> notes,
+    int? claimId,
+  }) : super._(
+         itemId: itemId,
+         category: category,
+         status: status,
+         location: location,
+         intakeDate: intakeDate,
+         blurredImageUrl: blurredImageUrl,
+         notes: notes,
+         claimId: claimId,
+       );
+
+  /// Returns a shallow copy of this [ReportMatch]
+  /// with some or all fields replaced by the given arguments.
+  @_i1.useResult
+  @override
+  ReportMatch copyWith({
+    int? itemId,
+    String? category,
+    _i2.ItemStatus? status,
+    String? location,
+    DateTime? intakeDate,
+    Object? blurredImageUrl = _Undefined,
+    List<_i3.MatchNote>? notes,
+    Object? claimId = _Undefined,
+  }) {
+    return ReportMatch(
+      itemId: itemId ?? this.itemId,
+      category: category ?? this.category,
+      status: status ?? this.status,
+      location: location ?? this.location,
+      intakeDate: intakeDate ?? this.intakeDate,
+      blurredImageUrl: blurredImageUrl is String?
+          ? blurredImageUrl
+          : this.blurredImageUrl,
+      notes: notes ?? this.notes.map((e0) => e0.copyWith()).toList(),
+      claimId: claimId is int? ? claimId : this.claimId,
+    );
+  }
+}

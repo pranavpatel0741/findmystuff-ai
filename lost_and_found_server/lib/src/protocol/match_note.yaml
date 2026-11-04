@@ -1,0 +1,12 @@
+# One field of a loss report set against a found item's record, computed by
+# rule with no model. Staff-only: showing it to a seeker would teach a
+# false claimant the answers.
+class: MatchNote
+fields:
+  # category, colour, brand, material, marks, place or date.
+  field: String
+  said: String
+  sure: bool
+  outcome: MatchOutcome
+  # The recorded text it was compared with, when there is one.
+  onRecord: String?

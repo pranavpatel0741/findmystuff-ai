@@ -1,0 +1,5 @@
+# One detail on record and what the claimant's photo showed of it.
+class: PhotoCheckRow
+fields:
+  detail: String
+  result: PhotoMatch

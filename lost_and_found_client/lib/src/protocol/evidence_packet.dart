@@ -13,7 +13,9 @@
 import 'package:serverpod_client/serverpod_client.dart' as _i1;
 import 'claim_status.dart' as _i2;
 import 'graded_answer.dart' as _i3;
-import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i4;
+import 'photo_check_view.dart' as _i4;
+import 'match_note.dart' as _i5;
+import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i6;
 
 abstract class EvidencePacket implements _i1.SerializableModel {
   EvidencePacket._({
@@ -34,6 +36,8 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     required this.contentsMatched,
     required this.tier,
     required this.tierReason,
+    this.photoCheck,
+    required this.matchNotes,
   });
 
   factory EvidencePacket({
@@ -54,6 +58,8 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     required bool contentsMatched,
     required int tier,
     required String tierReason,
+    _i4.PhotoCheckView? photoCheck,
+    required List<_i5.MatchNote> matchNotes,
   }) = _EvidencePacketImpl;
 
   factory EvidencePacket.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -75,7 +81,7 @@ abstract class EvidencePacket implements _i1.SerializableModel {
               jsonSerialization['firstPublicVisibility'],
             ),
       reportPredatesListing: jsonSerialization['reportPredatesListing'] as bool,
-      answers: _i4.Protocol().deserialize<List<_i3.GradedAnswer>>(
+      answers: _i6.Protocol().deserialize<List<_i3.GradedAnswer>>(
         jsonSerialization['answers'],
       ),
       consistent: jsonSerialization['consistent'] as int,
@@ -85,6 +91,14 @@ abstract class EvidencePacket implements _i1.SerializableModel {
       contentsMatched: jsonSerialization['contentsMatched'] as bool,
       tier: jsonSerialization['tier'] as int,
       tierReason: jsonSerialization['tierReason'] as String,
+      photoCheck: jsonSerialization['photoCheck'] == null
+          ? null
+          : _i6.Protocol().deserialize<_i4.PhotoCheckView>(
+              jsonSerialization['photoCheck'],
+            ),
+      matchNotes: _i6.Protocol().deserialize<List<_i5.MatchNote>>(
+        jsonSerialization['matchNotes'],
+      ),
     );
   }
 
@@ -122,6 +136,10 @@ abstract class EvidencePacket implements _i1.SerializableModel {
 
   String tierReason;
 
+  _i4.PhotoCheckView? photoCheck;
+
+  List<_i5.MatchNote> matchNotes;
+
   /// Returns a shallow copy of this [EvidencePacket]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -143,6 +161,8 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     bool? contentsMatched,
     int? tier,
     String? tierReason,
+    _i4.PhotoCheckView? photoCheck,
+    List<_i5.MatchNote>? matchNotes,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -166,6 +186,8 @@ abstract class EvidencePacket implements _i1.SerializableModel {
       'contentsMatched': contentsMatched,
       'tier': tier,
       'tierReason': tierReason,
+      if (photoCheck != null) 'photoCheck': photoCheck?.toJson(),
+      'matchNotes': matchNotes.toJson(valueToJson: (v) => v.toJson()),
     };
   }
 
@@ -196,6 +218,8 @@ class _EvidencePacketImpl extends EvidencePacket {
     required bool contentsMatched,
     required int tier,
     required String tierReason,
+    _i4.PhotoCheckView? photoCheck,
+    required List<_i5.MatchNote> matchNotes,
   }) : super._(
          claimId: claimId,
          itemId: itemId,
@@ -214,6 +238,8 @@ class _EvidencePacketImpl extends EvidencePacket {
          contentsMatched: contentsMatched,
          tier: tier,
          tierReason: tierReason,
+         photoCheck: photoCheck,
+         matchNotes: matchNotes,
        );
 
   /// Returns a shallow copy of this [EvidencePacket]
@@ -238,6 +264,8 @@ class _EvidencePacketImpl extends EvidencePacket {
     bool? contentsMatched,
     int? tier,
     String? tierReason,
+    Object? photoCheck = _Undefined,
+    List<_i5.MatchNote>? matchNotes,
   }) {
     return EvidencePacket(
       claimId: claimId ?? this.claimId,
@@ -260,6 +288,11 @@ class _EvidencePacketImpl extends EvidencePacket {
       contentsMatched: contentsMatched ?? this.contentsMatched,
       tier: tier ?? this.tier,
       tierReason: tierReason ?? this.tierReason,
+      photoCheck: photoCheck is _i4.PhotoCheckView?
+          ? photoCheck
+          : this.photoCheck?.copyWith(),
+      matchNotes:
+          matchNotes ?? this.matchNotes.map((e0) => e0.copyWith()).toList(),
     );
   }
 }

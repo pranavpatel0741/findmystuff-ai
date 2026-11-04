@@ -42,6 +42,17 @@ enum MediaResolution {
   final String apiValue;
 }
 
+/// [photo] as a request part, seen at [resolution].
+Map<String, dynamic> imagePart(Uint8List photo, MediaResolution resolution) => {
+  'inline_data': {
+    'mime_type': photo.length > 1 && photo[0] == 0x89 && photo[1] == 0x50
+        ? 'image/png'
+        : 'image/jpeg',
+    'data': base64Encode(photo),
+  },
+  'media_resolution': {'level': resolution.apiValue},
+};
+
 /// How long a Gemini 3 model may think before it answers. Thinking is billed
 /// at the output price. Left unset, gemini-3.8-flash thinks on every call
 /// (about 1,000 tokens for an item's photos, more than the photos cost);

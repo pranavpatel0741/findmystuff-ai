@@ -19,6 +19,13 @@ fields:
   passed: bool
   unverifiable: bool
   contentsMatched: bool
-  # Highest evidence tier reached without in-person proof (0-3).
+  # Highest evidence tier reached without in-person proof (0-3). The photo
+  # check and match notes never change it.
   tier: int
   tierReason: String
+  # The claimant's own old photo, checked detail by detail, if they added
+  # one.
+  photoCheck: PhotoCheckView?
+  # What the claimant's loss report said, set against the item's record by
+  # word match.
+  matchNotes: List<MatchNote>

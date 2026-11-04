@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
@@ -5,6 +7,7 @@ import '../services/agents/gemini_client.dart';
 import '../services/agents/grade/grade_agent.dart';
 import '../services/claims.dart';
 import '../services/agent_access.dart';
+import '../services/photo.dart';
 
 /// A claimant proving an item is theirs: open a claim on an item from one
 /// of your searches, answer its questions, and see where it stands.
@@ -48,6 +51,23 @@ class ClaimEndpoint extends Endpoint {
     } finally {
       gemini.close();
     }
+  }
+
+  /// Adds the caller's own old photo of the item to their claim, for staff
+  /// to weigh. Optional, one per claim, before a decision. The original
+  /// file keeps the date it was taken; the photo never leaves the server.
+  Future<void> addOwnerPhoto(
+    Session session,
+    int claimId,
+    String photo,
+  ) async {
+    final Uint8List bytes;
+    try {
+      bytes = decodePhoto(photo);
+    } on PhotoProblem catch (e) {
+      throw ClaimRejected(reason: e.reason);
+    }
+    await Claims(session).addOwnerPhoto(claimId, bytes);
   }
 
   /// The questions of one of the caller's claims still waiting for

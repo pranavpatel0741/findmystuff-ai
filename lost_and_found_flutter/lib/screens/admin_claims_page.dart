@@ -5,6 +5,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import '../utils/dates.dart';
 import '../widgets/agent_access_panel.dart';
 
 /// The staff console: what needs attention, claims to decide, and items in
@@ -16,7 +17,7 @@ class AdminClaimsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Staff console'),
@@ -28,6 +29,7 @@ class AdminClaimsPage extends StatelessWidget {
             tabs: [
               Tab(text: 'Overview'),
               Tab(text: 'Claims'),
+              Tab(text: 'Reports'),
               Tab(text: 'Items'),
               Tab(text: 'Assistants'),
             ],
@@ -37,6 +39,7 @@ class AdminClaimsPage extends StatelessWidget {
           children: [
             _OverviewTab(),
             _ClaimsTab(),
+            _ReportsTab(),
             _ItemsTab(),
             AgentAccessPanel(kind: AgentKind.staff),
           ],
@@ -207,6 +210,260 @@ class _ClaimsTabState extends State<_ClaimsTab> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Open loss reports. Each one shows what the seeker said and every item
+/// it was shown, with match notes.
+class _ReportsTab extends StatefulWidget {
+  const _ReportsTab();
+
+  @override
+  State<_ReportsTab> createState() => _ReportsTabState();
+}
+
+class _ReportsTabState extends State<_ReportsTab> {
+  late Future<List<ReportView>> _reports = ApiService().openReports();
+
+  void _reload() => setState(() => _reports = ApiService().openReports());
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<ReportView>>(
+      future: _reports,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('Couldn’t load reports.'));
+        }
+        final reports = snapshot.data;
+        if (reports == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (reports.isEmpty) {
+          return const Center(child: Text('No open loss reports'));
+        }
+        return RefreshIndicator(
+          onRefresh: () async => _reload(),
+          child: ListView(
+            padding: AppTheme.getResponsivePadding(context),
+            children: [
+              for (final r in reports)
+                Card(
+                  child: ListTile(
+                    title: Text(
+                      r.text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      [
+                        'Filed ${shortDate(r.filedAt)} by ${r.seeker}',
+                        'shown ${r.shown} '
+                            '${r.shown == 1 ? 'item' : 'items'}',
+                        if (r.alerted) 'new possible matches',
+                      ].join(' · '),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => _ReportPage(reportId: r.reportId),
+                        ),
+                      );
+                      _reload();
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One loss report: the seeker's words and details, then each item it was
+/// shown with match notes. The notes are for staff: told to a seeker,
+/// they would say which answers the record bears out.
+class _ReportPage extends StatelessWidget {
+  const _ReportPage({required this.reportId});
+
+  final int reportId;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: Text('Report #$reportId')),
+      body: FutureBuilder<ReportMatches>(
+        future: ApiService().reportMatches(reportId),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Couldn’t load this report.'));
+          }
+          final data = snapshot.data;
+          if (data == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final r = data.report;
+          return ListView(
+            padding: AppTheme.getResponsivePadding(
+              context,
+            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+            children: [
+              Text('“${r.text}”', style: text.titleMedium),
+              const SizedBox(height: AppTheme.spaceSM),
+              Text(
+                'Filed ${shortDate(r.filedAt)} by ${r.seeker}'
+                '${r.lostAt == null ? '' : ' · lost ${shortDate(r.lostAt!)}'}',
+                style: text.bodySmall,
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              Wrap(
+                spacing: AppTheme.spaceSM,
+                runSpacing: AppTheme.spaceXS,
+                children: [
+                  for (final f in r.fields)
+                    Chip(
+                      label: Text(
+                        '${f.field.name}: ${f.value}'
+                        '${f.sure ? '' : ' (not sure)'}',
+                      ),
+                    ),
+                ],
+              ),
+              const Divider(height: AppTheme.space2XL),
+              Text('Items it was shown', style: text.titleMedium),
+              Text(
+                'Match notes are word matches against each record, not a '
+                'decision. Staff only: never tell the seeker.',
+                style: text.bodySmall,
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              if (data.items.isEmpty) const Text('No items shown yet.'),
+              for (final m in data.items)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppTheme.spaceMD),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            if (m.blurredImageUrl != null) ...[
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusMD,
+                                ),
+                                child: Image.network(
+                                  m.blurredImageUrl!,
+                                  width: 64,
+                                  height: 64,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(width: AppTheme.spaceMD),
+                            ],
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${m.category} · #${m.itemId}',
+                                    style: text.titleSmall,
+                                  ),
+                                  Text(
+                                    [
+                                      'found at ${m.location}',
+                                      shortDate(m.intakeDate),
+                                      m.status.name,
+                                      if (m.claimId != null)
+                                        'claim #${m.claimId}',
+                                    ].join(' · '),
+                                    style: text.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppTheme.spaceSM),
+                        if (m.notes.isEmpty)
+                          const Text('The report gave no details to compare.'),
+                        for (final n in m.notes) _MatchNoteRow(n),
+                        Wrap(
+                          spacing: AppTheme.spaceSM,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => _ItemPage(itemId: m.itemId),
+                                ),
+                              ),
+                              child: const Text('Open item'),
+                            ),
+                            if (m.claimId case final claimId?)
+                              TextButton(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        _PacketPage(claimId: claimId),
+                                  ),
+                                ),
+                                child: const Text('Open claim'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One match note: what the seeker said, and whether the record agrees.
+class _MatchNoteRow extends StatelessWidget {
+  const _MatchNoteRow(this.note);
+
+  final MatchNote note;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, colour, label) = switch (note.outcome) {
+      MatchOutcome.agrees => (
+        Icons.check_circle_outline,
+        Colors.green,
+        'agrees',
+      ),
+      MatchOutcome.differs => (Icons.error_outline, Colors.orange, 'differs'),
+      MatchOutcome.notOnRecord => (
+        Icons.remove_circle_outline,
+        Colors.grey,
+        'not on record',
+      ),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTheme.spaceXS),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: colour, size: 20),
+          const SizedBox(width: AppTheme.spaceSM),
+          Expanded(
+            child: Text(
+              '${note.field}: “${note.said}”'
+              '${note.sure ? '' : ' (not sure)'} — $label'
+              '${note.onRecord == null ? '' : '. On record: ${note.onRecord}'}',
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -669,6 +926,37 @@ class _PacketPageState extends State<_PacketPage> {
                     ),
                   ),
                 ),
+              if (p.photoCheck case final check?) ...[
+                const Divider(height: AppTheme.space2XL),
+                Text('The claimant’s own photo', style: text.titleMedium),
+                Text(
+                  'Compared with the record by AI, detail by detail. Not a '
+                  'decision, and not counted in the tier.',
+                  style: text.bodySmall,
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                _row('Status', _photoStatus(check)),
+                _row('Date', check.takenNote),
+                for (final r in check.rows)
+                  _row(r.detail, switch (r.result) {
+                    PhotoMatch.matches => 'Matches',
+                    PhotoMatch.differs => 'Differs',
+                    PhotoMatch.cantTell => 'Can’t tell',
+                  }),
+              ],
+              if (p.matchNotes.isNotEmpty) ...[
+                const Divider(height: AppTheme.space2XL),
+                Text(
+                  'Their loss report against the record',
+                  style: text.titleMedium,
+                ),
+                Text(
+                  'Word match, not a decision.',
+                  style: text.bodySmall,
+                ),
+                const SizedBox(height: AppTheme.spaceSM),
+                for (final n in p.matchNotes) _MatchNoteRow(n),
+              ],
               if (decidable) ...[
                 const SizedBox(height: AppTheme.spaceLG),
                 CheckboxListTile(
@@ -755,6 +1043,18 @@ class _PacketPageState extends State<_PacketPage> {
       ),
     );
   }
+
+  static String _photoStatus(PhotoCheckView check) => [
+    switch (check.status) {
+      PhotoCheckStatus.pending =>
+        'Being checked. Open the claim again in a '
+            'minute.',
+      PhotoCheckStatus.done => 'Added ${shortDate(check.addedAt)}, checked.',
+      PhotoCheckStatus.failed => 'Couldn’t be checked. Decide without it.',
+    },
+    if (check.purged)
+      'The photo was deleted under retention; the results stay.',
+  ].join(' ');
 
   Widget _row(String label, String value) => Padding(
     padding: const EdgeInsets.only(bottom: AppTheme.spaceSM),

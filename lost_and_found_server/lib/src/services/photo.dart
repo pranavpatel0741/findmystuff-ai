@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 /// Why an uploaded photo was refused.
 class PhotoProblem implements Exception {
   PhotoProblem(this.reason);
@@ -33,4 +35,26 @@ Uint8List decodePhoto(String base64Photo) {
       bytes[3] == 0x47;
   if (!jpeg && !png) throw PhotoProblem('One of the photos is not an image.');
   return bytes;
+}
+
+/// When [photo]'s own data (EXIF) says it was taken, or null. Whatever the
+/// camera wrote, or anyone who edited the file: a hint for staff, never
+/// proof. A camera clock has no time zone, so it is kept as written.
+DateTime? photoTakenAt(Uint8List photo) {
+  try {
+    final exif = img.decodeJpgExif(photo);
+    if (exif == null) return null;
+    final raw = exif.exifIfd[0x9003] ?? exif.imageIfd[0x0132];
+    final m = RegExp(
+      r'^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})',
+    ).firstMatch('${raw ?? ''}'.trim());
+    if (m == null) return null;
+    final [year, month, day, hour, minute, second] = [
+      for (var i = 1; i <= 6; i++) int.parse(m[i]!),
+    ];
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    return DateTime.utc(year, month, day, hour, minute, second);
+  } catch (_) {
+    return null;
+  }
 }

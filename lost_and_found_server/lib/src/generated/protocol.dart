@@ -55,27 +55,39 @@ import 'loss_report_rejected.dart' as _i40;
 import 'loss_report_result.dart' as _i41;
 import 'loss_report_state.dart' as _i42;
 import 'match_confirmation.dart' as _i43;
-import 'private_detail.dart' as _i44;
-import 'result_set.dart' as _i45;
-import 'retention_report.dart' as _i46;
-import 'staff_detail.dart' as _i47;
-import 'user_profile.dart' as _i48;
+import 'match_note.dart' as _i44;
+import 'match_outcome.dart' as _i45;
+import 'photo_check.dart' as _i46;
+import 'photo_check_job.dart' as _i47;
+import 'photo_check_row.dart' as _i48;
+import 'photo_check_status.dart' as _i49;
+import 'photo_check_view.dart' as _i50;
+import 'photo_match.dart' as _i51;
+import 'private_detail.dart' as _i52;
+import 'report_match.dart' as _i53;
+import 'report_matches.dart' as _i54;
+import 'report_view.dart' as _i55;
+import 'result_set.dart' as _i56;
+import 'retention_report.dart' as _i57;
+import 'staff_detail.dart' as _i58;
+import 'user_profile.dart' as _i59;
 import 'package:lost_and_found_server/src/generated/claim_queue_entry.dart'
-    as _i49;
+    as _i60;
+import 'package:lost_and_found_server/src/generated/report_view.dart' as _i61;
 import 'package:lost_and_found_server/src/generated/admin_item_view.dart'
-    as _i50;
-import 'package:lost_and_found_server/src/generated/agent_token.dart' as _i51;
-import 'package:lost_and_found_server/src/generated/claim_view.dart' as _i52;
+    as _i62;
+import 'package:lost_and_found_server/src/generated/agent_token.dart' as _i63;
+import 'package:lost_and_found_server/src/generated/claim_view.dart' as _i64;
 import 'package:lost_and_found_server/src/generated/google_place_prediction.dart'
-    as _i53;
-import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i54;
-import 'package:lost_and_found_server/src/generated/item.dart' as _i55;
-import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i56;
+    as _i65;
+import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i66;
+import 'package:lost_and_found_server/src/generated/item.dart' as _i67;
+import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i68;
 import 'package:lost_and_found_server/src/generated/agent_report_view.dart'
-    as _i57;
-import 'package:lost_and_found_server/src/generated/loss_report.dart' as _i58;
+    as _i69;
+import 'package:lost_and_found_server/src/generated/loss_report.dart' as _i70;
 import 'package:lost_and_found_server/src/generated/agent_item_view.dart'
-    as _i59;
+    as _i71;
 export 'admin_item_view.dart';
 export 'admin_overview.dart';
 export 'agent_claim_view.dart';
@@ -115,7 +127,18 @@ export 'loss_report_rejected.dart';
 export 'loss_report_result.dart';
 export 'loss_report_state.dart';
 export 'match_confirmation.dart';
+export 'match_note.dart';
+export 'match_outcome.dart';
+export 'photo_check.dart';
+export 'photo_check_job.dart';
+export 'photo_check_row.dart';
+export 'photo_check_status.dart';
+export 'photo_check_view.dart';
+export 'photo_match.dart';
 export 'private_detail.dart';
+export 'report_match.dart';
+export 'report_matches.dart';
+export 'report_view.dart';
 export 'result_set.dart';
 export 'retention_report.dart';
 export 'staff_detail.dart';
@@ -1209,6 +1232,128 @@ class Protocol extends _i1.SerializationManagerServer {
       managed: true,
     ),
     _i2.TableDefinition(
+      name: 'photo_check',
+      dartName: 'PhotoCheck',
+      schema: 'public',
+      module: 'lost_and_found',
+      columns: [
+        _i2.ColumnDefinition(
+          name: 'id',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'nextval(\'photo_check_id_seq\'::regclass)',
+        ),
+        _i2.ColumnDefinition(
+          name: 'claimId',
+          columnType: _i2.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _i2.ColumnDefinition(
+          name: 'photoKey',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'takenAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'addedAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _i2.ColumnDefinition(
+          name: 'status',
+          columnType: _i2.ColumnType.text,
+          isNullable: false,
+          dartType: 'protocol:PhotoCheckStatus',
+        ),
+        _i2.ColumnDefinition(
+          name: 'details',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<String>?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'results',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<protocol:PhotoMatch>?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'model',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'prompt',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'checkedAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'purgedAt',
+          columnType: _i2.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [
+        _i2.ForeignKeyDefinition(
+          constraintName: 'photo_check_fk_0',
+          columns: ['claimId'],
+          referenceTable: 'claims',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _i2.ForeignKeyAction.noAction,
+          onDelete: _i2.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _i2.IndexDefinition(
+          indexName: 'photo_check_pkey',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: true,
+        ),
+        _i2.IndexDefinition(
+          indexName: 'photo_check_claim_idx',
+          tableSpace: null,
+          elements: [
+            _i2.IndexElementDefinition(
+              type: _i2.IndexElementDefinitionType.column,
+              definition: 'claimId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _i2.TableDefinition(
       name: 'result_set',
       dartName: 'ResultSet',
       schema: 'public',
@@ -1610,20 +1755,53 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i43.MatchConfirmation) {
       return _i43.MatchConfirmation.fromJson(data) as T;
     }
-    if (t == _i44.PrivateDetail) {
-      return _i44.PrivateDetail.fromJson(data) as T;
+    if (t == _i44.MatchNote) {
+      return _i44.MatchNote.fromJson(data) as T;
     }
-    if (t == _i45.ResultSet) {
-      return _i45.ResultSet.fromJson(data) as T;
+    if (t == _i45.MatchOutcome) {
+      return _i45.MatchOutcome.fromJson(data) as T;
     }
-    if (t == _i46.RetentionReport) {
-      return _i46.RetentionReport.fromJson(data) as T;
+    if (t == _i46.PhotoCheck) {
+      return _i46.PhotoCheck.fromJson(data) as T;
     }
-    if (t == _i47.StaffDetail) {
-      return _i47.StaffDetail.fromJson(data) as T;
+    if (t == _i47.PhotoCheckJob) {
+      return _i47.PhotoCheckJob.fromJson(data) as T;
     }
-    if (t == _i48.UserProfile) {
-      return _i48.UserProfile.fromJson(data) as T;
+    if (t == _i48.PhotoCheckRow) {
+      return _i48.PhotoCheckRow.fromJson(data) as T;
+    }
+    if (t == _i49.PhotoCheckStatus) {
+      return _i49.PhotoCheckStatus.fromJson(data) as T;
+    }
+    if (t == _i50.PhotoCheckView) {
+      return _i50.PhotoCheckView.fromJson(data) as T;
+    }
+    if (t == _i51.PhotoMatch) {
+      return _i51.PhotoMatch.fromJson(data) as T;
+    }
+    if (t == _i52.PrivateDetail) {
+      return _i52.PrivateDetail.fromJson(data) as T;
+    }
+    if (t == _i53.ReportMatch) {
+      return _i53.ReportMatch.fromJson(data) as T;
+    }
+    if (t == _i54.ReportMatches) {
+      return _i54.ReportMatches.fromJson(data) as T;
+    }
+    if (t == _i55.ReportView) {
+      return _i55.ReportView.fromJson(data) as T;
+    }
+    if (t == _i56.ResultSet) {
+      return _i56.ResultSet.fromJson(data) as T;
+    }
+    if (t == _i57.RetentionReport) {
+      return _i57.RetentionReport.fromJson(data) as T;
+    }
+    if (t == _i58.StaffDetail) {
+      return _i58.StaffDetail.fromJson(data) as T;
+    }
+    if (t == _i59.UserProfile) {
+      return _i59.UserProfile.fromJson(data) as T;
     }
     if (t == _i1.getType<_i5.AdminItemView?>()) {
       return (data != null ? _i5.AdminItemView.fromJson(data) : null) as T;
@@ -1745,20 +1923,53 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == _i1.getType<_i43.MatchConfirmation?>()) {
       return (data != null ? _i43.MatchConfirmation.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i44.PrivateDetail?>()) {
-      return (data != null ? _i44.PrivateDetail.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i44.MatchNote?>()) {
+      return (data != null ? _i44.MatchNote.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i45.ResultSet?>()) {
-      return (data != null ? _i45.ResultSet.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i45.MatchOutcome?>()) {
+      return (data != null ? _i45.MatchOutcome.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i46.RetentionReport?>()) {
-      return (data != null ? _i46.RetentionReport.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i46.PhotoCheck?>()) {
+      return (data != null ? _i46.PhotoCheck.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i47.StaffDetail?>()) {
-      return (data != null ? _i47.StaffDetail.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i47.PhotoCheckJob?>()) {
+      return (data != null ? _i47.PhotoCheckJob.fromJson(data) : null) as T;
     }
-    if (t == _i1.getType<_i48.UserProfile?>()) {
-      return (data != null ? _i48.UserProfile.fromJson(data) : null) as T;
+    if (t == _i1.getType<_i48.PhotoCheckRow?>()) {
+      return (data != null ? _i48.PhotoCheckRow.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i49.PhotoCheckStatus?>()) {
+      return (data != null ? _i49.PhotoCheckStatus.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i50.PhotoCheckView?>()) {
+      return (data != null ? _i50.PhotoCheckView.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i51.PhotoMatch?>()) {
+      return (data != null ? _i51.PhotoMatch.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i52.PrivateDetail?>()) {
+      return (data != null ? _i52.PrivateDetail.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i53.ReportMatch?>()) {
+      return (data != null ? _i53.ReportMatch.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i54.ReportMatches?>()) {
+      return (data != null ? _i54.ReportMatches.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i55.ReportView?>()) {
+      return (data != null ? _i55.ReportView.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i56.ResultSet?>()) {
+      return (data != null ? _i56.ResultSet.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i57.RetentionReport?>()) {
+      return (data != null ? _i57.RetentionReport.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i58.StaffDetail?>()) {
+      return (data != null ? _i58.StaffDetail.fromJson(data) : null) as T;
+    }
+    if (t == _i1.getType<_i59.UserProfile?>()) {
+      return (data != null ? _i59.UserProfile.fromJson(data) : null) as T;
     }
     if (t == List<_i28.IntakeFlag>) {
       return (data as List).map((e) => deserialize<_i28.IntakeFlag>(e)).toList()
@@ -1767,9 +1978,9 @@ class Protocol extends _i1.SerializationManagerServer {
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
-    if (t == List<_i44.PrivateDetail>) {
+    if (t == List<_i52.PrivateDetail>) {
       return (data as List)
-              .map((e) => deserialize<_i44.PrivateDetail>(e))
+              .map((e) => deserialize<_i52.PrivateDetail>(e))
               .toList()
           as T;
     }
@@ -1808,6 +2019,10 @@ class Protocol extends _i1.SerializationManagerServer {
                     .map((e) => deserialize<_i26.GradeResult>(e))
                     .toList()
               : null)
+          as T;
+    }
+    if (t == List<_i44.MatchNote>) {
+      return (data as List).map((e) => deserialize<_i44.MatchNote>(e)).toList()
           as T;
     }
     if (t == _i1.getType<List<_i28.IntakeFlag>?>()) {
@@ -1849,59 +2064,87 @@ class Protocol extends _i1.SerializationManagerServer {
               .toList()
           as T;
     }
-    if (t == List<_i49.ClaimQueueEntry>) {
+    if (t == List<_i51.PhotoMatch>) {
+      return (data as List).map((e) => deserialize<_i51.PhotoMatch>(e)).toList()
+          as T;
+    }
+    if (t == _i1.getType<List<_i51.PhotoMatch>?>()) {
+      return (data != null
+              ? (data as List)
+                    .map((e) => deserialize<_i51.PhotoMatch>(e))
+                    .toList()
+              : null)
+          as T;
+    }
+    if (t == List<_i48.PhotoCheckRow>) {
       return (data as List)
-              .map((e) => deserialize<_i49.ClaimQueueEntry>(e))
+              .map((e) => deserialize<_i48.PhotoCheckRow>(e))
               .toList()
           as T;
     }
-    if (t == List<_i50.AdminItemView>) {
+    if (t == List<_i53.ReportMatch>) {
       return (data as List)
-              .map((e) => deserialize<_i50.AdminItemView>(e))
+              .map((e) => deserialize<_i53.ReportMatch>(e))
               .toList()
           as T;
     }
-    if (t == List<_i51.AgentToken>) {
-      return (data as List).map((e) => deserialize<_i51.AgentToken>(e)).toList()
+    if (t == List<_i60.ClaimQueueEntry>) {
+      return (data as List)
+              .map((e) => deserialize<_i60.ClaimQueueEntry>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i61.ReportView>) {
+      return (data as List).map((e) => deserialize<_i61.ReportView>(e)).toList()
+          as T;
+    }
+    if (t == List<_i62.AdminItemView>) {
+      return (data as List)
+              .map((e) => deserialize<_i62.AdminItemView>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i63.AgentToken>) {
+      return (data as List).map((e) => deserialize<_i63.AgentToken>(e)).toList()
           as T;
     }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
-    if (t == List<_i52.ClaimView>) {
-      return (data as List).map((e) => deserialize<_i52.ClaimView>(e)).toList()
+    if (t == List<_i64.ClaimView>) {
+      return (data as List).map((e) => deserialize<_i64.ClaimView>(e)).toList()
           as T;
     }
-    if (t == List<_i53.GooglePlacePrediction>) {
+    if (t == List<_i65.GooglePlacePrediction>) {
       return (data as List)
-              .map((e) => deserialize<_i53.GooglePlacePrediction>(e))
+              .map((e) => deserialize<_i65.GooglePlacePrediction>(e))
               .toList()
           as T;
     }
-    if (t == List<_i54.IntakeFlag>) {
-      return (data as List).map((e) => deserialize<_i54.IntakeFlag>(e)).toList()
+    if (t == List<_i66.IntakeFlag>) {
+      return (data as List).map((e) => deserialize<_i66.IntakeFlag>(e)).toList()
           as T;
     }
-    if (t == List<_i55.Item>) {
-      return (data as List).map((e) => deserialize<_i55.Item>(e)).toList() as T;
+    if (t == List<_i67.Item>) {
+      return (data as List).map((e) => deserialize<_i67.Item>(e)).toList() as T;
     }
-    if (t == List<_i56.LossField>) {
-      return (data as List).map((e) => deserialize<_i56.LossField>(e)).toList()
+    if (t == List<_i68.LossField>) {
+      return (data as List).map((e) => deserialize<_i68.LossField>(e)).toList()
           as T;
     }
-    if (t == List<_i57.AgentReportView>) {
+    if (t == List<_i69.AgentReportView>) {
       return (data as List)
-              .map((e) => deserialize<_i57.AgentReportView>(e))
+              .map((e) => deserialize<_i69.AgentReportView>(e))
               .toList()
           as T;
     }
-    if (t == List<_i58.LossReport>) {
-      return (data as List).map((e) => deserialize<_i58.LossReport>(e)).toList()
+    if (t == List<_i70.LossReport>) {
+      return (data as List).map((e) => deserialize<_i70.LossReport>(e)).toList()
           as T;
     }
-    if (t == List<_i59.AgentItemView>) {
+    if (t == List<_i71.AgentItemView>) {
       return (data as List)
-              .map((e) => deserialize<_i59.AgentItemView>(e))
+              .map((e) => deserialize<_i71.AgentItemView>(e))
               .toList()
           as T;
     }
@@ -1958,11 +2201,22 @@ class Protocol extends _i1.SerializationManagerServer {
       _i41.LossReportResult => 'LossReportResult',
       _i42.LossReportState => 'LossReportState',
       _i43.MatchConfirmation => 'MatchConfirmation',
-      _i44.PrivateDetail => 'PrivateDetail',
-      _i45.ResultSet => 'ResultSet',
-      _i46.RetentionReport => 'RetentionReport',
-      _i47.StaffDetail => 'StaffDetail',
-      _i48.UserProfile => 'UserProfile',
+      _i44.MatchNote => 'MatchNote',
+      _i45.MatchOutcome => 'MatchOutcome',
+      _i46.PhotoCheck => 'PhotoCheck',
+      _i47.PhotoCheckJob => 'PhotoCheckJob',
+      _i48.PhotoCheckRow => 'PhotoCheckRow',
+      _i49.PhotoCheckStatus => 'PhotoCheckStatus',
+      _i50.PhotoCheckView => 'PhotoCheckView',
+      _i51.PhotoMatch => 'PhotoMatch',
+      _i52.PrivateDetail => 'PrivateDetail',
+      _i53.ReportMatch => 'ReportMatch',
+      _i54.ReportMatches => 'ReportMatches',
+      _i55.ReportView => 'ReportView',
+      _i56.ResultSet => 'ResultSet',
+      _i57.RetentionReport => 'RetentionReport',
+      _i58.StaffDetail => 'StaffDetail',
+      _i59.UserProfile => 'UserProfile',
       _ => null,
     };
   }
@@ -2058,15 +2312,37 @@ class Protocol extends _i1.SerializationManagerServer {
         return 'LossReportState';
       case _i43.MatchConfirmation():
         return 'MatchConfirmation';
-      case _i44.PrivateDetail():
+      case _i44.MatchNote():
+        return 'MatchNote';
+      case _i45.MatchOutcome():
+        return 'MatchOutcome';
+      case _i46.PhotoCheck():
+        return 'PhotoCheck';
+      case _i47.PhotoCheckJob():
+        return 'PhotoCheckJob';
+      case _i48.PhotoCheckRow():
+        return 'PhotoCheckRow';
+      case _i49.PhotoCheckStatus():
+        return 'PhotoCheckStatus';
+      case _i50.PhotoCheckView():
+        return 'PhotoCheckView';
+      case _i51.PhotoMatch():
+        return 'PhotoMatch';
+      case _i52.PrivateDetail():
         return 'PrivateDetail';
-      case _i45.ResultSet():
+      case _i53.ReportMatch():
+        return 'ReportMatch';
+      case _i54.ReportMatches():
+        return 'ReportMatches';
+      case _i55.ReportView():
+        return 'ReportView';
+      case _i56.ResultSet():
         return 'ResultSet';
-      case _i46.RetentionReport():
+      case _i57.RetentionReport():
         return 'RetentionReport';
-      case _i47.StaffDetail():
+      case _i58.StaffDetail():
         return 'StaffDetail';
-      case _i48.UserProfile():
+      case _i59.UserProfile():
         return 'UserProfile';
     }
     className = _i2.Protocol().getClassNameForObject(data);
@@ -2207,20 +2483,53 @@ class Protocol extends _i1.SerializationManagerServer {
     if (dataClassName == 'MatchConfirmation') {
       return deserialize<_i43.MatchConfirmation>(data['data']);
     }
+    if (dataClassName == 'MatchNote') {
+      return deserialize<_i44.MatchNote>(data['data']);
+    }
+    if (dataClassName == 'MatchOutcome') {
+      return deserialize<_i45.MatchOutcome>(data['data']);
+    }
+    if (dataClassName == 'PhotoCheck') {
+      return deserialize<_i46.PhotoCheck>(data['data']);
+    }
+    if (dataClassName == 'PhotoCheckJob') {
+      return deserialize<_i47.PhotoCheckJob>(data['data']);
+    }
+    if (dataClassName == 'PhotoCheckRow') {
+      return deserialize<_i48.PhotoCheckRow>(data['data']);
+    }
+    if (dataClassName == 'PhotoCheckStatus') {
+      return deserialize<_i49.PhotoCheckStatus>(data['data']);
+    }
+    if (dataClassName == 'PhotoCheckView') {
+      return deserialize<_i50.PhotoCheckView>(data['data']);
+    }
+    if (dataClassName == 'PhotoMatch') {
+      return deserialize<_i51.PhotoMatch>(data['data']);
+    }
     if (dataClassName == 'PrivateDetail') {
-      return deserialize<_i44.PrivateDetail>(data['data']);
+      return deserialize<_i52.PrivateDetail>(data['data']);
+    }
+    if (dataClassName == 'ReportMatch') {
+      return deserialize<_i53.ReportMatch>(data['data']);
+    }
+    if (dataClassName == 'ReportMatches') {
+      return deserialize<_i54.ReportMatches>(data['data']);
+    }
+    if (dataClassName == 'ReportView') {
+      return deserialize<_i55.ReportView>(data['data']);
     }
     if (dataClassName == 'ResultSet') {
-      return deserialize<_i45.ResultSet>(data['data']);
+      return deserialize<_i56.ResultSet>(data['data']);
     }
     if (dataClassName == 'RetentionReport') {
-      return deserialize<_i46.RetentionReport>(data['data']);
+      return deserialize<_i57.RetentionReport>(data['data']);
     }
     if (dataClassName == 'StaffDetail') {
-      return deserialize<_i47.StaffDetail>(data['data']);
+      return deserialize<_i58.StaffDetail>(data['data']);
     }
     if (dataClassName == 'UserProfile') {
-      return deserialize<_i48.UserProfile>(data['data']);
+      return deserialize<_i59.UserProfile>(data['data']);
     }
     if (dataClassName.startsWith('serverpod.')) {
       data['className'] = dataClassName.substring(10);
@@ -2276,12 +2585,14 @@ class Protocol extends _i1.SerializationManagerServer {
         return _i39.LossReport.t;
       case _i43.MatchConfirmation:
         return _i43.MatchConfirmation.t;
-      case _i45.ResultSet:
-        return _i45.ResultSet.t;
-      case _i47.StaffDetail:
-        return _i47.StaffDetail.t;
-      case _i48.UserProfile:
-        return _i48.UserProfile.t;
+      case _i46.PhotoCheck:
+        return _i46.PhotoCheck.t;
+      case _i56.ResultSet:
+        return _i56.ResultSet.t;
+      case _i58.StaffDetail:
+        return _i58.StaffDetail.t;
+      case _i59.UserProfile:
+        return _i59.UserProfile.t;
     }
     return null;
   }
