@@ -23,6 +23,7 @@ abstract class Challenge
     required this.questions,
     this.sealedDetails,
     this.detailSources,
+    this.selection,
     required this.required,
     required this.unverifiable,
     this.answers,
@@ -40,6 +41,7 @@ abstract class Challenge
     required List<String> questions,
     List<String>? sealedDetails,
     List<String>? detailSources,
+    String? selection,
     required int required,
     required bool unverifiable,
     List<String>? answers,
@@ -70,6 +72,7 @@ abstract class Challenge
           : _i3.Protocol().deserialize<List<String>>(
               jsonSerialization['detailSources'],
             ),
+      selection: jsonSerialization['selection'] as String?,
       required: jsonSerialization['required'] as int,
       unverifiable: jsonSerialization['unverifiable'] as bool,
       answers: jsonSerialization['answers'] == null
@@ -112,6 +115,8 @@ abstract class Challenge
 
   List<String>? detailSources;
 
+  String? selection;
+
   int required;
 
   bool unverifiable;
@@ -141,6 +146,7 @@ abstract class Challenge
     List<String>? questions,
     List<String>? sealedDetails,
     List<String>? detailSources,
+    String? selection,
     int? required,
     bool? unverifiable,
     List<String>? answers,
@@ -160,6 +166,7 @@ abstract class Challenge
       'questions': questions.toJson(),
       if (sealedDetails != null) 'sealedDetails': sealedDetails?.toJson(),
       if (detailSources != null) 'detailSources': detailSources?.toJson(),
+      if (selection != null) 'selection': selection,
       'required': required,
       'unverifiable': unverifiable,
       if (answers != null) 'answers': answers?.toJson(),
@@ -217,6 +224,7 @@ class _ChallengeImpl extends Challenge {
     required List<String> questions,
     List<String>? sealedDetails,
     List<String>? detailSources,
+    String? selection,
     required int required,
     required bool unverifiable,
     List<String>? answers,
@@ -232,6 +240,7 @@ class _ChallengeImpl extends Challenge {
          questions: questions,
          sealedDetails: sealedDetails,
          detailSources: detailSources,
+         selection: selection,
          required: required,
          unverifiable: unverifiable,
          answers: answers,
@@ -253,6 +262,7 @@ class _ChallengeImpl extends Challenge {
     List<String>? questions,
     Object? sealedDetails = _Undefined,
     Object? detailSources = _Undefined,
+    Object? selection = _Undefined,
     int? required,
     bool? unverifiable,
     Object? answers = _Undefined,
@@ -273,6 +283,7 @@ class _ChallengeImpl extends Challenge {
       detailSources: detailSources is List<String>?
           ? detailSources
           : this.detailSources?.map((e0) => e0).toList(),
+      selection: selection is String? ? selection : this.selection,
       required: required ?? this.required,
       unverifiable: unverifiable ?? this.unverifiable,
       answers: answers is List<String>?
@@ -322,6 +333,11 @@ class ChallengeUpdateTable extends _i1.UpdateTable<ChallengeTable> {
     List<String>? value,
   ) => _i1.ColumnValue(
     table.detailSources,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> selection(String? value) => _i1.ColumnValue(
+    table.selection,
     value,
   );
 
@@ -395,6 +411,10 @@ class ChallengeTable extends _i1.Table<int?> {
       'detailSources',
       this,
     );
+    selection = _i1.ColumnString(
+      'selection',
+      this,
+    );
     required = _i1.ColumnInt(
       'required',
       this,
@@ -441,6 +461,8 @@ class ChallengeTable extends _i1.Table<int?> {
 
   late final _i1.ColumnSerializable<List<String>> detailSources;
 
+  late final _i1.ColumnString selection;
+
   late final _i1.ColumnInt required;
 
   late final _i1.ColumnBool unverifiable;
@@ -465,6 +487,7 @@ class ChallengeTable extends _i1.Table<int?> {
     questions,
     sealedDetails,
     detailSources,
+    selection,
     required,
     unverifiable,
     answers,

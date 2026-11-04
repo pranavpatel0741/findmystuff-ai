@@ -98,6 +98,72 @@ void main() {
     });
   });
 
+  group('lookalike questions', () {
+    String lookalike(List<Map<String, dynamic>> distinguishing) =>
+        jsonEncode({'distinguishing': distinguishing});
+    List<QuestionKind> kinds(List<ChallengeFeature> f) => [
+      for (final x in f) x.kind,
+    ];
+    final mine = challengeFeatures(attributes: rich.attributes);
+
+    test('a detail other listed items share is asked last', () {
+      final ranked = rankByDistinctiveness(mine, [
+        lookalike([
+          _f('sticker', 'faded concert sticker on the lower back panel'),
+        ]),
+        lookalike([_f('sticker', 'faded concert sticker, lower back')]),
+      ]);
+      expect(kinds(ranked).last, QuestionKind.marking);
+      expect(
+        kinds(selectChallenge(ranked).features),
+        isNot(contains(QuestionKind.marking)),
+        reason: 'four kinds to choose from: the shared one is left out',
+      );
+    });
+
+    test('different details of the same kind are not shared', () {
+      final ranked = rankByDistinctiveness(mine, [
+        lookalike([_f('sticker', 'small rainbow flag sticker on the lid')]),
+      ]);
+      expect(kinds(ranked), kinds(mine));
+    });
+
+    test("the finder's photo of the contents stays first", () {
+      final withInside = challengeFeatures(
+        attributes: rich.attributes,
+        contentsInside: ['black phone charger'],
+      );
+      final ranked = rankByDistinctiveness(withInside, [
+        jsonEncode({
+          'distinguishing': [],
+          'contents_visible': ['black phone charger'],
+        }),
+      ]);
+      expect(ranked.first.kind, QuestionKind.contents);
+      expect(ranked.first.fromFinder, isTrue);
+    });
+
+    test('nothing listed alike: the usual order', () {
+      expect(rankByDistinctiveness(mine, const []), same(mine));
+    });
+
+    test("the model's own kind wins over the feature's words", () {
+      final features = challengeFeatures(
+        attributes: jsonEncode({
+          'distinguishing': [
+            {
+              'kind': 'damage',
+              'feature': 'cutout corner',
+              'detail': 'top right corner bent over',
+              'visibility': 'clear',
+            },
+          ],
+        }),
+      );
+      expect(features.single.kind, QuestionKind.damage);
+    });
+  });
+
   group('sources beyond the photos', () {
     String notes(List<Map<String, dynamic>> reported, {List<String>? inside}) =>
         jsonEncode({

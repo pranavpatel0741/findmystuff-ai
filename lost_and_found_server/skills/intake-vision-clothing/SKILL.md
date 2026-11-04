@@ -1,17 +1,15 @@
 ---
 name: intake-vision-clothing
-description: "What to look for on clothing, hats, scarves and gloves: labels, stains and repairs by location, prints and embroidery."
+description: "What owners remember about clothing, hats, scarves and gloves: prints, patches, damage and where, what is in pockets."
 metadata:
   agent: intake-vision
-  version: "1"
+  version: "2"
   applies-to: "Clothing"
 ---
-Clothing, hats, scarves, gloves. Check:
-- size and care labels you can read
-- stains, holes, pilling, repairs and where
-- prints, logos, embroidery and where they sit
-- items in pockets if visible
-
-Example (photos described in words):
-Photos: grey hoodie, size M label at the neck, white paint stain on the right cuff, embroidered university logo on the chest.
-{"category":["hoodie"],"colours":[{"name":"grey","confidence":0.9}],"material":"cotton","condition":{"wear":"moderate","notes":"paint stain on cuff"},"distinguishing":[{"feature":"stain","detail":"white paint stain on the right cuff","confidence":0.9},{"feature":"embroidery","detail":"embroidered university logo on the chest","confidence":0.85}],"text_visible":[{"text":"M","where":"size label at the neck"}],"contents_visible":[],"uncertain":[],"pii_detected":false,"pii_frames":[]}
+Clothing, hats, scarves, gloves. Check front, back, cuffs, collar and pockets. If present:
+- the print or pattern, and where a logo sits (brand only if the logo is readable)
+- patches, badges or embroidery, and where (marking)
+- a hole, burn, stain, tear or repair, and where (damage)
+- missing or mismatched buttons, a broken zip (other)
+- what you can see in open pockets (contents_visible)
+- a name label or name tape makes its frame personal: never copy the name

@@ -110,7 +110,9 @@ List<ChallengeFeature> challengeFeatures({
     final detail = '${d['detail'] ?? ''}'.trim();
     if (detail.isEmpty) continue;
     add(
-      _kindOf(feature),
+      // The kind the model chose (intake-vision/5 on); older rows are read
+      // from the feature's words.
+      QuestionKind.values.asNameMap()[d['kind']] ?? _kindOf(feature),
       feature.isEmpty ? detail : '$feature: $detail',
       DetailSource.vision,
     );
@@ -220,6 +222,55 @@ QuestionKind _kindOf(String feature) {
     return QuestionKind.writing;
   }
   return QuestionKind.other;
+}
+
+/// Version of [rankByDistinctiveness], recorded with every claim.
+const lookalikeRanking = 'lookalike/1';
+
+/// [features] reordered so that what other listed items of the same kind
+/// also have comes last: their sealed [lookalikeAttributes] (JSON) are
+/// compared kind by kind, and a feature that many of them share proves
+/// little. What the finder photographed inside stays first; ties keep the
+/// usual order. No model is asked.
+List<ChallengeFeature> rankByDistinctiveness(
+  List<ChallengeFeature> features,
+  List<String> lookalikeAttributes,
+) {
+  if (lookalikeAttributes.isEmpty) return features;
+  final others = [
+    for (final a in lookalikeAttributes) challengeFeatures(attributes: a),
+  ];
+  int shared(ChallengeFeature f) => others.where((theirs) {
+    final same = theirs.where((t) => t.kind == f.kind);
+    return same.any(
+      (t) => t.details.any((d) => f.details.any((mine) => _similar(mine, d))),
+    );
+  }).length;
+
+  final counts = {for (final f in features) f.key: shared(f)};
+  final order = {for (final (i, f) in features.indexed) f.key: i};
+  return [...features]..sort((a, b) {
+    if (a.fromFinder != b.fromFinder) return a.fromFinder ? -1 : 1;
+    final byCount = counts[a.key]!.compareTo(counts[b.key]!);
+    return byCount != 0 ? byCount : order[a.key]!.compareTo(order[b.key]!);
+  });
+}
+
+const _stopWords = {
+  'a', 'an', 'and', 'at', 'by', 'for', 'from', 'in', 'is', 'it', 'its', //
+  'near', 'of', 'on', 'or', 'the', 'to', 'with',
+};
+
+Set<String> _words(String s) => {
+  for (final w in s.toLowerCase().split(RegExp(r'[^a-z0-9]+')))
+    if (w.length > 1 && !_stopWords.contains(w)) w,
+};
+
+/// Two details say much the same thing: at least half their words match.
+bool _similar(String a, String b) {
+  final x = _words(a), y = _words(b);
+  if (x.isEmpty || y.isEmpty) return false;
+  return x.intersection(y).length / x.union(y).length >= 0.5;
 }
 
 class ChallengeSelection {

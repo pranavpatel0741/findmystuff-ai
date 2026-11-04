@@ -30,6 +30,35 @@ void main() {
     expect(after.regressionsSince(before).single, contains('grade-damage@2'));
   });
 
+  test('more invented details or never-record hits is a regression', () {
+    EvalReport vision(int invented, int neverHits) => EvalReport(
+      agent: 'intake-vision',
+      model: 'm',
+      prompt: 'intake-vision/5',
+      at: DateTime.utc(2026, 11, 4),
+      skills: {
+        'intake-vision-keys@2': SkillScore(
+          passed: 2,
+          total: 2,
+          invented: invented,
+          neverHits: neverHits,
+        ),
+      },
+    );
+    expect(
+      vision(1, 0).regressionsSince(vision(0, 0)).single,
+      contains('invented'),
+    );
+    expect(
+      vision(0, 1).regressionsSince(vision(0, 0)).single,
+      contains('never-record'),
+    );
+    expect(vision(0, 0).regressionsSince(vision(1, 1)), isEmpty);
+    final back = EvalReport.fromJson(vision(2, 1).toJson());
+    expect(back.skills.values.single.invented, 2);
+    expect(back.skills.values.single.neverHits, 1);
+  });
+
   test('a brand-new skill has nothing to regress from', () {
     final before = report({'grade-damage@1': (3, 3)});
     final after = report({'grade-damage@1': (3, 3), 'grade-new@1': (0, 2)});

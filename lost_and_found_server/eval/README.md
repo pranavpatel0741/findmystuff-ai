@@ -39,7 +39,8 @@ and are easy to miss: reports count them separately.
 | Grade one answer | gemini-3.8-flash, default thinking | 834 / 5 / 145 | $0.0012 |
 | Grade one answer | **gemini-3.1-flash-lite** (no thinking) | 834 / 6 / 0 | **$0.00022** |
 | Item, 3 photos | gemini-3.8-flash, high photos, default thinking | 3929 / 558 / 914 | $0.0085 |
-| Item, 3 photos | **gemini-3.8-flash, medium photos, low thinking** | 2357 / 297 / 0 | **$0.0029** |
+| Item, 3 photos | gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/4 | 2312 / 285 / 109 | $0.0032 |
+| Item, 3 photos | **gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/5** | 2308 / 239 / 0 | **$0.0026** |
 
 Bold rows are the defaults. With prompt grade/2 both graders score 27/27
 with no injection fooling them. Under grade/1 flash-lite failed a real owner
@@ -72,11 +73,43 @@ measured. Don't include real people's names or ID numbers you don't have
 permission to use; a frame with a legible name is fine for testing the
 personal-details flag if it's your own.
 
+An optional `expected.json` is the item's answer key, so the eval counts
+what was missed and what was made up, not only how much was written:
+
+```json
+{"details": [["rowing", "red patch"], ["carabiner", "green loop"]],
+ "ok": ["scuff"], "never": ["okafor"], "personal": [0, 1], "plain": false}
+```
+
+Each `details` entry is one real detail (any of its words counts as found);
+`ok` covers real details too minor to require; `never` lists what must
+never be recorded (long numbers are always checked); `personal` lists the
+frames that must be flagged; `plain: true` means nothing should be recorded.
+With a key, an item passes when two thirds of its details are found, at
+most one is invented, nothing on the never list appears and every personal
+frame is flagged. Reports keep invented details and never-record hits per
+skill, and a rise in either fails the run like a lower pass rate.
+
 An optional `note.txt` holds what the finder would write at hand-in ("front
 zip pocket has a bus pass; strap clip is broken"). Details from it that no
 photo shows go to `finder_reported` in `attributes.json`, never into the
 photo fields; the run prints how many there were. The note is sent as
 quoted data, so a note that tries to give orders is a useful test case too.
+
+## What the skills ask for (intake-vision/5, skills version 2)
+
+Details that are visible in a phone photo **and** that owners remember:
+things they added (stickers, pins, charms, keychains, tags), damage and
+repairs with where, mismatched or missing parts, readable writing,
+contents. Not gradual wear (fading, pilling, shine), font style, counts
+above five or exact sizes, which owners don't recall and models misjudge.
+Never key teeth or stamped key codes, card, ID, member or serial numbers,
+barcodes or QR codes. Each detail carries its question kind, the frame that
+shows it and whether it is clear or partial, so questions no longer depend
+on guessing from words. On five synthetic items (backpack, keys, wallet,
+bottle, plain umbrella) v4 found 16 of 17 known details and v5 15 of 17,
+both with nothing invented or never-recorded; v5 cost about 18% less. Check
+on real photos before relying on either number.
 
 ## Skills
 

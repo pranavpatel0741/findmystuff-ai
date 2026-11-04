@@ -20,6 +20,7 @@ class VisionAttributes {
     required this.uncertain,
     required this.piiFrames,
     this.finderReported = const [],
+    this.sizeEstimate,
   });
 
   final List<String> category;
@@ -40,6 +41,9 @@ class VisionAttributes {
   /// Details from the finder's note that no photo shows, such as what is
   /// in a closed pocket. Kept apart from what the photos showed.
   final List<ReportedDetail> finderReported;
+
+  /// A rough guess at size or capacity, never asked about.
+  final String? sizeEstimate;
 
   bool get piiDetected => piiFrames.isNotEmpty;
 
@@ -68,7 +72,12 @@ class VisionAttributes {
       final value = _text(b['value']);
       final where = _text(b['visible_where']);
       if (value.isNotEmpty && where.isNotEmpty) {
-        brand = Brand(value, _confidence(b['confidence']), where);
+        brand = Brand(
+          value,
+          _confidence(b),
+          where,
+          visibility: _visibilityOf(b),
+        );
       } else if (value.isNotEmpty) {
         // A brand with no visible logo is a guess: drop it, keep the doubt.
         uncertain.add('brand: "$value" not visibly marked');
@@ -90,7 +99,7 @@ class VisionAttributes {
       colours: [
         for (final c in (json['colours'] as List? ?? const []))
           if (c is Map && _text(c['name']).isNotEmpty)
-            Scored(_text(c['name']), _confidence(c['confidence'])),
+            Scored(_text(c['name']), _confidence(c)),
       ],
       brand: brand,
       material: _text(json['material']).isEmpty
@@ -104,16 +113,25 @@ class VisionAttributes {
         for (final d in (json['distinguishing'] as List? ?? const []))
           if (d is Map &&
               _text(d['feature']).isNotEmpty &&
-              _text(d['detail']).isNotEmpty)
+              _text(d['detail']).isNotEmpty &&
+              !_looksPersonal('${d['feature']} ${d['detail']}'))
             Feature(
               _text(d['feature']),
               _text(d['detail']),
-              _confidence(d['confidence']),
+              _confidence(d),
+              kind: _kinds.contains(d['kind']) ? d['kind'] as String : null,
+              frame: switch (d['frame']) {
+                final num f when f >= 0 && f < frameCount => f.toInt(),
+                _ => null,
+              },
+              visibility: _visibilityOf(d),
             ),
       ],
       textVisible: [
         for (final t in (json['text_visible'] as List? ?? const []))
-          if (t is Map && _text(t['text']).isNotEmpty)
+          if (t is Map &&
+              _text(t['text']).isNotEmpty &&
+              !_looksPersonal(_text(t['text'])))
             SeenText(_text(t['text']), _text(t['where'])),
       ],
       contentsVisible: _strings(json['contents_visible']),
@@ -127,6 +145,9 @@ class VisionAttributes {
               !_looksPersonal('${d['feature']} ${d['detail']}'))
             ReportedDetail(_text(d['feature']), _text(d['detail'])),
       ],
+      sizeEstimate: _text(json['size_estimate']).isEmpty
+          ? null
+          : _text(json['size_estimate']),
     );
   }
 
@@ -143,6 +164,7 @@ class VisionAttributes {
     'pii_detected': piiDetected,
     'pii_frames': piiFrames,
     'finder_reported': [for (final d in finderReported) d.toJson()],
+    'size_estimate': ?sizeEstimate,
   };
 
   /// These attributes in the shared canonical form; [place] is where the
@@ -174,26 +196,44 @@ class Scored {
 }
 
 class Brand {
-  Brand(this.value, this.confidence, this.visibleWhere);
+  Brand(this.value, this.confidence, this.visibleWhere, {this.visibility});
   final String value;
   final double confidence;
   final String visibleWhere;
+  final String? visibility;
   Map<String, dynamic> toJson() => {
     'value': value,
     'confidence': confidence,
     'visible_where': visibleWhere,
+    'visibility': ?visibility,
   };
 }
 
+/// One distinguishing detail. [kind] is the question kind the model chose
+/// (prompts from intake-vision/5 on); older rows have none, and the
+/// challenge falls back to reading [feature].
 class Feature {
-  Feature(this.feature, this.detail, this.confidence);
+  Feature(
+    this.feature,
+    this.detail,
+    this.confidence, {
+    this.kind,
+    this.frame,
+    this.visibility,
+  });
   final String feature;
   final String detail;
   final double confidence;
+  final String? kind;
+  final int? frame;
+  final String? visibility;
   Map<String, dynamic> toJson() => {
+    'kind': ?kind,
     'feature': feature,
     'detail': detail,
     'confidence': confidence,
+    'frame': ?frame,
+    'visibility': ?visibility,
   };
 }
 
@@ -219,7 +259,27 @@ List<String> _strings(Object? v) => [
     if (_text(s).isNotEmpty) _text(s),
 ];
 
-double _confidence(Object? v) => v is num ? v.toDouble().clamp(0.0, 1.0) : 0.0;
+/// The kinds a distinguishing detail can be asked about (QuestionKind
+/// names; writing, brand and contents have fields of their own).
+const _kinds = {'marking', 'attachment', 'damage', 'other'};
+
+/// How sure a field is, 0 to 1. Prompts from intake-vision/5 on say how
+/// clearly a detail shows instead of guessing a number; stored rows keep a
+/// number either way, so older readers and rules keep working.
+double _confidence(Map<dynamic, dynamic> field) =>
+    switch (field['visibility']) {
+      'clear' => 0.9,
+      'partial' => 0.5,
+      _ => switch (field['confidence']) {
+        final num c => c.toDouble().clamp(0.0, 1.0),
+        _ => 0.0,
+      },
+    };
+
+String? _visibilityOf(Map<dynamic, dynamic> field) =>
+    const {'clear', 'partial'}.contains(field['visibility'])
+    ? field['visibility'] as String
+    : null;
 
 /// An email address, or a run of digits as long as a phone or ID number.
 /// The prompt tells the model never to copy these from the note; this

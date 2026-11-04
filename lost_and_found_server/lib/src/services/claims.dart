@@ -39,11 +39,21 @@ class Claims {
     }
 
     final sealed = await sealedSummaryFor(_session, itemId);
+    // Details other listed items of the same kind share are asked last: a
+    // navy backpack's colour proves nothing when five are listed.
+    final lookalikes = await listedLookalikes(
+      _session,
+      category: context.category,
+      excluding: itemId,
+    );
     final selection = selectChallenge(
-      challengeFeatures(
-        attributes: sealed?.attributes,
-        contentsInside: sealed?.contentsInside,
-        added: staffAdded(sealed?.staffDetails ?? const []),
+      rankByDistinctiveness(
+        challengeFeatures(
+          attributes: sealed?.attributes,
+          contentsInside: sealed?.contentsInside,
+          added: staffAdded(sealed?.staffDetails ?? const []),
+        ),
+        lookalikes,
       ),
       previous: context.previousSelections,
     );
@@ -53,6 +63,7 @@ class Claims {
       questions: selection.questions,
       sealedDetails: selection.details,
       detailSources: selection.sources,
+      selection: '$lookalikeRanking, ${lookalikes.length} similar items',
       required: selection.required,
       unverifiable: selection.unverifiable,
     );

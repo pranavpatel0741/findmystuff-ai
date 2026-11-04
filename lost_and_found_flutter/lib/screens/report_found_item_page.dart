@@ -140,8 +140,9 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                 const SizedBox(height: AppTheme.spaceXS),
                 Text(
                   '${ReportFoundItemPage.minPhotos} to '
-                  '${ReportFoundItemPage.maxPhotos} photos. Include one where '
-                  'no name, address or ID card can be read.',
+                  '${ReportFoundItemPage.maxPhotos} photos: a close-up of any '
+                  'sticker, mark or damage, and one where no name, address or '
+                  'ID card can be read.',
                   style: text.bodyMedium?.copyWith(
                     color: AppTheme.textSecondary,
                   ),
