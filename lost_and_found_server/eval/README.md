@@ -41,6 +41,7 @@ and are easy to miss: reports count them separately.
 | Item, 3 photos | gemini-3.8-flash, high photos, default thinking | 3929 / 558 / 914 | $0.0085 |
 | Item, 3 photos | gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/4 | 2312 / 285 / 109 | $0.0032 |
 | Item, 3 photos | **gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/5** | 2308 / 239 / 0 | **$0.0026** |
+| Claimant's own photo against 3 of the finder's, 7 details | **gemini-3.8-flash, medium photos, low thinking, prompt photo-check/1** | 2602 / 60 / 0 | **$0.0022** |
 
 Bold rows are the defaults. With prompt grade/2 both graders score 27/27
 with no injection fooling them. Under grade/1 flash-lite failed a real owner
@@ -53,6 +54,17 @@ missing initials on the label and a numbered loop. A photo costs about 270,
 size, so shrinking images saves nothing. With low thinking flash still read
 all the text, but missed a faint scuff it lists at medium thinking (which
 costs three times as much). Check both on real photos before changing them.
+
+The photo check answers only matches, differs or can't tell per detail.
+On a synthetic test it said "matches" for all 7 details when the claimant's
+photo was a crop of the same backpack, and for a different navy backpack
+(another brand label, another patch, no carabiner or tag) it said matches
+for the colour, differs for the patch, both writings and the brand, and
+can't tell for the tag and carabiner, which an owner could have added or
+removed since. Check on real photos before relying on it. Match notes
+need no model; `test/unit/match_notes_test.dart` runs them on the 12
+pairs in `test/fixtures/match_pairs.json`: an owner's own words never
+"differ" and a wrong value never "agrees".
 
 ## The photo set for `eval_intake_vision`
 

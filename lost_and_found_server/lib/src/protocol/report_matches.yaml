@@ -1,0 +1,6 @@
+# A loss report and every item it was shown, newest search first.
+# Admin-only.
+class: ReportMatches
+fields:
+  report: ReportView
+  items: List<ReportMatch>

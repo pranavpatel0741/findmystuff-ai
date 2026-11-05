@@ -1,0 +1,11 @@
+# The only answers the photo check gives for one detail on record. No
+# summary and no score: staff weigh the rows themselves.
+enum: PhotoMatch
+serialized: byName
+values:
+  # The claimant's photo clearly shows the same thing.
+  - matches
+  # The photo clearly shows that part, and it is different.
+  - differs
+  # Not visible, too small, or unsure.
+  - cantTell

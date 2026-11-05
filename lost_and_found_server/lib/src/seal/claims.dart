@@ -41,6 +41,7 @@ class ClaimRecord {
     required this.item,
     required this.sealed,
     required this.report,
+    this.photoCheck,
   });
 
   final Claim claim;
@@ -48,6 +49,27 @@ class ClaimRecord {
   final Item item;
   final ItemSealed? sealed;
   final LossReport report;
+
+  /// The claimant's own photo, checked against the record, if they added
+  /// one. Never the photo itself.
+  final PhotoCheck? photoCheck;
+}
+
+/// What the background photo check of a claim compares: the claimant's
+/// photo, the item's sharp photos and its sealed record. Server-internal;
+/// none of it is ever returned to a client (I5).
+class PhotoCheckInput {
+  PhotoCheckInput({
+    required this.check,
+    required this.ownerPhoto,
+    required this.itemPhotos,
+    required this.sealed,
+  });
+
+  final PhotoCheck check;
+  final Uint8List ownerPhoto;
+  final List<Uint8List> itemPhotos;
+  final SealedSummary? sealed;
 }
 
 /// Claim states a person still has to act on.
@@ -132,6 +154,13 @@ extension ClaimStore on ScopedSession {
           item.type != ItemType.found ||
           item.status != ItemStatus.active) {
         throw ClaimRejected(reason: 'That item can’t be claimed now.');
+      }
+      // The finder has seen the item and could photograph or describe it:
+      // their claim would prove nothing.
+      if (item.reporterId == _me) {
+        throw ClaimRejected(
+          reason: 'You handed this item in, so you can’t claim it.',
+        );
       }
       final prior = await Claim.db.findFirstRow(
         _session,
@@ -263,6 +292,69 @@ extension ClaimStore on ScopedSession {
         transaction: transaction,
       );
     });
+  }
+
+  /// Adds the caller's own old photo of the item to their claim [claimId],
+  /// for staff to weigh against the record. One per claim, before a
+  /// decision. The photo goes to private storage and never leaves the
+  /// server; [takenAt] is what its own data says.
+  Future<PhotoCheck> addOwnerPhoto(
+    int claimId,
+    Uint8List photo, {
+    DateTime? takenAt,
+  }) async {
+    final own = await ownClaim(claimId);
+    if (own == null) {
+      throw ClaimRejected(reason: 'That claim isn’t yours.');
+    }
+    if (!_openClaimStates.contains(own.claim.status)) {
+      throw ClaimRejected(reason: 'This claim has already been decided.');
+    }
+    Future<bool> hasPhoto() async =>
+        await PhotoCheck.db.findFirstRow(
+          _session,
+          where: (t) => t.claimId.equals(claimId),
+        ) !=
+        null;
+    const already = 'This claim already has a photo.';
+    if (await hasPhoto()) throw ClaimRejected(reason: already);
+
+    final key = (await _storeSharpImages(
+      _session,
+      [photo],
+      folder: 'claims',
+    )).single;
+    try {
+      return await _session.db.transaction((transaction) async {
+        final check = await PhotoCheck.db.insertRow(
+          _session,
+          PhotoCheck(
+            claimId: claimId,
+            photoKey: key,
+            takenAt: takenAt,
+            addedAt: DateTime.now().toUtc(),
+            status: PhotoCheckStatus.pending,
+          ),
+          transaction: transaction,
+        );
+        await _audit(
+          _session,
+          'claim',
+          claimId,
+          own.claim.status.name,
+          own.claim.status.name,
+          _me,
+          reason: 'owner photo added',
+          transaction: transaction,
+        );
+        return check;
+      });
+    } catch (_) {
+      await _session.storage.deleteFile(storageId: _sealedStorage, path: key);
+      // Two sent at once: the unique claim index kept the first.
+      if (await hasPhoto()) throw ClaimRejected(reason: already);
+      rethrow;
+    }
   }
 
   Future<OwnClaim> _own(Claim claim) async {
@@ -476,12 +568,113 @@ extension ClaimStore on ScopedSession {
       where: (t) => t.itemId.equals(claim.itemId),
     );
     final report = await LossReport.db.findById(_session, claim.reportId);
+    final photoCheck = await PhotoCheck.db.findFirstRow(
+      _session,
+      where: (t) => t.claimId.equals(claim.id!),
+    );
     return ClaimRecord(
       claim: claim,
       challenge: challenge!,
       item: item!,
       sealed: sealed,
       report: report!,
+      photoCheck: photoCheck,
+    );
+  }
+}
+
+/// What the pending photo check of claim [claimId] compares, with up to
+/// [maxItemPhotos] of the item's sharp photos. Null when there is nothing
+/// left to check: no pending check, or its photo was purged meanwhile.
+Future<PhotoCheckInput?> photoCheckInput(
+  Session session,
+  int claimId, {
+  int maxItemPhotos = 3,
+}) async {
+  final check = await PhotoCheck.db.findFirstRow(
+    session,
+    where: (t) =>
+        t.claimId.equals(claimId) & t.status.equals(PhotoCheckStatus.pending),
+  );
+  final key = check?.photoKey;
+  if (check == null || key == null) return null;
+  final claim = await Claim.db.findById(session, claimId);
+  final owner = await session.storage.retrieveFile(
+    storageId: _sealedStorage,
+    path: key,
+  );
+  if (claim == null || owner == null) return null;
+  return PhotoCheckInput(
+    check: check,
+    ownerPhoto: owner.buffer.asUint8List(
+      owner.offsetInBytes,
+      owner.lengthInBytes,
+    ),
+    itemPhotos: [
+      for (final data in (await sealedPhotos(
+        session,
+        claim.itemId,
+      )).take(maxItemPhotos))
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    ],
+    sealed: await sealedSummaryFor(session, claim.itemId),
+  );
+}
+
+/// Records how the claimant's photo compared with each of [details].
+Future<void> recordPhotoCheck(
+  Session session,
+  int claimId, {
+  required List<String> details,
+  required List<PhotoMatch> results,
+  required String model,
+  required String prompt,
+}) async {
+  await PhotoCheck.db.updateWhere(
+    session,
+    columnValues: (t) => [
+      t.status(PhotoCheckStatus.done),
+      t.details(details),
+      t.results(results),
+      t.model(model),
+      t.prompt(prompt),
+      t.checkedAt(DateTime.now().toUtc()),
+    ],
+    where: (t) =>
+        t.claimId.equals(claimId) & t.status.equals(PhotoCheckStatus.pending),
+  );
+}
+
+/// The photo check of claim [claimId] could not run: staff decide without
+/// it.
+Future<void> failPhotoCheck(Session session, int claimId) async {
+  await PhotoCheck.db.updateWhere(
+    session,
+    columnValues: (t) => [
+      t.status(PhotoCheckStatus.failed),
+      t.checkedAt(DateTime.now().toUtc()),
+    ],
+    where: (t) =>
+        t.claimId.equals(claimId) & t.status.equals(PhotoCheckStatus.pending),
+  );
+}
+
+/// Deletes the claimants' own photos on [claimIds], keeping what the check
+/// found (I6).
+Future<void> _purgeOwnerPhotos(Session session, Set<int> claimIds) async {
+  if (claimIds.isEmpty) return;
+  final checks = await PhotoCheck.db.find(
+    session,
+    where: (t) => t.claimId.inSet(claimIds) & t.photoKey.notEquals(null),
+  );
+  for (final check in checks) {
+    await session.storage.deleteFile(
+      storageId: _sealedStorage,
+      path: check.photoKey!,
+    );
+    await PhotoCheck.db.updateRow(
+      session,
+      check.copyWith(photoKey: null, purgedAt: DateTime.now().toUtc()),
     );
   }
 }

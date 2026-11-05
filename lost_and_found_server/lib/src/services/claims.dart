@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart'
@@ -8,6 +9,9 @@ import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'agents/grade/grade_agent.dart';
 import 'challenge.dart';
+import 'match_notes.dart';
+import 'photo.dart';
+import 'photo_check_call.dart';
 
 /// Ownership claims: the claimant's side (open, answer) and the admin's
 /// (evidence packet, signed decision). No score, threshold or model output
@@ -145,6 +149,23 @@ class Claims {
     return _view(own.claim.copyWith(status: status), own.category);
   }
 
+  /// Adds the caller's own old photo of the item to their claim [claimId]
+  /// and queues it to be checked against the record. Optional, one per
+  /// claim, any time before a decision. Only staff see what it showed; the
+  /// claimant learns nothing from it.
+  Future<void> addOwnerPhoto(int claimId, Uint8List photo) async {
+    await _claimant.addOwnerPhoto(
+      claimId,
+      photo,
+      takenAt: photoTakenAt(photo),
+    );
+    await _session.serverpod.futureCallWithDelay(
+      PhotoCheckCall.callName,
+      PhotoCheckJob(claimId: claimId, attempt: 0),
+      Duration.zero,
+    );
+  }
+
   /// The features of item [itemId] as they are now, for a claim opened
   /// before each claim kept its own copy.
   Future<Map<String, ChallengeFeature>> _rebuiltFeatures(int itemId) async {
@@ -199,6 +220,7 @@ class Claims {
   Future<EvidencePacket> packet(int claimId) async {
     final record = await _record(claimId);
     final evidence = _evidence(record);
+    final notes = await _matchNotes(record);
     final account = await EmailAccount.db.findFirstRow(
       _session,
       where: (t) => t.authUserId.equals(record.claim.claimantId),
@@ -229,6 +251,51 @@ class Claims {
       contentsMatched: evidence.contentsMatched,
       tier: tier,
       tierReason: tierReason,
+      photoCheck: _photoCheck(record),
+      matchNotes: notes,
+    );
+  }
+
+  /// What the claimant's loss report said, set against the item's record.
+  Future<List<MatchNote>> _matchNotes(ClaimRecord record) async {
+    final item = record.item;
+    final sealed = (await _admin.sealedFor({item.id!}))[item.id!];
+    return compareFields(
+      record.report.fields,
+      itemRecord(
+        tap: item.category,
+        location: item.location,
+        foundAt: item.dateLostFound,
+        attributes: sealed?.attributes,
+        contentsInside: sealed?.contentsInside ?? const [],
+        added: staffAdded(sealed?.staffDetails ?? const []),
+      ),
+      lostAt: record.report.lostAt,
+    );
+  }
+
+  static PhotoCheckView? _photoCheck(ClaimRecord record) {
+    final check = record.photoCheck;
+    if (check == null) return null;
+    final taken = check.takenAt;
+    String day(DateTime d) => d.toIso8601String().substring(0, 10);
+    final handedIn = day(record.item.dateLostFound);
+    return PhotoCheckView(
+      status: check.status,
+      addedAt: check.addedAt,
+      takenAt: taken,
+      takenNote: taken == null
+          ? 'The photo carries no date.'
+          : 'Taken ${day(taken)} by the photo’s own data, which anyone can '
+                'edit; the item was handed in $handedIn.',
+      rows: [
+        for (final (i, detail) in (check.details ?? const <String>[]).indexed)
+          PhotoCheckRow(
+            detail: detail,
+            result: check.results?.elementAtOrNull(i) ?? PhotoMatch.cantTell,
+          ),
+      ],
+      purged: check.purgedAt != null,
     );
   }
 
@@ -259,16 +326,44 @@ class Claims {
         reason: 'Give a reason for releasing on weak evidence.',
       );
     }
-    final transcript = jsonEncode([
-      for (final a in evidence.answers)
-        {
-          'question': a.question,
-          'sealed_detail': a.sealedDetail,
-          'source': a.source,
-          'answer': a.answer,
-          'result': a.result.name,
+    // What the signer had in front of them, as it was.
+    final photo = _photoCheck(record);
+    final transcript = jsonEncode({
+      'answers': [
+        for (final a in evidence.answers)
+          {
+            'question': a.question,
+            'sealed_detail': a.sealedDetail,
+            'source': a.source,
+            'answer': a.answer,
+            'result': a.result.name,
+          },
+      ],
+      if (photo != null)
+        'photo_check': {
+          'status': photo.status.name,
+          'taken_at': photo.takenAt?.toIso8601String(),
+          'model': record.photoCheck?.model,
+          'prompt': record.photoCheck?.prompt,
+          'rows': [
+            for (final r in photo.rows)
+              {'detail': r.detail, 'result': r.result.name},
+          ],
         },
-    ]);
+      'match_notes': {
+        'rules': matchNotesVersion,
+        'notes': [
+          for (final n in await _matchNotes(record))
+            {
+              'field': n.field,
+              'said': n.said,
+              'sure': n.sure,
+              'outcome': n.outcome.name,
+              'on_record': n.onRecord,
+            },
+        ],
+      },
+    });
     await _admin.decide(
       record,
       release: release,

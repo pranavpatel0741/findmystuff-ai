@@ -595,12 +595,13 @@ const _publicStorage = 'public';
 
 Future<List<String>> _storeSharpImages(
   Session session,
-  List<Uint8List> images,
-) async {
+  List<Uint8List> images, {
+  String folder = 'items',
+}) async {
   final batch = const Uuid().v4();
   final keys = <String>[];
   for (final (i, image) in images.indexed) {
-    final key = 'items/$batch/$i.jpg';
+    final key = '$folder/$batch/$i.jpg';
     await session.storage.storeFile(
       storageId: _sealedStorage,
       path: key,

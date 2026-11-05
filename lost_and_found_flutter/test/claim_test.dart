@@ -55,4 +55,33 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('an old photo is optional, and said to be seen by staff only', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ChallengeView(claimId: 1, questions: questions, unverifiable: false),
+    );
+    expect(find.text('Have an old photo of it? (optional)'), findsOneWidget);
+    expect(find.textContaining('Only staff see it'), findsOneWidget);
+    expect(find.text('Send answers'), findsOneWidget);
+  });
+
+  testWidgets('with nothing to answer, a photo can still go to staff', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ChallengeView(claimId: 1, questions: [], unverifiable: true),
+    );
+    expect(find.text('Have an old photo of it? (optional)'), findsOneWidget);
+    final send = find.widgetWithText(OutlinedButton, 'Send photo to staff');
+    expect(send, findsOneWidget);
+    expect(
+      tester.widget<OutlinedButton>(send).onPressed,
+      isNull,
+      reason: 'nothing to send until a photo is picked',
+    );
+  });
 }

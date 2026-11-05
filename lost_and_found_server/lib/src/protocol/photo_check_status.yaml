@@ -1,0 +1,9 @@
+# Where the check of a claimant's own photo stands.
+enum: PhotoCheckStatus
+serialized: byName
+values:
+  # Queued; runs in the background.
+  - pending
+  - done
+  # Gave up after retries. Staff decide without it.
+  - failed

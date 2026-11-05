@@ -407,6 +407,36 @@ class Endpoints extends _i1.EndpointDispatch {
                 params['claimId'],
               ),
         ),
+        'openReports': _i1.MethodConnector(
+          name: 'openReports',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _i4.AdminEndpoint).openReports(
+                session,
+              ),
+        ),
+        'reportMatches': _i1.MethodConnector(
+          name: 'reportMatches',
+          params: {
+            'reportId': _i1.ParameterDescription(
+              name: 'reportId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['admin'] as _i4.AdminEndpoint).reportMatches(
+                    session,
+                    params['reportId'],
+                  ),
+        ),
         'overview': _i1.MethodConnector(
           name: 'overview',
           params: {},
@@ -716,6 +746,31 @@ class Endpoints extends _i1.EndpointDispatch {
                     session,
                     params['claimId'],
                     params['answers'],
+                  ),
+        ),
+        'addOwnerPhoto': _i1.MethodConnector(
+          name: 'addOwnerPhoto',
+          params: {
+            'claimId': _i1.ParameterDescription(
+              name: 'claimId',
+              type: _i1.getType<int>(),
+              nullable: false,
+            ),
+            'photo': _i1.ParameterDescription(
+              name: 'photo',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['claim'] as _i6.ClaimEndpoint).addOwnerPhoto(
+                    session,
+                    params['claimId'],
+                    params['photo'],
                   ),
         ),
         'myChallenge': _i1.MethodConnector(

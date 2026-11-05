@@ -109,6 +109,31 @@ class ApiService {
   Future<ClaimView> answerChallenge(int claimId, List<String> answers) =>
       client.claim.answerChallenge(claimId, answers);
 
+  /// Adds the claimant's own old photo of the item to their claim. Only
+  /// staff see what it showed.
+  Future<void> addOwnerPhoto(int claimId, XFile photo) async =>
+      client.claim.addOwnerPhoto(claimId, await _ownerPhotoBase64(photo));
+
+  /// The largest photo the server takes.
+  static const _maxPhotoBytes = 4 * 1024 * 1024;
+
+  /// The original file when it fits, so it keeps the date it was taken;
+  /// otherwise a smaller copy that keeps the photo's own data.
+  Future<String> _ownerPhotoBase64(XFile photo) async {
+    final bytes = await photo.readAsBytes();
+    if (bytes.length <= _maxPhotoBytes) return base64Encode(bytes);
+    final image = img.decodeImage(bytes);
+    if (image == null) {
+      throw ClaimRejected(reason: 'That photo couldn’t be read.');
+    }
+    final smaller = img.copyResize(
+      image,
+      width: image.width >= image.height ? 2048 : null,
+      height: image.height > image.width ? 2048 : null,
+    )..exif = image.exif;
+    return base64Encode(img.encodeJpg(smaller, quality: 85));
+  }
+
   Future<List<ClaimView>> myClaims() => client.claim.myClaims();
 
   /// The questions of a claim still waiting for answers.
@@ -121,6 +146,12 @@ class ApiService {
 
   Future<EvidencePacket> evidencePacket(int claimId) =>
       client.admin.evidencePacket(claimId);
+
+  Future<List<ReportView>> openReports() => client.admin.openReports();
+
+  /// A loss report and the items it was shown, with match notes.
+  Future<ReportMatches> reportMatches(int reportId) =>
+      client.admin.reportMatches(reportId);
 
   Future<void> releaseClaim(
     int claimId, {

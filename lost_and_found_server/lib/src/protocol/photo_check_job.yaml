@@ -1,0 +1,7 @@
+# Work queued for the background photo check after a claimant adds a photo.
+class: PhotoCheckJob
+serverOnly: true
+fields:
+  claimId: int
+  # Retries so far; the check gives up after a few.
+  attempt: int

@@ -92,15 +92,7 @@ class IntakeVisionAgent {
     ];
   }
 
-  Map<String, dynamic> _image(Uint8List photo) => {
-    'inline_data': {'mime_type': _mimeType(photo), 'data': base64Encode(photo)},
-    'media_resolution': {'level': resolution.apiValue},
-  };
-
-  static String _mimeType(Uint8List bytes) =>
-      bytes.length > 1 && bytes[0] == 0x89 && bytes[1] == 0x50
-      ? 'image/png'
-      : 'image/jpeg';
+  Map<String, dynamic> _image(Uint8List photo) => imagePart(photo, resolution);
 }
 
 /// The intake-vision skill for [category], or the general one for a

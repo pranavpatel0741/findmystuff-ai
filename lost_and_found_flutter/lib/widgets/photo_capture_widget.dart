@@ -10,11 +10,16 @@ class PhotoCaptureWidget extends StatefulWidget {
   final Function(List<XFile>) onPhotosChanged;
   final List<XFile>? initialPhotos;
 
+  /// Picks the file as it is, without resizing, which would drop the date
+  /// it was taken.
+  final bool keepOriginal;
+
   const PhotoCaptureWidget({
     super.key,
     this.maxPhotos = 4,
     required this.onPhotosChanged,
     this.initialPhotos,
+    this.keepOriginal = false,
   });
 
   @override
@@ -53,12 +58,14 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
     }
 
     try {
-      final XFile? image = await _picker.pickImage(
-        source: source,
-        maxWidth: 1920,
-        maxHeight: 1920,
-        imageQuality: 85,
-      );
+      final XFile? image = widget.keepOriginal
+          ? await _picker.pickImage(source: source)
+          : await _picker.pickImage(
+              source: source,
+              maxWidth: 1920,
+              maxHeight: 1920,
+              imageQuality: 85,
+            );
 
       if (image != null) {
         setState(() {

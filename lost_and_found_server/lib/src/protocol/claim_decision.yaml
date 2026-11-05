@@ -11,7 +11,9 @@ fields:
   tier: int
   # The admin saw possession proof in person (tier 4).
   possessionProof: bool
-  # Questions, answers and per-question results as signed, in JSON.
+  # What the signer saw, in JSON: each question, answer and result, the
+  # photo check and the match notes ("answers", "photo_check",
+  # "match_notes"). Decisions signed before M10b hold the answers list only.
   transcript: String
   reason: String?
 indexes:

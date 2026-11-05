@@ -180,8 +180,9 @@ Future<List<LossReport>> markAlerted(
   );
 }
 
-/// Deletes an item's photos (sharp, contents and blurred) and its sealed
-/// detail, keeping the item row and every claim record (I6).
+/// Deletes an item's photos (sharp, contents and blurred), its sealed
+/// detail and the photos claimants added to their claims on it, keeping the
+/// item row and every claim record (I6).
 Future<void> purgeItemData(
   Session session,
   Item item, {
@@ -214,6 +215,11 @@ Future<void> purgeItemData(
     session,
     where: (t) => t.itemId.equals(item.id!),
   );
+  final claims = await Claim.db.find(
+    session,
+    where: (t) => t.itemId.equals(item.id!),
+  );
+  await _purgeOwnerPhotos(session, {for (final c in claims) c.id!});
   final purged = await Item.db.updateById(
     session,
     item.id!,
@@ -251,13 +257,19 @@ Future<List<Item>> releasedBefore(Session session, DateTime before) async {
   );
 }
 
-/// Deletes a loss report's photo and search vectors, closing it if it is
-/// still open. The report itself and its result sets stay (I6).
+/// Deletes a loss report's photo and search vectors, and the photos its
+/// seeker added to claims made from it, closing it if it is still open.
+/// The report itself and its result sets stay (I6).
 Future<void> purgeLossReport(Session session, LossReport report) async {
   final key = report.photoKey;
   if (key != null) {
     await session.storage.deleteFile(storageId: _sealedStorage, path: key);
   }
+  final claims = await Claim.db.find(
+    session,
+    where: (t) => t.reportId.equals(report.id!),
+  );
+  await _purgeOwnerPhotos(session, {for (final c in claims) c.id!});
   final now = DateTime.now().toUtc();
   final purged = await LossReport.db.updateById(
     session,
@@ -502,6 +514,42 @@ extension Console on ScopedSession {
     return LossReport.db.find(
       _session,
       where: (t) => t.state.equals(LossReportState.open),
+      orderBy: (t) => t.filedAt,
+      orderDescending: true,
+    );
+  }
+
+  Future<LossReport?> lossReport(int reportId) async {
+    _requireAdmin('loss_report');
+    return LossReport.db.findById(_session, reportId);
+  }
+
+  /// What [reportIds] were shown, every search, newest first.
+  Future<List<ResultSet>> resultSetsFor(Set<int> reportIds) async {
+    _requireAdmin('result_set');
+    if (reportIds.isEmpty) return [];
+    return ResultSet.db.find(
+      _session,
+      where: (t) => t.reportId.inSet(reportIds),
+      orderBy: (t) => t.shownAt,
+      orderDescending: true,
+    );
+  }
+
+  Future<List<Item>> foundItemsById(Set<int> itemIds) async {
+    _requireAdmin('items');
+    if (itemIds.isEmpty) return [];
+    return Item.db.find(
+      _session,
+      where: (t) => t.id.inSet(itemIds) & t.type.equals(ItemType.found),
+    );
+  }
+
+  Future<List<Claim>> claimsFromReport(int reportId) async {
+    _requireAdmin('claims');
+    return Claim.db.find(
+      _session,
+      where: (t) => t.reportId.equals(reportId),
     );
   }
 

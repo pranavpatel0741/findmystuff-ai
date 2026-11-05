@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import '../widgets/photo_capture_widget.dart';
 
 /// The claimant's questions. Open-ended, answered once. Afterwards the
 /// claimant learns only "submitted" or "could not be verified", never which
 /// answers were right.
+///
+/// They can also add an old photo of their own item. Only staff see how it
+/// compared, so it tells the claimant nothing about the item.
 class ChallengePage extends StatefulWidget {
   const ChallengePage({super.key, required this.challenge});
 
@@ -23,6 +28,10 @@ class _ChallengePageState extends State<ChallengePage> {
   ];
   bool _sending = false;
   ClaimView? _outcome;
+  XFile? _ownerPhoto;
+
+  /// What happened to the photo, shown with the outcome.
+  String? _photoNote;
 
   @override
   void dispose() {
@@ -43,7 +52,13 @@ class _ChallengePageState extends State<ChallengePage> {
         widget.challenge.claimId,
         [for (final c in _answers) c.text.trim()],
       );
-      if (mounted) setState(() => _outcome = outcome);
+      final note = await _sendPhoto();
+      if (mounted) {
+        setState(() {
+          _outcome = outcome;
+          _photoNote = note;
+        });
+      }
     } on ClaimRejected catch (e) {
       _show(e.reason);
     } catch (_) {
@@ -52,6 +67,54 @@ class _ChallengePageState extends State<ChallengePage> {
       if (mounted) setState(() => _sending = false);
     }
   }
+
+  /// Sends the chosen photo, if any. Answers already sent stay sent: a
+  /// photo that fails says so and can be tried again.
+  Future<String?> _sendPhoto() async {
+    final photo = _ownerPhoto;
+    if (photo == null) return null;
+    try {
+      await ApiService().addOwnerPhoto(widget.challenge.claimId, photo);
+      _ownerPhoto = null;
+      return 'Your photo was sent to staff.';
+    } on ClaimRejected catch (e) {
+      return 'The photo couldn’t be added: ${e.reason}';
+    } catch (_) {
+      return 'The photo couldn’t be added. Try again.';
+    }
+  }
+
+  Future<void> _sendPhotoOnly() async {
+    setState(() => _sending = true);
+    final note = await _sendPhoto();
+    if (mounted) {
+      setState(() {
+        _photoNote = note;
+        _sending = false;
+      });
+    }
+  }
+
+  Widget _photoSection(TextTheme text) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('Have an old photo of it? (optional)', style: text.titleMedium),
+      const SizedBox(height: AppTheme.spaceXS),
+      Text(
+        'One you took before you lost it, from your camera roll. Only staff '
+        'see it. It helps them check your claim, and is deleted with your '
+        'report.',
+        style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
+      ),
+      const SizedBox(height: AppTheme.spaceSM),
+      PhotoCaptureWidget(
+        maxPhotos: 1,
+        keepOriginal: true,
+        onPhotosChanged: (photos) =>
+            setState(() => _ownerPhoto = photos.firstOrNull),
+      ),
+    ],
+  );
 
   void _show(String message) => ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(content: Text(message), backgroundColor: Colors.red),
@@ -89,6 +152,23 @@ class _ChallengePageState extends State<ChallengePage> {
                         style: text.titleMedium,
                         textAlign: TextAlign.center,
                       ),
+                      if (_photoNote case final note?) ...[
+                        const SizedBox(height: AppTheme.spaceMD),
+                        Text(note, textAlign: TextAlign.center),
+                      ],
+                      // Nothing to answer: the photo can still go to staff.
+                      if (outcome == null &&
+                          _photoNote != 'Your photo was sent to staff.') ...[
+                        const SizedBox(height: AppTheme.spaceLG),
+                        _photoSection(text),
+                        const SizedBox(height: AppTheme.spaceSM),
+                        OutlinedButton(
+                          onPressed: _sending || _ownerPhoto == null
+                              ? null
+                              : _sendPhotoOnly,
+                          child: const Text('Send photo to staff'),
+                        ),
+                      ],
                       const SizedBox(height: AppTheme.spaceLG),
                       ElevatedButton(
                         onPressed: () => context.go('/my-reports'),
@@ -118,6 +198,8 @@ class _ChallengePageState extends State<ChallengePage> {
                         ),
                         const SizedBox(height: AppTheme.spaceLG),
                       ],
+                      _photoSection(text),
+                      const SizedBox(height: AppTheme.spaceLG),
                       ElevatedButton(
                         onPressed: _sending ? null : _submit,
                         child: _sending
