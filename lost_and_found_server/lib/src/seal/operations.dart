@@ -7,33 +7,6 @@ part of 'seal.dart';
 // Updates name the columns they change rather than writing back a whole row
 // read earlier, so one job cannot undo another's change in between.
 
-/// The search vector of a listed found item, or null if it has none from
-/// [model].
-Future<MatchCandidate?> listedCandidate(
-  Session session,
-  int itemId, {
-  required String model,
-}) async {
-  final item = await Item.db.findById(session, itemId);
-  if (item == null ||
-      item.type != ItemType.found ||
-      item.status != ItemStatus.active) {
-    return null;
-  }
-  final sealed = await ItemSealed.db.findFirstRow(
-    session,
-    where: (t) => t.itemId.equals(itemId) & t.embeddingModel.equals(model),
-  );
-  final text = sealed?.embedding;
-  if (text == null || text.isEmpty) return null;
-  return MatchCandidate(
-    itemId: itemId,
-    intakeDate: item.dateLostFound,
-    text: text,
-    image: sealed!.imageEmbedding,
-  );
-}
-
 /// A listed item search cannot see: it has no vector from the current
 /// embedding model. Server-internal.
 typedef StaleItem = ({

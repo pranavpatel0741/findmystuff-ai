@@ -19,9 +19,11 @@ The design keeps six promises, each enforced in code and checked by tests:
 1. **What identifies an item stays sealed.** Details from the photos are
    kept on the server; an owner only ever sees a blurred photo and the
    category. A test fails if any other field could reach them.
-2. **Search shows, it doesn't filter.** Everything above a relevance floor
-   is shown, oldest first, with no scores, so nobody can probe what makes
-   an item match.
+2. **Search shows, it doesn't filter.** Every item that stands out from
+   the rest for a report is shown, newest first, with no scores, so nobody
+   can probe what makes an item match. Misremembering a detail lowers an
+   item's score but must never hide it: `bin/eval_match.dart` checks that on
+   real embeddings.
 3. **What a claimant writes is never an instruction.** Their answers reach
    the AI only as quoted data, and the grader can only say consistent,
    inconsistent or unclear.
@@ -42,7 +44,7 @@ Six agents, each with one job and a list of things it must not do:
 | intake-vision | Reads the finder's photos (and an optional photo of what's inside) into sealed details; flags frames showing personal details | Gemini |
 | blur-view | Makes the only public picture | — |
 | embed | Turns item details and owners' descriptions into search vectors | Gemini embeddings |
-| match | Returns everything above the floor, oldest first, no scores | — |
+| match | Returns the items that stand out for a report, newest first, no scores | — |
 | challenge | Picks ownership questions from fixed templates | — |
 | grade | Checks one answer against one sealed detail | Gemini |
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
@@ -15,32 +16,79 @@ MatchCandidate _item(int id, List<double> text, {int day = 1}) =>
       text: text,
     );
 
+/// An item [degrees] away from the query [1, 0]: cosine cos([degrees]).
+MatchCandidate _at(int id, double degrees, {int day = 1}) {
+  final r = degrees * math.pi / 180;
+  return _item(id, [math.cos(r), math.sin(r)], day: day);
+}
+
 void main() {
-  test('the floor and weights are pinned', () {
-    // Raising the floor is filtering by another name: change it only with
-    // the 72-of-72 check against real embeddings.
+  test('the cut-off and weights are pinned', () {
+    // Each is a filter by another name: change them only with
+    // bin/eval_match.dart run against real embeddings.
+    expect(matchRule, 'relative/1');
     expect(relevanceFloor, 0.45);
+    expect(relativeCutoff, 0.5);
+    expect(relativeFrom, 5);
     expect(unsureWeight, 0.4);
     expect((textWeight, imageWeight), (0.7, 0.3));
   });
 
   group('match', () {
-    test('the floor is the only thing that removes an item', () {
+    test('few listed items: the floor is the only cut-off', () {
       final ids = match(MatchQuery(text: [1, 0]), [
         _item(1, [1, 0]),
         _item(2, [1, 1]), // cos 0.71: kept
         _item(3, [0, 1]), // cos 0: below the floor
-      ]);
+      ]).itemIds;
       expect(ids.toSet(), {1, 2});
     });
 
-    test('results come in intake-date order, not by score', () {
+    test('many listed items: only those well above the average show', () {
+      // Like real embeddings: every item scores above the floor.
+      final result = match(MatchQuery(text: [1, 0]), [
+        _at(1, 5), // cos 0.996
+        _at(2, 20), // 0.94
+        _at(3, 40), // 0.77
+        _at(4, 42),
+        _at(5, 44),
+        _at(6, 46), // 0.69
+      ]);
+      expect(result.itemIds.toSet(), {1, 2});
+      expect(result.cutoff, greaterThan(relevanceFloor));
+      expect(result.scores, hasLength(2));
+      expect(result.scores.every((s) => s >= result.cutoff), isTrue);
+    });
+
+    test('the closest items always show, however alike the rest', () {
+      // Nine items tie and one is far off: the ties sit less than half a
+      // deviation above the mean, and must still be shown.
       final ids = match(MatchQuery(text: [1, 0]), [
+        for (var i = 1; i <= 9; i++) _at(i, 30),
+        _at(10, 80),
+      ]).itemIds;
+      expect(ids.toSet(), {for (var i = 1; i <= 9; i++) i});
+    });
+
+    test('nothing shows below the floor, whatever the pool', () {
+      final ids = match(MatchQuery(text: [1, 0]), [
+        for (var i = 1; i <= 6; i++) _at(i, 70 + i.toDouble()), // cos < 0.35
+      ]).itemIds;
+      expect(ids, isEmpty);
+    });
+
+    test('results come in intake-date order, not by score', () {
+      final result = match(MatchQuery(text: [1, 0]), [
         _item(1, [1, 0], day: 1), // best match, oldest
         _item(2, [1, 1], day: 20), // weaker match, newest
         _item(3, [1, 0.2], day: 10),
       ]);
-      expect(ids, [2, 3, 1]);
+      expect(result.itemIds, [2, 3, 1]);
+      expect(
+        result.scores,
+        [closeTo(0.707, 0.001), closeTo(0.981, 0.001), closeTo(1, 0.001)],
+        reason: 'each score sits next to its own item',
+      );
     });
 
     test('a photo-only report matches on images alone', () {
@@ -50,8 +98,8 @@ void main() {
         text: [1, 0],
         image: [0, 1],
       );
-      expect(match(MatchQuery(image: [0, 1]), [c]), [1]);
-      expect(match(MatchQuery(image: [1, 0]), [c]), isEmpty);
+      expect(match(MatchQuery(image: [0, 1]), [c]).itemIds, [1]);
+      expect(match(MatchQuery(image: [1, 0]), [c]).itemIds, isEmpty);
     });
 
     test('mismatched vector sizes raise instead of scoring 0', () {
@@ -61,6 +109,18 @@ void main() {
           _item(1, [1, 0, 0]),
         ]),
         throwsStateError,
+      );
+    });
+
+    test('an alert fires only for an item the search would show', () {
+      final pool = [_at(1, 5), _at(2, 20), _at(3, 40), _at(4, 42), _at(5, 44)];
+      final query = MatchQuery(text: [1, 0]);
+      expect(wouldShow(query, pool[0], pool), isTrue);
+      expect(wouldShow(query, pool[4], pool), isFalse);
+      expect(
+        relevance(query, pool[4]),
+        greaterThan(relevanceFloor),
+        reason: 'the floor alone would have alerted',
       );
     });
   });
@@ -91,40 +151,74 @@ void main() {
     });
   });
 
-  group('M4 acceptance: 12 pairs, one field corrupted at a time', () {
+  group('acceptance: 12 owners against their items and 17 lookalikes', () {
     late List<EvalPair> pairs;
+    late List<Lookalike> lookalikes;
 
     setUpAll(() {
       pairs = EvalPair.listFromJson(
         File('test/fixtures/match_pairs.json').readAsStringSync(),
       );
+      lookalikes = Lookalike.listFromJson(
+        File('test/fixtures/match_lookalikes.json').readAsStringSync(),
+      );
     });
 
-    test('there are 12 pairs, each corruptible in all 6 field types', () {
+    // Reports that give the details as fields. The offline embedder scores
+    // free text and two-word reports below any real floor, so those sets
+    // are checked against real embeddings only (bin/eval_match.dart).
+    const fieldSets = [
+      'all details right',
+      'one detail wrong',
+      'two wrong: colour and marks',
+      'two wrong: brand and place',
+      'wrong colour, marked not sure',
+    ];
+
+    test('every pair is corruptible in all 6 field types, and every '
+        'lookalike imitates one', () {
       expect(pairs, hasLength(12));
       for (final p in pairs) {
         expect(p.report.keys.toSet(), LossFieldType.values.toSet());
         expect(p.wrong.keys.toSet(), LossFieldType.values.toSet());
       }
+      expect(lookalikes, hasLength(17));
+      final names = {for (final p in pairs) p.name};
+      for (final l in lookalikes) {
+        expect(names, contains(l.imitates));
+      }
     });
 
-    test('72 of 72 items remain in their owner\'s results', () async {
-      final result = await runCorruptionEval(HashingEmbedder(), pairs);
-      expect(result.misses, isEmpty);
-      expect(result.retained, 72);
-      // And the floor still does some work: not every item, every time.
-      expect(result.averageResults, lessThan(pairs.length / 2));
-    });
-
-    test('a floor set "a bit higher" loses owners their items', () async {
-      // The trap the spec warns about, made visible: this is why the floor
-      // is pinned above.
-      final result = await runCorruptionEval(
+    test("every owner's item stays in their results", () async {
+      final result = await runMatchEval(
         HashingEmbedder(),
         pairs,
-        floor: 0.6,
+        lookalikes: lookalikes,
       );
-      expect(result.passed, isFalse);
+      expect(result.poolSize, 29);
+      for (final name in fieldSets) {
+        expect(result[name].misses, isEmpty, reason: name);
+      }
+      expect(result['one detail wrong'].total, 72);
+      // And the cut-off does its work: a short list, not every item.
+      expect(result.averageResults, lessThan(result.poolSize / 4));
+    });
+
+    test('a cut-off set "a bit higher" loses owners their items', () async {
+      // The trap the spec warns about, made visible: this is why the
+      // cut-off is pinned above.
+      final result = await runMatchEval(
+        HashingEmbedder(),
+        pairs,
+        lookalikes: lookalikes,
+        relative: 3,
+      );
+      expect(
+        [
+          for (final name in fieldSets) ...result[name].misses,
+        ],
+        isNotEmpty,
+      );
     });
   });
 }
