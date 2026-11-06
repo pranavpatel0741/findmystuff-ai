@@ -8,6 +8,12 @@ fields:
   reportId: int, relation(parent=loss_report, onDelete=Cascade)
   shownAt: DateTime
   itemIds: List<int>
+  # The relevance of each shown item, in itemIds order, the score it needed
+  # and the rule that set it, so staff can see why an item was shown or
+  # missed. Null on searches recorded before scores were kept.
+  scores: List<double>?
+  cutoff: double?
+  matchRule: String?
   # Listed items it could not be compared with: no vector from the current
   # embedding model yet. Recorded so a miss is never silent.
   skippedItemIds: List<int>?

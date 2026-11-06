@@ -20,6 +20,9 @@ abstract class ResultSet
     required this.reportId,
     required this.shownAt,
     required this.itemIds,
+    this.scores,
+    this.cutoff,
+    this.matchRule,
     this.skippedItemIds,
   });
 
@@ -28,6 +31,9 @@ abstract class ResultSet
     required int reportId,
     required DateTime shownAt,
     required List<int> itemIds,
+    List<double>? scores,
+    double? cutoff,
+    String? matchRule,
     List<int>? skippedItemIds,
   }) = _ResultSetImpl;
 
@@ -39,6 +45,13 @@ abstract class ResultSet
       itemIds: _i2.Protocol().deserialize<List<int>>(
         jsonSerialization['itemIds'],
       ),
+      scores: jsonSerialization['scores'] == null
+          ? null
+          : _i2.Protocol().deserialize<List<double>>(
+              jsonSerialization['scores'],
+            ),
+      cutoff: (jsonSerialization['cutoff'] as num?)?.toDouble(),
+      matchRule: jsonSerialization['matchRule'] as String?,
       skippedItemIds: jsonSerialization['skippedItemIds'] == null
           ? null
           : _i2.Protocol().deserialize<List<int>>(
@@ -60,6 +73,12 @@ abstract class ResultSet
 
   List<int> itemIds;
 
+  List<double>? scores;
+
+  double? cutoff;
+
+  String? matchRule;
+
   List<int>? skippedItemIds;
 
   @override
@@ -73,6 +92,9 @@ abstract class ResultSet
     int? reportId,
     DateTime? shownAt,
     List<int>? itemIds,
+    List<double>? scores,
+    double? cutoff,
+    String? matchRule,
     List<int>? skippedItemIds,
   });
   @override
@@ -83,6 +105,9 @@ abstract class ResultSet
       'reportId': reportId,
       'shownAt': shownAt.toJson(),
       'itemIds': itemIds.toJson(),
+      if (scores != null) 'scores': scores?.toJson(),
+      if (cutoff != null) 'cutoff': cutoff,
+      if (matchRule != null) 'matchRule': matchRule,
       if (skippedItemIds != null) 'skippedItemIds': skippedItemIds?.toJson(),
     };
   }
@@ -130,12 +155,18 @@ class _ResultSetImpl extends ResultSet {
     required int reportId,
     required DateTime shownAt,
     required List<int> itemIds,
+    List<double>? scores,
+    double? cutoff,
+    String? matchRule,
     List<int>? skippedItemIds,
   }) : super._(
          id: id,
          reportId: reportId,
          shownAt: shownAt,
          itemIds: itemIds,
+         scores: scores,
+         cutoff: cutoff,
+         matchRule: matchRule,
          skippedItemIds: skippedItemIds,
        );
 
@@ -148,6 +179,9 @@ class _ResultSetImpl extends ResultSet {
     int? reportId,
     DateTime? shownAt,
     List<int>? itemIds,
+    Object? scores = _Undefined,
+    Object? cutoff = _Undefined,
+    Object? matchRule = _Undefined,
     Object? skippedItemIds = _Undefined,
   }) {
     return ResultSet(
@@ -155,6 +189,11 @@ class _ResultSetImpl extends ResultSet {
       reportId: reportId ?? this.reportId,
       shownAt: shownAt ?? this.shownAt,
       itemIds: itemIds ?? this.itemIds.map((e0) => e0).toList(),
+      scores: scores is List<double>?
+          ? scores
+          : this.scores?.map((e0) => e0).toList(),
+      cutoff: cutoff is double? ? cutoff : this.cutoff,
+      matchRule: matchRule is String? ? matchRule : this.matchRule,
       skippedItemIds: skippedItemIds is List<int>?
           ? skippedItemIds
           : this.skippedItemIds?.map((e0) => e0).toList(),
@@ -182,6 +221,22 @@ class ResultSetUpdateTable extends _i1.UpdateTable<ResultSetTable> {
         value,
       );
 
+  _i1.ColumnValue<List<double>, List<double>> scores(List<double>? value) =>
+      _i1.ColumnValue(
+        table.scores,
+        value,
+      );
+
+  _i1.ColumnValue<double, double> cutoff(double? value) => _i1.ColumnValue(
+    table.cutoff,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> matchRule(String? value) => _i1.ColumnValue(
+    table.matchRule,
+    value,
+  );
+
   _i1.ColumnValue<List<int>, List<int>> skippedItemIds(List<int>? value) =>
       _i1.ColumnValue(
         table.skippedItemIds,
@@ -204,6 +259,18 @@ class ResultSetTable extends _i1.Table<int?> {
       'itemIds',
       this,
     );
+    scores = _i1.ColumnSerializable<List<double>>(
+      'scores',
+      this,
+    );
+    cutoff = _i1.ColumnDouble(
+      'cutoff',
+      this,
+    );
+    matchRule = _i1.ColumnString(
+      'matchRule',
+      this,
+    );
     skippedItemIds = _i1.ColumnSerializable<List<int>>(
       'skippedItemIds',
       this,
@@ -218,6 +285,12 @@ class ResultSetTable extends _i1.Table<int?> {
 
   late final _i1.ColumnSerializable<List<int>> itemIds;
 
+  late final _i1.ColumnSerializable<List<double>> scores;
+
+  late final _i1.ColumnDouble cutoff;
+
+  late final _i1.ColumnString matchRule;
+
   late final _i1.ColumnSerializable<List<int>> skippedItemIds;
 
   @override
@@ -226,6 +299,9 @@ class ResultSetTable extends _i1.Table<int?> {
     reportId,
     shownAt,
     itemIds,
+    scores,
+    cutoff,
+    matchRule,
     skippedItemIds,
   ];
 }

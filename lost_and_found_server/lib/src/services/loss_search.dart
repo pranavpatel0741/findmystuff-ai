@@ -144,13 +144,22 @@ class LossSearch {
       await ReembedCall.queue(session.serverpod);
     }
 
-    final ids = (report.textVector == null && report.imageVector == null)
-        ? <int>[]
+    final result = (report.textVector == null && report.imageVector == null)
+        ? null
         : match(
             MatchQuery(text: report.textVector, image: report.imageVector),
             candidates,
           );
-    await recordResultSet(session, report.id!, ids, skipped: skipped);
+    final ids = result?.itemIds ?? const <int>[];
+    await recordResultSet(
+      session,
+      report.id!,
+      ids,
+      scores: result?.scores,
+      cutoff: result?.cutoff,
+      rule: result == null ? null : matchRule,
+      skipped: skipped,
+    );
 
     final items = await ScopedSession(
       session,

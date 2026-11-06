@@ -2,17 +2,31 @@ import 'dart:math' as math;
 
 /// Agent 4, match. Pure: vectors in, item ids out.
 ///
-/// Rank, never filter (I2): the relevance floor is the only thing that
-/// removes an item. Nothing a seeker says (a category, a colour, a date) is
-/// a filter, so misremembering a detail can lower an item's score but cannot
-/// silently delete it. And the output is ids in intake-date order with no
-/// score: if a seeker could watch an item climb the list as they add a
-/// detail, they could read the sealed attributes off the ranking.
+/// Rank, never filter (I2): the cut-off is the only thing that removes an
+/// item. Nothing a seeker says (a category, a colour, a date) is a filter,
+/// so misremembering a detail can lower an item's score but cannot silently
+/// delete it. And the seeker gets ids in intake-date order with no score:
+/// if a seeker could watch an item climb the list as they add a detail,
+/// they could read the sealed attributes off the ranking.
 ///
-/// Raising [relevanceFloor] is filtering by another name. Change it only
-/// with the M4 72-of-72 check (bin/eval_match.dart) run against real
-/// embeddings.
+/// The cut-off is set by each search's own scores (see [cutoffFor]). Real
+/// embeddings score any two lost-item descriptions high: on
+/// gemini-embedding-2 unrelated items scored 0.57 to 0.80 against a report,
+/// so a fixed floor showed every listed item. Change any of these constants
+/// only with bin/eval_match.dart run against real embeddings: every owner's
+/// item must stay in their results.
+const matchRule = 'relative/1';
+
+/// Never shown below this, whatever the other scores.
 const relevanceFloor = 0.45;
+
+/// How many standard deviations above the average score of a search an item
+/// must be to be shown.
+const relativeCutoff = 0.5;
+
+/// With fewer listed items than this the average says little, and showing
+/// them all costs the seeker nothing: only [relevanceFloor] applies.
+const relativeFrom = 5;
 
 /// How text and image similarity combine when both sides have a photo.
 const textWeight = 0.7;
@@ -45,21 +59,71 @@ class MatchQuery {
   final List<double>? image;
 }
 
-/// The ids of [candidates] at or above [floor], newest intake first.
-List<int> match(
+/// What a search showed, with the scores behind it for the record.
+/// Server-internal: the scores never reach the seeker.
+class MatchResult {
+  MatchResult(this.itemIds, this.scores, this.cutoff);
+
+  /// Shown, newest intake first.
+  final List<int> itemIds;
+
+  /// The relevance of each shown item, in [itemIds] order.
+  final List<double> scores;
+
+  /// The score an item needed to be shown.
+  final double cutoff;
+}
+
+/// The [candidates] at or above [cutoffFor] their scores, newest intake
+/// first. [relative] is there for the eval to try other cut-offs.
+MatchResult match(
   MatchQuery query,
   List<MatchCandidate> candidates, {
-  double floor = relevanceFloor,
+  double relative = relativeCutoff,
 }) {
+  final scored = [for (final c in candidates) (c, relevance(query, c))];
+  final cutoff = cutoffFor([
+    for (final (_, s) in scored) s,
+  ], relative: relative);
   final kept =
       [
-        for (final c in candidates)
-          if (relevance(query, c) >= floor) c,
+        for (final e in scored)
+          if (e.$2 >= cutoff) e,
       ]..sort((a, b) {
-        final byDate = b.intakeDate.compareTo(a.intakeDate);
-        return byDate != 0 ? byDate : b.itemId.compareTo(a.itemId);
+        final byDate = b.$1.intakeDate.compareTo(a.$1.intakeDate);
+        return byDate != 0 ? byDate : b.$1.itemId.compareTo(a.$1.itemId);
       });
-  return [for (final c in kept) c.itemId];
+  return MatchResult(
+    [for (final (c, _) in kept) c.itemId],
+    [for (final (_, s) in kept) s],
+    cutoff,
+  );
+}
+
+/// Whether a search with [query] over [pool] would show [item], which must
+/// be one of [pool]. Used to alert a seeker about a newly listed item.
+bool wouldShow(
+  MatchQuery query,
+  MatchCandidate item,
+  List<MatchCandidate> pool,
+) =>
+    relevance(query, item) >=
+    cutoffFor([for (final c in pool) relevance(query, c)]);
+
+/// The score an item needs among [scores] to be shown: [relative] standard
+/// deviations above their mean, never below [relevanceFloor] and never
+/// above the best score, so the closest items always show. Below
+/// [relativeFrom] scores, only the floor.
+double cutoffFor(List<double> scores, {double relative = relativeCutoff}) {
+  if (scores.length < relativeFrom) return relevanceFloor;
+  final mean = scores.fold(0.0, (s, v) => s + v) / scores.length;
+  final variance =
+      scores.fold(0.0, (s, v) => s + (v - mean) * (v - mean)) / scores.length;
+  final best = scores.reduce(math.max);
+  return math.max(
+    relevanceFloor,
+    math.min(mean + relative * math.sqrt(variance), best),
+  );
 }
 
 /// Fused similarity of [query] and [candidate]. Server-internal: never

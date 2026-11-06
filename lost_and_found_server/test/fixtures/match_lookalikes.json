@@ -1,0 +1,224 @@
+[
+  {
+    "imitates": "navy backpack",
+    "found": {
+      "category": "backpack",
+      "colour": "black",
+      "brand": "JanSport",
+      "material": "canvas",
+      "features": [
+        "charm small rubber duck on the zip"
+      ],
+      "place": "Curry Student Center"
+    }
+  },
+  {
+    "imitates": "navy backpack",
+    "found": {
+      "category": "backpack",
+      "colour": "navy",
+      "brand": "Herschel",
+      "material": "polyester",
+      "features": [
+        "damage torn front pocket"
+      ],
+      "place": "Snell Library, 1st floor"
+    }
+  },
+  {
+    "imitates": "brown wallet",
+    "found": {
+      "category": "wallet",
+      "colour": "black",
+      "brand": "Coach",
+      "material": "leather",
+      "features": [
+        "wear scuffed edges"
+      ],
+      "place": "Ell Hall"
+    }
+  },
+  {
+    "imitates": "brown wallet",
+    "found": {
+      "category": "wallet",
+      "colour": "brown",
+      "brand": "Tommy Hilfiger",
+      "material": "leather",
+      "features": [
+        "contents library card"
+      ],
+      "place": "Marino Recreation Center"
+    }
+  },
+  {
+    "imitates": "phone in clear case",
+    "found": {
+      "category": "phone",
+      "colour": "black",
+      "brand": "Samsung",
+      "material": "glass",
+      "features": [
+        "case black rubber case",
+        "damage cracked back glass"
+      ],
+      "place": "Snell Engineering"
+    }
+  },
+  {
+    "imitates": "phone in clear case",
+    "found": {
+      "category": "phone",
+      "colour": "white",
+      "brand": "Apple",
+      "material": "glass",
+      "features": [
+        "case pink silicone case"
+      ],
+      "place": "Curry Student Center"
+    }
+  },
+  {
+    "imitates": "key ring",
+    "found": {
+      "category": "keys",
+      "colour": "silver",
+      "brand": null,
+      "material": "metal",
+      "features": [
+        "fob Honda car remote",
+        "charm lego keychain"
+      ],
+      "place": "Library quad"
+    }
+  },
+  {
+    "imitates": "key ring",
+    "found": {
+      "category": "keys",
+      "colour": "silver",
+      "brand": null,
+      "material": "metal",
+      "features": [
+        "tag green rubber key cover",
+        "charm Northeastern husky keychain"
+      ],
+      "place": "West Village F lobby"
+    }
+  },
+  {
+    "imitates": "grey laptop",
+    "found": {
+      "category": "laptop",
+      "colour": "silver",
+      "brand": "Dell",
+      "material": "aluminium",
+      "features": [
+        "sticker Python logo sticker"
+      ],
+      "place": "Richards Hall"
+    }
+  },
+  {
+    "imitates": "grey laptop",
+    "found": {
+      "category": "laptop",
+      "colour": "space grey",
+      "brand": "Apple",
+      "material": "aluminium",
+      "features": [
+        "case clear hard shell case"
+      ],
+      "place": "Snell Library 4th floor"
+    }
+  },
+  {
+    "imitates": "steel water bottle",
+    "found": {
+      "category": "water bottle",
+      "colour": "pink",
+      "brand": "Yeti",
+      "material": "stainless steel",
+      "features": [
+        "sticker floral stickers"
+      ],
+      "place": "Snell Library"
+    }
+  },
+  {
+    "imitates": "steel water bottle",
+    "found": {
+      "category": "water bottle",
+      "colour": "teal",
+      "brand": "Hydro Flask",
+      "material": "stainless steel",
+      "features": [
+        "damage scratched paint near the lid"
+      ],
+      "place": "Marino Recreation Center"
+    }
+  },
+  {
+    "imitates": "white headphones",
+    "found": {
+      "category": "earbuds",
+      "colour": "black",
+      "brand": "Bose",
+      "material": "plastic",
+      "features": [
+        "case black charging case"
+      ],
+      "place": "Stetson East"
+    }
+  },
+  {
+    "imitates": "white headphones",
+    "found": {
+      "category": "headphones",
+      "colour": "black",
+      "brand": "Sony",
+      "material": "plastic",
+      "features": [
+        "wear right cushion cracked"
+      ],
+      "place": "International Village"
+    }
+  },
+  {
+    "imitates": "green rain jacket",
+    "found": {
+      "category": "jacket",
+      "colour": "black",
+      "brand": "The North Face",
+      "material": "nylon",
+      "features": [
+        "damage broken zipper pull"
+      ],
+      "place": "Ryder Hall classroom 155"
+    }
+  },
+  {
+    "imitates": "black umbrella",
+    "found": {
+      "category": "umbrella",
+      "colour": "navy",
+      "brand": "Totes",
+      "material": "polyester",
+      "features": [],
+      "place": "Forsyth Street"
+    }
+  },
+  {
+    "imitates": "gold watch",
+    "found": {
+      "category": "watch",
+      "colour": "silver",
+      "brand": "Timex",
+      "material": "metal",
+      "features": [
+        "damage cracked strap"
+      ],
+      "place": "Behrakis Center"
+    }
+  }
+]

@@ -1385,6 +1385,24 @@ class Protocol extends _i1.SerializationManagerServer {
           dartType: 'List<int>',
         ),
         _i2.ColumnDefinition(
+          name: 'scores',
+          columnType: _i2.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<double>?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'cutoff',
+          columnType: _i2.ColumnType.doublePrecision,
+          isNullable: true,
+          dartType: 'double?',
+        ),
+        _i2.ColumnDefinition(
+          name: 'matchRule',
+          columnType: _i2.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _i2.ColumnDefinition(
           name: 'skippedItemIds',
           columnType: _i2.ColumnType.json,
           isNullable: true,

@@ -336,8 +336,9 @@ class _ReportPage extends StatelessWidget {
               const Divider(height: AppTheme.space2XL),
               Text('Items it was shown', style: text.titleMedium),
               Text(
-                'Match notes are word matches against each record, not a '
-                'decision. Staff only: never tell the seeker.',
+                'Closest match in the latest search first. Match notes are '
+                'word matches against each record, not a decision. Staff '
+                'only: never tell the seeker.',
                 style: text.bodySmall,
               ),
               const SizedBox(height: AppTheme.spaceSM),

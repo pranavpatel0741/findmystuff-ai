@@ -188,15 +188,17 @@ class Console {
     ];
   }
 
-  /// Loss report [reportId] and every item it was shown, newest search
-  /// first, each with match notes. For staff only: the notes say which of
-  /// the seeker's words the record bears out, which would teach a false
+  /// Loss report [reportId] and every item it was shown, each with match
+  /// notes: the latest scored search's items closest first, then any others
+  /// it was shown before. For staff only: the order and the notes say which
+  /// of the seeker's words the record bears out, which would teach a false
   /// claimant the answers. Nothing here changes what the seeker sees.
   Future<ReportMatches> reportMatches(int reportId) async {
     final report = await _admin.lossReport(reportId);
     if (report == null) throw ClaimRejected(reason: 'No such report.');
     final sets = await _admin.resultSetsFor({reportId});
     final order = <int>{
+      ..._closestFirst(sets),
       for (final s in sets) ...s.itemIds,
     };
     final items = {
@@ -244,6 +246,19 @@ class Console {
       report: _reportView(report, await _emails({report.userId}), sets),
       items: matches,
     );
+  }
+
+  /// The items of the newest of [sets] that kept its scores, highest score
+  /// first. [sets] are newest first.
+  static List<int> _closestFirst(List<ResultSet> sets) {
+    for (final s in sets) {
+      final scores = s.scores;
+      if (scores == null || scores.length != s.itemIds.length) continue;
+      final ranked = [for (final (i, id) in s.itemIds.indexed) (id, scores[i])]
+        ..sort((a, b) => b.$2.compareTo(a.$2));
+      return [for (final (id, _) in ranked) id];
+    }
+    return const [];
   }
 
   ReportView _reportView(

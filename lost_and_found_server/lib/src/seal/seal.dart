@@ -382,11 +382,15 @@ Future<Uint8List?> lossReportPhoto(Session session, LossReport report) async {
 }
 
 /// Records what loss report [reportId] was shown, even when it was nothing,
-/// and which listed items it could not be compared with (I6).
+/// the scores and cut-off behind it, and which listed items it could not be
+/// compared with (I6).
 Future<void> recordResultSet(
   Session session,
   int reportId,
   List<int> itemIds, {
+  List<double>? scores,
+  double? cutoff,
+  String? rule,
   List<int> skipped = const [],
 }) async {
   await ResultSet.db.insertRow(
@@ -395,6 +399,9 @@ Future<void> recordResultSet(
       reportId: reportId,
       shownAt: DateTime.now().toUtc(),
       itemIds: itemIds,
+      scores: scores,
+      cutoff: cutoff,
+      matchRule: rule,
       skippedItemIds: skipped.isEmpty ? null : skipped,
     ),
   );

@@ -7,10 +7,10 @@ Run these from `lost_and_found_server/`. The key comes from `GEMINI_API_KEY`
 |---|---|
 | `dart run bin/check_gemini.dart` | The key works, billing is active, and every configured model exists. Run before a demo or deploy. |
 | `dart run bin/eval_grade.dart` | The grader against 27 labelled answers (≥3 per question kind), including 6 attempts to talk it into "consistent" and owners who add true details the record doesn't list. |
-| `dart run bin/eval_match.dart` | Search still finds every owner's item when one detail is misremembered (72 checks). |
+| `dart run bin/eval_match.dart` | Search on real embeddings: 12 owners file 144 reports (every detail right, one or two misremembered, only their own words, barely anything) against their items and 17 lookalikes. Every owner's item must be shown, and the list should be short. |
 | `dart run bin/eval_intake_vision.dart <photos> <out>` | Photo analysis on real items: at least 3 distinguishing details each, plus blurred images for the human blur test. |
 
-`eval_grade` and `eval_intake_vision` save a report per run in
+`eval_grade`, `eval_intake_vision` and `eval_match` save a report per run in
 `eval/results/<agent>-<time>.json`: passed/total for each skill
 (`name@version`), and tokens per call. Each run is compared with the last one;
 if any skill passes fewer cases than before, the command says which and exits
@@ -65,6 +65,26 @@ removed since. Check on real photos before relying on it. Match notes
 need no model; `test/unit/match_notes_test.dart` runs them on the 12
 pairs in `test/fixtures/match_pairs.json`: an owner's own words never
 "differ" and a wrong value never "agrees".
+
+## Search
+
+Measured Nov 2026 on gemini-embedding-2 at 768 dimensions. Any two
+lost-item descriptions score high against each other: unrelated items
+scored 0.57 to 0.80 against a report (median 0.69), lookalikes 0.70 to 0.92
+and the owner's own item 0.90 to 0.97. A fixed floor of 0.45 therefore
+showed every listed item, and every new item alerted every open report.
+
+Search now shows the items at least 0.5 standard deviations above the
+average score of that search (never below 0.45, never above the best
+score). On the 144 reports all 144 owners kept their item, with 5.7 of the
+29 items shown on average instead of 29. The owner's item was always at
+least 1.7 deviations above the average, so the cut-off has a margin.
+Ranked by score, the owner's item would have come first in 12 of 12
+reports with every detail right and 66 of 72 with one detail wrong, but
+the seeker still sees the shown items by date, without scores. Staff see
+them closest first. Embedding plain sentences instead of the
+`category: …` lines made no real difference. The reports are synthetic and
+text-only: rerun on real reports from the office when there are some.
 
 ## The photo set for `eval_intake_vision`
 

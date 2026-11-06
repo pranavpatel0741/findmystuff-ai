@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import '../generated/protocol.dart';
 import 'agents/canonical.dart';
@@ -6,11 +8,12 @@ import 'agents/embedder.dart';
 import 'loss_search.dart';
 import 'match.dart';
 
-/// The M4 acceptance check, runnable against any [Embedder]: for each pair
-/// of (found item, owner's report), corrupt one field at a time across all
-/// six field types, as an owner misremembering a detail would, and confirm
-/// the owner's item is still in the result set. Any disappearance is an I2
-/// violation.
+/// The match acceptance check, runnable against any [Embedder]: for each
+/// pair of (found item, owner's report), file the reports an owner might
+/// (every detail right, one or two misremembered, only their own words, or
+/// barely anything) against a pool that also holds lookalikes, and confirm
+/// the owner's item is in every one of their results. Any disappearance is
+/// an I2 violation.
 class EvalPair {
   EvalPair(this.name, this.found, this.report, this.wrong);
 
@@ -24,21 +27,13 @@ class EvalPair {
   final Map<LossFieldType, String> wrong;
 
   factory EvalPair.fromJson(Map<String, dynamic> json) {
-    final f = json['found'] as Map<String, dynamic>;
     Map<LossFieldType, String> fields(Map<String, dynamic> m) => {
       for (final e in m.entries)
         LossFieldType.fromJson(e.key): e.value as String,
     };
     return EvalPair(
       json['name'] as String,
-      Canonical(
-        category: [f['category'] as String],
-        colours: [f['colour'] as String],
-        brand: f['brand'] as String?,
-        material: f['material'] as String?,
-        features: (f['features'] as List).cast<String>(),
-        place: f['place'] as String?,
-      ),
+      _canonical(json['found'] as Map<String, dynamic>),
       fields(json['report'] as Map<String, dynamic>),
       fields(json['wrong'] as Map<String, dynamic>),
     );
@@ -50,78 +45,216 @@ class EvalPair {
   ];
 }
 
-class EvalResult {
-  EvalResult({
-    required this.retained,
-    required this.total,
-    required this.misses,
-    required this.lowestTrueRelevance,
-    required this.averageResults,
-  });
+/// Someone else's listed item, like one of the pairs' in kind but not in
+/// its details: what a real owner's item has to beat.
+class Lookalike {
+  Lookalike(this.imitates, this.found);
 
-  final int retained;
-  final int total;
+  /// The [EvalPair.name] it resembles.
+  final String imitates;
+  final Canonical found;
 
-  /// "pair: field" for every corrupted report that lost its own item.
-  final List<String> misses;
+  static List<Lookalike> listFromJson(String source) => [
+    for (final l in jsonDecode(source) as List)
+      Lookalike(
+        (l as Map<String, dynamic>)['imitates'] as String,
+        _canonical(l['found'] as Map<String, dynamic>),
+      ),
+  ];
+}
 
-  /// The weakest relevance any owner's report had for their own item. The
-  /// floor must stay below this, with a margin.
-  final double lowestTrueRelevance;
+Canonical _canonical(Map<String, dynamic> f) => Canonical(
+  category: [f['category'] as String],
+  colours: [f['colour'] as String],
+  brand: f['brand'] as String?,
+  material: f['material'] as String?,
+  features: (f['features'] as List).cast<String>(),
+  place: f['place'] as String?,
+);
 
-  /// How many items an average report returned, out of all pairs.
-  final double averageResults;
+/// The reports an owner of [p] might file, by set name.
+List<(String set, String words, List<LossField> fields)> ownerReports(
+  EvalPair p,
+) {
+  // An honest owner who misremembers usually thinks they are sure.
+  List<LossField> fields(
+    Map<LossFieldType, String> m, {
+    Set<LossFieldType> unsure = const {},
+  }) => [
+    for (final e in m.entries)
+      LossField(field: e.key, value: e.value, sure: !unsure.contains(e.key)),
+  ];
+  Map<LossFieldType, String> wrong(List<LossFieldType> types) => {
+    ...p.report,
+    for (final t in types) t: p.wrong[t]!,
+  };
+  final r = p.report;
+  return [
+    ('all details right', '', fields(r)),
+    for (final t in LossFieldType.values)
+      ('one detail wrong', '', fields(wrong([t]))),
+    (
+      'two wrong: colour and marks',
+      '',
+      fields(wrong([LossFieldType.colour, LossFieldType.marks])),
+    ),
+    (
+      'two wrong: brand and place',
+      '',
+      fields(wrong([LossFieldType.brand, LossFieldType.place])),
+    ),
+    (
+      'wrong colour, marked not sure',
+      '',
+      fields(
+        wrong([LossFieldType.colour]),
+        unsure: {LossFieldType.colour},
+      ),
+    ),
+    (
+      'own words only',
+      'I lost my ${r[LossFieldType.colour]} ${r[LossFieldType.brand]} '
+          '${r[LossFieldType.category]} at ${r[LossFieldType.place]}. '
+          '${r[LossFieldType.marks]}.',
+      const <LossField>[],
+    ),
+    (
+      'vague: category and colour',
+      '',
+      fields({
+        LossFieldType.category: r[LossFieldType.category]!,
+        LossFieldType.colour: r[LossFieldType.colour]!,
+      }),
+    ),
+  ];
+}
 
+/// How one set of reports did.
+class SetResult {
+  SetResult(this.name);
+
+  final String name;
+  int total = 0;
+
+  /// Reports whose owner's item was shown.
+  int retained = 0;
+
+  /// Reports whose owner's item scored above every other item.
+  int closest = 0;
+
+  int _shown = 0;
+  double lowestOwnRelevance = double.infinity;
+
+  /// The fewest standard deviations an owner's item scored above the
+  /// average of its search. [relativeCutoff] must stay below this, with a
+  /// margin.
+  double lowestOwnDeviations = double.infinity;
+
+  /// "pair" for every report that lost its owner's item.
+  final misses = <String>[];
+
+  double get averageShown => total == 0 ? 0 : _shown / total;
   bool get passed => retained == total;
 }
 
-Future<EvalResult> runCorruptionEval(
+class EvalResult {
+  EvalResult(this.poolSize, this.sets);
+
+  final int poolSize;
+  final List<SetResult> sets;
+
+  int get retained => sets.fold(0, (n, s) => n + s.retained);
+  int get total => sets.fold(0, (n, s) => n + s.total);
+
+  /// "set: pair" for every report that lost its owner's item.
+  List<String> get misses => [
+    for (final s in sets)
+      for (final m in s.misses) '${s.name}: $m',
+  ];
+
+  bool get passed => retained == total;
+
+  /// How many items an average report was shown, out of [poolSize].
+  double get averageResults =>
+      sets.fold(0.0, (n, s) => n + s._shown) / math.max(total, 1);
+
+  SetResult operator [](String name) => sets.singleWhere((s) => s.name == name);
+}
+
+Future<EvalResult> runMatchEval(
   Embedder embedder,
   List<EvalPair> pairs, {
-  double floor = relevanceFloor,
+  List<Lookalike> lookalikes = const [],
+  double relative = relativeCutoff,
 }) async {
   final start = DateTime.utc(2026, 9, 1);
-  final candidates = [
-    for (final (i, pair) in pairs.indexed)
+  final found = [
+    for (final p in pairs) p.found,
+    for (final l in lookalikes) l.found,
+  ];
+  final pool = [
+    for (final (i, c) in found.indexed)
       MatchCandidate(
         itemId: i,
         intakeDate: start.add(Duration(days: i)),
-        text: await embedder.text(canonicalText(pair.found)),
+        text: await embedder.text(canonicalText(c)),
       ),
   ];
 
-  var retained = 0, total = 0, shown = 0;
-  var lowest = double.infinity;
-  final misses = <String>[];
+  final sets = <String, SetResult>{};
   for (final (i, pair) in pairs.indexed) {
-    for (final field in LossFieldType.values) {
-      final fields = [
-        for (final e in pair.report.entries)
-          LossField(
-            field: e.key,
-            value: e.key == field ? pair.wrong[field]! : e.value,
-            // An honest owner who misremembers usually thinks they are sure.
-            sure: true,
-          ),
-      ];
-      final query = await lossQuery(embedder, '', fields, null);
-      final ids = match(query, candidates, floor: floor);
-      total++;
-      shown += ids.length;
-      final relevanceToOwn = relevance(query, candidates[i]);
-      if (relevanceToOwn < lowest) lowest = relevanceToOwn;
-      if (ids.contains(i)) {
-        retained++;
+    for (final (name, words, fields) in ownerReports(pair)) {
+      final set = sets[name] ??= SetResult(name);
+      final query = await lossQuery(embedder, words, fields, null);
+      final shown = match(query, pool, relative: relative).itemIds;
+      final scores = [for (final c in pool) relevance(query, c)];
+      final own = scores[i];
+      final mean = scores.fold(0.0, (s, v) => s + v) / scores.length;
+      final sd = math.sqrt(
+        scores.fold(0.0, (s, v) => s + (v - mean) * (v - mean)) / scores.length,
+      );
+      set
+        ..total += 1
+        .._shown += shown.length
+        ..lowestOwnRelevance = math.min(set.lowestOwnRelevance, own)
+        ..lowestOwnDeviations = math.min(
+          set.lowestOwnDeviations,
+          sd == 0 ? 0 : (own - mean) / sd,
+        );
+      if (shown.contains(i)) {
+        set.retained++;
       } else {
-        misses.add('${pair.name}: ${field.name}');
+        set.misses.add(pair.name);
       }
+      if (scores.indexed.every((e) => e.$1 == i || e.$2 < own)) set.closest++;
     }
   }
-  return EvalResult(
-    retained: retained,
-    total: total,
-    misses: misses,
-    lowestTrueRelevance: lowest,
-    averageResults: shown / total,
-  );
+  return EvalResult(pool.length, sets.values.toList());
+}
+
+/// Embeds each text once, so trying several cut-offs costs nothing more.
+class CachingEmbedder implements Embedder {
+  CachingEmbedder(this._inner);
+
+  final Embedder _inner;
+  final _texts = <String, List<double>>{};
+
+  /// Texts actually sent to [_inner].
+  int calls = 0;
+
+  @override
+  String get model => _inner.model;
+
+  @override
+  int get dimensions => _inner.dimensions;
+
+  @override
+  Future<List<double>> text(String text, {bool query = false}) async =>
+      _texts['$query\n$text'] ??= await () {
+        calls++;
+        return _inner.text(text, query: query);
+      }();
+
+  @override
+  Future<List<double>> image(Uint8List photo) => _inner.image(photo);
 }

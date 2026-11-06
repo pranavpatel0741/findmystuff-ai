@@ -7,8 +7,8 @@ import '../seal/seal.dart';
 import 'email/smtp_email_service.dart';
 import 'match.dart';
 
-/// After [itemId] is published, flags every open loss report it clears the
-/// relevance floor for, so its seeker knows to search again. The flag (and
+/// After [itemId] is published, flags every open loss report whose search
+/// would now show it, so its seeker knows to search again. The flag (and
 /// the optional email) says nothing about which item or how close: the
 /// seeker sees the item the normal way, among their results.
 ///
@@ -18,17 +18,18 @@ Future<List<int>> rematchNewItem(
   int itemId, {
   required String model,
 }) async {
-  final candidate = await listedCandidate(session, itemId, model: model);
+  final (pool, _) = await matchCandidates(session, model: model);
+  final candidate = pool.where((c) => c.itemId == itemId).firstOrNull;
   if (candidate == null) return [];
 
   final hits = [
     for (final r in await openReportsFor(session, model: model))
       if ((r.textVector != null || r.imageVector != null) &&
-          relevance(
-                MatchQuery(text: r.textVector, image: r.imageVector),
-                candidate,
-              ) >=
-              relevanceFloor)
+          wouldShow(
+            MatchQuery(text: r.textVector, image: r.imageVector),
+            candidate,
+            pool,
+          ))
         r,
   ];
   if (hits.isEmpty) return [];

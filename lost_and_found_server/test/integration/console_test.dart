@@ -10,6 +10,7 @@ import 'package:lost_and_found_server/src/services/claims.dart';
 import 'package:lost_and_found_server/src/services/export.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
+import 'package:lost_and_found_server/src/services/match.dart';
 import 'package:lost_and_found_server/src/services/retention.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:lost_and_found_server/src/services/agent_access.dart';
@@ -142,6 +143,72 @@ void main() {
         );
         expect(again.items.map((i) => i.id), contains(item));
         expect((await report(filed.reportId)).alertedAt, isNull);
+      });
+
+      test('with many items listed, only an item the search would show '
+          'flags a report', () async {
+        _Json seen(String category, String colour, String brand, String m) =>
+            _Json({
+              ...(_vision.reply),
+              'category': [category],
+              'colours': [
+                {'name': colour, 'confidence': 0.9},
+              ],
+              'brand': {
+                'value': brand,
+                'confidence': 0.8,
+                'visible_where': 'front',
+              },
+              'distinguishing': [
+                {'feature': 'mark', 'detail': m, 'confidence': 0.9},
+              ],
+            });
+        for (final vision in [
+          seen('keys', 'silver', 'Toyota', 'red car remote fob'),
+          seen('umbrella', 'black', 'Totes', 'bent spoke'),
+          seen('water bottle', 'teal', 'Hydro Flask', 'dent at the base'),
+          seen('laptop', 'silver', 'Dell', 'Python logo sticker'),
+        ]) {
+          await handInAndPublish(vision: vision);
+        }
+        await handInAndPublish();
+        LossField sure(LossFieldType field, String value) =>
+            LossField(field: field, value: value, sure: true);
+        final filed = await search.file(
+          as(_seeker).build(),
+          text: '',
+          fields: [
+            sure(LossFieldType.category, 'backpack'),
+            sure(LossFieldType.colour, 'navy'),
+            sure(LossFieldType.brand, 'North Face'),
+            sure(LossFieldType.marks, 'concert sticker'),
+            sure(LossFieldType.place, 'Snell Library'),
+          ],
+        );
+        expect(filed.items, isNotEmpty);
+
+        // Another bag: close enough to clear the floor, not enough to stand
+        // out from what is listed.
+        final other = await handInAndPublish(
+          vision: seen('duffel bag', 'black', 'JanSport', 'keychain on zip'),
+        );
+        final r = await report(filed.reportId);
+        final (pool, _) = await matchCandidates(
+          server(),
+          model: HashingEmbedder().model,
+        );
+        expect(
+          relevance(
+            MatchQuery(text: r.textVector, image: r.imageVector),
+            pool.singleWhere((c) => c.itemId == other),
+          ),
+          greaterThanOrEqualTo(relevanceFloor),
+          reason: 'the floor alone would have alerted',
+        );
+        expect(r.alertedAt, isNull);
+
+        await handInAndPublish();
+        expect((await report(filed.reportId)).alertedAt, isNotNull);
       });
 
       test('a closed report is not re-matched', () async {

@@ -241,6 +241,113 @@ void main() {
       }
     });
 
+    group('with many items listed', () {
+      late List<int> others;
+
+      setUp(() async {
+        others = [
+          await publish(
+            'Keys',
+            'West Village H laundry room',
+            _seen('keys', 'silver', 'Toyota', ['red car remote fob']),
+          ),
+          await publish(
+            'Other',
+            'Ruggles station entrance',
+            _seen('umbrella', 'black', 'Totes', ['bent spoke']),
+          ),
+          await publish(
+            'Other',
+            'Cabot Center gym',
+            _seen('water bottle', 'teal', 'Hydro Flask', ['dent at the base']),
+          ),
+          await publish(
+            'Electronics',
+            'Richards Hall',
+            _seen('laptop', 'silver', 'Dell', ['Python logo sticker on lid']),
+          ),
+        ];
+      });
+
+      LossField sure(LossFieldType field, String value) =>
+          LossField(field: field, value: value, sure: true);
+      final backpackReport = [
+        sure(LossFieldType.category, 'backpack'),
+        sure(LossFieldType.colour, 'navy'),
+        sure(LossFieldType.brand, 'North Face'),
+        sure(LossFieldType.marks, 'concert sticker, frayed strap'),
+        sure(LossFieldType.place, 'Snell Library'),
+      ];
+
+      test('a seeker sees their item, not every listed item', () async {
+        final result = await search.file(
+          seeker(),
+          text: '',
+          fields: backpackReport,
+        );
+        final ids = [for (final i in result.items) i.id];
+        expect(ids, contains(backpack));
+        expect(ids, isNot(containsAll(others)));
+        expect(ids.length, lessThan(2 + others.length));
+      });
+
+      test('the scores and cut-off are recorded, never shown', () async {
+        final result = await search.file(
+          seeker(),
+          text: '',
+          fields: backpackReport,
+        );
+        final set = (await resultSets(result.reportId)).single;
+        expect(set.matchRule, 'relative/1');
+        expect(set.scores, hasLength(set.itemIds.length));
+        expect(set.scores!.every((s) => s >= set.cutoff!), isTrue);
+        expect(set.cutoff, greaterThanOrEqualTo(0.45));
+
+        final wire = '${result.toJsonForProtocol()}';
+        for (final hidden in ['score', 'cutoff', '${set.cutoff}']) {
+          expect(wire, isNot(contains(hidden)));
+        }
+      });
+
+      test(
+        'staff see the latest search closest first, then the rest',
+        () async {
+          final result = await search.file(
+            seeker(),
+            text: '',
+            fields: backpackReport,
+          );
+          final first = (await resultSets(result.reportId)).single;
+          // A later search, newest item first as a seeker sees it, whose
+          // closest item is the oldest.
+          final later = [others.last, wallet, backpack];
+          await recordResultSet(
+            as(_admin, {Scope.admin}).build(),
+            result.reportId,
+            later,
+            scores: [0.6, 0.7, 0.9],
+            cutoff: 0.55,
+            rule: 'relative/1',
+          );
+
+          final matches = await endpoints.admin.reportMatches(
+            as(_admin, {Scope.admin}),
+            result.reportId,
+          );
+          expect(
+            [for (final m in matches.items) m.itemId],
+            [
+              backpack,
+              wallet,
+              others.last,
+              for (final id in first.itemIds)
+                if (!later.contains(id)) id,
+            ],
+          );
+        },
+      );
+    });
+
     test('searching again is recorded too, and only for the owner', () async {
       final first = await search.file(
         seeker(),
