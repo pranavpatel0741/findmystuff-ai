@@ -95,6 +95,7 @@ class StaffAgentEndpoint extends Endpoint {
         category: v.category,
         status: v.status,
         location: v.location,
+        heldAt: v.heldAt,
         bin: v.bin,
         intakeDate: v.intakeDate,
         listedAt: v.firstPublicVisibility,

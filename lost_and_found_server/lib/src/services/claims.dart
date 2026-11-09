@@ -146,7 +146,14 @@ class Claims {
       gradeSkills: skills,
       status: status,
     );
-    return _view(own.claim.copyWith(status: status), own.category);
+    return _view(
+      OwnClaim(
+        claim: own.claim.copyWith(status: status),
+        challenge: own.challenge,
+        category: own.category,
+        heldAt: own.heldAt,
+      ),
+    );
   }
 
   /// Adds the caller's own old photo of the item to their claim [claimId]
@@ -180,20 +187,22 @@ class Claims {
   }
 
   Future<List<ClaimView>> mine() async => [
-    for (final c in await _claimant.ownClaims()) _view(c.claim, c.category),
+    for (final c in await _claimant.ownClaims()) _view(c),
   ];
 
-  static ClaimView _view(Claim claim, String category) => ClaimView(
-    claimId: claim.id!,
-    itemId: claim.itemId,
-    category: category,
-    status: claim.status,
-    message: switch (claim.status) {
+  static ClaimView _view(OwnClaim own) => ClaimView(
+    claimId: own.claim.id!,
+    itemId: own.claim.itemId,
+    category: own.category,
+    status: own.claim.status,
+    heldAt: own.heldAt,
+    message: switch (own.claim.status) {
       ClaimStatus.challenged => 'Answer the questions to continue.',
       ClaimStatus.inReview =>
         'Submitted. Staff will check it and get back to you.',
       ClaimStatus.released =>
-        'Approved. You can collect it from the lost-and-found office.',
+        'Approved. Collect it from '
+            '${own.heldAt ?? 'the lost-and-found office'}.',
       // A failed challenge and an admin's no read the same: nothing here
       // says which answers were right.
       ClaimStatus.notVerified ||
@@ -203,16 +212,23 @@ class Claims {
 
   // ---- Admin ----
 
-  Future<List<ClaimQueueEntry>> queue() async => [
-    for (final r in await _admin.claimQueue())
-      ClaimQueueEntry(
-        claimId: r.claim.id!,
-        itemId: r.item.id!,
-        category: r.item.category,
-        status: r.claim.status,
-        openedAt: r.claim.openedAt,
-      ),
-  ];
+  /// Claims on items at the caller's desk, or at every desk when
+  /// [allDesks] is set or the caller works at none.
+  Future<List<ClaimQueueEntry>> queue({bool allDesks = false}) async {
+    final desk = allDesks ? null : (await _admin.myDesk())?.id;
+    return [
+      for (final r in await _admin.claimQueue())
+        if (desk == null || r.item.deskId == desk) _entry(r),
+    ];
+  }
+
+  static ClaimQueueEntry _entry(ClaimRecord r) => ClaimQueueEntry(
+    claimId: r.claim.id!,
+    itemId: r.item.id!,
+    category: r.item.category,
+    status: r.claim.status,
+    openedAt: r.claim.openedAt,
+  );
 
   /// Everything about a claim, itemised and computed by rule: each
   /// question with the sealed detail, the claimant's answer and its grade,

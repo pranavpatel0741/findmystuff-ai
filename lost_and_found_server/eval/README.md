@@ -41,6 +41,7 @@ and are easy to miss: reports count them separately.
 | Item, 3 photos | gemini-3.8-flash, high photos, default thinking | 3929 / 558 / 914 | $0.0085 |
 | Item, 3 photos | gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/4 | 2312 / 285 / 109 | $0.0032 |
 | Item, 3 photos | **gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/5** | 2308 / 239 / 0 | **$0.0026** |
+| Intake check, 3 photos, 4 to 12 details | **gemini-3.8-flash, medium photos, low thinking, prompt intake-check/2** | 4552 / 308 / 0 to 10166 / 867 / 0 (2 calls) | **$0.005 to $0.011** |
 | Claimant's own photo against 3 of the finder's, 7 details | **gemini-3.8-flash, medium photos, low thinking, prompt photo-check/1** | 2602 / 60 / 0 | **$0.0022** |
 
 Bold rows are the defaults. With prompt grade/2 both graders score 27/27
@@ -65,6 +66,30 @@ removed since. Check on real photos before relying on it. Match notes
 need no model; `test/unit/match_notes_test.dart` runs them on the 12
 pairs in `test/fixtures/match_pairs.json`: an owner's own words never
 "differ" and a wrong value never "agrees".
+
+## Intake check
+
+After the photo analysis, a second pass checks every recorded mark, piece
+of writing and brand against the photos before any of it can become an
+ownership question. It points to where each detail is, then looks closer at
+high resolution. Damage and writing are looked at blind: the close-up asks
+what damage or text is there, without saying what was claimed, and code
+compares. Anything not confirmed waits for desk staff ("It's there" / "Not
+there") and is not asked about until then.
+
+Measured Nov 2026 on the demo's real photos (gemini-3.8-flash, medium
+photos, low thinking), 2 calls per item, about 4,500 to 10,000 prompt
+tokens, $0.005 to $0.011 an item:
+
+- intake-check/1 asked the second look about each claim directly and
+  confirmed an invented dent on a real water bottle (a reflection): a model
+  told there is a dent tends to see one.
+- intake-check/2 (blind) flagged that dent and a word fragment ("ard" from
+  "Card") on a real wallet, and confirmed the 23 correct details of the
+  synthetic backpack, keys and wallet apart from one ("KIA" on a fob). On
+  the real items it also flagged two correct words ("RAYMYLO", "FARE"):
+  staff confirm those in one tap. A missed invented detail fails a real
+  owner; a false flag costs staff a tap.
 
 ## Search
 

@@ -38,8 +38,8 @@ Every change is written to the audit log as the staff member.
 | Search one of the student's reports again | See anyone else's reports |
 | List the student's reports and which have new possible matches | Get past the student's daily report limit (shared with the app) |
 
-Results are public summaries only: category, the date it was handed in and
-a blurred photo, oldest first, with no match scores. Each answer carries a
+Results are public summaries only: category, the date it was handed in, a
+blurred photo and the desk holding it, newest first, with no match scores. Each answer carries a
 link that opens the report in the app (`#/reports/<id>`) to claim.
 
 ### Talking to it

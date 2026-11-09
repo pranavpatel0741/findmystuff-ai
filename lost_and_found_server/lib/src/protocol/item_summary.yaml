@@ -9,3 +9,5 @@ fields:
   dateLostFound: DateTime
   # The published blurred image (item_public.blurredImageKey), if any.
   imageUrl: String?
+  # The desk holding it, so a seeker knows where to go.
+  heldAt: String?

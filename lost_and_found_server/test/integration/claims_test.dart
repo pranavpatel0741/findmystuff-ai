@@ -2,25 +2,32 @@ import 'dart:convert';
 
 import 'package:image/image.dart' as img;
 import 'package:lost_and_found_server/src/generated/protocol.dart';
-import 'package:lost_and_found_server/src/seal/seal.dart';
+import 'package:lost_and_found_server/src/seal/seal.dart' hide Console;
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/grade/grade_agent.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/claims.dart';
+import 'package:lost_and_found_server/src/services/console.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
 import 'package:lost_and_found_server/src/services/challenge.dart';
 import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
+import 'package:serverpod_auth_idp_server/providers/email.dart'
+    show EmailAccount;
 import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const _finder = '10000000-0000-4000-8000-000000000001';
 const _owner = '10000000-0000-4000-8000-000000000002';
 const _impostor = '10000000-0000-4000-8000-000000000003';
 const _admin = '10000000-0000-4000-8000-000000000004';
+const _snellStaff = '10000000-0000-4000-8000-000000000005';
+const _noDesk = '10000000-0000-4000-8000-000000000006';
 
 /// Answers every vision call with the same reply, contents included.
 /// [seen] is what shows of the contents from outside.
@@ -106,6 +113,12 @@ final _photo = base64Encode(
 
 void main() {
   withServerpod('Claims (M5)', (sessionBuilder, endpoints) {
+    // Items are logged by staff at a desk, and decided at the same desk.
+    setUp(() async {
+      await joinDesk(sessionBuilder.build(), _finder);
+      await joinDesk(sessionBuilder.build(), _admin);
+    });
+
     TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
         sessionBuilder.copyWith(
           authentication: AuthenticationOverride.authenticationInfo(
@@ -121,7 +134,7 @@ void main() {
 
     Future<int> handIn() async {
       final id = await endpoints.intake.submitFound(
-        as(_finder),
+        as(_finder, {Scope.admin}),
         photos: [_photo, _photo, _photo],
         category: 'Bag/Backpack',
         flags: [IntakeFlag.closedWithContents],
@@ -637,7 +650,7 @@ void main() {
 
       test('contents seen from outside are not tier 3', () async {
         final open = await endpoints.intake.submitFound(
-          as(_finder),
+          as(_finder, {Scope.admin}),
           photos: [_photo, _photo, _photo],
           category: 'Bag/Backpack',
           flags: [],
@@ -716,6 +729,229 @@ void main() {
           ),
           0,
         );
+      });
+    });
+    group('desks', () {
+      late int snellDesk;
+      setUp(() async {
+        snellDesk = await joinDesk(sessionBuilder.build(), _snellStaff, snell);
+      });
+      Console console(String user) => Console(as(user, {Scope.admin}).build());
+      Claims staffClaims(String user) =>
+          Claims(as(user, {Scope.admin}).build());
+      final atMarino = throwsA(
+        isA<ClaimRejected>().having(
+          (e) => e.reason,
+          'reason',
+          'This item is at $marino. Staff there handle it.',
+        ),
+      );
+
+      test(
+        'a seeker sees which desk holds an item, and collects it there',
+        () async {
+          final result = await LossSearch(HashingEmbedder()).file(
+            as(_owner).build(),
+            text: 'navy North Face backpack, concert sticker, Snell Library',
+            fields: [],
+          );
+          expect(result.items.singleWhere((i) => i.id == item).heldAt, marino);
+
+          final view = await claims(_owner).open(result.reportId, item);
+          await answer(_owner, view.claimId, [
+            'consistent',
+            'consistent',
+            'consistent',
+          ]);
+          await staffClaims(_admin).decide(view.claimId, release: true);
+          final mine = (await claims(_owner).mine()).single;
+          expect(mine.heldAt, marino);
+          expect(mine.message, 'Approved. Collect it from $marino.');
+        },
+      );
+
+      test(
+        'only the desk holding an item can decide on it or change it',
+        () async {
+          final view = await claims(_owner).open(await reportFor(_owner), item);
+          await answer(_owner, view.claimId, [
+            'consistent',
+            'consistent',
+            'consistent',
+          ]);
+          final snellStaff = console(_snellStaff);
+          await expectLater(
+            staffClaims(_snellStaff).decide(view.claimId, release: true),
+            atMarino,
+          );
+          await expectLater(
+            staffClaims(_snellStaff).decide(view.claimId, release: false),
+            atMarino,
+          );
+          await expectLater(snellStaff.setBin(item, 'S-1'), atMarino);
+          await expectLater(
+            snellStaff.addPrivateDetail(item, 'marking', 'initials M.O.'),
+            atMarino,
+          );
+          await expectLater(snellStaff.dispose(item), atMarino);
+          await expectLater(snellStaff.retryPipeline(item), atMarino);
+          await expectLater(snellStaff.moveItem(item, snellDesk), atMarino);
+          // Staff at every desk can still look.
+          expect((await snellStaff.item(item)).atMyDesk, isFalse);
+          expect((await console(_admin).item(item)).atMyDesk, isTrue);
+
+          await staffClaims(_admin).decide(view.claimId, release: true);
+          final row = await Item.db.findById(admin().build(), item);
+          expect(row!.status, ItemStatus.claimed);
+        },
+      );
+
+      test('a move is recorded, and the new desk takes over', () async {
+        final moved = await console(_admin).moveItem(item, snellDesk);
+        expect(moved.heldAt, snell);
+        final audit = await AuditLog.db.find(
+          admin().build(),
+          where: (t) => t.entity.equals('item') & t.entityId.equals(item),
+        );
+        expect(
+          audit.map((a) => a.reason),
+          contains('moved from $marino to $snell'),
+        );
+        await expectLater(
+          console(_admin).setBin(item, 'M-1'),
+          throwsA(
+            isA<ClaimRejected>().having(
+              (e) => e.reason,
+              'reason',
+              'This item is at $snell. Staff there handle it.',
+            ),
+          ),
+        );
+        expect((await console(_snellStaff).setBin(item, 'S-1')).bin, 'S-1');
+        await expectLater(
+          console(_snellStaff).moveItem(item, snellDesk),
+          throwsA(isA<ClaimRejected>()),
+          reason: 'already there',
+        );
+      });
+
+      test('staff at no desk can look but not change anything', () async {
+        final staff = console(_noDesk);
+        expect(
+          (await staff.items('all')).map((i) => i.id),
+          contains(item),
+          reason: 'no desk of their own: every desk',
+        );
+        await expectLater(staff.setBin(item, 'X'), atMarino);
+      });
+
+      test('an item from before desks can be taken in by any desk', () async {
+        await Item.db.updateById(
+          admin().build(),
+          item,
+          columnValues: (t) => [t.deskId(null)],
+        );
+        final snellStaff = console(_snellStaff);
+        expect((await snellStaff.item(item)).atMyDesk, isTrue);
+        await snellStaff.moveItem(item, snellDesk);
+        final audit = await AuditLog.db.find(
+          admin().build(),
+          where: (t) => t.entity.equals('item') & t.entityId.equals(item),
+        );
+        expect(
+          audit.map((a) => a.reason),
+          contains('moved from no desk to $snell'),
+        );
+        await expectLater(
+          console(_admin).setBin(item, 'M-1'),
+          throwsA(isA<ClaimRejected>()),
+        );
+      });
+
+      test(
+        "the console shows the caller's desk unless asked for all",
+        () async {
+          final atSnell = await endpoints.intake.submitFound(
+            as(_snellStaff, {Scope.admin}),
+            photos: [_photo, _photo, _photo],
+            category: 'Bag/Backpack',
+            flags: [],
+            location: 'Snell Library',
+          );
+          await publish(atSnell);
+          final view = await claims(_owner).open(await reportFor(_owner), item);
+
+          Future<Set<int>> items(String user, {bool all = false}) async => {
+            for (final i in await console(user).items('all', allDesks: all))
+              i.id,
+          };
+          expect(await items(_admin), {item});
+          expect(await items(_snellStaff), {atSnell});
+          expect(await items(_admin, all: true), {item, atSnell});
+
+          Future<Set<int>> queue(String user, {bool all = false}) async => {
+            for (final c in await staffClaims(user).queue(allDesks: all))
+              c.claimId,
+          };
+          expect(await queue(_admin), {view.claimId});
+          expect(await queue(_snellStaff), isEmpty);
+          expect(await queue(_snellStaff, all: true), {view.claimId});
+
+          final desks = await console(_snellStaff).desks();
+          expect(desks.mine?.name, snell);
+          expect(
+            desks.desks.map((d) => d.name),
+            containsAll([marino, snell]),
+            reason: 'other test files may have desks of their own',
+          );
+          expect((await console(_snellStaff).overview()).claimsChallenged, 0);
+          expect(
+            (await console(
+              _snellStaff,
+            ).overview(allDesks: true)).claimsChallenged,
+            1,
+          );
+        },
+      );
+
+      test('the finder whose email the desk took cannot claim', () async {
+        final session = admin().build();
+        final finder = (await const AuthUsers().create(session)).id;
+        await EmailAccount.db.insertRow(
+          session,
+          EmailAccount(
+            authUserId: finder,
+            email: 'walked.it.in@uni.edu',
+            passwordHash: 'unused',
+          ),
+        );
+        final logged = await endpoints.intake.submitFound(
+          as(_finder, {Scope.admin}),
+          photos: [_photo, _photo, _photo],
+          category: 'Bag/Backpack',
+          flags: [],
+          location: 'Snell Library',
+          finderEmail: 'Walked.It.In@uni.edu',
+        );
+        await publish(logged);
+        final report = await LossSearch(HashingEmbedder()).file(
+          as(finder.uuid).build(),
+          text: 'navy North Face backpack, concert sticker, Snell Library',
+          fields: [],
+        );
+        expect(report.items.map((i) => i.id), contains(logged));
+        await expectLater(
+          claims(finder.uuid).open(report.reportId, logged),
+          throwsA(
+            isA<ClaimRejected>().having(
+              (e) => e.reason,
+              'reason',
+              'You handed this item in, so you can’t claim it.',
+            ),
+          ),
+        );
+        // Someone else still can.
+        await claims(_owner).open(await reportFor(_owner), logged);
       });
     });
   });

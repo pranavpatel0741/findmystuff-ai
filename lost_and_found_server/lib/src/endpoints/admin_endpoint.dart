@@ -16,8 +16,11 @@ class AdminEndpoint extends Endpoint {
   @override
   Set<Scope> get requiredScopes => {Scope.admin, AgentAccess.person};
 
-  Future<List<ClaimQueueEntry>> claimQueue(Session session) =>
-      Claims(session).queue();
+  /// Claims on items at the caller's desk, or every desk with [allDesks].
+  Future<List<ClaimQueueEntry>> claimQueue(
+    Session session, {
+    bool? allDesks,
+  }) => Claims(session).queue(allDesks: allDesks ?? false);
 
   Future<EvidencePacket> evidencePacket(Session session, int claimId) =>
       Claims(session).packet(claimId);
@@ -56,18 +59,32 @@ class AdminEndpoint extends Endpoint {
 
   // ---- Items ----
 
-  Future<AdminOverview> overview(Session session) =>
-      Console(session).overview();
+  /// The desks staff can pick from, and the one the caller works at.
+  Future<StaffDesks> desks(Session session) => Console(session).desks();
 
-  /// [filter]: "received", "flagged", "disposal", or "all".
-  Future<List<AdminItemView>> items(Session session, String filter) =>
-      Console(session).items(filter);
+  /// Counts for the caller's desk, or every desk with [allDesks]. Open loss
+  /// reports are counted across every desk.
+  Future<AdminOverview> overview(Session session, {bool? allDesks}) =>
+      Console(session).overview(allDesks: allDesks ?? false);
+
+  /// [filter]: "received", "flagged", "disposal", or "all". Items at the
+  /// caller's desk, or every desk with [allDesks].
+  Future<List<AdminItemView>> items(
+    Session session,
+    String filter, {
+    bool? allDesks,
+  }) => Console(session).items(filter, allDesks: allDesks ?? false);
 
   Future<AdminItemView> item(Session session, int itemId) =>
       Console(session).item(itemId);
 
   Future<AdminItemView> setBin(Session session, int itemId, String? bin) =>
       Console(session).setBin(itemId, bin);
+
+  /// Sends an item to another desk, which then holds it. Only staff at the
+  /// desk holding it can.
+  Future<AdminItemView> moveItem(Session session, int itemId, int deskId) =>
+      Console(session).moveItem(itemId, deskId);
 
   /// Records a detail staff wrote down from the item itself, asked about as
   /// a [kind] question (contents, marking, attachment, damage, writing,
@@ -79,6 +96,22 @@ class AdminEndpoint extends Endpoint {
     String kind,
     String detail,
   ) => Console(session).addPrivateDetail(itemId, kind, detail);
+
+  /// Records what staff found on the item about a detail the intake check
+  /// could not confirm ([source] "mark" or "writing", its [index]):
+  /// [present] keeps it for ownership questions, otherwise it is removed
+  /// from them. Only the desk holding the item can.
+  Future<AdminItemView> decideDetail(
+    Session session,
+    int itemId,
+    String source,
+    int index,
+    bool present,
+  ) => Console(session).decideDetail(itemId, source, index, present);
+
+  /// Runs the intake check on an item again, in the background.
+  Future<void> recheckDetails(Session session, int itemId) =>
+      Console(session).recheckDetails(itemId);
 
   Future<AdminItemView> removePrivateDetail(
     Session session,

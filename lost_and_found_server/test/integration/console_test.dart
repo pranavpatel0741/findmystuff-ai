@@ -17,6 +17,7 @@ import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const _finder = '20000000-0000-4000-8000-000000000001';
@@ -84,6 +85,12 @@ void main() {
     sessionBuilder,
     endpoints,
   ) {
+    // Items are logged by staff at a desk, and decided at the same desk.
+    setUp(() async {
+      await joinDesk(sessionBuilder.build(), _finder);
+      await joinDesk(sessionBuilder.build(), _admin);
+    });
+
     TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
         sessionBuilder.copyWith(
           authentication: AuthenticationOverride.authenticationInfo(
@@ -98,7 +105,7 @@ void main() {
 
     Future<int> handInAndPublish({JsonModel? vision}) async {
       final id = await endpoints.intake.submitFound(
-        as(_finder),
+        as(_finder, {Scope.admin}),
         photos: [_photo, _photo, _photo],
         category: 'Bag/Backpack',
         flags: [],
@@ -433,7 +440,7 @@ void main() {
       test('shows sealed text and counts, but no sharp photos', () async {
         final item = await handInAndPublish();
         final stuck = await endpoints.intake.submitFound(
-          as(_finder),
+          as(_finder, {Scope.admin}),
           photos: [_photo, _photo, _photo],
           category: 'Keys',
           flags: [],
@@ -450,6 +457,27 @@ void main() {
         final view = await endpoints.admin.item(admin(), item);
         expect(view.features.join(' '), contains('concert sticker'));
         expect(view.blurredImageUrl, isNotNull);
+        expect(
+          (await endpoints.admin.item(admin(), stuck)).analysis,
+          isNull,
+          reason: 'not read yet',
+        );
+
+        // How the AI read it, and what it is searched by.
+        final read = view.analysis!;
+        expect(read.photos, 3);
+        expect(read.model, isNotNull);
+        expect(read.skill, startsWith('intake-vision-bags@'));
+        expect(read.brand, 'The North Face');
+        expect(read.colours, ['navy']);
+        expect(
+          read.seen.map((d) => d.detail),
+          contains('sticker: faded concert sticker, lower back panel'),
+        );
+        expect(read.searchText, contains('place: Snell Library'));
+        expect(read.searchText, contains('brand: The North Face'));
+        expect(read.searchModel, 'hashing-test');
+        expect(read.photoSearch, isTrue);
         expect(
           '${view.toJsonForProtocol()}',
           isNot(contains('items/')),

@@ -3,14 +3,12 @@ import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import '../services/agent_access.dart';
 
-/// Reports, as seen by a signed-in user. Their own reports come back whole;
-/// anyone else's come back as an [ItemSummary] (I1). All item data goes
-/// through a claimant-scoped [ScopedSession].
+/// Found items, as a signed-in user may see them: an [ItemSummary] (I1),
+/// read through a claimant-scoped [ScopedSession].
 ///
-/// Read-only on purpose: once handed in, a found item changes state only
-/// through the intake pipeline and the staff console, both audited (I6).
-/// Found items are handed in through IntakeEndpoint; searching is
-/// SearchEndpoint.
+/// Read-only on purpose: a found item changes state only through desk
+/// intake (IntakeEndpoint), the intake pipeline and the staff console, all
+/// audited (I6). Searching is SearchEndpoint.
 class ItemsEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
@@ -19,16 +17,8 @@ class ItemsEndpoint extends Endpoint {
   @override
   Set<Scope> get requiredScopes => {AgentAccess.person};
 
-  static ScopedSession _claimant(Session session) =>
-      ScopedSession(session, scope: SessionScope.claimant);
-
-  /// Get a single item by ID
+  /// One item's summary by id.
   Future<ItemSummary?> getById(Session session, int id) {
-    return _claimant(session).summary(id);
-  }
-
-  /// Get all reports by current user
-  Future<List<Item>> getMyReports(Session session) {
-    return _claimant(session).ownItems();
+    return ScopedSession(session, scope: SessionScope.claimant).summary(id);
   }
 }

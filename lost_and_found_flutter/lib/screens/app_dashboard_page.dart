@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
@@ -49,17 +48,6 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           ),
         ),
         actions: [
-          // Only staff on the admin list see this.
-          FutureBuilder<bool>(
-            future: ApiService().isAdmin(),
-            builder: (context, snapshot) => snapshot.data == true
-                ? IconButton(
-                    tooltip: 'Review claims',
-                    icon: const Icon(Icons.fact_check_outlined),
-                    onPressed: () => context.go('/admin'),
-                  )
-                : const SizedBox.shrink(),
-          ),
           IconButton(
             icon: const Icon(Icons.person_outline),
             onPressed: () {
@@ -105,11 +93,6 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                   icon: Icon(Icons.add_circle_outline),
                   selectedIcon: Icon(Icons.add_circle),
                   label: Text('Report Lost'),
-                ),
-                NavigationRailDestination(
-                  icon: Icon(Icons.add_box_outlined),
-                  selectedIcon: Icon(Icons.add_box),
-                  label: Text('Report Found'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.history_outlined),
@@ -172,51 +155,9 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
         context.go('/report-lost');
         break;
       case 3:
-        if (AppTheme.isMobile(context)) {
-          // Show modal to choose lost or found
-          _showReportTypeDialog();
-        } else {
-          context.go('/report-found');
-        }
-        break;
-      case 4:
         context.go('/my-reports');
         break;
     }
-  }
-
-  void _showReportTypeDialog() {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(
-                Icons.add_circle,
-                color: AppTheme.primaryColor,
-              ),
-              title: const Text('Report Lost Item'),
-              subtitle: const Text('I lost something'),
-              onTap: () {
-                Navigator.pop(context);
-                context.go('/report-lost');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.add_box, color: AppTheme.accentColor),
-              title: const Text('Report Found Item'),
-              subtitle: const Text('I found something'),
-              onTap: () {
-                Navigator.pop(context);
-                context.go('/report-found');
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Widget _buildDashboardContent(BuildContext context) {
@@ -275,11 +216,11 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
               const SizedBox(height: AppTheme.spaceMD),
               _buildActionCard(
                 context,
-                icon: Icons.add_box,
-                title: 'Report Found Item',
-                description: 'I found something',
+                icon: Icons.storefront_outlined,
+                title: 'Found something?',
+                description: 'Take it to any lost-and-found desk',
                 color: AppTheme.accentColor,
-                onTap: () => context.go('/report-found'),
+                onTap: () => context.go('/how-it-works'),
               ),
               const SizedBox(height: AppTheme.spaceMD),
               _buildActionCard(
@@ -309,11 +250,11 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
               Expanded(
                 child: _buildActionCard(
                   context,
-                  icon: Icons.add_box,
-                  title: 'Report Found Item',
-                  description: 'I found something',
+                  icon: Icons.storefront_outlined,
+                  title: 'Found something?',
+                  description: 'Take it to any lost-and-found desk',
                   color: AppTheme.accentColor,
-                  onTap: () => context.go('/report-found'),
+                  onTap: () => context.go('/how-it-works'),
                 ),
               ),
               const SizedBox(width: AppTheme.spaceLG),
@@ -409,8 +350,8 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           ],
         ),
         const SizedBox(height: AppTheme.spaceLG),
-        FutureBuilder(
-          future: client.items.getMyReports(),
+        FutureBuilder<List<LossReport>>(
+          future: ApiService().myLossReports(),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
@@ -423,12 +364,12 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                   color: Colors.red[50],
                   borderRadius: BorderRadius.circular(AppTheme.radiusMD),
                 ),
-                child: Text('Error: ${snapshot.error}'),
+                child: const Text('Couldn’t load your reports.'),
               );
             }
 
-            final items = snapshot.data;
-            if (items == null || items.isEmpty) {
+            final reports = snapshot.data ?? const <LossReport>[];
+            if (reports.isEmpty) {
               return Container(
                 padding: const EdgeInsets.all(AppTheme.space2XL),
                 decoration: BoxDecoration(
@@ -453,7 +394,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                       ),
                       const SizedBox(height: AppTheme.spaceSM),
                       Text(
-                        'Your reports will appear here',
+                        'Your lost-item reports will appear here',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: AppTheme.textLight,
                         ),
@@ -464,66 +405,50 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
               );
             }
 
-            // Show top 3 recent items
+            // The three most recent reports.
             return Column(
-              children: items
-                  .take(3)
-                  .map(
-                    (item) => Card(
-                      margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
-                      child: ListTile(
-                        leading: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color:
-                                (item.type == ItemType.lost
-                                        ? Colors.red
-                                        : Colors.green)
-                                    .withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Icon(
-                            item.type == ItemType.lost
-                                ? Icons.search
-                                : Icons.check_circle,
-                            color: item.type == ItemType.lost
-                                ? Colors.red
-                                : Colors.green,
-                          ),
-                        ),
-                        title: Text(
-                          item.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          '${item.category} • ${item.location}\n${item.dateLostFound.toString().split(' ')[0]}',
-                        ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            item.status.name.toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.blue,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                            ),
-                          ),
+              children: [
+                for (final r in reports.take(3))
+                  Card(
+                    margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.search,
+                        color: AppTheme.primaryColor,
+                      ),
+                      title: Text(
+                        _reportTitle(r),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        'Filed ${r.filedAt.toLocal().toString().split(' ')[0]}'
+                        '${r.alertedAt != null ? ' • New items may match' : ''}',
+                      ),
+                      trailing: Text(
+                        r.state.name.toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.blue,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10,
                         ),
                       ),
+                      onTap: () => context.go('/my-reports'),
                     ),
-                  )
-                  .toList(),
+                  ),
+              ],
             );
           },
         ),
       ],
     );
+  }
+
+  /// A loss report in a few words: the seeker's own, or what they filled in.
+  static String _reportTitle(LossReport r) {
+    if (r.text.trim().isNotEmpty) return r.text.trim();
+    final values = [for (final f in r.fields) f.value];
+    return values.isEmpty ? 'Lost-item report' : values.join(', ');
   }
 }

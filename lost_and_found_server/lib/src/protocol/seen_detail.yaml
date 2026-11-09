@@ -1,0 +1,13 @@
+# One detail the photos showed, as intake-vision recorded it.
+class: SeenDetail
+fields:
+  # The question kind it can be asked as: marking, attachment, damage or
+  # other. Older records have none.
+  kind: String?
+  detail: String
+  # Which photo showed it, counting from 1, when the model said.
+  photo: int?
+  # "clear" or "partial", when the model said.
+  visibility: String?
+  # What the intake check and staff made of it, in plain words, if checked.
+  checked: String?

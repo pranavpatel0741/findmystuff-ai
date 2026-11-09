@@ -28,6 +28,7 @@ abstract class Item implements _i1.SerializableModel {
     required this.dateLostFound,
     required this.status,
     this.reporterId,
+    this.deskId,
     this.imageUrls,
     this.flags,
     this.intakeMillis,
@@ -46,6 +47,7 @@ abstract class Item implements _i1.SerializableModel {
     required DateTime dateLostFound,
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
+    int? deskId,
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
@@ -71,6 +73,7 @@ abstract class Item implements _i1.SerializableModel {
           : _i1.UuidValueJsonExtension.fromJson(
               jsonSerialization['reporterId'],
             ),
+      deskId: jsonSerialization['deskId'] as int?,
       imageUrls: jsonSerialization['imageUrls'] == null
           ? null
           : _i5.Protocol().deserialize<List<String>>(
@@ -116,6 +119,8 @@ abstract class Item implements _i1.SerializableModel {
 
   _i1.UuidValue? reporterId;
 
+  int? deskId;
+
   List<String>? imageUrls;
 
   List<_i4.IntakeFlag>? flags;
@@ -140,6 +145,7 @@ abstract class Item implements _i1.SerializableModel {
     DateTime? dateLostFound,
     _i3.ItemStatus? status,
     _i1.UuidValue? reporterId,
+    int? deskId,
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
@@ -160,6 +166,7 @@ abstract class Item implements _i1.SerializableModel {
       'dateLostFound': dateLostFound.toJson(),
       'status': status.toJson(),
       if (reporterId != null) 'reporterId': reporterId?.toJson(),
+      if (deskId != null) 'deskId': deskId,
       if (imageUrls != null) 'imageUrls': imageUrls?.toJson(),
       if (flags != null) 'flags': flags?.toJson(valueToJson: (v) => v.toJson()),
       if (intakeMillis != null) 'intakeMillis': intakeMillis,
@@ -189,6 +196,7 @@ class _ItemImpl extends Item {
     required DateTime dateLostFound,
     required _i3.ItemStatus status,
     _i1.UuidValue? reporterId,
+    int? deskId,
     List<String>? imageUrls,
     List<_i4.IntakeFlag>? flags,
     int? intakeMillis,
@@ -205,6 +213,7 @@ class _ItemImpl extends Item {
          dateLostFound: dateLostFound,
          status: status,
          reporterId: reporterId,
+         deskId: deskId,
          imageUrls: imageUrls,
          flags: flags,
          intakeMillis: intakeMillis,
@@ -227,6 +236,7 @@ class _ItemImpl extends Item {
     DateTime? dateLostFound,
     _i3.ItemStatus? status,
     Object? reporterId = _Undefined,
+    Object? deskId = _Undefined,
     Object? imageUrls = _Undefined,
     Object? flags = _Undefined,
     Object? intakeMillis = _Undefined,
@@ -244,6 +254,7 @@ class _ItemImpl extends Item {
       dateLostFound: dateLostFound ?? this.dateLostFound,
       status: status ?? this.status,
       reporterId: reporterId is _i1.UuidValue? ? reporterId : this.reporterId,
+      deskId: deskId is int? ? deskId : this.deskId,
       imageUrls: imageUrls is List<String>?
           ? imageUrls
           : this.imageUrls?.map((e0) => e0).toList(),

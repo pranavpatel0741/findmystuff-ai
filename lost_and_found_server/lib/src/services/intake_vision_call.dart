@@ -5,14 +5,16 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'agents/gemini_client.dart';
+import 'agents/intake_check/intake_check_agent.dart';
 import 'agents/intake_vision/intake_vision_agent.dart';
 import 'agents/embedder.dart';
 import 'blur_view.dart';
+import 'intake_check_call.dart';
 import 'rematch.dart';
 
-/// The ingest pipeline that runs after a finder submits, so the finder never
-/// waits for it: intake-vision, then the search vector, then blur-view and
-/// publication.
+/// The ingest pipeline that runs after a desk logs an item, so the desk
+/// never waits for it: intake-vision, then the search vector, the intake
+/// check, then blur-view and publication.
 class IntakeVisionCall extends FutureCall<IntakeJob> {
   static const callName = 'intakeVision';
 
@@ -51,6 +53,7 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
           thinking: models.visionThinking,
         ),
         embedder: GeminiEmbedder(gemini, model: models.embedding),
+        checker: IntakeCheckCall.checkerFor(gemini, session),
       );
       session.log(
         'Intake item ${job.itemId} (${models.vision}, '
@@ -82,12 +85,14 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
   }
 
   /// One run of the pipeline for [job]. Separate from [invoke] so tests can
-  /// hand it a fake agent and embedder.
+  /// hand it a fake agent, embedder and [checker]; without a checker the
+  /// intake check is skipped.
   static Future<void> process(
     Session session,
     IntakeJob job, {
     required IntakeVisionAgent agent,
     required Embedder embedder,
+    IntakeCheckAgent? checker,
   }) async {
     final photos = [
       for (final data in await sealedPhotos(session, job.itemId))
@@ -143,6 +148,26 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         await agent.readContents(contentsPhoto),
         prompt: IntakeVisionAgent.contentsPromptVersion,
       );
+    }
+
+    // A second model checks what was recorded before any of it becomes an
+    // ownership question; what it can't confirm waits for desk staff. The
+    // item is listed either way.
+    if (checker != null) {
+      try {
+        await IntakeCheckCall.run(
+          session,
+          job.itemId,
+          checker: checker,
+          photos: photos,
+        );
+      } catch (e) {
+        session.log(
+          'Intake check failed for item ${job.itemId}; staff can run it '
+          'again: $e',
+          level: LogLevel.warning,
+        );
+      }
     }
 
     // The public image comes from a frame with no legible personal details.

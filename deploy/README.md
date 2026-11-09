@@ -69,6 +69,7 @@ identity pool and provider trusting this repository.
 | `sp-agent-token-pepper` | `serverSideSessionKeyHashPepper` | `openssl rand -base64 32` (turns on assistant access) |
 | `sp-gemini-api-key` | `geminiApiKey` | A Gemini API key with billing |
 | `sp-admin-emails` | `adminEmails` | Staff emails, comma separated |
+| `sp-desks` | `desks` | Each desk and its staff, e.g. `Marino Center front desk = a@uni.edu, b@uni.edu; Snell Library desk = c@uni.edu`. Staff log items at their desk and act only on the items it holds. |
 | `sp-google-maps-key` | `googleMapsApiKey` | For address autocomplete in profiles |
 
 Optional, for email (verification codes, "new possible match" alerts): the
@@ -114,9 +115,10 @@ A2A     https://findmystuff-agents-….run.app/.well-known/agent-card.json
 Then check, in this order:
 
 1. `curl <API>/` answers (Serverpod's health route).
-2. Sign up in the app with an email on `sp-admin-emails`; the staff console
-   appears.
-3. Hand in an item with photos; within a minute it is listed with a
+2. Sign up in the app with an email on `sp-admin-emails` and `sp-desks`;
+   the staff console appears, showing your desk.
+3. Log a found item with photos from the staff console; within a minute it
+   is listed with a
    blurred photo (the background job ran). If it stays "not yet listed",
    check the API logs for Gemini errors, and run
    `GEMINI_API_KEY=… dart run bin/check_gemini.dart` locally.

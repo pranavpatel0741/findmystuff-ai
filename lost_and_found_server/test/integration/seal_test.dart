@@ -16,7 +16,9 @@ import 'test_tools/serverpod_test_tools.dart';
 /// than read from the code under test: widening the seal must fail this file
 /// until someone edits it on purpose.
 const _claimantReadableByPolicy = {
-  'items': {'id', 'type', 'category', 'status', 'dateLostFound'},
+  // deskId and the desk's name: where a seeker collects an item.
+  'items': {'id', 'type', 'category', 'status', 'dateLostFound', 'deskId'},
+  'desk': {'id', 'name'},
   'item_public': {
     'id',
     'itemId',
@@ -120,16 +122,20 @@ void main() {
         status: ItemStatus.active,
         dateLostFound: DateTime.utc(2026),
         imageUrl: 'u',
+        heldAt: 'h',
       ).toJson().keys.where((k) => !k.startsWith('__'));
-      // imageUrl is item_public.blurredImageKey turned into a URL.
+      // imageUrl is item_public.blurredImageKey turned into a URL, and
+      // heldAt is the name of the desk items.deskId points at.
       expect(
         _claimantReadableByPolicy['item_public'],
         contains('blurredImageKey'),
       );
-      expect(
-        fields.toSet(),
-        {..._claimantReadableByPolicy['items']!, 'imageUrl'},
-      );
+      expect(_claimantReadableByPolicy['desk'], contains('name'));
+      expect(fields.toSet(), {
+        ..._claimantReadableByPolicy['items']!.difference({'deskId'}),
+        'imageUrl',
+        'heldAt',
+      });
     });
 
     test('a table nobody declared is sealed by default', () async {
@@ -154,7 +160,14 @@ void main() {
       late Item alices;
 
       setUp(() async {
-        alices = await claimant(_alice).insertOwnItem(
+        // As desk intake and the vision pipeline leave it.
+        final session = as(_admin, {Scope.admin});
+        final desk = await Desk.db.insertRow(
+          session,
+          Desk(name: 'Seal test desk', active: true),
+        );
+        alices = await Item.db.insertRow(
+          session,
           Item(
             type: ItemType.found,
             title: 'North Face backpack',
@@ -163,26 +176,35 @@ void main() {
             location: 'Snell Library',
             dateLostFound: DateTime.utc(2026, 10, 1),
             status: ItemStatus.active,
+            reporterId: UuidValue.fromString(_alice),
+            deskId: desk.id,
           ),
-          attributes: '{"brand": "North Face", "serial": "SN-123"}',
-          embedding: [0.1, 0.2],
-          embeddingModel: 'm',
+        );
+        await ItemSealed.db.insertRow(
+          session,
+          ItemSealed(
+            itemId: alices.id!,
+            attributes: '{"brand": "North Face", "serial": "SN-123"}',
+            embedding: [0.1, 0.2],
+            embeddingModel: 'm',
+            finderEmail: 'finder@example.edu',
+          ),
         );
       });
 
-      test('another user sees only the summary', () async {
-        final seen = await claimant(_bob).summary(alices.id!);
-        expect(seen?.category, 'Bag/Backpack');
-        expect('${seen?.toJson()}', isNot(contains('North Face')));
-        expect('${seen?.toJson()}', isNot(contains('Snell')));
-      });
+      test(
+        'another user sees only the summary, and where to collect it',
+        () async {
+          final seen = await claimant(_bob).summary(alices.id!);
+          expect(seen?.category, 'Bag/Backpack');
+          expect(seen?.heldAt, 'Seal test desk');
+          for (final sealed in ['North Face', 'SN-123', 'finder@', 'Snell']) {
+            expect('${seen?.toJson()}', isNot(contains(sealed)));
+          }
+        },
+      );
 
       test('another user cannot reach the full row', () async {
-        expect(await claimant(_bob).ownItem(alices.id!), isNull);
-        expect(
-          (await claimant(_bob).ownItems()).map((i) => i.id),
-          isNot(contains(alices.id)),
-        );
         await expectLater(
           claimant(_bob).item(alices.id!),
           throwsA(isA<SealViolation>()),
@@ -191,12 +213,6 @@ void main() {
           claimant(_bob).itemSealed(alices.id!),
           throwsA(isA<SealViolation>()),
         );
-      });
-
-      test('the reporter sees their own row in full', () async {
-        final mine = await claimant(_alice).ownItem(alices.id!);
-        expect(mine?.title, 'North Face backpack');
-        expect(mine?.location, 'Snell Library');
       });
 
       test('the Vision output is sealed apart from the report', () async {

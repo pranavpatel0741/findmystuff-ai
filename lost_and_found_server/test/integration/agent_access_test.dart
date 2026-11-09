@@ -25,6 +25,7 @@ import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 class _Json implements JsonModel {
@@ -130,11 +131,13 @@ void main() {
       category: 'Bag/Backpack',
       status: ItemStatus.active,
       location: 'Snell Library',
+      atMyDesk: true,
       flags: [],
       intakeDate: DateTime.utc(2026, 11, 1),
       features: ['sticker: faded concert sticker'],
       contentsInside: ['black charger'],
       privateDetails: [],
+      checks: [],
       personalDetailsInFrames: [],
       unverifiable: false,
       dueForDisposal: false,
@@ -187,13 +190,17 @@ void main() {
       );
     });
 
-    Future<int> handIn() => endpoints.intake.submitFound(
-      person(finder),
-      photos: [_photo, _photo, _photo],
-      category: 'Bag/Backpack',
-      flags: [],
-      location: 'Snell Library',
-    );
+    Future<int> handIn() async {
+      await joinDesk(sessionBuilder.build(), '$finder');
+      await joinDesk(sessionBuilder.build(), '$staff');
+      return endpoints.intake.submitFound(
+        as(finder, {Scope.admin, AgentAccess.person}),
+        photos: [_photo, _photo, _photo],
+        category: 'Bag/Backpack',
+        flags: [],
+        location: 'Snell Library',
+      );
+    }
 
     Future<int> handInAndPublish() async {
       final id = await handIn();
@@ -280,7 +287,29 @@ void main() {
         );
         final entry = log.singleWhere((e) => e.reason == 'bin B-7');
         expect(entry.actor, staff);
+        expect(
+          (await endpoints.staffAgent.item(staffAgent(), id)).heldAt,
+          marino,
+        );
       });
+
+      test(
+        'only at the desk holding the item, like its staff member',
+        () async {
+          final id = await handIn();
+          await joinDesk(sessionBuilder.build(), '$staff', snell);
+          await expectLater(
+            endpoints.staffAgent.setBin(staffAgent(), id, 'B-8'),
+            throwsA(
+              isA<ClaimRejected>().having(
+                (e) => e.reason,
+                'reason',
+                'This item is at $marino. Staff there handle it.',
+              ),
+            ),
+          );
+        },
+      );
 
       test('close a claim nobody answered, and only that', () async {
         final item = await handInAndPublish();

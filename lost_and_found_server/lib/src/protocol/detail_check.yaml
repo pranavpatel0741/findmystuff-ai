@@ -1,0 +1,18 @@
+# The intake check's verdict on one detail the photo analysis recorded, and
+# what desk staff decided about it. Staff-only. A detail is asked about in
+# ownership questions only when the check confirmed it and staff did not
+# remove it, or when staff confirmed it.
+class: DetailCheck
+fields:
+  # "mark" (a distinguishing detail) or "writing" (text it read), and the
+  # detail's place in that list of the item's record.
+  source: String
+  index: int
+  detail: String
+  verdict: DetailVerdict
+  # Whether the check looked at a close-up of part of a photo.
+  zoomed: bool
+  # "confirmed" or "removed" once staff looked at the item; null until then.
+  staff: String?
+  decidedBy: String?
+  decidedAt: DateTime?

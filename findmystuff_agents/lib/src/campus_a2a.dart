@@ -14,7 +14,7 @@ class A2aUnauthorized implements Exception {}
 /// One thing to do, three ways: search handed-in items as the student, search
 /// one of their reports again, or list their reports. Answers are immediate
 /// messages (no long-running tasks), carrying a short text and the results
-/// as data: public summaries only, oldest first, no scores, and a link to
+/// as data: public summaries only, newest first, no scores, and a link to
 /// claim in the app. Claiming never happens over A2A.
 class CampusA2a {
   CampusA2a({required String publicUrl, required String appUrl})
@@ -33,9 +33,10 @@ class CampusA2a {
   Map<String, dynamic> agentCard() => {
     'name': 'FindMyStuff AI',
     'description':
-        'Searches the university lost-and-found for something a student '
-        'lost. Returns blurred photos of handed-in items that could be '
-        'theirs, oldest first with no match scores, and a link to claim in '
+        'Searches every university lost-and-found desk for something a '
+        'student lost. Returns blurred photos of handed-in items that could '
+        'be theirs, the desk holding each, newest first with no match '
+        'scores, and a link to claim in '
         'the FindMyStuff app. Acts only as the student whose token it is '
         'given; each new search counts towards their daily limit.',
     'version': '1.0.0',
@@ -259,12 +260,15 @@ class CampusA2a {
               10,
             ),
             'photo': ?i.imageUrl,
+            // The desk holding it, where an approved owner collects it.
+            'heldAt': ?i.heldAt,
           },
       ],
       'openInApp': link,
       'note':
-          'Oldest first. No match scores are given. Photos are blurred on '
-          'purpose; claiming happens only in the app.',
+          'Newest first. No match scores are given. Photos are blurred on '
+          'purpose; claiming happens only in the app, and an approved owner '
+          'collects the item from the desk holding it.',
     });
   }
 

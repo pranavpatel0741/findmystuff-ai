@@ -7,9 +7,10 @@ import 'package:serverpod/serverpod.dart';
 import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
-const _finder = '44444444-4444-4444-8444-444444444444';
+const _staff = '44444444-4444-4444-8444-444444444444';
 const _seeker = '55555555-5555-4555-8555-555555555555';
 const _admin = '66666666-6666-4666-8666-666666666666';
 
@@ -29,19 +30,26 @@ void main() {
           ),
         );
 
+    late int marinoDesk;
+    setUp(
+      () async => marinoDesk = await joinDesk(sessionBuilder.build(), _staff),
+    );
+
     Future<int> submit({
       List<String>? photos,
       String category = 'Bag/Backpack',
       List<IntakeFlag> flags = const [IntakeFlag.closedWithContents],
       String location = 'Snell Library, 2nd floor',
-      String user = _finder,
+      String user = _staff,
+      String? finderEmail,
     }) => endpoints.intake.submitFound(
-      as(user),
+      as(user, {Scope.admin}),
       photos: photos ?? [_photo(1), _photo(2), _photo(3)],
       category: category,
       flags: flags,
       location: location,
       intakeMillis: 21000,
+      finderEmail: finderEmail,
     );
 
     Matcher rejected(String reason) => throwsA(
@@ -62,6 +70,33 @@ void main() {
     });
 
     group('refuses', () {
+      test('a student: only desk staff log found items', () async {
+        await expectLater(
+          endpoints.intake.submitFound(
+            as(_seeker),
+            photos: [_photo(1), _photo(2), _photo(3)],
+            category: 'Keys',
+            flags: [],
+            location: 'Cafe',
+          ),
+          throwsA(isA<ServerpodInsufficientAccessException>()),
+        );
+      });
+
+      test('staff who work at no desk', () async {
+        await expectLater(
+          submit(user: _admin),
+          rejected('Ask an admin to add you to a desk first.'),
+        );
+      });
+
+      test('a finder email that is not one', () async {
+        await expectLater(
+          submit(finderEmail: 'not an email'),
+          rejected('Check the finder’s email.'),
+        );
+      });
+
       test('fewer than 3 or more than 5 photos', () async {
         await expectLater(
           submit(photos: [_photo(1), _photo(2)]),
@@ -88,7 +123,7 @@ void main() {
       test('a missing location or category', () async {
         await expectLater(
           submit(location: '   '),
-          rejected('Add where you found it.'),
+          rejected('Add where it was found.'),
         );
         await expectLater(
           submit(category: ''),
@@ -107,14 +142,33 @@ void main() {
 
       setUp(() async => itemId = await submit());
 
-      test('belongs to the finder, with flags and timing', () async {
-        final mine = (await endpoints.items.getMyReports(
-          as(_finder),
-        )).singleWhere((i) => i.id == itemId);
-        expect(mine.type, ItemType.found);
-        expect(mine.location, 'Snell Library, 2nd floor');
-        expect(mine.flags, [IntakeFlag.closedWithContents]);
-        expect(mine.intakeMillis, 21000);
+      test(
+        'is held by the desk that logged it, with flags and timing',
+        () async {
+          final session = as(_admin, {Scope.admin}).build();
+          final item = (await Item.db.findById(session, itemId))!;
+          expect(item.type, ItemType.found);
+          expect(item.deskId, marinoDesk);
+          expect(item.reporterId, UuidValue.fromString(_staff));
+          expect(item.location, 'Snell Library, 2nd floor');
+          expect(item.flags, [IntakeFlag.closedWithContents]);
+          expect(item.intakeMillis, 21000);
+          final logged = await AuditLog.db.find(
+            session,
+            where: (t) => t.entity.equals('item') & t.entityId.equals(itemId),
+          );
+          expect(logged.single.reason, 'logged at $marino');
+          expect(logged.single.actor, UuidValue.fromString(_staff));
+        },
+      );
+
+      test('seals the finder’s email, lower-cased', () async {
+        final id = await submit(finderEmail: ' Finder@Example.EDU ');
+        final sealed = await ScopedSession(
+          as(_admin, {Scope.admin}).build(),
+          scope: SessionScope.admin,
+        ).itemSealed(id);
+        expect(sealed?.finderEmail, 'finder@example.edu');
       });
 
       test('keeps the sharp photos in private storage only', () async {
@@ -151,7 +205,7 @@ void main() {
         'keeps a photo of the contents private, apart from the rest',
         () async {
           final id = await endpoints.intake.submitFound(
-            as(_finder),
+            as(_staff, {Scope.admin}),
             photos: [_photo(1), _photo(2), _photo(3)],
             category: 'Bag/Backpack',
             flags: [IntakeFlag.closedWithContents],

@@ -1,0 +1,5 @@
+# The desks staff can choose between, and the one the caller works at.
+class: StaffDesks
+fields:
+  mine: DeskView?
+  desks: List<DeskView>

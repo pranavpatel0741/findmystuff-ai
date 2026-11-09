@@ -4,6 +4,8 @@ fields:
   receivedNotListed: int
   personalDetailsFlagged: int
   unverifiable: int
+  # Items with details the intake check could not confirm, waiting for staff.
+  detailsToCheck: int
   dueForDisposal: int
   claimsChallenged: int
   claimsInReview: int

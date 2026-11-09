@@ -14,7 +14,9 @@ import 'package:serverpod_client/serverpod_client.dart' as _i1;
 import 'item_status.dart' as _i2;
 import 'intake_flag.dart' as _i3;
 import 'private_detail.dart' as _i4;
-import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i5;
+import 'item_analysis.dart' as _i5;
+import 'detail_check.dart' as _i6;
+import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i7;
 
 abstract class AdminItemView implements _i1.SerializableModel {
   AdminItemView._({
@@ -22,6 +24,9 @@ abstract class AdminItemView implements _i1.SerializableModel {
     required this.category,
     required this.status,
     required this.location,
+    this.deskId,
+    this.heldAt,
+    required this.atMyDesk,
     this.bin,
     required this.flags,
     required this.intakeDate,
@@ -30,7 +35,10 @@ abstract class AdminItemView implements _i1.SerializableModel {
     required this.features,
     required this.contentsInside,
     this.finderNote,
+    this.finderEmail,
     required this.privateDetails,
+    this.analysis,
+    required this.checks,
     required this.personalDetailsInFrames,
     required this.unverifiable,
     required this.dueForDisposal,
@@ -42,6 +50,9 @@ abstract class AdminItemView implements _i1.SerializableModel {
     required String category,
     required _i2.ItemStatus status,
     required String location,
+    int? deskId,
+    String? heldAt,
+    required bool atMyDesk,
     String? bin,
     required List<_i3.IntakeFlag> flags,
     required DateTime intakeDate,
@@ -50,7 +61,10 @@ abstract class AdminItemView implements _i1.SerializableModel {
     required List<String> features,
     required List<String> contentsInside,
     String? finderNote,
+    String? finderEmail,
     required List<_i4.PrivateDetail> privateDetails,
+    _i5.ItemAnalysis? analysis,
+    required List<_i6.DetailCheck> checks,
     required List<int> personalDetailsInFrames,
     required bool unverifiable,
     required bool dueForDisposal,
@@ -63,8 +77,11 @@ abstract class AdminItemView implements _i1.SerializableModel {
       category: jsonSerialization['category'] as String,
       status: _i2.ItemStatus.fromJson((jsonSerialization['status'] as String)),
       location: jsonSerialization['location'] as String,
+      deskId: jsonSerialization['deskId'] as int?,
+      heldAt: jsonSerialization['heldAt'] as String?,
+      atMyDesk: jsonSerialization['atMyDesk'] as bool,
       bin: jsonSerialization['bin'] as String?,
-      flags: _i5.Protocol().deserialize<List<_i3.IntakeFlag>>(
+      flags: _i7.Protocol().deserialize<List<_i3.IntakeFlag>>(
         jsonSerialization['flags'],
       ),
       intakeDate: _i1.DateTimeJsonExtension.fromJson(
@@ -76,17 +93,26 @@ abstract class AdminItemView implements _i1.SerializableModel {
               jsonSerialization['firstPublicVisibility'],
             ),
       blurredImageUrl: jsonSerialization['blurredImageUrl'] as String?,
-      features: _i5.Protocol().deserialize<List<String>>(
+      features: _i7.Protocol().deserialize<List<String>>(
         jsonSerialization['features'],
       ),
-      contentsInside: _i5.Protocol().deserialize<List<String>>(
+      contentsInside: _i7.Protocol().deserialize<List<String>>(
         jsonSerialization['contentsInside'],
       ),
       finderNote: jsonSerialization['finderNote'] as String?,
-      privateDetails: _i5.Protocol().deserialize<List<_i4.PrivateDetail>>(
+      finderEmail: jsonSerialization['finderEmail'] as String?,
+      privateDetails: _i7.Protocol().deserialize<List<_i4.PrivateDetail>>(
         jsonSerialization['privateDetails'],
       ),
-      personalDetailsInFrames: _i5.Protocol().deserialize<List<int>>(
+      analysis: jsonSerialization['analysis'] == null
+          ? null
+          : _i7.Protocol().deserialize<_i5.ItemAnalysis>(
+              jsonSerialization['analysis'],
+            ),
+      checks: _i7.Protocol().deserialize<List<_i6.DetailCheck>>(
+        jsonSerialization['checks'],
+      ),
+      personalDetailsInFrames: _i7.Protocol().deserialize<List<int>>(
         jsonSerialization['personalDetailsInFrames'],
       ),
       unverifiable: jsonSerialization['unverifiable'] as bool,
@@ -102,6 +128,12 @@ abstract class AdminItemView implements _i1.SerializableModel {
   _i2.ItemStatus status;
 
   String location;
+
+  int? deskId;
+
+  String? heldAt;
+
+  bool atMyDesk;
 
   String? bin;
 
@@ -119,7 +151,13 @@ abstract class AdminItemView implements _i1.SerializableModel {
 
   String? finderNote;
 
+  String? finderEmail;
+
   List<_i4.PrivateDetail> privateDetails;
+
+  _i5.ItemAnalysis? analysis;
+
+  List<_i6.DetailCheck> checks;
 
   List<int> personalDetailsInFrames;
 
@@ -137,6 +175,9 @@ abstract class AdminItemView implements _i1.SerializableModel {
     String? category,
     _i2.ItemStatus? status,
     String? location,
+    int? deskId,
+    String? heldAt,
+    bool? atMyDesk,
     String? bin,
     List<_i3.IntakeFlag>? flags,
     DateTime? intakeDate,
@@ -145,7 +186,10 @@ abstract class AdminItemView implements _i1.SerializableModel {
     List<String>? features,
     List<String>? contentsInside,
     String? finderNote,
+    String? finderEmail,
     List<_i4.PrivateDetail>? privateDetails,
+    _i5.ItemAnalysis? analysis,
+    List<_i6.DetailCheck>? checks,
     List<int>? personalDetailsInFrames,
     bool? unverifiable,
     bool? dueForDisposal,
@@ -159,6 +203,9 @@ abstract class AdminItemView implements _i1.SerializableModel {
       'category': category,
       'status': status.toJson(),
       'location': location,
+      if (deskId != null) 'deskId': deskId,
+      if (heldAt != null) 'heldAt': heldAt,
+      'atMyDesk': atMyDesk,
       if (bin != null) 'bin': bin,
       'flags': flags.toJson(valueToJson: (v) => v.toJson()),
       'intakeDate': intakeDate.toJson(),
@@ -168,7 +215,10 @@ abstract class AdminItemView implements _i1.SerializableModel {
       'features': features.toJson(),
       'contentsInside': contentsInside.toJson(),
       if (finderNote != null) 'finderNote': finderNote,
+      if (finderEmail != null) 'finderEmail': finderEmail,
       'privateDetails': privateDetails.toJson(valueToJson: (v) => v.toJson()),
+      if (analysis != null) 'analysis': analysis?.toJson(),
+      'checks': checks.toJson(valueToJson: (v) => v.toJson()),
       'personalDetailsInFrames': personalDetailsInFrames.toJson(),
       'unverifiable': unverifiable,
       'dueForDisposal': dueForDisposal,
@@ -190,6 +240,9 @@ class _AdminItemViewImpl extends AdminItemView {
     required String category,
     required _i2.ItemStatus status,
     required String location,
+    int? deskId,
+    String? heldAt,
+    required bool atMyDesk,
     String? bin,
     required List<_i3.IntakeFlag> flags,
     required DateTime intakeDate,
@@ -198,7 +251,10 @@ class _AdminItemViewImpl extends AdminItemView {
     required List<String> features,
     required List<String> contentsInside,
     String? finderNote,
+    String? finderEmail,
     required List<_i4.PrivateDetail> privateDetails,
+    _i5.ItemAnalysis? analysis,
+    required List<_i6.DetailCheck> checks,
     required List<int> personalDetailsInFrames,
     required bool unverifiable,
     required bool dueForDisposal,
@@ -208,6 +264,9 @@ class _AdminItemViewImpl extends AdminItemView {
          category: category,
          status: status,
          location: location,
+         deskId: deskId,
+         heldAt: heldAt,
+         atMyDesk: atMyDesk,
          bin: bin,
          flags: flags,
          intakeDate: intakeDate,
@@ -216,7 +275,10 @@ class _AdminItemViewImpl extends AdminItemView {
          features: features,
          contentsInside: contentsInside,
          finderNote: finderNote,
+         finderEmail: finderEmail,
          privateDetails: privateDetails,
+         analysis: analysis,
+         checks: checks,
          personalDetailsInFrames: personalDetailsInFrames,
          unverifiable: unverifiable,
          dueForDisposal: dueForDisposal,
@@ -232,6 +294,9 @@ class _AdminItemViewImpl extends AdminItemView {
     String? category,
     _i2.ItemStatus? status,
     String? location,
+    Object? deskId = _Undefined,
+    Object? heldAt = _Undefined,
+    bool? atMyDesk,
     Object? bin = _Undefined,
     List<_i3.IntakeFlag>? flags,
     DateTime? intakeDate,
@@ -240,7 +305,10 @@ class _AdminItemViewImpl extends AdminItemView {
     List<String>? features,
     List<String>? contentsInside,
     Object? finderNote = _Undefined,
+    Object? finderEmail = _Undefined,
     List<_i4.PrivateDetail>? privateDetails,
+    Object? analysis = _Undefined,
+    List<_i6.DetailCheck>? checks,
     List<int>? personalDetailsInFrames,
     bool? unverifiable,
     bool? dueForDisposal,
@@ -251,6 +319,9 @@ class _AdminItemViewImpl extends AdminItemView {
       category: category ?? this.category,
       status: status ?? this.status,
       location: location ?? this.location,
+      deskId: deskId is int? ? deskId : this.deskId,
+      heldAt: heldAt is String? ? heldAt : this.heldAt,
+      atMyDesk: atMyDesk ?? this.atMyDesk,
       bin: bin is String? ? bin : this.bin,
       flags: flags ?? this.flags.map((e0) => e0).toList(),
       intakeDate: intakeDate ?? this.intakeDate,
@@ -264,9 +335,14 @@ class _AdminItemViewImpl extends AdminItemView {
       contentsInside:
           contentsInside ?? this.contentsInside.map((e0) => e0).toList(),
       finderNote: finderNote is String? ? finderNote : this.finderNote,
+      finderEmail: finderEmail is String? ? finderEmail : this.finderEmail,
       privateDetails:
           privateDetails ??
           this.privateDetails.map((e0) => e0.copyWith()).toList(),
+      analysis: analysis is _i5.ItemAnalysis?
+          ? analysis
+          : this.analysis?.copyWith(),
+      checks: checks ?? this.checks.map((e0) => e0.copyWith()).toList(),
       personalDetailsInFrames:
           personalDetailsInFrames ??
           this.personalDetailsInFrames.map((e0) => e0).toList(),

@@ -12,6 +12,7 @@ import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const _finder = '77777777-7777-4777-8777-777777777777';
@@ -81,6 +82,12 @@ Map<String, dynamic> _backpack({List<int> piiFrames = const []}) => {
 
 void main() {
   withServerpod('Publication (M3)', (sessionBuilder, endpoints) {
+    // Items are logged by staff at a desk, and decided at the same desk.
+    setUp(() async {
+      await joinDesk(sessionBuilder.build(), _finder);
+      await joinDesk(sessionBuilder.build(), _admin);
+    });
+
     TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
         sessionBuilder.copyWith(
           authentication: AuthenticationOverride.authenticationInfo(
@@ -95,7 +102,7 @@ void main() {
 
     Future<int> handIn(List<String> photos, {String? note}) =>
         endpoints.intake.submitFound(
-          as(_finder),
+          as(_finder, {Scope.admin}),
           photos: photos,
           category: 'Bag/Backpack',
           flags: [],

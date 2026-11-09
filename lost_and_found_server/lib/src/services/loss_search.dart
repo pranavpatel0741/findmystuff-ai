@@ -85,7 +85,7 @@ class LossSearch {
       throw LossReportRejected(
         reason:
             'You’ve filed the most reports allowed for today. Search again '
-            'from My reports, or ask the lost-and-found office.',
+            'from My reports, or ask at a lost-and-found desk.',
       );
     }
 

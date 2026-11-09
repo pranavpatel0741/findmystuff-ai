@@ -26,11 +26,15 @@ class OwnClaim {
     required this.claim,
     required this.challenge,
     required this.category,
+    this.heldAt,
   });
 
   final Claim claim;
   final Challenge challenge;
   final String category;
+
+  /// The desk holding the item, where an approved claimant collects it.
+  final String? heldAt;
 }
 
 /// A claim with everything recorded about it, for staff. Server-internal.
@@ -80,8 +84,8 @@ const _openClaimStates = {
 };
 
 const _alreadyTried =
-    'You’ve already tried to claim this item. Ask the lost-and-found '
-    'office if you’d like another try.';
+    'You’ve already tried to claim this item. Ask at the desk holding it '
+    'if you’d like another try.';
 
 extension ClaimStore on ScopedSession {
   // ---- Claimant ----
@@ -155,9 +159,10 @@ extension ClaimStore on ScopedSession {
           item.status != ItemStatus.active) {
         throw ClaimRejected(reason: 'That item can’t be claimed now.');
       }
-      // The finder has seen the item and could photograph or describe it:
-      // their claim would prove nothing.
-      if (item.reporterId == _me) {
+      // Whoever logged the item, or the finder whose email the desk took,
+      // has seen it and could photograph or describe it: their claim would
+      // prove nothing.
+      if (item.reporterId == _me || await _isFinderOf(item.id!, transaction)) {
         throw ClaimRejected(
           reason: 'You handed this item in, so you can’t claim it.',
         );
@@ -364,12 +369,33 @@ extension ClaimStore on ScopedSession {
     );
     final item = (await select('items', [
       'category',
+      'deskId',
     ], id: claim.itemId)).single;
+    final deskId = item['deskId'] as int?;
     return OwnClaim(
       claim: claim,
       challenge: challenge!,
       category: item['category'] as String,
+      heldAt: deskId == null ? null : (await _deskNames({deskId}))[deskId],
     );
+  }
+
+  /// Whether the signed-in user's email is the finder's email the desk took
+  /// for item [itemId].
+  Future<bool> _isFinderOf(int itemId, Transaction transaction) async {
+    final sealed = await ItemSealed.db.findFirstRow(
+      _session,
+      where: (t) => t.itemId.equals(itemId),
+      transaction: transaction,
+    );
+    final finder = sealed?.finderEmail;
+    if (finder == null) return false;
+    final account = await EmailAccount.db.findFirstRow(
+      _session,
+      where: (t) => t.authUserId.equals(_me),
+      transaction: transaction,
+    );
+    return account?.email.toLowerCase() == finder;
   }
 
   // ---- Admin ----
@@ -431,6 +457,7 @@ extension ClaimStore on ScopedSession {
         claim.itemId,
         transaction: transaction,
       ))!;
+      await requireHoldingDesk(item, transaction: transaction);
       if (release && item.status != ItemStatus.active) {
         throw ClaimRejected(
           reason: 'This item is no longer here to release.',
@@ -530,6 +557,7 @@ extension ClaimStore on ScopedSession {
   /// down: a live attempt cannot be given a second one alongside it.
   Future<void> allowRetry(ClaimRecord record) async {
     _requireAdmin('claims');
+    await requireHoldingDesk(record.item);
     final updated = await Claim.db.updateWhere(
       _session,
       columnValues: (t) => [t.retryAllowed(true)],

@@ -339,44 +339,152 @@ extension SeekerReports on ScopedSession {
 class SealedSummary {
   const SealedSummary({
     required this.attributes,
+    this.allAttributes,
+    this.checks = const [],
     required this.contentsInside,
     required this.piiFrames,
     required this.unverifiable,
     this.finderNote,
+    this.finderEmail,
     this.staffDetails = const [],
+    this.photoCount = 0,
+    this.visionModel,
+    this.visionPrompt,
+    this.visionSkill,
+    this.embeddingModel,
+    this.hasImageVector = false,
   });
 
+  /// What the photo analysis recorded, without the details the intake check
+  /// did not let through: what ownership questions are built from.
   final String? attributes;
+
+  /// Everything the photo analysis recorded, checked or not, for staff to
+  /// see.
+  final String? allAttributes;
+
+  /// The intake check's verdicts and staff decisions.
+  final List<DetailCheck> checks;
+
   final List<String> contentsInside;
   final List<int> piiFrames;
   final bool unverifiable;
   final String? finderNote;
+  final String? finderEmail;
 
   /// Details staff wrote down from the item itself, oldest first.
   final List<StaffDetail> staffDetails;
+
+  /// How many sharp photos are stored, never where.
+  final int photoCount;
+
+  /// What read the photos, and what the item is searched by.
+  final String? visionModel;
+  final String? visionPrompt;
+  final String? visionSkill;
+  final String? embeddingModel;
+  final bool hasImageVector;
 }
 
 SealedSummary _summaryOf(
   ItemSealed r, [
   List<StaffDetail> staff = const [],
 ]) => SealedSummary(
-  attributes: r.attributes,
+  attributes: usableAttributes(r.attributes, r.detailChecks),
+  allAttributes: r.attributes,
+  checks: r.detailChecks ?? const [],
   contentsInside: r.contentsInside ?? const [],
   piiFrames: r.piiFrames ?? const [],
   unverifiable: r.unverifiable ?? false,
   finderNote: r.finderNote,
+  finderEmail: r.finderEmail,
   staffDetails: staff,
+  photoCount: r.sharpImageKeys?.length ?? 0,
+  visionModel: r.visionModel,
+  visionPrompt: r.visionPrompt,
+  visionSkill: r.visionSkill,
+  embeddingModel: r.embeddingModel,
+  hasImageVector: r.imageEmbedding?.isNotEmpty ?? false,
 );
 
 extension Console on ScopedSession {
-  Future<List<Item>> foundItems() async {
+  /// Found items, newest first; only those [atDesk] holds when given.
+  Future<List<Item>> foundItems({int? atDesk}) async {
     _requireAdmin('items');
     return Item.db.find(
       _session,
-      where: (t) => t.type.equals(ItemType.found),
+      where: (t) => atDesk == null
+          ? t.type.equals(ItemType.found)
+          : t.type.equals(ItemType.found) & t.deskId.equals(atDesk),
       orderBy: (t) => t.dateLostFound,
       orderDescending: true,
     );
+  }
+
+  /// Desks staff can move items to, by name.
+  Future<List<Desk>> activeDesks() async {
+    _requireAdmin('desk');
+    return Desk.db.find(
+      _session,
+      where: (t) => t.active.equals(true),
+      orderBy: (t) => t.name,
+    );
+  }
+
+  /// Desk names by id, active or not, for showing where items are.
+  Future<Map<int, String>> deskNames(Set<int> ids) async {
+    _requireAdmin('desk');
+    return _deskNames(ids);
+  }
+
+  /// Sends [item] from the desk holding it to desk [deskId], which then
+  /// holds it and alone can release it.
+  Future<Item> moveItemToDesk(Item item, int deskId) async {
+    _requireAdmin('items');
+    return _session.db.transaction((transaction) async {
+      await _lockItem(_session, item.id!, transaction);
+      final current = (await Item.db.findById(
+        _session,
+        item.id!,
+        transaction: transaction,
+      ))!;
+      await requireHoldingDesk(current, transaction: transaction);
+      final to = await Desk.db.findById(
+        _session,
+        deskId,
+        transaction: transaction,
+      );
+      if (to == null || !to.active) {
+        throw ClaimRejected(reason: 'No such desk.');
+      }
+      if (current.deskId == to.id) {
+        throw ClaimRejected(reason: 'It is already at ${to.name}.');
+      }
+      final from = current.deskId == null
+          ? null
+          : await Desk.db.findById(
+              _session,
+              current.deskId!,
+              transaction: transaction,
+            );
+      final moved = await Item.db.updateById(
+        _session,
+        current.id!,
+        columnValues: (t) => [t.deskId(to.id)],
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        current.id!,
+        current.status.name,
+        current.status.name,
+        _me,
+        reason: 'moved from ${from?.name ?? 'no desk'} to ${to.name}',
+        transaction: transaction,
+      );
+      return moved!;
+    });
   }
 
   /// The sealed fields the console shows, by item id.
@@ -409,6 +517,7 @@ extension Console on ScopedSession {
     required String email,
   }) async {
     _requireAdmin('staff_detail');
+    await requireHoldingDesk(item);
     return _session.db.transaction((transaction) async {
       final saved = await StaffDetail.db.insertRow(
         _session,
@@ -441,6 +550,7 @@ extension Console on ScopedSession {
   /// Removes staff detail [detailId] of [item], if it is there.
   Future<void> removeStaffDetail(Item item, int detailId) async {
     _requireAdmin('staff_detail');
+    await requireHoldingDesk(item);
     await _session.db.transaction((transaction) async {
       final detail = await StaffDetail.db.findFirstRow(
         _session,
@@ -528,6 +638,7 @@ extension Console on ScopedSession {
 
   Future<Item> setBin(Item item, String? bin) async {
     _requireAdmin('items');
+    await requireHoldingDesk(item);
     final updated = await Item.db.updateById(
       _session,
       item.id!,
@@ -545,6 +656,59 @@ extension Console on ScopedSession {
     return updated;
   }
 
+  /// Records what the signed-in staff member found on the item itself about
+  /// a detail the intake check could not confirm: [present] keeps it for
+  /// questions, otherwise it is removed from them. Only the desk holding
+  /// the item can. Claims already open keep the questions they were given.
+  Future<void> decideDetailCheck(
+    Item item, {
+    required String source,
+    required int index,
+    required bool present,
+    required String email,
+  }) async {
+    _requireAdmin('item_sealed');
+    await requireHoldingDesk(item);
+    await _session.db.transaction((transaction) async {
+      final sealed = await ItemSealed.db.findFirstRow(
+        _session,
+        where: (t) => t.itemId.equals(item.id!),
+        transaction: transaction,
+      );
+      final checks = sealed?.detailChecks ?? const <DetailCheck>[];
+      final i = checks.indexWhere(
+        (c) => c.source == source && c.index == index,
+      );
+      if (sealed == null || i < 0) {
+        throw ClaimRejected(reason: 'That detail isn’t on record.');
+      }
+      final decided = [...checks];
+      decided[i] = checks[i].copyWith(
+        staff: present ? staffConfirmed : staffRemoved,
+        decidedBy: email,
+        decidedAt: DateTime.now().toUtc(),
+      );
+      await ItemSealed.db.updateById(
+        _session,
+        sealed.id!,
+        columnValues: (t) => [t.detailChecks(decided)],
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        item.id!,
+        item.status.name,
+        item.status.name,
+        _me,
+        reason:
+            '${present ? 'confirmed' : 'removed'} $source detail '
+            '${index + 1} after the intake check',
+        transaction: transaction,
+      );
+    });
+  }
+
   /// Staff disposed of the item: record it, then purge its photos and
   /// sealed detail. An item already released or disposed of stays as it
   /// is; the item is locked so a release cannot slip in between.
@@ -557,9 +721,10 @@ extension Console on ScopedSession {
         item.id!,
         transaction: transaction,
       ))!;
+      await requireHoldingDesk(current, transaction: transaction);
       if (current.status == ItemStatus.claimed ||
           current.status == ItemStatus.disposed) {
-        throw ClaimRejected(reason: 'That item has already left the office.');
+        throw ClaimRejected(reason: 'That item has already left the desk.');
       }
       await Item.db.updateById(
         _session,

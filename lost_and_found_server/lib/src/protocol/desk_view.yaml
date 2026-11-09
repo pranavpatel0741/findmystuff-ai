@@ -1,0 +1,5 @@
+# A desk as staff pick it in the console.
+class: DeskView
+fields:
+  id: int
+  name: String

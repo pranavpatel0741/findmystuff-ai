@@ -5,12 +5,19 @@ AI does the tedious parts (describing what was handed in, finding what
 could match, asking the owner the right questions) and a person always
 makes the decision to hand an item over.
 
-- **Finders** photograph what they found (3–5 photos, a category tap and
-  where they found it) and are done in under a minute.
-- **Owners** describe what they lost and see blurred photos of handed-in
-  items that could be theirs. To claim one they answer a few questions only
-  the real owner could answer.
-- **Staff** see each claim's evidence laid out, and sign every release.
+- **Anyone who finds something** takes it to a lost-and-found desk, such
+  as a building's front desk. No account needed.
+- **Desk staff** photograph it (3–5 photos, a category tap, where it was
+  found and anything the finder said), see each claim's evidence laid out,
+  and sign every release for the items their desk holds.
+- **Owners** search every desk at once and see blurred photos of handed-in
+  items that could be theirs, and which desk holds each. To claim one they
+  answer a few questions only the real owner could answer, then collect it
+  from that desk.
+
+Desks and their staff are set with the `desks` setting, for example
+`Marino Center front desk = a@uni.edu; Snell Library desk = b@uni.edu`
+(staff also need to be on `adminEmails`).
 
 ## Why it can be trusted
 

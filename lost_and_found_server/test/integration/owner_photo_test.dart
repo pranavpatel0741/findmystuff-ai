@@ -17,6 +17,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const _finder = '30000000-0000-4000-8000-000000000001';
@@ -91,6 +92,12 @@ void main() {
     sessionBuilder,
     endpoints,
   ) {
+    // Items are logged by staff at a desk, and decided at the same desk.
+    setUp(() async {
+      await joinDesk(sessionBuilder.build(), _finder);
+      await joinDesk(sessionBuilder.build(), _admin);
+    });
+
     TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
         sessionBuilder.copyWith(
           authentication: AuthenticationOverride.authenticationInfo(
@@ -107,7 +114,7 @@ void main() {
 
     setUp(() async {
       item = await endpoints.intake.submitFound(
-        as(_finder),
+        as(_finder, {Scope.admin}),
         photos: [_jpeg(), _jpeg(), _jpeg()],
         category: 'Bag/Backpack',
         flags: [],

@@ -15,10 +15,14 @@ fields:
   contentsInside: List<String>?
   # Prompt version that read [contentsInside].
   contentsPrompt: String?
-  # What the finder wrote at hand-in about what the photos can't show.
+  # What the finder told the desk about what the photos can't show, as
+  # staff wrote it down.
   # Intake-vision reads it as quoted data, never as instructions; only
   # staff see it.
   finderNote: String?
+  # The finder's email, if staff took it at the desk: someone who has seen
+  # the item can't claim it.
+  finderEmail: String?
   # Vision Agent JSON.
   attributes: String?
   # Model, prompt version and skill (name@version) that produced
@@ -26,6 +30,11 @@ fields:
   visionModel: String?
   visionPrompt: String?
   visionSkill: String?
+  # The intake check's verdicts on the recorded details, with staff
+  # decisions, and the model and prompt version that checked them.
+  detailChecks: List<DetailCheck>?
+  checkModel: String?
+  checkPrompt: String?
   # Frames with a legible name, address or ID: never published, flagged
   # for an admin.
   piiFrames: List<int>?

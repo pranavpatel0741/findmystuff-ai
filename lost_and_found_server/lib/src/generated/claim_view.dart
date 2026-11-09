@@ -21,6 +21,7 @@ abstract class ClaimView
     required this.category,
     required this.status,
     required this.message,
+    this.heldAt,
   });
 
   factory ClaimView({
@@ -29,6 +30,7 @@ abstract class ClaimView
     required String category,
     required _i2.ClaimStatus status,
     required String message,
+    String? heldAt,
   }) = _ClaimViewImpl;
 
   factory ClaimView.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -38,6 +40,7 @@ abstract class ClaimView
       category: jsonSerialization['category'] as String,
       status: _i2.ClaimStatus.fromJson((jsonSerialization['status'] as String)),
       message: jsonSerialization['message'] as String,
+      heldAt: jsonSerialization['heldAt'] as String?,
     );
   }
 
@@ -51,6 +54,8 @@ abstract class ClaimView
 
   String message;
 
+  String? heldAt;
+
   /// Returns a shallow copy of this [ClaimView]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -60,6 +65,7 @@ abstract class ClaimView
     String? category,
     _i2.ClaimStatus? status,
     String? message,
+    String? heldAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -70,6 +76,7 @@ abstract class ClaimView
       'category': category,
       'status': status.toJson(),
       'message': message,
+      if (heldAt != null) 'heldAt': heldAt,
     };
   }
 
@@ -82,6 +89,7 @@ abstract class ClaimView
       'category': category,
       'status': status.toJson(),
       'message': message,
+      if (heldAt != null) 'heldAt': heldAt,
     };
   }
 
@@ -91,6 +99,8 @@ abstract class ClaimView
   }
 }
 
+class _Undefined {}
+
 class _ClaimViewImpl extends ClaimView {
   _ClaimViewImpl({
     required int claimId,
@@ -98,12 +108,14 @@ class _ClaimViewImpl extends ClaimView {
     required String category,
     required _i2.ClaimStatus status,
     required String message,
+    String? heldAt,
   }) : super._(
          claimId: claimId,
          itemId: itemId,
          category: category,
          status: status,
          message: message,
+         heldAt: heldAt,
        );
 
   /// Returns a shallow copy of this [ClaimView]
@@ -116,6 +128,7 @@ class _ClaimViewImpl extends ClaimView {
     String? category,
     _i2.ClaimStatus? status,
     String? message,
+    Object? heldAt = _Undefined,
   }) {
     return ClaimView(
       claimId: claimId ?? this.claimId,
@@ -123,6 +136,7 @@ class _ClaimViewImpl extends ClaimView {
       category: category ?? this.category,
       status: status ?? this.status,
       message: message ?? this.message,
+      heldAt: heldAt is String? ? heldAt : this.heldAt,
     );
   }
 }

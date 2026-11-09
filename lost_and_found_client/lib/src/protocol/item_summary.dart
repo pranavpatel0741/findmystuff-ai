@@ -22,6 +22,7 @@ abstract class ItemSummary implements _i1.SerializableModel {
     required this.status,
     required this.dateLostFound,
     this.imageUrl,
+    this.heldAt,
   });
 
   factory ItemSummary({
@@ -31,6 +32,7 @@ abstract class ItemSummary implements _i1.SerializableModel {
     required _i3.ItemStatus status,
     required DateTime dateLostFound,
     String? imageUrl,
+    String? heldAt,
   }) = _ItemSummaryImpl;
 
   factory ItemSummary.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -43,6 +45,7 @@ abstract class ItemSummary implements _i1.SerializableModel {
         jsonSerialization['dateLostFound'],
       ),
       imageUrl: jsonSerialization['imageUrl'] as String?,
+      heldAt: jsonSerialization['heldAt'] as String?,
     );
   }
 
@@ -58,6 +61,8 @@ abstract class ItemSummary implements _i1.SerializableModel {
 
   String? imageUrl;
 
+  String? heldAt;
+
   /// Returns a shallow copy of this [ItemSummary]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -68,6 +73,7 @@ abstract class ItemSummary implements _i1.SerializableModel {
     _i3.ItemStatus? status,
     DateTime? dateLostFound,
     String? imageUrl,
+    String? heldAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -79,6 +85,7 @@ abstract class ItemSummary implements _i1.SerializableModel {
       'status': status.toJson(),
       'dateLostFound': dateLostFound.toJson(),
       if (imageUrl != null) 'imageUrl': imageUrl,
+      if (heldAt != null) 'heldAt': heldAt,
     };
   }
 
@@ -98,6 +105,7 @@ class _ItemSummaryImpl extends ItemSummary {
     required _i3.ItemStatus status,
     required DateTime dateLostFound,
     String? imageUrl,
+    String? heldAt,
   }) : super._(
          id: id,
          type: type,
@@ -105,6 +113,7 @@ class _ItemSummaryImpl extends ItemSummary {
          status: status,
          dateLostFound: dateLostFound,
          imageUrl: imageUrl,
+         heldAt: heldAt,
        );
 
   /// Returns a shallow copy of this [ItemSummary]
@@ -118,6 +127,7 @@ class _ItemSummaryImpl extends ItemSummary {
     _i3.ItemStatus? status,
     DateTime? dateLostFound,
     Object? imageUrl = _Undefined,
+    Object? heldAt = _Undefined,
   }) {
     return ItemSummary(
       id: id ?? this.id,
@@ -126,6 +136,7 @@ class _ItemSummaryImpl extends ItemSummary {
       status: status ?? this.status,
       dateLostFound: dateLostFound ?? this.dateLostFound,
       imageUrl: imageUrl is String? ? imageUrl : this.imageUrl,
+      heldAt: heldAt is String? ? heldAt : this.heldAt,
     );
   }
 }

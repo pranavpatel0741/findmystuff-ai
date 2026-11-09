@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart'
     show AuthenticationInfoAuthUserId;
@@ -7,9 +9,13 @@ import 'package:serverpod_auth_idp_server/providers/email.dart'
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'challenge.dart';
+import 'detail_checks.dart';
+import 'intake_check_call.dart';
+import 'agents/intake_vision/attributes.dart';
 import 'export.dart';
 import 'intake_vision_call.dart';
 import 'match_notes.dart';
+import 'reembed.dart';
 import 'retention.dart';
 
 /// The staff console: what needs attention, each item's sealed record, bins,
@@ -23,11 +29,41 @@ class Console {
   ScopedSession get _admin =>
       ScopedSession(_session, scope: SessionScope.admin);
 
-  Future<AdminOverview> overview() async {
+  /// The desk whose items the console shows: the caller's own, or every
+  /// desk when [allDesks] is set or the caller works at none.
+  Future<int?> _deskFilter(bool allDesks) async =>
+      allDesks ? null : (await _admin.myDesk())?.id;
+
+  /// The desks staff can pick from, and the caller's own.
+  Future<StaffDesks> desks() async {
+    final mine = await _admin.myDesk();
+    return StaffDesks(
+      mine: mine == null ? null : DeskView(id: mine.id!, name: mine.name),
+      desks: [
+        for (final d in await _admin.activeDesks())
+          DeskView(id: d.id!, name: d.name),
+      ],
+    );
+  }
+
+  /// Sends item [itemId] to desk [deskId]: only the desk holding it can.
+  Future<AdminItemView> moveItem(int itemId, int deskId) async {
+    await _admin.moveItemToDesk(await _found(itemId), deskId);
+    return item(itemId);
+  }
+
+  Future<AdminOverview> overview({bool allDesks = false}) async {
     final now = DateTime.now().toUtc();
-    final items = await _admin.foundItems();
-    final sealed = await _admin.sealedFor({for (final i in items) i.id!});
-    final claims = await _admin.allClaims();
+    final items = await _admin.foundItems(
+      atDesk: await _deskFilter(allDesks),
+    );
+    final ids = {for (final i in items) i.id!};
+    final sealed = await _admin.sealedFor(ids);
+    final claims = [
+      for (final c in await _admin.allClaims())
+        if (ids.contains(c.itemId)) c,
+    ];
+    // Loss reports belong to no desk: a seeker searches every desk.
     final reports = await _admin.openLossReports();
     int claimsIn(ClaimStatus s) => claims.where((c) => c.status == s).length;
     return AdminOverview(
@@ -38,6 +74,9 @@ class Console {
           .where((s) => s.piiFrames.isNotEmpty)
           .length,
       unverifiable: sealed.values.where((s) => s.unverifiable).length,
+      detailsToCheck: sealed.values
+          .where((s) => s.checks.any(needsStaff))
+          .length,
       dueForDisposal: items.where((i) => dueForDisposal(i, now)).length,
       claimsChallenged: claimsIn(ClaimStatus.challenged),
       claimsInReview: claimsIn(ClaimStatus.inReview),
@@ -50,17 +89,30 @@ class Console {
   }
 
   /// Found items, filtered by what needs attention: "received" (not yet
-  /// listed), "flagged" (personal details or unverifiable), "disposal"
-  /// (held past the retention period), or everything.
-  Future<List<AdminItemView>> items(String filter) async {
+  /// listed), "check" (details the intake check could not confirm),
+  /// "flagged" (personal details or unverifiable), "disposal" (held past
+  /// the retention period), or everything.
+  Future<List<AdminItemView>> items(
+    String filter, {
+    bool allDesks = false,
+  }) async {
     final now = DateTime.now().toUtc();
-    final items = await _admin.foundItems();
+    final items = await _admin.foundItems(
+      atDesk: await _deskFilter(allDesks),
+    );
     final sealed = await _admin.sealedFor({for (final i in items) i.id!});
-    final views = [for (final i in items) await _view(i, sealed[i.id], now)];
+    final desks = await _desks(items);
+    final views = [
+      for (final i in items) await _view(i, sealed[i.id], now, desks),
+    ];
     return switch (filter) {
       'received' => [
         for (final v in views)
           if (v.status == ItemStatus.received) v,
+      ],
+      'check' => [
+        for (final v in views)
+          if (v.checks.any(needsStaff)) v,
       ],
       'flagged' => [
         for (final v in views)
@@ -77,8 +129,16 @@ class Console {
   Future<AdminItemView> item(int itemId) async {
     final item = await _found(itemId);
     final sealed = (await _admin.sealedFor({itemId}))[itemId];
-    return _view(item, sealed, DateTime.now().toUtc());
+    return _view(item, sealed, DateTime.now().toUtc(), await _desks([item]));
   }
+
+  /// The names of the desks holding [items], and the caller's own desk.
+  Future<({Map<int, String> names, int? mine})> _desks(
+    List<Item> items,
+  ) async => (
+    names: await _admin.deskNames({for (final i in items) ?i.deskId}),
+    mine: (await _admin.myDesk())?.id,
+  );
 
   Future<AdminItemView> setBin(int itemId, String? bin) async {
     final trimmed = bin?.trim();
@@ -94,6 +154,7 @@ class Console {
   /// its claims are graded on.
   Future<void> retryPipeline(int itemId) async {
     final item = await _found(itemId);
+    await _admin.requireHoldingDesk(item);
     if (item.status != ItemStatus.received) {
       throw ClaimRejected(
         reason: 'Only an item not yet listed can be retried.',
@@ -148,6 +209,52 @@ class Console {
       email: account?.email ?? '$me',
     );
     return _afterDetailsChanged(item);
+  }
+
+  /// Records what staff found on the item about a detail the intake check
+  /// could not confirm: [present] keeps it for questions, otherwise it is
+  /// removed from them.
+  Future<AdminItemView> decideDetail(
+    int itemId,
+    String source,
+    int index,
+    bool present,
+  ) async {
+    final item = await _found(itemId);
+    final me = _session.authenticated!.authUserId;
+    final account = await EmailAccount.db.findFirstRow(
+      _session,
+      where: (t) => t.authUserId.equals(me),
+    );
+    await _admin.decideDetailCheck(
+      item,
+      source: source,
+      index: index,
+      present: present,
+      email: account?.email ?? '$me',
+    );
+    return _afterDetailsChanged(item);
+  }
+
+  /// Queues the intake check again for an item the photo analysis has read.
+  /// Staff decisions already made are kept.
+  Future<void> recheckDetails(int itemId) async {
+    final item = await _found(itemId);
+    await _admin.requireHoldingDesk(item);
+    final sealed = (await _admin.sealedFor({itemId}))[itemId];
+    if (sealed?.visionModel == null || item.purgedAt != null) {
+      throw ClaimRejected(reason: 'There’s nothing recorded to check yet.');
+    }
+    await _session.serverpod.futureCallWithDelay(
+      IntakeCheckCall.callName,
+      IntakeJob(
+        itemId: itemId,
+        category: item.category,
+        location: item.location,
+        attempt: 0,
+      ),
+      Duration.zero,
+    );
   }
 
   Future<AdminItemView> removePrivateDetail(int itemId, int detailId) async {
@@ -205,6 +312,9 @@ class Console {
       for (final i in await _admin.foundItemsById(order)) i.id!: i,
     };
     final sealed = await _admin.sealedFor(items.keys.toSet());
+    final desks = await _admin.deskNames({
+      for (final i in items.values) ?i.deskId,
+    });
     final claims = {
       for (final c in await _admin.claimsFromReport(reportId)) c.itemId: c.id!,
     };
@@ -224,6 +334,7 @@ class Console {
           category: item.category,
           status: item.status,
           location: item.location,
+          heldAt: desks[item.deskId],
           intakeDate: item.dateLostFound,
           blurredImageUrl: url?.toString(),
           notes: compareFields(
@@ -305,6 +416,7 @@ class Console {
     Item item,
     SealedSummary? sealed,
     DateTime now,
+    ({Map<int, String> names, int? mine}) desks,
   ) async {
     final public = await _admin.itemPublic(item.id!);
     final key = public?.blurredImageKey;
@@ -316,6 +428,9 @@ class Console {
       category: item.category,
       status: item.status,
       location: item.location,
+      deskId: item.deskId,
+      heldAt: desks.names[item.deskId],
+      atMyDesk: item.deskId == null || item.deskId == desks.mine,
       bin: item.bin,
       flags: item.flags ?? const [],
       intakeDate: item.dateLostFound,
@@ -333,6 +448,7 @@ class Console {
       ],
       contentsInside: sealed?.contentsInside ?? const [],
       finderNote: sealed?.finderNote,
+      finderEmail: sealed?.finderEmail,
       privateDetails: [
         for (final d in sealed?.staffDetails ?? const <StaffDetail>[])
           PrivateDetail(
@@ -346,10 +462,75 @@ class Console {
             addedAt: d.addedAt,
           ),
       ],
+      analysis: _analysis(item, sealed),
+      checks: sealed?.checks ?? const [],
       personalDetailsInFrames: sealed?.piiFrames ?? const [],
       unverifiable: sealed?.unverifiable ?? false,
       dueForDisposal: dueForDisposal(item, now),
       purged: item.purgedAt != null,
+    );
+  }
+
+  /// How the photo analysis read [item], or null before it has run.
+  static ItemAnalysis? _analysis(Item item, SealedSummary? sealed) {
+    if (sealed == null || sealed.visionModel == null) return null;
+    String? checked(String source, int index) {
+      for (final c in sealed.checks) {
+        if (c.source == source && c.index == index) return describeCheck(c);
+      }
+      return null;
+    }
+
+    VisionAttributes? read;
+    try {
+      read = VisionAttributes.fromModel(
+        jsonDecode(sealed.allAttributes ?? '{}') as Map<String, dynamic>,
+        frameCount: sealed.photoCount,
+      );
+    } catch (_) {
+      // Attributes from before intake-vision v2.
+    }
+    return ItemAnalysis(
+      model: sealed.visionModel,
+      prompt: sealed.visionPrompt,
+      skill: sealed.visionSkill,
+      photos: sealed.photoCount,
+      category: read?.category ?? const [],
+      colours: [for (final c in read?.colours ?? const <Scored>[]) c.name],
+      brand: read?.brand?.value,
+      material: read?.material,
+      seen: [
+        for (final (i, d)
+            in (read?.distinguishing ?? const <Feature>[]).indexed)
+          SeenDetail(
+            kind: d.kind,
+            detail: '${d.feature}: ${d.detail}',
+            photo: d.frame == null ? null : d.frame! + 1,
+            visibility: d.visibility,
+            checked: checked(markSource, i),
+          ),
+      ],
+      writing: [
+        for (final (i, t) in (read?.textVisible ?? const <SeenText>[]).indexed)
+          [
+            t.where.isEmpty ? '"${t.text}"' : '"${t.text}" (${t.where})',
+            ?checked(writingSource, i),
+          ].join(': '),
+      ],
+      contentsSeen: read?.contentsVisible ?? const [],
+      fromFinder: [
+        for (final d in read?.finderReported ?? const <ReportedDetail>[])
+          '${d.feature}: ${d.detail}',
+      ],
+      uncertain: read?.uncertain ?? const [],
+      searchText: searchText((
+        itemId: item.id!,
+        category: item.category,
+        location: item.location,
+        attributes: sealed.allAttributes,
+      )),
+      searchModel: sealed.embeddingModel,
+      photoSearch: sealed.hasImageVector,
     );
   }
 }

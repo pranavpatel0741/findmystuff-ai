@@ -17,6 +17,7 @@ abstract class AdminOverview implements _i1.SerializableModel {
     required this.receivedNotListed,
     required this.personalDetailsFlagged,
     required this.unverifiable,
+    required this.detailsToCheck,
     required this.dueForDisposal,
     required this.claimsChallenged,
     required this.claimsInReview,
@@ -31,6 +32,7 @@ abstract class AdminOverview implements _i1.SerializableModel {
     required int receivedNotListed,
     required int personalDetailsFlagged,
     required int unverifiable,
+    required int detailsToCheck,
     required int dueForDisposal,
     required int claimsChallenged,
     required int claimsInReview,
@@ -47,6 +49,7 @@ abstract class AdminOverview implements _i1.SerializableModel {
       personalDetailsFlagged:
           jsonSerialization['personalDetailsFlagged'] as int,
       unverifiable: jsonSerialization['unverifiable'] as int,
+      detailsToCheck: jsonSerialization['detailsToCheck'] as int,
       dueForDisposal: jsonSerialization['dueForDisposal'] as int,
       claimsChallenged: jsonSerialization['claimsChallenged'] as int,
       claimsInReview: jsonSerialization['claimsInReview'] as int,
@@ -63,6 +66,8 @@ abstract class AdminOverview implements _i1.SerializableModel {
   int personalDetailsFlagged;
 
   int unverifiable;
+
+  int detailsToCheck;
 
   int dueForDisposal;
 
@@ -87,6 +92,7 @@ abstract class AdminOverview implements _i1.SerializableModel {
     int? receivedNotListed,
     int? personalDetailsFlagged,
     int? unverifiable,
+    int? detailsToCheck,
     int? dueForDisposal,
     int? claimsChallenged,
     int? claimsInReview,
@@ -103,6 +109,7 @@ abstract class AdminOverview implements _i1.SerializableModel {
       'receivedNotListed': receivedNotListed,
       'personalDetailsFlagged': personalDetailsFlagged,
       'unverifiable': unverifiable,
+      'detailsToCheck': detailsToCheck,
       'dueForDisposal': dueForDisposal,
       'claimsChallenged': claimsChallenged,
       'claimsInReview': claimsInReview,
@@ -125,6 +132,7 @@ class _AdminOverviewImpl extends AdminOverview {
     required int receivedNotListed,
     required int personalDetailsFlagged,
     required int unverifiable,
+    required int detailsToCheck,
     required int dueForDisposal,
     required int claimsChallenged,
     required int claimsInReview,
@@ -137,6 +145,7 @@ class _AdminOverviewImpl extends AdminOverview {
          receivedNotListed: receivedNotListed,
          personalDetailsFlagged: personalDetailsFlagged,
          unverifiable: unverifiable,
+         detailsToCheck: detailsToCheck,
          dueForDisposal: dueForDisposal,
          claimsChallenged: claimsChallenged,
          claimsInReview: claimsInReview,
@@ -155,6 +164,7 @@ class _AdminOverviewImpl extends AdminOverview {
     int? receivedNotListed,
     int? personalDetailsFlagged,
     int? unverifiable,
+    int? detailsToCheck,
     int? dueForDisposal,
     int? claimsChallenged,
     int? claimsInReview,
@@ -169,6 +179,7 @@ class _AdminOverviewImpl extends AdminOverview {
       personalDetailsFlagged:
           personalDetailsFlagged ?? this.personalDetailsFlagged,
       unverifiable: unverifiable ?? this.unverifiable,
+      detailsToCheck: detailsToCheck ?? this.detailsToCheck,
       dueForDisposal: dueForDisposal ?? this.dueForDisposal,
       claimsChallenged: claimsChallenged ?? this.claimsChallenged,
       claimsInReview: claimsInReview ?? this.claimsInReview,

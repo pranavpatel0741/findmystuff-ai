@@ -16,11 +16,15 @@ admin:
   - allowRetry:
   - openReports:
   - reportMatches:
+  - desks:
   - overview:
   - items:
   - item:
   - setBin:
+  - moveItem:
   - addPrivateDetail:
+  - decideDetail:
+  - recheckDetails:
   - removePrivateDetail:
   - retryPipeline:
   - disposeItem:
@@ -44,7 +48,6 @@ intake:
   - submitFound:
 items:
   - getById:
-  - getMyReports:
 searchAgent:
   - findItems:
   - searchAgain:

@@ -7,6 +7,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const _alice = '11111111-1111-4111-8111-111111111111';
@@ -14,32 +15,30 @@ const _bob = '22222222-2222-4222-8222-222222222222';
 
 void main() {
   withServerpod('ItemsEndpoint', (sessionBuilder, endpoints) {
-    TestSessionBuilder as(String user) => sessionBuilder.copyWith(
-      authentication: AuthenticationOverride.authenticationInfo(user, {
-        AgentAccess.person,
-      }),
-    );
+    TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
+        sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(user, {
+            ...scopes,
+            AgentAccess.person,
+          }),
+        );
 
+    /// Logged by [user] as staff at their desk.
     Future<Item> report(String user) async {
+      await joinDesk(sessionBuilder.build(), user);
       final photo = base64Encode(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0]));
       final id = await endpoints.intake.submitFound(
-        as(user),
+        as(user, {Scope.admin}),
         photos: [photo, photo, photo],
         category: 'Bag/Backpack',
         flags: [],
         location: 'Library',
       );
-      return (await endpoints.items.getMyReports(
-        as(user),
-      )).singleWhere((i) => i.id == id);
+      return (await Item.db.findById(sessionBuilder.build(), id))!;
     }
 
     group('requires login', () {
       test('for reading', () async {
-        await expectLater(
-          endpoints.items.getMyReports(sessionBuilder),
-          throwsA(isA<ServerpodUnauthenticatedException>()),
-        );
         await expectLater(
           endpoints.items.getById(sessionBuilder, 1),
           throwsA(isA<ServerpodUnauthenticatedException>()),
@@ -47,25 +46,23 @@ void main() {
       });
     });
 
-    test('a report belongs to the signed-in user', () async {
+    test('an item records the desk that logged it, and who', () async {
       final item = await report(_alice);
-
       expect(item.reporterId, UuidValue.fromString(_alice));
+      final desk = await Desk.db.findById(sessionBuilder.build(), item.deskId!);
+      expect(desk?.name, marino);
       expect(
-        (await endpoints.items.getMyReports(as(_alice))).map((i) => i.id),
-        contains(item.id),
-      );
-      expect(
-        (await endpoints.items.getMyReports(as(_bob))).map((i) => i.id),
-        isNot(contains(item.id)),
+        (await endpoints.items.getById(as(_bob), item.id!)),
+        isNull,
+        reason: 'not listed until the pipeline publishes it',
       );
     });
 
-    test('the app cannot change or delete an item, even its finder\'s', () {
-      // A finder who could set a status could relist a released item, hide
+    test('the app cannot change or delete an item', () {
+      // Anyone who could set a status could relist a released item, hide
       // one from search or skip review; one who could delete it would take
       // the claims and signed decisions with it. State changes go through
-      // the pipeline and the staff console, both audited.
+      // desk intake, the pipeline and the staff console, all audited.
       final api = File('lib/src/generated/protocol.yaml').readAsLinesSync();
       final start = api.indexOf('items:');
       final methods = [
@@ -73,7 +70,7 @@ void main() {
             in api.skip(start + 1).takeWhile((l) => l.startsWith('  ')))
           line.trim().replaceAll(RegExp(r'^- |:$'), ''),
       ];
-      expect(methods, ['getById', 'getMyReports']);
+      expect(methods, ['getById']);
     });
 
     test('an item with a claim on it cannot be deleted', () async {

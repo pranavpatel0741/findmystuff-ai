@@ -6,9 +6,10 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
 
-/// What a seeker sees after describing their item: published found items
-/// that could be it, newest first. Only blurred photos, category and date,
-/// and no scores or ranking: you'll know your own item when you see it.
+/// What a seeker sees after describing their item: found items at every
+/// desk that could be it, newest first. Only blurred photos, category, date
+/// and the desk holding each, and no scores or ranking: you'll know your own
+/// item when you see it.
 class SearchResultsPage extends StatefulWidget {
   const SearchResultsPage({super.key, required this.result});
 
@@ -162,8 +163,11 @@ class _ResultCard extends StatelessWidget {
                   )
                 : null,
             subtitle: Text(
-              '${item.type == ItemType.found ? 'Found' : 'Lost'} '
-              '${shortDate(date)}',
+              [
+                '${item.type == ItemType.found ? 'Found' : 'Lost'} '
+                    '${shortDate(date)}',
+                if (item.heldAt != null) 'At ${item.heldAt}',
+              ].join(' · '),
             ),
           ),
         ],

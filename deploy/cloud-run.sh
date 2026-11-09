@@ -41,6 +41,7 @@ SERVER_SECRETS+=",SERVERPOD_PASSWORD_jwtRefreshTokenHashPepper=sp-jwt-pepper:lat
 SERVER_SECRETS+=",SERVERPOD_PASSWORD_serverSideSessionKeyHashPepper=sp-agent-token-pepper:latest"
 SERVER_SECRETS+=",SERVERPOD_PASSWORD_geminiApiKey=sp-gemini-api-key:latest"
 SERVER_SECRETS+=",SERVERPOD_PASSWORD_adminEmails=sp-admin-emails:latest"
+SERVER_SECRETS+=",SERVERPOD_PASSWORD_desks=sp-desks:latest"
 SERVER_SECRETS+=",SERVERPOD_PASSWORD_googleMapsApiKey=sp-google-maps-key:latest"
 # Email (verification codes, re-match alerts) is optional: set SMTP_SECRETS=1
 # once the sp-smtp-* secrets exist.

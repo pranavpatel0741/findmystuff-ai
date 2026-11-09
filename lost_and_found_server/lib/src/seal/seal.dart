@@ -3,8 +3,11 @@ import 'dart:typed_data';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart'
     show AuthenticationInfoAuthUserId;
+import 'package:serverpod_auth_idp_server/providers/email.dart'
+    show EmailAccount;
 
 import '../generated/protocol.dart';
+import '../services/detail_checks.dart';
 import '../services/match.dart';
 
 part 'claims.dart';
@@ -13,7 +16,9 @@ part 'operations.dart';
 /// The only columns another user may read. Every other column of every
 /// table, including any table or column added later, is SEALED (I1).
 const claimantReadableColumns = <String, Set<String>>{
-  'items': {'id', 'type', 'category', 'status', 'dateLostFound'},
+  // deskId: where a seeker goes to collect an item.
+  'items': {'id', 'type', 'category', 'status', 'dateLostFound', 'deskId'},
+  'desk': {'id', 'name'},
   'item_public': {
     'id',
     'itemId',
@@ -163,42 +168,67 @@ final class ScopedSession {
       );
       if (url != null) imageUrls[view['itemId'] as int] = '$url';
     }
+    final desks = await _deskNames({
+      for (final row in rows) ?row['deskId'] as int?,
+    });
     return [
-      for (final row in rows) _summary(row, imageUrls[row['id'] as int]),
+      for (final row in rows)
+        _summary(
+          row,
+          imageUrls[row['id'] as int],
+          desks[row['deskId'] as int?],
+        ),
     ];
+  }
+
+  /// Desk names by id: where a seeker goes to collect an item.
+  Future<Map<int, String>> _deskNames(Set<int> ids) async {
+    if (ids.isEmpty) return {};
+    return {
+      for (final row in await _select(
+        'desk',
+        ['id', 'name'],
+        where: '"id" = ANY(@ids)',
+        parameters: {'ids': ids.toList()},
+      ))
+        row['id'] as int: row['name'] as String,
+    };
   }
 
   Future<ItemSummary?> summary(int id) async =>
       (await summaries(ids: [id])).firstOrNull;
 
-  // ---- The reporter's own rows, in full ----
+  // ---- Staff at a desk ----
 
-  Future<List<Item>> ownItems() => Item.db.find(
-    _session,
-    where: (t) => t.reporterId.equals(_me),
-    orderBy: (t) => t.id,
-    orderDescending: true,
-  );
+  /// The desk the signed-in staff member works at, if any.
+  Future<Desk?> myDesk({Transaction? transaction}) async {
+    _requireStaff('desk_staff');
+    final link = await DeskStaff.db.findFirstRow(
+      _session,
+      where: (t) => t.authUserId.equals(_me),
+      transaction: transaction,
+    );
+    return link == null
+        ? null
+        : Desk.db.findById(_session, link.deskId, transaction: transaction);
+  }
 
-  /// The caller's own report [id], or null if it is not theirs.
-  Future<Item?> ownItem(int id) => Item.db.findFirstRow(
-    _session,
-    where: (t) => t.id.equals(id) & t.reporterId.equals(_me),
-  );
-
-  /// Saves a report as the caller's. [sharpImages] go to private storage and
-  /// the Vision Agent's output, when there is any, is sealed alongside, as
-  /// is the finder's [finderNote].
-  Future<Item> insertOwnItem(
+  /// Logs a found item someone brought to the signed-in staff member's
+  /// desk, which then holds it. [sharpImages] go to private storage; what
+  /// the finder told the desk ([finderNote]) and their email, if given, are
+  /// sealed alongside.
+  Future<Item> logFoundItem(
     Item item, {
-    List<Uint8List>? sharpImages,
+    required List<Uint8List> sharpImages,
     Uint8List? contentsImage,
     String? finderNote,
-    String? attributes,
-    List<double>? embedding,
-    String? embeddingModel,
+    String? finderEmail,
   }) async {
-    final keys = await _storeSharpImages(_session, sharpImages ?? []);
+    final desk = await myDesk();
+    if (desk == null || !desk.active) {
+      throw IntakeRejected(reason: 'Ask an admin to add you to a desk first.');
+    }
+    final keys = await _storeSharpImages(_session, sharpImages);
     final contentsKey = contentsImage == null
         ? null
         : (await _storeSharpImages(_session, [contentsImage])).single;
@@ -206,29 +236,31 @@ final class ScopedSession {
       return await _session.db.transaction((transaction) async {
         final saved = await Item.db.insertRow(
           _session,
-          item.copyWith(reporterId: _me),
+          item.copyWith(reporterId: _me, deskId: desk.id),
           transaction: transaction,
         );
-        if (keys.isNotEmpty ||
-            contentsKey != null ||
-            finderNote != null ||
-            attributes != null ||
-            embedding != null) {
-          await ItemSealed.db.insertRow(
-            _session,
-            ItemSealed(
-              itemId: saved.id!,
-              sharpImageKeys: keys.isEmpty ? null : keys,
-              contentsImageKey: contentsKey,
-              finderNote: finderNote,
-              attributes: attributes,
-              embedding: embedding,
-              embeddingModel: embeddingModel,
-            ),
-            transaction: transaction,
-          );
-        }
-        return saved.copyWith(imageUrls: item.imageUrls);
+        await ItemSealed.db.insertRow(
+          _session,
+          ItemSealed(
+            itemId: saved.id!,
+            sharpImageKeys: keys.isEmpty ? null : keys,
+            contentsImageKey: contentsKey,
+            finderNote: finderNote,
+            finderEmail: finderEmail?.toLowerCase(),
+          ),
+          transaction: transaction,
+        );
+        await _audit(
+          _session,
+          'item',
+          saved.id!,
+          null,
+          saved.status.name,
+          _me,
+          reason: 'logged at ${desk.name}',
+          transaction: transaction,
+        );
+        return saved;
       });
     } catch (_) {
       for (final key in [...keys, ?contentsKey]) {
@@ -236,6 +268,31 @@ final class ScopedSession {
       }
       rethrow;
     }
+  }
+
+  /// Staff change an item only at the desk holding it, since that is where
+  /// it physically is. One logged before desks has no desk: any staff
+  /// member may act on it, to move it to one.
+  Future<void> requireHoldingDesk(Item item, {Transaction? transaction}) async {
+    _requireStaff('items');
+    final held = item.deskId;
+    if (held == null) return;
+    final mine = await myDesk(transaction: transaction);
+    if (mine?.id == held) return;
+    final desk = await Desk.db.findById(
+      _session,
+      held,
+      transaction: transaction,
+    );
+    throw ClaimRejected(
+      reason:
+          'This item is at ${desk?.name ?? 'another desk'}. '
+          'Staff there handle it.',
+    );
+  }
+
+  void _requireStaff(String table) {
+    if (scope != SessionScope.admin) throw SealViolation(table);
   }
 
   // ---- The seeker's own loss reports ----
@@ -522,6 +579,30 @@ Future<void> recordVisionOutput(
   });
 }
 
+/// Records the intake check's verdicts on item [itemId]'s details, and
+/// whether the item can be checked with questions now ([unverifiable]).
+/// Server-internal: [checks] already carry any staff decisions
+/// (mergeStaffDecisions).
+Future<void> recordDetailChecks(
+  Session session,
+  int itemId,
+  List<DetailCheck> checks, {
+  required String model,
+  required String prompt,
+  required bool unverifiable,
+}) async {
+  await ItemSealed.db.updateWhere(
+    session,
+    columnValues: (t) => [
+      t.detailChecks(checks),
+      t.checkModel(model),
+      t.checkPrompt(prompt),
+      t.unverifiable(unverifiable),
+    ],
+    where: (t) => t.itemId.equals(itemId),
+  );
+}
+
 /// Publishes a received found item: stores its blurred image in public
 /// storage, writes item_public, and makes the item listed. Sets
 /// [Item.firstPublicVisibility], which evidence tier 1 relies on. Does
@@ -619,15 +700,27 @@ Future<List<String>> _storeSharpImages(
   return keys;
 }
 
-const _summaryColumns = ['id', 'type', 'category', 'status', 'dateLostFound'];
+const _summaryColumns = [
+  'id',
+  'type',
+  'category',
+  'status',
+  'dateLostFound',
+  'deskId',
+];
 
-ItemSummary _summary(Map<String, dynamic> row, String? imageUrl) => ItemSummary(
+ItemSummary _summary(
+  Map<String, dynamic> row,
+  String? imageUrl,
+  String? heldAt,
+) => ItemSummary(
   id: row['id'] as int,
   type: ItemType.fromJson(row['type']),
   category: row['category'] as String,
   status: ItemStatus.fromJson(row['status']),
   dateLostFound: row['dateLostFound'] as DateTime,
   imageUrl: imageUrl,
+  heldAt: heldAt,
 );
 
 final _identifier = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');

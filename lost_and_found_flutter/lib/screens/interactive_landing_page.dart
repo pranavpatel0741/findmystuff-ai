@@ -349,17 +349,17 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
           children: [
             _buildGlassCard(
               'AI Vision',
-              'Upload a photo and let our Gemini-powered vision system analyze and match items automatically.',
+              'Desk staff photograph what is handed in, and our Gemini-powered vision system reads the details that tell it apart.',
               Icons.remove_red_eye_outlined,
             ),
             _buildGlassCard(
-              'Smart Alerts',
-              'Get instant notifications when a potential match is found in your area.',
+              'New-Match Flags',
+              'Your report is flagged when any desk logs something that could be yours.',
               Icons.notifications_active_outlined,
             ),
             _buildGlassCard(
               'Secure Return',
-              'Verify ownership through our secure Q&A protocol before arranging a meetup.',
+              'Prove it is yours with a few questions, then collect it from the desk that holds it.',
               Icons.verified_user_outlined,
             ),
           ],

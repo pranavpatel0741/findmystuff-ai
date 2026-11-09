@@ -5,6 +5,7 @@ fields:
   category: String
   status: ItemStatus
   location: String
+  heldAt: String?
   intakeDate: DateTime
   blurredImageUrl: String?
   notes: List<MatchNote>

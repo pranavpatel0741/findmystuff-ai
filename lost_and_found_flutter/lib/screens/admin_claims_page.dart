@@ -2,17 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../config/theme.dart';
+import '../main.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
 import '../widgets/agent_access_panel.dart';
 
-/// The staff console: what needs attention, claims to decide, and items in
-/// the office. Every release is signed here by a person (I4); staff see
+/// Desk staff's home: what needs attention, claims to decide, and items at
+/// the desk. Every release is signed here by a person (I4); staff see
 /// sealed text but never the sharp photos, which stay on the server (I5).
-class AdminClaimsPage extends StatelessWidget {
+/// Staff see their own desk unless they switch to every desk.
+class AdminClaimsPage extends StatefulWidget {
   const AdminClaimsPage({super.key});
+
+  @override
+  State<AdminClaimsPage> createState() => _AdminClaimsPageState();
+}
+
+class _AdminClaimsPageState extends State<AdminClaimsPage> {
+  final Future<StaffDesks?> _desks = ApiService()
+      .desks()
+      .then<StaffDesks?>((d) => d)
+      .catchError((_) => null);
+  bool _allDesks = false;
 
   @override
   Widget build(BuildContext context) {
@@ -20,11 +34,62 @@ class AdminClaimsPage extends StatelessWidget {
       length: 5,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Staff console'),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.go('/dashboard'),
+          automaticallyImplyLeading: false,
+          title: FutureBuilder<StaffDesks?>(
+            future: _desks,
+            builder: (context, snapshot) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(snapshot.data?.mine?.name ?? 'Lost and found'),
+                Text(
+                  'Desk staff',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            FutureBuilder<StaffDesks?>(
+              future: _desks,
+              builder: (context, snapshot) {
+                final mine = snapshot.data?.mine;
+                // Staff at no desk see every desk anyway.
+                if (mine == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(right: AppTheme.spaceSM),
+                  child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: [
+                      const ButtonSegment(value: false, label: Text('My desk')),
+                      const ButtonSegment(
+                        value: true,
+                        label: Text('All desks'),
+                      ),
+                    ],
+                    selected: {_allDesks},
+                    onSelectionChanged: (s) =>
+                        setState(() => _allDesks = s.single),
+                  ),
+                );
+              },
+            ),
+            IconButton(
+              tooltip: 'Profile',
+              icon: const Icon(Icons.person_outline),
+              onPressed: () => context.go('/profile'),
+            ),
+            IconButton(
+              tooltip: 'Sign out',
+              icon: const Icon(Icons.logout),
+              onPressed: () async {
+                await client.auth.signOutDevice();
+                if (context.mounted) context.go('/');
+              },
+            ),
+            const SizedBox(width: AppTheme.spaceSM),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Overview'),
@@ -35,14 +100,23 @@ class AdminClaimsPage extends StatelessWidget {
             ],
           ),
         ),
-        body: const TabBarView(
+        body: TabBarView(
           children: [
-            _OverviewTab(),
-            _ClaimsTab(),
-            _ReportsTab(),
-            _ItemsTab(),
-            AgentAccessPanel(kind: AgentKind.staff),
+            // Keyed by the switch, so each tab loads again when it changes.
+            _OverviewTab(
+              key: ValueKey('overview $_allDesks'),
+              allDesks: _allDesks,
+            ),
+            _ClaimsTab(key: ValueKey('claims $_allDesks'), allDesks: _allDesks),
+            const _ReportsTab(),
+            _ItemsTab(key: ValueKey('items $_allDesks'), allDesks: _allDesks),
+            const AgentAccessPanel(kind: AgentKind.staff),
           ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.go('/report-found'),
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: const Text('Log a found item'),
         ),
       ),
     );
@@ -58,14 +132,19 @@ void _show(BuildContext context, String message, {bool error = false}) =>
     );
 
 class _OverviewTab extends StatefulWidget {
-  const _OverviewTab();
+  const _OverviewTab({super.key, required this.allDesks});
+
+  final bool allDesks;
 
   @override
   State<_OverviewTab> createState() => _OverviewTabState();
 }
 
 class _OverviewTabState extends State<_OverviewTab> {
-  late Future<AdminOverview> _overview = ApiService().adminOverview();
+  late Future<AdminOverview> _overview = _fetch();
+
+  Future<AdminOverview> _fetch() =>
+      ApiService().adminOverview(allDesks: widget.allDesks);
 
   Future<void> _export() async {
     try {
@@ -103,7 +182,7 @@ class _OverviewTabState extends State<_OverviewTab> {
         context,
         'Purged ${r.itemsPurged} items and ${r.reportsPurged} reports',
       );
-      setState(() => _overview = ApiService().adminOverview());
+      setState(() => _overview = _fetch());
     } catch (_) {
       if (mounted) _show(context, 'Retention run failed', error: true);
     }
@@ -121,6 +200,7 @@ class _OverviewTabState extends State<_OverviewTab> {
         if (o == null) return const Center(child: CircularProgressIndicator());
         final counts = {
           'Handed in, not listed yet': o.receivedNotListed,
+          'Details to check on the item': o.detailsToCheck,
           'Personal details in photos': o.personalDetailsFlagged,
           'Can’t be verified by questions': o.unverifiable,
           'Due for disposal': o.dueForDisposal,
@@ -159,16 +239,21 @@ class _OverviewTabState extends State<_OverviewTab> {
 }
 
 class _ClaimsTab extends StatefulWidget {
-  const _ClaimsTab();
+  const _ClaimsTab({super.key, required this.allDesks});
+
+  final bool allDesks;
 
   @override
   State<_ClaimsTab> createState() => _ClaimsTabState();
 }
 
 class _ClaimsTabState extends State<_ClaimsTab> {
-  late Future<List<ClaimQueueEntry>> _queue = ApiService().claimQueue();
+  late Future<List<ClaimQueueEntry>> _queue = _fetch();
 
-  void _reload() => setState(() => _queue = ApiService().claimQueue());
+  Future<List<ClaimQueueEntry>> _fetch() =>
+      ApiService().claimQueue(allDesks: widget.allDesks);
+
+  void _reload() => setState(() => _queue = _fetch());
 
   @override
   Widget build(BuildContext context) {
@@ -377,6 +462,7 @@ class _ReportPage extends StatelessWidget {
                                   Text(
                                     [
                                       'found at ${m.location}',
+                                      if (m.heldAt != null) 'at ${m.heldAt}',
                                       shortDate(m.intakeDate),
                                       m.status.name,
                                       if (m.claimId != null)
@@ -470,7 +556,9 @@ class _MatchNoteRow extends StatelessWidget {
 }
 
 class _ItemsTab extends StatefulWidget {
-  const _ItemsTab();
+  const _ItemsTab({super.key, required this.allDesks});
+
+  final bool allDesks;
 
   @override
   State<_ItemsTab> createState() => _ItemsTabState();
@@ -479,16 +567,20 @@ class _ItemsTab extends StatefulWidget {
 class _ItemsTabState extends State<_ItemsTab> {
   static const _filters = {
     'received': 'Not listed yet',
+    'check': 'Needs a check',
     'flagged': 'Flagged',
     'disposal': 'Due for disposal',
     'all': 'All',
   };
   String _filter = 'received';
-  late Future<List<AdminItemView>> _items = ApiService().adminItems(_filter);
+  late Future<List<AdminItemView>> _items = _fetch(_filter);
+
+  Future<List<AdminItemView>> _fetch(String filter) =>
+      ApiService().adminItems(filter, allDesks: widget.allDesks);
 
   void _load(String filter) => setState(() {
     _filter = filter;
-    _items = ApiService().adminItems(filter);
+    _items = _fetch(filter);
   });
 
   @override
@@ -533,6 +625,7 @@ class _ItemsTabState extends State<_ItemsTab> {
                         subtitle: Text(
                           [
                             item.status.name,
+                            if (item.heldAt != null) item.heldAt!,
                             if (item.bin != null) 'bin ${item.bin}',
                             if (item.personalDetailsInFrames.isNotEmpty)
                               'personal details in photos',
@@ -589,6 +682,11 @@ class _ItemPageState extends State<_ItemPage> {
   final _note = TextEditingController();
   final _detail = TextEditingController();
   String _detailKind = 'damage';
+  final Future<StaffDesks?> _desks = ApiService()
+      .desks()
+      .then<StaffDesks?>((d) => d)
+      .catchError((_) => null);
+  int? _moveTo;
 
   @override
   void dispose() {
@@ -633,6 +731,8 @@ class _ItemPageState extends State<_ItemPage> {
           final active =
               item.status == ItemStatus.received ||
               item.status == ItemStatus.active;
+          // Only the desk holding it can change, move or release it.
+          final canChange = item.atMyDesk;
           return ListView(
             padding: AppTheme.getResponsivePadding(
               context,
@@ -652,6 +752,20 @@ class _ItemPageState extends State<_ItemPage> {
                 style: text.titleLarge,
               ),
               Text('Found at ${item.location}'),
+              Text(
+                item.heldAt == null
+                    ? 'Not at a desk yet: any desk can take it in.'
+                    : 'At ${item.heldAt}',
+                style: text.titleSmall,
+              ),
+              if (!canChange)
+                Text(
+                  'Only staff at ${item.heldAt} can change, move or release '
+                  'it.',
+                  style: text.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
               if (item.purged)
                 const Text('Photos and sealed detail have been deleted.'),
               if (item.personalDetailsInFrames.isNotEmpty)
@@ -671,16 +785,45 @@ class _ItemPageState extends State<_ItemPage> {
                   'Too little to ask about: add details from the item below, '
                   'or check claims in person.',
                 ),
+              if (item.checks.isNotEmpty || item.analysis != null) ...[
+                const SizedBox(height: AppTheme.spaceMD),
+                _ChecksPanel(
+                  checks: item.checks,
+                  canChange: canChange && active && !item.purged,
+                  onDecide: (c, present) => _do(
+                    () => ApiService().decideDetail(
+                      item.id,
+                      c.source,
+                      c.index,
+                      present: present,
+                    ),
+                    present ? 'Kept for questions' : 'Removed from questions',
+                  ),
+                  onRecheck: () => _do(
+                    () => ApiService().recheckDetails(item.id),
+                    'Checking again: refresh in a minute',
+                  ),
+                ),
+              ],
+              if (item.analysis != null) ...[
+                const SizedBox(height: AppTheme.spaceMD),
+                _AnalysisPanel(analysis: item.analysis!),
+              ],
               const SizedBox(height: AppTheme.spaceMD),
-              Text('On record', style: text.titleMedium),
+              Text('Questions can be built from', style: text.titleMedium),
               for (final f in item.features) Text('• $f'),
               if (item.contentsInside.isNotEmpty)
                 Text('Inside: ${item.contentsInside.join(', ')}'),
               if (item.finderNote != null) ...[
                 const SizedBox(height: AppTheme.spaceMD),
-                Text('Finder’s note', style: text.titleMedium),
+                Text('What the finder told the desk', style: text.titleMedium),
                 Text(item.finderNote!),
               ],
+              if (item.finderEmail != null)
+                Text(
+                  'Finder: ${item.finderEmail} (can’t claim it)',
+                  style: text.bodySmall,
+                ),
               const SizedBox(height: AppTheme.spaceMD),
               Text('Details added by staff', style: text.titleMedium),
               if (item.privateDetails.isEmpty)
@@ -697,7 +840,7 @@ class _ItemPageState extends State<_ItemPage> {
                   subtitle: Text(
                     '${_detailKinds[d.kind] ?? d.kind} · ${d.addedBy}',
                   ),
-                  trailing: active && !item.purged
+                  trailing: active && !item.purged && canChange
                       ? IconButton(
                           tooltip: 'Remove',
                           icon: const Icon(Icons.delete_outline),
@@ -711,7 +854,7 @@ class _ItemPageState extends State<_ItemPage> {
                         )
                       : null,
                 ),
-              if (active && !item.purged) ...[
+              if (active && !item.purged && canChange) ...[
                 const SizedBox(height: AppTheme.spaceSM),
                 DropdownButtonFormField<String>(
                   initialValue: _detailKind,
@@ -753,26 +896,74 @@ class _ItemPageState extends State<_ItemPage> {
                 ),
               ],
               const Divider(height: AppTheme.space2XL),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _bin,
-                      decoration: const InputDecoration(labelText: 'Bin'),
+              if (canChange && active)
+                FutureBuilder<StaffDesks?>(
+                  future: _desks,
+                  builder: (context, snapshot) {
+                    final others = [
+                      for (final d in snapshot.data?.desks ?? <DeskView>[])
+                        if (d.id != item.deskId) d,
+                    ];
+                    if (others.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppTheme.spaceLG),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<int>(
+                              initialValue: _moveTo,
+                              decoration: const InputDecoration(
+                                labelText: 'Move to desk',
+                              ),
+                              items: [
+                                for (final d in others)
+                                  DropdownMenuItem(
+                                    value: d.id,
+                                    child: Text(d.name),
+                                  ),
+                              ],
+                              onChanged: (v) => setState(() => _moveTo = v),
+                            ),
+                          ),
+                          const SizedBox(width: AppTheme.spaceSM),
+                          OutlinedButton(
+                            onPressed: _moveTo == null
+                                ? null
+                                : () => _do(() async {
+                                    await ApiService().moveItem(
+                                      item.id,
+                                      _moveTo!,
+                                    );
+                                    _moveTo = null;
+                                  }, 'Moved'),
+                            child: const Text('Move'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              if (canChange)
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _bin,
+                        decoration: const InputDecoration(labelText: 'Bin'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppTheme.spaceSM),
-                  OutlinedButton(
-                    onPressed: () => _do(
-                      () => ApiService().setBin(item.id, _bin.text),
-                      'Bin saved',
+                    const SizedBox(width: AppTheme.spaceSM),
+                    OutlinedButton(
+                      onPressed: () => _do(
+                        () => ApiService().setBin(item.id, _bin.text),
+                        'Bin saved',
+                      ),
+                      child: const Text('Save'),
                     ),
-                    child: const Text('Save'),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               const SizedBox(height: AppTheme.spaceLG),
-              if (item.status == ItemStatus.received)
+              if (item.status == ItemStatus.received && canChange)
                 OutlinedButton(
                   onPressed: () => _do(
                     () => ApiService().retryPipeline(item.id),
@@ -780,7 +971,7 @@ class _ItemPageState extends State<_ItemPage> {
                   ),
                   child: const Text('Try listing it again'),
                 ),
-              if (active) ...[
+              if (active && canChange) ...[
                 const SizedBox(height: AppTheme.spaceLG),
                 TextField(
                   controller: _note,
@@ -1067,4 +1258,203 @@ class _PacketPageState extends State<_PacketPage> {
       ],
     ),
   );
+}
+
+/// How the photo analysis read an item, what came from the finder, and
+/// what is stored for search: so staff can check the AI's work.
+class _AnalysisPanel extends StatelessWidget {
+  const _AnalysisPanel({required this.analysis});
+
+  final ItemAnalysis analysis;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final a = analysis;
+    final muted = text.bodySmall?.copyWith(color: AppTheme.textSecondary);
+    Widget section(String title, List<String> lines) => lines.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: AppTheme.spaceSM),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: text.titleSmall),
+                for (final l in lines) Text('• $l'),
+              ],
+            ),
+          );
+    final looks = [
+      ...a.category,
+      ...a.colours,
+      ?a.brand,
+      ?a.material,
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spaceMD),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('What the AI read', style: text.titleMedium),
+            Text(
+              [
+                '${a.photos} photo${a.photos == 1 ? '' : 's'}',
+                ?a.model,
+                ?a.skill,
+              ].join(' · '),
+              style: muted,
+            ),
+            if (looks.isNotEmpty) ...[
+              const SizedBox(height: AppTheme.spaceSM),
+              Text('Looks like: ${looks.join(', ')}'),
+            ],
+            section('Seen in the photos', [
+              for (final d in a.seen)
+                [
+                  d.detail,
+                  if (d.photo != null)
+                    '(photo ${d.photo}'
+                        '${d.visibility == 'partial' ? ', partly visible' : ''})',
+                ].join(' '),
+            ]),
+            section('Writing it read', a.writing),
+            section('Seen inside', a.contentsSeen),
+            section('From what the finder told the desk', a.fromFinder),
+            section('Couldn’t check from the photos', a.uncertain),
+            const SizedBox(height: AppTheme.spaceMD),
+            Text('Stored for search', style: text.titleSmall),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: AppTheme.spaceXS),
+              padding: const EdgeInsets.all(AppTheme.spaceSM),
+              color: AppTheme.surfaceColor,
+              child: SelectableText(
+                a.searchText,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              ),
+            ),
+            Text(
+              'Turned into a list of numbers by ${a.searchModel ?? 'the '
+                      'embedding model'}'
+              '${a.photoSearch ? ', and photo 1 is searchable too' : ''}. '
+              'A student’s words are turned into numbers the same way and '
+              'compared. The numbers stay on the server.',
+              style: muted,
+            ),
+            const SizedBox(height: AppTheme.spaceMD),
+            Text('Who sees what', style: text.titleSmall),
+            Text(
+              'Students: the category, the date it was found, a blurred '
+              'photo and the desk holding it. Staff: everything on this page. '
+              'The sharp photos never leave the server.',
+              style: muted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the intake check could not confirm, for staff to look at on the
+/// item itself: kept for questions only if staff say it is there.
+class _ChecksPanel extends StatelessWidget {
+  const _ChecksPanel({
+    required this.checks,
+    required this.canChange,
+    required this.onDecide,
+    required this.onRecheck,
+  });
+
+  final List<DetailCheck> checks;
+  final bool canChange;
+  final void Function(DetailCheck check, bool present) onDecide;
+  final VoidCallback onRecheck;
+
+  static bool _waiting(DetailCheck c) =>
+      c.staff == null && c.verdict != DetailVerdict.confirmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodySmall?.copyWith(color: AppTheme.textSecondary);
+    final waiting = [
+      for (final c in checks)
+        if (_waiting(c)) c,
+    ];
+    final decided = [
+      for (final c in checks)
+        if (c.staff != null) c,
+    ];
+    final confirmed = checks
+        .where((c) => c.staff == null && c.verdict == DetailVerdict.confirmed)
+        .length;
+    return Card(
+      color: waiting.isEmpty ? null : Colors.amber.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(AppTheme.spaceMD),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Intake check', style: text.titleMedium),
+            Text(
+              checks.isEmpty
+                  ? 'Not checked yet.'
+                  : 'A second AI looked again at each detail in the photos. '
+                        '$confirmed confirmed'
+                        '${waiting.isEmpty ? '.' : ', ${waiting.length} to check on the item.'}',
+              style: muted,
+            ),
+            for (final c in waiting)
+              Padding(
+                padding: const EdgeInsets.only(top: AppTheme.spaceSM),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.detail, style: text.bodyLarge),
+                    Text(
+                      c.verdict == DetailVerdict.notVisible
+                          ? 'No photo shows this. Not asked about until you '
+                                'confirm it.'
+                          : 'The photos don’t settle this'
+                                '${c.zoomed ? ', even close up' : ''}. Not '
+                                'asked about until you confirm it.',
+                      style: muted,
+                    ),
+                    if (canChange)
+                      Wrap(
+                        spacing: AppTheme.spaceSM,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () => onDecide(c, true),
+                            child: const Text('It’s there'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () => onDecide(c, false),
+                            child: const Text('Not there'),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            for (final c in decided)
+              Text(
+                '${c.detail}: ${c.staff == 'confirmed' ? 'confirmed' : 'removed'}'
+                ' by ${c.decidedBy ?? 'staff'}',
+                style: muted,
+              ),
+            if (canChange) ...[
+              const SizedBox(height: AppTheme.spaceSM),
+              TextButton(
+                onPressed: onRecheck,
+                child: const Text('Check the details again'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

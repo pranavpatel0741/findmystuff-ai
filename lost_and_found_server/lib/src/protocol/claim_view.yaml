@@ -7,3 +7,5 @@ fields:
   category: String
   status: ClaimStatus
   message: String
+  # The desk holding the item, where an approved claimant collects it.
+  heldAt: String?

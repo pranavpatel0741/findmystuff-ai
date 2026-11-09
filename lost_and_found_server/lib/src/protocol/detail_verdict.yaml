@@ -1,0 +1,10 @@
+# The intake check's verdict on one recorded detail.
+enum: DetailVerdict
+serialized: byName
+values:
+  # A photo plainly shows it as recorded.
+  - confirmed
+  # It might be there, but the photos don't settle it.
+  - doubtful
+  # No photo shows it.
+  - notVisible
