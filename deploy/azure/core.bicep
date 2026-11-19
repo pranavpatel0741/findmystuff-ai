@@ -15,6 +15,9 @@ param location string = resourceGroup().location
 @description('The GitHub repository allowed to deploy, as owner/name.')
 param githubRepo string = 'pranavpatel0741/findmystuff-ai'
 
+@description('How GitHub starts the token subject for this repository. Repositories using immutable subjects add ids (repo:owner@id/name@id); setup.sh reads it from GitHub.')
+param githubSubjectPrefix string = 'repo:${githubRepo}'
+
 @description('PostgreSQL administrator password. Kept in Key Vault by setup.sh.')
 @secure()
 param dbPassword string
@@ -153,7 +156,7 @@ resource githubMain 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedI
   name: 'github-main'
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
-    subject: 'repo:${githubRepo}:ref:refs/heads/main'
+    subject: '${githubSubjectPrefix}:ref:refs/heads/main'
     audiences: ['api://AzureADTokenExchange']
   }
 }
