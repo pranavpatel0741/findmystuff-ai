@@ -1,0 +1,246 @@
+// FindMyStuff AI on Azure: what is set up once and kept (deploy/azure/setup.sh).
+// The apps that change with every release are in apps.bicep.
+//
+// Sized for the lowest cost: PostgreSQL B1ms with 32 GB (free for 12 months
+// on Azure for Students), a Standard registry (free there too), a consumption
+// Container Apps environment, Blob Storage for photos, Static Web Apps Free.
+
+@description('Short name every resource starts with.')
+param prefix string = 'findmystuff'
+
+param location string = resourceGroup().location
+
+@description('Static Web Apps runs in a few regions only.')
+param webLocation string = 'eastus2'
+
+@description('The GitHub repository allowed to deploy, as owner/name.')
+param githubRepo string = 'pranavpatel0741/findmystuff-ai'
+
+@description('PostgreSQL administrator password. Kept in Key Vault by setup.sh.')
+@secure()
+param dbPassword string
+
+@description('Lets setup.sh write the secrets: the signed-in user\'s object id.')
+param adminObjectId string
+
+var unique = uniqueString(resourceGroup().id)
+var dbUser = 'findmystuff'
+
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: '${prefix}-logs'
+  location: location
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+    // Well under the 5 GB a month that is free.
+    workspaceCapping: { dailyQuotaGb: json('0.15') }
+  }
+}
+
+resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
+  name: '${prefix}-env'
+  location: location
+  properties: {
+    appLogsConfiguration: {
+      destination: 'log-analytics'
+      logAnalyticsConfiguration: {
+        customerId: logs.properties.customerId
+        sharedKey: logs.listKeys().primarySharedKey
+      }
+    }
+    // A consumption-only environment: billed per second of use, with no
+    // workload profiles (and none of their hourly management charge).
+  }
+}
+
+resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+  name: '${prefix}${unique}'
+  location: location
+  sku: { name: 'Standard' }
+  properties: { adminUserEnabled: false }
+}
+
+resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
+  name: '${prefix}-${take(unique, 8)}'
+  location: location
+  properties: {
+    tenantId: subscription().tenantId
+    sku: { family: 'A', name: 'standard' }
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    softDeleteRetentionInDays: 7
+  }
+}
+
+resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: take('${prefix}${unique}', 24)
+  location: location
+  sku: { name: 'Standard_LRS' }
+  kind: 'StorageV2'
+  properties: {
+    accessTier: 'Hot'
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+    // Blurred photos are public; sharp ones are not (private container).
+    allowBlobPublicAccess: true
+    // Only the app's identity writes: no account keys.
+    allowSharedKeyAccess: false
+  }
+}
+
+resource blobs 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+  parent: storage
+  name: 'default'
+  properties: {
+    deleteRetentionPolicy: { enabled: true, days: 7 }
+    containerDeleteRetentionPolicy: { enabled: true, days: 7 }
+  }
+}
+
+resource publicPhotos 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobs
+  name: 'public'
+  properties: { publicAccess: 'Blob' }
+}
+
+resource privatePhotos 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: blobs
+  name: 'private'
+  properties: { publicAccess: 'None' }
+}
+
+resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
+  name: '${prefix}-db-${take(unique, 6)}'
+  location: location
+  sku: { name: 'Standard_B1ms', tier: 'Burstable' }
+  properties: {
+    version: '16'
+    administratorLogin: dbUser
+    administratorLoginPassword: dbPassword
+    storage: { storageSizeGB: 32, autoGrow: 'Disabled' }
+    backup: { backupRetentionDays: 7, geoRedundantBackup: 'Disabled' }
+    highAvailability: { mode: 'Disabled' }
+    network: { publicNetworkAccess: 'Enabled' }
+  }
+}
+
+resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = {
+  parent: db
+  name: 'findmystuff'
+}
+
+// Reachable from Azure services only (0.0.0.0 is Azure's rule for that), over
+// TLS, with the password from Key Vault.
+resource fromAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
+  parent: db
+  name: 'AllowAzureServices'
+  properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
+}
+
+resource web 'Microsoft.Web/staticSites@2023-12-01' = {
+  name: '${prefix}-web'
+  location: webLocation
+  sku: { name: 'Free', tier: 'Free' }
+  properties: {}
+}
+
+// The apps sign in as this identity: pull images, read secrets, store photos.
+resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${prefix}-app'
+  location: location
+}
+
+// GitHub Actions deploys as this identity, with no stored password.
+resource deployIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${prefix}-deploy'
+  location: location
+}
+
+resource githubMain 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  parent: deployIdentity
+  name: 'github-main'
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: 'repo:${githubRepo}:ref:refs/heads/main'
+    audiences: ['api://AzureADTokenExchange']
+  }
+}
+
+var roles = {
+  acrPull: '7f951dda-4ed3-4ba8-a8c4-2bcd5a7a1d35'
+  acrPush: '8311e382-0749-4cb8-b61a-304f252e45ec'
+  blobContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+  secretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
+  secretsOfficer: 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
+  contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
+}
+
+resource appPulls 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: registry
+  name: guid(registry.id, appIdentity.id, roles.acrPull)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPull)
+    principalId: appIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource appStoresPhotos 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage
+  name: guid(storage.id, appIdentity.id, roles.blobContributor)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.blobContributor)
+    principalId: appIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource appReadsSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: vault
+  name: guid(vault.id, appIdentity.id, roles.secretsUser)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.secretsUser)
+    principalId: appIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource adminWritesSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: vault
+  name: guid(vault.id, adminObjectId, roles.secretsOfficer)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.secretsOfficer)
+    principalId: adminObjectId
+    principalType: 'User'
+  }
+}
+
+resource deployPushes 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: registry
+  name: guid(registry.id, deployIdentity.id, roles.acrPush)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.acrPush)
+    principalId: deployIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource deployUpdates 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, deployIdentity.id, roles.contributor)
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.contributor)
+    principalId: deployIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+output registry string = registry.name
+output registryServer string = registry.properties.loginServer
+output vault string = vault.name
+output storageAccount string = storage.name
+output dbHost string = db.properties.fullyQualifiedDomainName
+output dbServer string = db.name
+output web string = web.name
+output webHost string = web.properties.defaultHostname
+output envName string = env.name
+output deployClientId string = deployIdentity.properties.clientId
