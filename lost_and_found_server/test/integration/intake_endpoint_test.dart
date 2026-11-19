@@ -278,6 +278,25 @@ void main() {
         },
       );
 
+      test('when the vision step gives up, the desk is told', () async {
+        final session = sessionBuilder.build();
+        await IntakeVisionCall().invoke(
+          session,
+          IntakeJob(
+            itemId: itemId,
+            category: 'Keys',
+            location: 'Cafe',
+            attempt: IntakeVisionCall.retryDelays.length,
+          ),
+        );
+        final told = await Notice.db.find(
+          session,
+          where: (t) => t.kind.equals(NoticeKind.listingFailed),
+        );
+        expect(told, isNotEmpty);
+        expect({for (final n in told) n.itemId}, {itemId});
+      });
+
       test('is invisible to other users until it is published', () async {
         expect(await endpoints.items.getById(as(_seeker), itemId), isNull);
       });

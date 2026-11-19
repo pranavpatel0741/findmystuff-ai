@@ -4,6 +4,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart'
 
 import '../generated/protocol.dart';
 import 'email/smtp_email_service.dart';
+import 'notices.dart';
 
 /// Sends one email. [sendMail] is replaced in tests.
 typedef MailSender =
@@ -18,17 +19,41 @@ typedef MailSender =
 /// only logged. Tests replace it to see what would be sent.
 MailSender sendMail = _smtp;
 
+/// Whether notices also go by email: the server setting emailNotices is
+/// "true". Off by default; the inbox in the app has every notice. Tests
+/// replace it.
+bool Function(Session session) emailNotices = (session) =>
+    session.passwords['emailNotices'] == 'true';
+
 /// Tells student [userId] that something happened they can act on in the
-/// app, by email. Best effort: their home page shows the same thing, so a
-/// missing mail server or a failed send is only logged. A notice says what
-/// happened and where to go, never anything from an item's record and
-/// never a pickup code.
+/// app: a notice in their inbox, and an email when [emailNotices] is on.
+/// Best effort: their home page shows the same thing, so a missing mail
+/// server or a failed send is only logged. A notice says what happened and
+/// where to go, never anything from an item's record and never a pickup
+/// code.
 Future<void> tellStudent(
   Session session,
   UuidValue userId, {
+  required NoticeKind kind,
   required String subject,
   required String text,
+  int? itemId,
+  int? claimId,
+  int? reportId,
+  String? dedupeKey,
 }) async {
+  await notify(
+    session,
+    userId,
+    kind: kind,
+    title: subject,
+    body: text,
+    itemId: itemId,
+    claimId: claimId,
+    reportId: reportId,
+    dedupeKey: dedupeKey,
+  );
+  if (!emailNotices(session)) return;
   try {
     final account = await EmailAccount.db.findFirstRow(
       session,
@@ -81,6 +106,8 @@ Future<void> tellEnded(
     await tellStudent(
       session,
       claim.claimantId,
+      kind: NoticeKind.claimEnded,
+      claimId: claim.id,
       subject: 'Your claim has ended',
       text: switch (because) {
         ClaimEnd.disposed =>

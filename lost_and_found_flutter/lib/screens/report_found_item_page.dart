@@ -6,6 +6,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
+import '../widgets/page_bar.dart';
 
 /// Desk intake, for staff. Someone brings a found item to the desk; staff
 /// photograph it, tap its category and flags, and type where it was found
@@ -130,15 +131,9 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Log a found item'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/admin'),
-        ),
-      ),
+      appBar: const PageBar(title: Text('Log a found item'), parent: '/admin'),
       body: SingleChildScrollView(
-        padding: AppTheme.getResponsivePadding(context).copyWith(
+        padding: AppTheme.pagePadding(context, maxWidth: 720).copyWith(
           top: AppTheme.spaceXL,
           bottom: AppTheme.space2XL,
         ),

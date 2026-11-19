@@ -149,7 +149,7 @@ class DesksPage extends StatelessWidget {
           runSpacing: AppTheme.spaceSM,
           children: [
             ElevatedButton(
-              onPressed: () => context.go('/report-lost'),
+              onPressed: () => context.push('/report-lost'),
               child: const Text('I lost something'),
             ),
             OutlinedButton(

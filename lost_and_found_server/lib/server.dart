@@ -9,6 +9,7 @@ import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
 import 'src/services/email/smtp_email_service.dart';
 import 'src/services/admins.dart';
+import 'src/services/demo_accounts.dart';
 import 'src/services/desks.dart';
 import 'src/services/agent_access.dart';
 import 'src/services/agents/skills/skill_registry.dart';
@@ -17,6 +18,7 @@ import 'src/services/intake_vision_call.dart';
 import 'src/services/photo_check_call.dart';
 import 'src/services/reembed.dart';
 import 'src/services/retention.dart';
+import 'src/services/storage/azure_blob_storage.dart';
 import 'src/web/routes/app_config_route.dart';
 import 'src/web/routes/root.dart';
 
@@ -131,6 +133,13 @@ void run(List<String> args) async {
     );
   }
 
+  // On Azure, photos go to Blob Storage, read with the server's managed
+  // identity; elsewhere they stay in the database.
+  if (AzureBlobStorage.fromEnvironment() case (final public, final private)?) {
+    pod.addCloudStorage(public);
+    pod.addCloudStorage(private);
+  }
+
   // Start the server.
   await pod.start();
 
@@ -150,6 +159,11 @@ void run(List<String> args) async {
   // Keep the admin scope and the desks in line with their settings.
   final session = await pod.createSession(enableLogging: false);
   try {
+    // A hosted demo's ready-made accounts, before their roles are applied.
+    await syncDemoAccounts(
+      session,
+      demoAccountsFrom(pod.getPassword('demoAccounts')),
+    );
     await syncAdminScopes(
       session,
       adminEmailsFrom(pod.getPassword('adminEmails')),

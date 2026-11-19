@@ -10,6 +10,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart'
 import '../generated/protocol.dart';
 import '../services/detail_checks.dart';
 import '../services/match.dart';
+import '../services/match_notes.dart' show itemKinds;
 
 part 'claims.dart';
 part 'operations.dart';
@@ -434,9 +435,11 @@ final class ScopedSession {
 }
 
 /// Listed found items with search vectors from [model], read from the
-/// sealed store for matching. Server-internal: the vectors never leave the
-/// server, and callers turn the ids back into [ItemSummary]s through a
-/// claimant-scoped session.
+/// sealed store for matching. Server-internal: the vectors and kinds never
+/// leave the server, and callers turn the ids back into [ItemSummary]s
+/// through a claimant-scoped session. The kinds come from the desk's
+/// category and what vision called the item; only family names leave the
+/// sealed record, and only to the kind check.
 ///
 /// Also returns the listed items skipped for lacking such a vector, so they
 /// are recorded and re-embedded rather than silently missed.
@@ -456,15 +459,19 @@ Future<(List<MatchCandidate>, List<int> skipped)> matchCandidates(
         t.itemId.inSet({for (final i in listed) i.id!}) &
         t.embeddingModel.equals(model),
   );
-  final dates = {for (final i in listed) i.id!: i.dateLostFound};
+  final byId = {for (final i in listed) i.id!: i};
   final candidates = [
     for (final s in sealed)
       if (s.embedding case final text? when text.isNotEmpty)
         MatchCandidate(
           itemId: s.itemId,
-          intakeDate: dates[s.itemId]!,
+          intakeDate: byId[s.itemId]!.dateLostFound,
           text: text,
           image: s.imageEmbedding,
+          kinds: itemKinds(
+            tap: byId[s.itemId]!.category,
+            attributes: s.attributes,
+          ),
         ),
   ];
   final searchable = {for (final c in candidates) c.itemId};
@@ -500,6 +507,7 @@ Future<void> recordResultSet(
   double? cutoff,
   String? rule,
   List<int> skipped = const [],
+  List<int>? droppedByKind,
 }) async {
   await ResultSet.db.insertRow(
     session,
@@ -511,9 +519,39 @@ Future<void> recordResultSet(
       cutoff: cutoff,
       matchRule: rule,
       skippedItemIds: skipped.isEmpty ? null : skipped,
+      droppedByKind: droppedByKind,
     ),
   );
 }
+
+/// Runs [body] holding the database lock [name]: servers doing it at the
+/// same moment take turns. Server-internal; the lock touches no table.
+Future<void> whileLocked(
+  Session session,
+  String name,
+  Future<void> Function() body,
+) => session.db.transaction((transaction) async {
+  await session.db.unsafeQuery(
+    'SELECT pg_advisory_xact_lock(hashtext(@name))',
+    parameters: QueryParameters.named({'name': name}),
+    transaction: transaction,
+  );
+  await body();
+});
+
+/// The desk holding item [itemId], for notices to its staff.
+/// Server-internal.
+Future<int?> deskIdOf(Session session, int itemId) async =>
+    (await Item.db.findById(session, itemId))?.deskId;
+
+/// Every item loss report [reportId] has been shown so far. Server-internal.
+Future<Set<int>> shownBefore(Session session, int reportId) async => {
+  for (final s in await ResultSet.db.find(
+    session,
+    where: (t) => t.reportId.equals(reportId),
+  ))
+    ...s.itemIds,
+};
 
 /// The sharp photos of item [itemId], for server-internal steps such as
 /// vision analysis. Only [Console.staffPhotos] sends them anywhere: to

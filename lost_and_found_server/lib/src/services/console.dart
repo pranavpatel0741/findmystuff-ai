@@ -519,6 +519,38 @@ class Console {
     ];
   }
 
+  /// Open loss reports that may be for item [itemId], newest first: those
+  /// whose latest search showed it, and those it flagged when it was listed
+  /// whose seeker has not searched since. Only for staff who see the item
+  /// fully: its own desk's, or staff at no desk.
+  Future<List<ReportView>> itemReports(int itemId) async {
+    final item = await _found(itemId);
+    await _admin.requireDeskView(item);
+    final reports = await _admin.openLossReports();
+    final sets = await _admin.resultSetsFor({for (final r in reports) r.id!});
+    final latest = <int, ResultSet>{};
+    for (final s in sets) {
+      latest.putIfAbsent(s.reportId, () => s);
+    }
+    final flagged = await _admin.alertsOf(itemId);
+    final matching = [
+      for (final r in reports)
+        if (latest[r.id]?.itemIds.contains(itemId) ?? false)
+          r
+        else if (flagged[r.id] case final at?
+            when latest[r.id] == null || at.isAfter(latest[r.id]!.shownAt))
+          r,
+    ];
+    final emails = await _emails({for (final r in matching) r.userId});
+    return [
+      for (final r in matching)
+        _reportView(r, emails, [
+          for (final s in sets)
+            if (s.reportId == r.id) s,
+        ]),
+    ];
+  }
+
   /// Loss report [reportId] and every item it was shown, each with match
   /// notes: the latest scored search's items closest first, then any others
   /// it was shown before. For staff only: the order and the notes say which
@@ -599,6 +631,10 @@ class Console {
     await tellStudent(
       _session,
       report.userId,
+      kind: NoticeKind.deskInvite,
+      reportId: report.id,
+      itemId: item.id,
+      dedupeKey: 'invite:${report.id}:${item.id}',
       subject: '${desk?.name ?? 'A lost-and-found desk'} may have your item',
       text:
           '${deskLine(desk?.name, hours: desk?.hours)} may have the item you '

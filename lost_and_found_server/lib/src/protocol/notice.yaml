@@ -1,0 +1,27 @@
+# One notice in one person's inbox: something happened they can act on in
+# the app. It says what happened and where to look, never anything from an
+# item's sealed record and never a pickup code. Desk notices go to each
+# staff member at the desk.
+class: Notice
+serverOnly: true
+table: notice
+fields:
+  userId: UuidValue
+  kind: NoticeKind
+  title: String
+  body: String
+  # What it is about, to open it. A student's new-match notice names the
+  # report only, never which item.
+  itemId: int?
+  claimId: int?
+  reportId: int?
+  # The same event never makes a second notice for the same person.
+  dedupeKey: String?
+  at: DateTime
+  readAt: DateTime?
+indexes:
+  notice_user_idx:
+    fields: userId, at
+  notice_dedupe_idx:
+    fields: userId, dedupeKey
+    unique: true

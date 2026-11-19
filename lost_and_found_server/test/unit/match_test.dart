@@ -5,6 +5,7 @@ import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
 import 'package:lost_and_found_server/src/services/match.dart';
 import 'package:lost_and_found_server/src/services/match_eval.dart';
+import 'package:lost_and_found_server/src/services/match_notes.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
@@ -41,7 +42,7 @@ void main() {
   test('the cut-off and weights are pinned', () {
     // Each is a filter by another name: change them only with
     // bin/eval_match.dart run against real embeddings.
-    expect(matchRule, 'relative/2');
+    expect(matchRule, 'relative/3');
     expect(relevanceFloor, 0.35);
     expect(relativeCutoff, 1.0);
     expect(relativeFrom, 5);
@@ -158,6 +159,90 @@ void main() {
         greaterThan(relevanceFloor),
         reason: 'the floor alone would have alerted',
       );
+    });
+  });
+
+  group('the kind check', () {
+    // "Brown Shoes": shoes (sure), brown (not sure), leather (sure). On
+    // real embeddings two brown leather wallets scored over the cut-off.
+    final shoes = seekerKinds('Brown Shoes', [
+      LossField(field: LossFieldType.category, value: 'shoes', sure: true),
+      LossField(field: LossFieldType.colour, value: 'brown', sure: false),
+      LossField(field: LossFieldType.material, value: 'leather', sure: true),
+    ]);
+    MatchCandidate listed(int id, double degrees, Set<String> kinds) {
+      final r = degrees * math.pi / 180;
+      return MatchCandidate(
+        itemId: id,
+        intakeDate: DateTime.utc(2026, 11, id),
+        text: [math.cos(r), math.sin(r)],
+        kinds: kinds,
+      );
+    }
+
+    final wallets = [
+      listed(10, 30, itemKinds(tap: 'Wallet/Purse')),
+      listed(8, 35, itemKinds(tap: 'Wallet/Purse')),
+    ];
+    // Logged as "Other"; vision called it a shoe.
+    final shoe = listed(
+      29,
+      20,
+      itemKinds(tap: 'Other', attributes: '{"category": ["shoe", "loafer"]}'),
+    );
+
+    test('a seeker sure of shoes is not shown wallets', () {
+      final query = MatchQuery(text: [1, 0], kinds: shoes);
+      final result = match(query, [...wallets, shoe]);
+      expect(result.itemIds, [29]);
+      expect(result.droppedByKind.toSet(), {10, 8});
+      expect(wouldShow(query, wallets.first, [...wallets, shoe]), isFalse);
+      expect(wouldShow(query, shoe, [...wallets, shoe]), isTrue);
+    });
+
+    test('it never moves the cut-off', () {
+      final pool = [
+        ...wallets,
+        shoe,
+        for (var i = 1; i <= 6; i++) listed(i, 40.0 + 6 * i, const {}),
+      ];
+      final checked = match(MatchQuery(text: [1, 0], kinds: shoes), pool);
+      final unchecked = match(MatchQuery(text: [1, 0]), pool);
+      expect(checked.cutoff, unchecked.cutoff);
+      expect(
+        {...checked.itemIds, ...checked.droppedByKind},
+        unchecked.itemIds.toSet(),
+      );
+    });
+
+    test('a kind nobody is sure of, or nobody named, checks nothing', () {
+      final unsure = seekerKinds('', [
+        LossField(field: LossFieldType.category, value: 'shoes', sure: false),
+      ]);
+      expect(unsure, isEmpty);
+      expect(seekerKinds('Something brown and leather', const []), isEmpty);
+      final vague = listed(7, 25, itemKinds(tap: 'Other'));
+      expect(vague.kinds, isEmpty);
+      final ids = match(MatchQuery(text: [1, 0], kinds: shoes), [
+        vague,
+        ...wallets,
+      ]).itemIds;
+      expect(ids, [7]);
+      expect(
+        match(MatchQuery(text: [1, 0], kinds: unsure), wallets).itemIds,
+        hasLength(2),
+      );
+    });
+
+    test('kinds go by family: honest mix-ups still show', () {
+      expect(seekerKinds('I lost my brown shoes', const []), {'clothing'});
+      expect(kindFamilies(['Clothing']), {'clothing'});
+      expect(kindFamilies(['Bag/Backpack']), kindFamilies(['duffel bag']));
+      expect(kindFamilies(['thermos']), kindFamilies(['water bottle']));
+      // A laptop bag is both: never dropped for either reading.
+      expect(kindFamilies(['laptop bag']), {'electronics', 'bag'});
+      // A maker's name is not a kind: "Hydro Flask" here is a bottle.
+      expect(seekerKinds('blue Hydro Flask bottle', const []), {'drinkware'});
     });
   });
 
@@ -281,6 +366,36 @@ void main() {
       expect(result['one detail wrong'].total, 72);
       // And the cut-off does its work: a short list, not every item.
       expect(result.averageResults, lessThan(result.poolSize / 4));
+    });
+
+    test('no owner report names a kind apart from its own item', () {
+      // The kind check is a filter: every report an owner might file,
+      // including the ones with the category wrong, must keep the owner's
+      // item. And it must do work: it keeps other kinds out.
+      var apart = 0;
+      for (final p in pairs) {
+        for (final (set, words, fields) in ownerReports(p)) {
+          final query = MatchQuery(
+            text: const [1],
+            kinds: seekerKinds(words, fields),
+          );
+          MatchCandidate of(Iterable<String> category) => MatchCandidate(
+            itemId: 0,
+            intakeDate: DateTime.utc(2026),
+            text: const [1],
+            kinds: kindFamilies(category),
+          );
+          expect(
+            differentKind(query, of(p.found.category)),
+            isFalse,
+            reason: '${p.name}, $set',
+          );
+          for (final other in pairs) {
+            if (differentKind(query, of(other.found.category))) apart++;
+          }
+        }
+      }
+      expect(apart, greaterThan(0));
     });
 
     test('a cut-off set "a bit higher" loses owners their items', () async {

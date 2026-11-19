@@ -8,6 +8,8 @@ import 'agents/canonical.dart';
 import 'agents/embedder.dart';
 import 'agents/gemini_client.dart';
 import 'match.dart';
+import 'match_notes.dart' show seekerKinds;
+import 'notices.dart';
 import 'reembed.dart';
 
 /// The seeker's side of search: file a loss report, turn it into a query,
@@ -147,10 +149,15 @@ class LossSearch {
     final result = (report.textVector == null && report.imageVector == null)
         ? null
         : match(
-            MatchQuery(text: report.textVector, image: report.imageVector),
+            MatchQuery(
+              text: report.textVector,
+              image: report.imageVector,
+              kinds: seekerKinds(report.text, report.fields),
+            ),
             candidates,
           );
     final ids = result?.itemIds ?? const <int>[];
+    final before = await shownBefore(session, report.id!);
     await recordResultSet(
       session,
       report.id!,
@@ -159,13 +166,38 @@ class LossSearch {
       cutoff: result?.cutoff,
       rule: result == null ? null : matchRule,
       skipped: skipped,
+      droppedByKind: result?.droppedByKind,
     );
+    // The desk holding an item this report sees for the first time hears of
+    // it: it may have a match.
+    for (final itemId in ids) {
+      if (before.contains(itemId)) continue;
+      await tellDesk(
+        session,
+        await deskIdOf(session, itemId),
+        kind: NoticeKind.reportMayMatch,
+        title: 'Report #${report.id} may be for item #$itemId',
+        body:
+            'A student’s lost-item report may be for item #$itemId. Open it '
+            'to compare their words with your record.',
+        reportId: report.id,
+        itemId: itemId,
+        dedupeKey: 'report:${report.id}:item:$itemId',
+      );
+    }
 
-    final items = await ScopedSession(
-      session,
-      scope: SessionScope.claimant,
-    ).summaries(ids: ids);
-    return LossReportResult(reportId: report.id!, items: items);
+    // What they already claimed from this report shows as their claim,
+    // shown or not: it is no longer listed once released.
+    final claimant = ScopedSession(session, scope: SessionScope.claimant);
+    final claimed = await claimant.ownClaimedItemIds(report.id!);
+    final items = await claimant.summaries(
+      ids: {...ids, ...claimed}.toList(),
+    );
+    return LossReportResult(
+      reportId: report.id!,
+      items: items,
+      yourClaims: claimed.isEmpty ? null : claimed,
+    );
   }
 
   /// How many items the AI suggests to staff looking through the inventory.
@@ -268,5 +300,9 @@ Future<MatchQuery> lossQuery(
       if (parts.isEmpty) rethrow;
     }
   }
-  return MatchQuery(text: parts.isEmpty ? null : combine(parts), image: image);
+  return MatchQuery(
+    text: parts.isEmpty ? null : combine(parts),
+    image: image,
+    kinds: seekerKinds(words, details),
+  );
 }

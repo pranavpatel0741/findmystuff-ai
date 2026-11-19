@@ -1,11 +1,13 @@
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:serverpod_flutter/serverpod_flutter.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import 'config/app_config.dart';
 import 'config/theme.dart';
 import 'routes.dart';
+import 'services/notice_center.dart';
 
 /// Sets up a global client object that can be used to talk to the server from
 /// anywhere in our app. The client is generated from your server code
@@ -17,6 +19,9 @@ import 'routes.dart';
 late final Client client;
 
 late String serverUrl;
+
+/// The deploy's settings, from assets/config.json.
+late final AppConfig appConfig;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +37,7 @@ void main() async {
   // allowing the server to change the API URL at runtime.
   // This ensures the app always uses the correct API URL,
   // no matter which environment it is running in.
-  final config = await AppConfig.loadConfig();
+  final config = appConfig = await AppConfig.loadConfig();
   serverUrl = serverUrlFromEnv.isEmpty
       ? config.apiUrl ?? 'http://localhost:8080/'
       : serverUrlFromEnv;
@@ -43,8 +48,34 @@ void main() async {
 
   client.auth.initialize();
 
+  // Pages opened with push show in the address bar, so the browser's back
+  // button and the app's Back agree.
+  GoRouter.optionURLReflectsImperativeAPIs = true;
+
+  // The inbox listens while someone is signed in.
+  void watchInbox() => client.auth.isAuthenticated
+      ? NoticeCenter.instance.start()
+      : NoticeCenter.instance.stop();
+  client.auth.authInfoListenable.addListener(watchInbox);
+  watchInbox();
+  NoticeCenter.instance.changes.listen((notice) {
+    if (notice == null) return;
+    messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(notice.title),
+        action: SnackBarAction(
+          label: 'Open',
+          onPressed: () => router.push('/inbox'),
+        ),
+      ),
+    );
+  });
+
   runApp(const MyHomePage(title: 'FindMyStuff AI'));
 }
+
+/// Shows the newest notice wherever the person is in the app.
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key, required this.title});
@@ -55,6 +86,7 @@ class MyHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'FindMyStuff AI',
+      scaffoldMessengerKey: messengerKey,
       theme: AppTheme.lightTheme,
       routerConfig: router,
       debugShowCheckedModeBanner: false,

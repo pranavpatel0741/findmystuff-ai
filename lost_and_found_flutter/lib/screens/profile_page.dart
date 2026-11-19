@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../main.dart';
 import '../services/google_places_service.dart';
+import '../widgets/page_bar.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -146,25 +147,8 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 30,
-                height: 30,
-              ),
-            ),
-            const SizedBox(width: AppTheme.spaceSM),
-            const Text('My Profile'),
-          ],
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
-        ),
+      appBar: PageBar(
+        title: const Text('My profile'),
         actions: [
           if (_isEditing) ...[
             IconButton(
@@ -253,7 +237,7 @@ class _ProfilePageState extends State<ProfilePage> {
           final address = _addressLine(profile);
 
           return SingleChildScrollView(
-            padding: AppTheme.getResponsivePadding(context).copyWith(
+            padding: AppTheme.pagePadding(context, maxWidth: 720).copyWith(
               top: AppTheme.spaceXL,
               bottom: AppTheme.space2XL,
             ),

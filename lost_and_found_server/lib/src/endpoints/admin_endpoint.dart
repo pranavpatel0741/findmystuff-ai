@@ -76,6 +76,11 @@ class AdminEndpoint extends Endpoint {
   Future<ReportMatches> reportMatches(Session session, int reportId) =>
       Console(session).reportMatches(reportId);
 
+  /// The open loss reports that may be for item [itemId]: whether the desk
+  /// has a match for what it logged. Staff who see the item only.
+  Future<List<ReportView>> itemReports(Session session, int itemId) =>
+      Console(session).itemReports(itemId);
+
   // ---- Items ----
 
   /// The desks staff can pick from, and the one the caller works at.

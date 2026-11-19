@@ -9,6 +9,7 @@ import 'package:lost_and_found_server/src/endpoints/claim_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/google_places_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/intake_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/items_endpoint.dart';
+import 'package:lost_and_found_server/src/endpoints/notices_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/search_agent_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/search_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/staff_agent_endpoint.dart';
@@ -92,6 +93,7 @@ final _appEndpoints = <Endpoint>[
   GooglePlacesEndpoint(),
   IntakeEndpoint(),
   ItemsEndpoint(),
+  NoticesEndpoint(),
   SearchEndpoint(),
   UserProfileEndpoint(),
 ];

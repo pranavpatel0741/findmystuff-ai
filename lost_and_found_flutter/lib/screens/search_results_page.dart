@@ -6,6 +6,8 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
 import '../widgets/ai_tag.dart';
+import '../widgets/responsive.dart';
+import '../widgets/page_bar.dart';
 
 /// Why a seeker sees what they see, shown with every list of results.
 const _why = [
@@ -55,12 +57,9 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
     final items = _result.items;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PageBar(
         title: const Text('Could one of these be yours?'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
-        ),
+        parent: '/my-reports',
         actions: [
           IconButton(
             tooltip: 'Search again',
@@ -72,7 +71,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       body: items.isEmpty
           ? Center(
               child: Padding(
-                padding: AppTheme.getResponsivePadding(context),
+                padding: AppTheme.pagePadding(context),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -111,7 +110,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
               ),
             )
           : ListView(
-              padding: AppTheme.getResponsivePadding(context).copyWith(
+              padding: AppTheme.pagePadding(context).copyWith(
                 top: AppTheme.spaceLG,
                 bottom: AppTheme.space2XL,
               ),
@@ -121,8 +120,16 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                   points: _why,
                 ),
                 const SizedBox(height: AppTheme.spaceLG),
-                for (final item in items)
-                  _ResultCard(item: item, reportId: _result.reportId),
+                CardGrid(
+                  children: [
+                    for (final item in items)
+                      _ResultCard(
+                        item: item,
+                        reportId: _result.reportId,
+                        yours: _result.yourClaims?.contains(item.id) ?? false,
+                      ),
+                  ],
+                ),
               ],
             ),
     );
@@ -130,10 +137,18 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
 }
 
 class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.item, required this.reportId});
+  const _ResultCard({
+    required this.item,
+    required this.reportId,
+    this.yours = false,
+  });
 
   final ItemSummary item;
   final int reportId;
+
+  /// The seeker already claimed it from this report: it shows as their
+  /// claim, with no second "This is mine".
+  final bool yours;
 
   Future<void> _claim(BuildContext context) async {
     try {
@@ -157,8 +172,9 @@ class _ResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = item.dateLostFound.toLocal();
+    final text = Theme.of(context).textTheme;
     return Card(
-      margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -172,20 +188,52 @@ class _ResultCard extends StatelessWidget {
                   )
                 : Image.network(item.imageUrl!, fit: BoxFit.cover),
           ),
-          ListTile(
-            title: Text(item.category),
-            trailing: item.type == ItemType.found
-                ? TextButton(
-                    onPressed: () => _claim(context),
-                    child: const Text('This is mine'),
-                  )
-                : null,
-            subtitle: Text(
-              [
-                '${item.type == ItemType.found ? 'Found' : 'Lost'} '
-                    '${shortDate(date)}',
-                if (item.heldAt != null) 'At ${item.heldAt}',
-              ].join(' · '),
+          Padding(
+            padding: const EdgeInsets.all(AppTheme.spaceMD),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: AppTheme.spaceSM,
+                  runSpacing: AppTheme.spaceXS,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(item.category, style: text.titleMedium),
+                    if (yours)
+                      const Chip(
+                        avatar: Icon(Icons.check_circle_outline, size: 16),
+                        label: Text('Your claim'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.spaceXS),
+                Text(
+                  [
+                    '${item.type == ItemType.found ? 'Found' : 'Lost'} '
+                        '${shortDate(date)}',
+                    if (item.heldAt != null) 'At ${item.heldAt}',
+                  ].join(' · '),
+                  style: text.bodySmall?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                if (yours || item.type == ItemType.found) ...[
+                  const SizedBox(height: AppTheme.spaceSM),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: yours
+                        ? OutlinedButton(
+                            onPressed: () => context.go('/dashboard'),
+                            child: const Text('See your claim'),
+                          )
+                        : FilledButton(
+                            onPressed: () => _claim(context),
+                            child: const Text('This is mine'),
+                          ),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

@@ -1,0 +1,19 @@
+# What a notice in someone's inbox is about.
+enum: NoticeKind
+serialized: byName
+values:
+  # To a student.
+  - newMatch
+  - deskInvite
+  - claimApproved
+  - claimNotApproved
+  - claimEnded
+  - backOnShelf
+  - pickupReminder
+  # To desk staff.
+  - claimOpened
+  - claimAnswered
+  - itemListed
+  - listingFailed
+  - reportMayMatch
+  - pickupOverdue

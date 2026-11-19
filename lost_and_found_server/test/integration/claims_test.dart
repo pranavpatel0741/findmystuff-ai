@@ -528,7 +528,16 @@ void main() {
         final again = await LossSearch(
           HashingEmbedder(),
         ).searchAgain(as(_owner).build(), report);
-        expect(again.items.map((i) => i.id), isNot(contains(item)));
+        // No longer listed: their own search shows it only as their claim.
+        expect(again.yourClaims, [item]);
+        final latest = await ResultSet.db.find(
+          admin().build(),
+          where: (t) => t.reportId.equals(report),
+          orderBy: (t) => t.id,
+          orderDescending: true,
+          limit: 1,
+        );
+        expect(latest.single.itemIds, isNot(contains(item)));
 
         final log = await AuditLog.db.find(
           admin().build(),
@@ -1153,16 +1162,21 @@ void main() {
           ),
         );
 
-        // Notices staff actions send, instead of email.
+        // Notices staff actions send, by email when the server has it on.
         final sent = <(String, String, String)>[];
         final realMail = sendMail;
+        final realSetting = emailNotices;
         setUp(() {
           sent.clear();
+          emailNotices = (_) => true;
           sendMail =
               (session, {required to, required subject, required text}) async =>
                   sent.add((to, subject, text));
         });
-        tearDown(() => sendMail = realMail);
+        tearDown(() {
+          sendMail = realMail;
+          emailNotices = realSetting;
+        });
 
         /// A signed-in student with an email address, as their user id.
         Future<String> student(String email) async {
@@ -1387,8 +1401,64 @@ void main() {
               expect(text, isNot(contains(code)));
               expect(text, isNot(contains('concert')));
             }
+
+            // The same in their inboxes, and the desk hears of each claim.
+            Future<List<Notice>> inbox(String user) => Notice.db.find(
+              admin().build(),
+              where: (t) => t.userId.equals(UuidValue.fromString(user)),
+              orderBy: (t) => t.id,
+            );
+            expect(
+              [for (final n in await inbox(owner)) n.kind],
+              [
+                NoticeKind.deskInvite,
+                NoticeKind.claimApproved,
+              ],
+            );
+            expect(
+              [for (final n in await inbox(other)) n.kind],
+              [
+                NoticeKind.claimEnded,
+              ],
+            );
+            final desk = await inbox(_admin);
+            expect(
+              [for (final n in desk) n.kind],
+              containsAll([
+                NoticeKind.claimOpened,
+                NoticeKind.claimAnswered,
+              ]),
+            );
+            for (final n in [
+              ...await inbox(owner),
+              ...await inbox(other),
+              ...desk,
+            ]) {
+              expect('${n.title} ${n.body}', isNot(contains(code)));
+              expect('${n.title} ${n.body}', isNot(contains('concert')));
+            }
           },
         );
+
+        test('the desk hears once of a pickup nobody came for', () async {
+          final mine = await released();
+          await Claim.db.updateById(
+            admin().build(),
+            mine.claimId,
+            columnValues: (t) => [
+              t.collectBy(DateTime.now().toUtc().subtract(Duration(hours: 1))),
+            ],
+          );
+          await runRetention(admin().build());
+          await runRetention(admin().build());
+          final overdue = await Notice.db.find(
+            admin().build(),
+            where: (t) =>
+                t.userId.equals(UuidValue.fromString(_admin)) &
+                t.kind.equals(NoticeKind.pickupOverdue),
+          );
+          expect(overdue.single.claimId, mine.claimId);
+        });
 
         test(
           'a release gives the owner a code and a date to collect by',

@@ -16,9 +16,11 @@ import 'screens/search_results_page.dart';
 import 'screens/challenge_page.dart';
 import 'screens/admin_claims_page.dart';
 import 'screens/report_results_page.dart';
+import 'screens/inbox_page.dart';
 import 'widgets/agent_access_panel.dart';
 import 'widgets/role_gate.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
+import 'widgets/page_bar.dart';
 
 /// GoRouter configuration for the application
 final GoRouter router = GoRouter(
@@ -106,16 +108,17 @@ final GoRouter router = GoRouter(
       path: '/assistants',
       builder: (context, state) => SignInScreen(
         child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Campus assistant'),
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              onPressed: () => context.go('/profile'),
-            ),
+          appBar: const PageBar(
+            title: Text('Campus assistant'),
+            parent: '/profile',
           ),
           body: const AgentAccessPanel(kind: AgentKind.search),
         ),
       ),
+    ),
+    GoRoute(
+      path: '/inbox',
+      builder: (context, state) => const SignInScreen(child: InboxPage()),
     ),
     GoRoute(
       path: '/admin',

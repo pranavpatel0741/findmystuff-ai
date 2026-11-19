@@ -6,6 +6,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
+import '../widgets/page_bar.dart';
 
 /// The claimant's questions. Open-ended, answered once. Afterwards the
 /// claimant learns only "submitted" or "could not be verified", never which
@@ -128,10 +129,14 @@ class _ChallengePageState extends State<ChallengePage> {
     final text = Theme.of(context).textTheme;
     final outcome = _outcome;
     return Scaffold(
-      appBar: AppBar(title: const Text('Prove it’s yours')),
+      appBar: const PageBar(
+        title: Text('Prove it’s yours'),
+        parent: '/my-reports',
+      ),
       body: SingleChildScrollView(
-        padding: AppTheme.getResponsivePadding(
+        padding: AppTheme.pagePadding(
           context,
+          maxWidth: 720,
         ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space2XL),
         child: Center(
           child: ConstrainedBox(

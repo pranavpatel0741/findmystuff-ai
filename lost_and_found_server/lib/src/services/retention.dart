@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
+import 'notices.dart';
 import 'notify.dart';
 
 /// How long things are kept. One place, so the policy can be read and
@@ -63,6 +64,9 @@ Future<RetentionReport> runRetention(Session session, {DateTime? now}) async {
     await tellStudent(
       session,
       claim.claimantId,
+      kind: NoticeKind.pickupReminder,
+      claimId: claim.id,
+      dedupeKey: 'pickup-reminder:${claim.id}',
       subject: 'Reminder: collect your item by ${_day(claim.collectBy!)}',
       text:
           'It is waiting at ${deskLine(desk?.name, hours: desk?.hours)}. '
@@ -72,6 +76,23 @@ Future<RetentionReport> runRetention(Session session, {DateTime? now}) async {
     );
     await markPickupReminded(session, claim);
   }
+
+  // The desk holding an item nobody came for hears of it once.
+  for (final (claim, deskId) in await overduePickups(session, now: at)) {
+    await tellDesk(
+      session,
+      deskId,
+      kind: NoticeKind.pickupOverdue,
+      title: 'Claim #${claim.id} wasn’t collected',
+      body:
+          'Item #${claim.itemId} is past its date to be collected by. Put it '
+          'back on the shelf from the claim, or wait if they are on their way.',
+      claimId: claim.id,
+      itemId: claim.itemId,
+      dedupeKey: 'pickup-overdue:${claim.id}',
+    );
+  }
+  await purgeOldNotices(session);
 
   return RetentionReport(
     itemsPurged: items.length,
@@ -101,14 +122,24 @@ class RetentionCall extends FutureCall<RetentionReport> {
     }
   }
 
-  /// Schedules the next run, replacing any already queued.
+  /// Schedules the next run, replacing any already queued. Every server
+  /// does this as it starts; servers starting at once take turns on a
+  /// database lock, held until each has replaced the run, so one run is
+  /// queued rather than one per server.
   static Future<void> schedule(Serverpod pod, {required Duration after}) async {
-    await pod.cancelFutureCall(callName);
-    await pod.futureCallWithDelay(
-      callName,
-      null,
-      after,
-      identifier: callName,
-    );
+    final session = await pod.createSession(enableLogging: false);
+    try {
+      await whileLocked(session, callName, () async {
+        await pod.cancelFutureCall(callName);
+        await pod.futureCallWithDelay(
+          callName,
+          null,
+          after,
+          identifier: callName,
+        );
+      });
+    } finally {
+      await session.close();
+    }
   }
 }

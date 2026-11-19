@@ -7,6 +7,7 @@ import 'agents/canonical.dart';
 import 'agents/embedder.dart';
 import 'loss_search.dart';
 import 'match.dart';
+import 'match_notes.dart' show kindFamilies;
 
 /// The match acceptance check, runnable against any [Embedder]: for each
 /// pair of (found item, owner's report), file the reports an owner might
@@ -155,6 +156,10 @@ class SetResult {
   int closest = 0;
 
   int _shown = 0;
+
+  /// Items over the cut-off the kind check kept from these reports.
+  int droppedByKind = 0;
+
   double lowestOwnRelevance = double.infinity;
 
   /// The fewest standard deviations an owner's item scored above the
@@ -177,6 +182,7 @@ class EvalResult {
 
   int get retained => sets.fold(0, (n, s) => n + s.retained);
   int get total => sets.fold(0, (n, s) => n + s.total);
+  int get droppedByKind => sets.fold(0, (n, s) => n + s.droppedByKind);
 
   /// "set: pair" for every report that lost its owner's item.
   List<String> get misses => [
@@ -211,6 +217,7 @@ Future<EvalResult> runMatchEval(
         itemId: i,
         intakeDate: start.add(Duration(days: i)),
         text: await embedder.text(canonicalText(c)),
+        kinds: kindFamilies(c.category),
       ),
   ];
 
@@ -219,12 +226,8 @@ Future<EvalResult> runMatchEval(
     for (final (name, words, fields) in ownerReports(pair)) {
       final set = sets[name] ??= SetResult(name);
       final query = await lossQuery(embedder, words, fields, null);
-      final shown = match(
-        query,
-        pool,
-        relative: relative,
-        floor: floor,
-      ).itemIds;
+      final result = match(query, pool, relative: relative, floor: floor);
+      final shown = result.itemIds;
       final scores = [for (final c in pool) relevance(query, c)];
       final own = scores[i];
       final mean = scores.fold(0.0, (s, v) => s + v) / scores.length;
@@ -234,6 +237,7 @@ Future<EvalResult> runMatchEval(
       set
         ..total += 1
         .._shown += shown.length
+        ..droppedByKind += result.droppedByKind.length
         ..lowestOwnRelevance = math.min(set.lowestOwnRelevance, own)
         ..lowestOwnDeviations = math.min(
           set.lowestOwnDeviations,

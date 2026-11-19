@@ -5,6 +5,8 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
 import '../widgets/claim_tracker.dart';
+import '../widgets/refresh_on_notice.dart';
+import '../widgets/page_bar.dart';
 
 /// My Reports: your lost-item reports and your claims.
 class MyReportsPage extends StatefulWidget {
@@ -15,7 +17,11 @@ class MyReportsPage extends StatefulWidget {
 }
 
 class _MyReportsPageState extends State<MyReportsPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, RefreshOnNotice {
+  // The page fetches as it builds: a rebuild is a reload.
+  @override
+  void reloadForNotice() => setState(() {});
+
   late TabController _tabController;
 
   @override
@@ -33,25 +39,8 @@ class _MyReportsPageState extends State<MyReportsPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-              child: Image.asset(
-                'assets/images/logo.png',
-                width: 30,
-                height: 30,
-              ),
-            ),
-            const SizedBox(width: AppTheme.spaceSM),
-            const Text('My Reports'),
-          ],
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
-        ),
+      appBar: PageBar(
+        title: const Text('My reports'),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
@@ -81,10 +70,10 @@ class _MyReportsPageState extends State<MyReportsPage>
                       title: 'No lost items reported',
                       message: 'Items you report as lost will appear here',
                       actionLabel: 'Report Lost Item',
-                      onAction: () => context.go('/report-lost'),
+                      onAction: () => context.push('/report-lost'),
                     )
                   : ListView(
-                      padding: AppTheme.getResponsivePadding(context),
+                      padding: AppTheme.pagePadding(context, maxWidth: 900),
                       children: [
                         for (final r in lossReports) _buildLossReportCard(r),
                       ],
@@ -106,7 +95,7 @@ class _MyReportsPageState extends State<MyReportsPage>
   }) {
     return Center(
       child: Padding(
-        padding: AppTheme.getResponsivePadding(context),
+        padding: AppTheme.pagePadding(context, maxWidth: 900),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -236,8 +225,9 @@ class _MyReportsPageState extends State<MyReportsPage>
         return const Center(child: Text('You haven’t claimed anything yet'));
       }
       return ListView(
-        padding: AppTheme.getResponsivePadding(
+        padding: AppTheme.pagePadding(
           context,
+          maxWidth: 900,
         ).copyWith(top: AppTheme.spaceMD),
         children: [
           for (final c in claims)

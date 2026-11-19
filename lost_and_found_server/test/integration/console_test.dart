@@ -25,6 +25,7 @@ const _finder = '20000000-0000-4000-8000-000000000001';
 const _seeker = '20000000-0000-4000-8000-000000000002';
 const _admin = '20000000-0000-4000-8000-000000000003';
 const _snellStaff = '20000000-0000-4000-8000-000000000004';
+const _other = '20000000-0000-4000-8000-000000000005';
 
 class _Json implements JsonModel {
   _Json(this.reply);
@@ -209,6 +210,78 @@ void main() {
         await Claims(as(_seeker).build()).open(filed.reportId, item);
       });
 
+      test('with no open report for it, the desk is told so', () async {
+        final item = await handInAndPublish();
+        // Each of the desk's staff is told.
+        final told = await Notice.db.find(
+          server(),
+          where: (t) =>
+              t.itemId.equals(item) & t.kind.equals(NoticeKind.itemListed),
+        );
+        expect(
+          {for (final n in told) n.userId},
+          {UuidValue.fromString(_admin), UuidValue.fromString(_finder)},
+        );
+        expect(told.first.body, startsWith('No open report matches it yet'));
+      });
+
+      test('the item page says which open reports may be for it', () async {
+        await joinDesk(server(), _snellStaff, snell);
+        Console desk(String user) => Console(as(user, {Scope.admin}).build());
+        Set<int> ids(List<ReportView> r) => {for (final v in r) v.reportId};
+        final waiting = await search.file(
+          as(_seeker).build(),
+          text: _description,
+          fields: [],
+        );
+        // Sure it was shoes: a backpack never flags it, nor shows to it.
+        final shoes = await search.file(
+          as(_other).build(),
+          text: _description,
+          fields: [
+            LossField(
+              field: LossFieldType.category,
+              value: 'shoes',
+              sure: true,
+            ),
+          ],
+        );
+
+        final item = await handInAndPublish();
+
+        // The desk is told it is listed, and that it has a match.
+        final listed = await Notice.db.find(
+          server(),
+          where: (t) =>
+              t.userId.equals(UuidValue.fromString(_admin)) &
+              t.kind.equals(NoticeKind.itemListed),
+        );
+        expect(listed.single.itemId, item);
+        expect(listed.single.body, contains('may match 1 open report'));
+
+        expect((await report(shoes.reportId)).alertedAt, isNull);
+        // Flagged when listed, before the seeker searched again.
+        expect(ids(await desk(_admin).itemReports(item)), {waiting.reportId});
+        await expectLater(
+          desk(_snellStaff).itemReports(item),
+          throwsA(isA<ClaimRejected>()),
+        );
+
+        // Searched again and shown: still theirs to look at.
+        await search.searchAgain(as(_seeker).build(), waiting.reportId);
+        await search.searchAgain(as(_other).build(), shoes.reportId);
+        expect(ids(await desk(_admin).itemReports(item)), {waiting.reportId});
+
+        // A closed report is no longer looking.
+        await LossReport.db.updateRow(
+          server(),
+          (await report(
+            waiting.reportId,
+          )).copyWith(state: LossReportState.closed),
+        );
+        expect(await desk(_admin).itemReports(item), isEmpty);
+      });
+
       test('with many items listed, only an item the search would show '
           'flags a report', () async {
         _Json seen(String category, String colour, String brand, String m) =>
@@ -346,6 +419,19 @@ void main() {
     });
 
     group('retention', () {
+      test('servers starting at once queue one run, not one each', () async {
+        final pod = Serverpod.instance;
+        await Future.wait([
+          for (var i = 0; i < 4; i++)
+            RetentionCall.schedule(pod, after: const Duration(hours: 1)),
+        ]);
+        final queued = await server().db.unsafeQuery(
+          'SELECT count(*) FROM serverpod_future_call WHERE name = @name',
+          parameters: QueryParameters.named({'name': RetentionCall.callName}),
+        );
+        expect(queued.first.first, 1);
+      });
+
       test(
         'photos and sealed detail go 30 days after release; records stay',
         () async {

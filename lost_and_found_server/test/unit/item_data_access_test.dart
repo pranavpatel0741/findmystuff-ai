@@ -32,7 +32,12 @@ void main() {
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'))
         .where((f) => !f.path.startsWith('lib/src/seal/'))
-        .where((f) => !f.path.startsWith('lib/src/generated/'));
+        .where((f) => !f.path.startsWith('lib/src/generated/'))
+        // The Blob Storage backend itself: it stores and returns the bytes
+        // the seal hands it, and reads nothing on its own.
+        .where(
+          (f) => f.path != 'lib/src/services/storage/azure_blob_storage.dart',
+        );
     final violations = [
       for (final f in files)
         for (final v in violationsIn(f.readAsStringSync(), itemClasses))

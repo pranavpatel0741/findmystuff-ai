@@ -1,0 +1,12 @@
+# A notice as its owner sees it in their inbox.
+class: NoticeView
+fields:
+  id: int
+  kind: NoticeKind
+  title: String
+  body: String
+  itemId: int?
+  claimId: int?
+  reportId: int?
+  at: DateTime
+  read: bool

@@ -2,12 +2,17 @@ import 'dart:math' as math;
 
 /// Agent 4, match. Pure: vectors in, item ids out.
 ///
-/// Rank, never filter (I2): the cut-off is the only thing that removes an
-/// item. Nothing a seeker says (a category, a colour, a date) is a filter,
-/// so misremembering a detail can lower an item's score but cannot silently
-/// delete it. And the seeker gets ids in intake-date order with no score:
-/// if a seeker could watch an item climb the list as they add a detail,
-/// they could read the sealed attributes off the ranking.
+/// Rank, don't filter (I2): the cut-off removes items, and so does one
+/// check, the kind. A seeker sure they lost shoes is not shown a wallet
+/// that scored over the cut-off on its brown leather; on real embeddings
+/// "Brown Shoes" showed two wallets. Kinds go by family ([differentKind]),
+/// so an owner who honestly mixes one up (a thermos for a bottle) still
+/// sees their item, and a kind they are not sure of, or never named,
+/// checks nothing. No other detail (a colour, a brand, a date) is a
+/// filter: misremembering one can lower an item's score but cannot
+/// silently delete it. And the seeker gets ids in intake-date order with no
+/// score: if a seeker could watch an item climb the list as they add a
+/// detail, they could read the sealed attributes off the ranking.
 ///
 /// The cut-off is set by each search's own scores (see [cutoffFor]). Real
 /// embeddings put scores on a different scale for each way of writing: on
@@ -18,10 +23,10 @@ import 'dart:math' as math;
 /// with bin/eval_match.dart run against real embeddings: every owner's item
 /// must stay in their results.
 ///
-/// relative/2: one standard deviation, floor 0.35. relative/1 (0.5, 0.45)
-/// showed short phrases nothing at all, and five or more items for a
-/// sentence or for "asdf".
-const matchRule = 'relative/2';
+/// relative/3: relative/2 and the kind check. relative/2: one standard
+/// deviation, floor 0.35. relative/1 (0.5, 0.45) showed short phrases
+/// nothing at all, and five or more items for a sentence or for "asdf".
+const matchRule = 'relative/3';
 
 /// Never shown below this, whatever the other scores. Below the lowest
 /// owner's score seen for a short phrase (0.42), so it rarely decides.
@@ -50,27 +55,41 @@ class MatchCandidate {
     required this.intakeDate,
     required this.text,
     this.image,
+    this.kinds = const {},
   });
 
   final int itemId;
   final DateTime intakeDate;
   final List<double> text;
   final List<double>? image;
+
+  /// The item's kind families (see itemKinds), empty when unknown.
+  final Set<String> kinds;
 }
 
 /// A loss report's vectors. Either may be missing (a photo-only or
 /// words-only report), not both.
 class MatchQuery {
-  MatchQuery({this.text, this.image}) : assert(text != null || image != null);
+  MatchQuery({this.text, this.image, this.kinds = const {}})
+    : assert(text != null || image != null);
 
   final List<double>? text;
   final List<double>? image;
+
+  /// The kind families the seeker is sure of (see seekerKinds), empty when
+  /// they named none.
+  final Set<String> kinds;
 }
 
 /// What a search showed, with the scores behind it for the record.
 /// Server-internal: the scores never reach the seeker.
 class MatchResult {
-  MatchResult(this.itemIds, this.scores, this.cutoff);
+  MatchResult(
+    this.itemIds,
+    this.scores,
+    this.cutoff, {
+    this.droppedByKind = const [],
+  });
 
   /// Shown, newest intake first.
   final List<int> itemIds;
@@ -80,11 +99,24 @@ class MatchResult {
 
   /// The score an item needed to be shown.
   final double cutoff;
+
+  /// Over the cut-off but of another kind than the seeker named, so not
+  /// shown: kept for the record.
+  final List<int> droppedByKind;
 }
 
-/// The [candidates] at or above [cutoffFor] their scores, newest intake
-/// first. [relative] and [floor] are there for the eval to try other
-/// cut-offs.
+/// Whether [query] and [item] are clearly different kinds of thing: both
+/// name a kind, and no family is shared. Unknown on either side is never
+/// different.
+bool differentKind(MatchQuery query, MatchCandidate item) =>
+    query.kinds.isNotEmpty &&
+    item.kinds.isNotEmpty &&
+    query.kinds.intersection(item.kinds).isEmpty;
+
+/// The [candidates] at or above [cutoffFor] their scores and not of a
+/// [differentKind], newest intake first. The cut-off is set by every
+/// candidate's score, so the kind check never moves it. [relative] and
+/// [floor] are there for the eval to try other cut-offs.
 MatchResult match(
   MatchQuery query,
   List<MatchCandidate> candidates, {
@@ -97,10 +129,14 @@ MatchResult match(
     relative: relative,
     floor: floor,
   );
+  final over = [
+    for (final e in scored)
+      if (e.$2 >= cutoff) e,
+  ];
   final kept =
       [
-        for (final e in scored)
-          if (e.$2 >= cutoff) e,
+        for (final e in over)
+          if (!differentKind(query, e.$1)) e,
       ]..sort((a, b) {
         final byDate = b.$1.intakeDate.compareTo(a.$1.intakeDate);
         return byDate != 0 ? byDate : b.$1.itemId.compareTo(a.$1.itemId);
@@ -109,18 +145,24 @@ MatchResult match(
     [for (final (c, _) in kept) c.itemId],
     [for (final (_, s) in kept) s],
     cutoff,
+    droppedByKind: [
+      for (final (c, _) in over)
+        if (differentKind(query, c)) c.itemId,
+    ],
   );
 }
 
 /// Whether a search with [query] over [pool] would show [item], which must
-/// be one of [pool]. Used to alert a seeker about a newly listed item.
+/// be one of [pool]. Used to alert a seeker about a newly listed item, so
+/// the same kind check applies.
 bool wouldShow(
   MatchQuery query,
   MatchCandidate item,
   List<MatchCandidate> pool,
 ) =>
+    !differentKind(query, item) &&
     relevance(query, item) >=
-    cutoffFor([for (final c in pool) relevance(query, c)]);
+        cutoffFor([for (final c in pool) relevance(query, c)]);
 
 /// The score an item needs among [scores] to be shown: [relative] standard
 /// deviations above their mean, never below [floor] and never above the

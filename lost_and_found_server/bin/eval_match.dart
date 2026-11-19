@@ -69,14 +69,15 @@ Future<void> main(List<String> args) async {
         'deviations above the average, floor $floor. '
         '${r.retained} of ${r.total} owners kept their item, '
         '${r.averageResults.toStringAsFixed(1)} of ${r.poolSize} items shown '
-        'on average',
+        'on average, ${r.droppedByKind} of another kind kept out',
       );
       if (!isCurrent) continue;
       for (final s in r.sets) {
         stdout.writeln(
           '  ${s.passed ? 'PASS' : 'FAIL'}  ${s.name}: ${s.retained}/${s.total}'
           ' kept, closest ${s.closest}/${s.total}, '
-          '${s.averageShown.toStringAsFixed(1)} shown, owner\'s item at least '
+          '${s.averageShown.toStringAsFixed(1)} shown, '
+          '${s.droppedByKind} of another kind kept out, owner\'s item at least '
           '${s.lowestOwnDeviations.toStringAsFixed(2)} deviations above '
           'average (score ${s.lowestOwnRelevance.toStringAsFixed(3)})',
         );

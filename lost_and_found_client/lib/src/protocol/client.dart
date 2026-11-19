@@ -48,28 +48,49 @@ import 'package:lost_and_found_client/src/protocol/google_place_details.dart'
     as _i26;
 import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i27;
 import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i28;
+import 'package:lost_and_found_client/src/protocol/notice_view.dart' as _i29;
 import 'package:lost_and_found_client/src/protocol/loss_report_result.dart'
-    as _i29;
-import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i30;
+    as _i30;
+import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i31;
 import 'package:lost_and_found_client/src/protocol/agent_report_view.dart'
-    as _i31;
-import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i32;
+    as _i32;
+import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i33;
 import 'package:lost_and_found_client/src/protocol/agent_item_view.dart'
-    as _i33;
-import 'package:lost_and_found_client/src/protocol/agent_claim_view.dart'
     as _i34;
-import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i35;
-import 'protocol.dart' as _i36;
+import 'package:lost_and_found_client/src/protocol/agent_claim_view.dart'
+    as _i35;
+import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i36;
+import 'protocol.dart' as _i37;
 
 /// By extending [EmailIdpBaseEndpoint], the email identity provider endpoints
 /// are made available on the server and enable the corresponding sign-in widget
 /// on the client.
+///
+/// With the signUpOpen setting off (a hosted demo with ready-made accounts
+/// and no email), signing up and resetting a password are refused here,
+/// whatever the app shows: both send a code by email.
 /// {@category Endpoint}
 class EndpointEmailIdp extends _i1.EndpointEmailIdpBase {
   EndpointEmailIdp(_i2.EndpointCaller caller) : super(caller);
 
   @override
   String get name => 'emailIdp';
+
+  @override
+  _i3.Future<_i2.UuidValue> startRegistration({required String email}) =>
+      caller.callServerEndpoint<_i2.UuidValue>(
+        'emailIdp',
+        'startRegistration',
+        {'email': email},
+      );
+
+  @override
+  _i3.Future<_i2.UuidValue> startPasswordReset({required String email}) =>
+      caller.callServerEndpoint<_i2.UuidValue>(
+        'emailIdp',
+        'startPasswordReset',
+        {'email': email},
+      );
 
   /// Logs in the user and returns a new session.
   ///
@@ -92,24 +113,6 @@ class EndpointEmailIdp extends _i1.EndpointEmailIdpBase {
       'password': password,
     },
   );
-
-  /// Starts the registration for a new user account with an email-based login
-  /// associated to it.
-  ///
-  /// Upon successful completion of this method, an email will have been
-  /// sent to [email] with a verification link, which the user must open to
-  /// complete the registration.
-  ///
-  /// Always returns a account request ID, which can be used to complete the
-  /// registration. If the email is already registered, the returned ID will not
-  /// be valid.
-  @override
-  _i3.Future<_i2.UuidValue> startRegistration({required String email}) =>
-      caller.callServerEndpoint<_i2.UuidValue>(
-        'emailIdp',
-        'startRegistration',
-        {'email': email},
-      );
 
   /// Verifies an account request code and returns a token
   /// that can be used to complete the account creation.
@@ -160,27 +163,6 @@ class EndpointEmailIdp extends _i1.EndpointEmailIdpBase {
       'password': password,
     },
   );
-
-  /// Requests a password reset for [email].
-  ///
-  /// If the email address is registered, an email with reset instructions will
-  /// be send out. If the email is unknown, this method will have no effect.
-  ///
-  /// Always returns a password reset request ID, which can be used to complete
-  /// the reset. If the email is not registered, the returned ID will not be
-  /// valid.
-  ///
-  /// Throws an [EmailAccountPasswordResetException] in case of errors, with reason:
-  /// - [EmailAccountPasswordResetExceptionReason.tooManyAttempts] if the user has
-  ///   made too many attempts trying to request a password reset.
-  ///
-  @override
-  _i3.Future<_i2.UuidValue> startPasswordReset({required String email}) =>
-      caller.callServerEndpoint<_i2.UuidValue>(
-        'emailIdp',
-        'startPasswordReset',
-        {'email': email},
-      );
 
   /// Verifies a password reset code and returns a finishPasswordResetToken
   /// that can be used to finish the password reset.
@@ -377,6 +359,15 @@ class EndpointAdmin extends _i2.EndpointRef {
         'admin',
         'reportMatches',
         {'reportId': reportId},
+      );
+
+  /// The open loss reports that may be for item [itemId]: whether the desk
+  /// has a match for what it logged. Staff who see the item only.
+  _i3.Future<List<_i9.ReportView>> itemReports(int itemId) =>
+      caller.callServerEndpoint<List<_i9.ReportView>>(
+        'admin',
+        'itemReports',
+        {'itemId': itemId},
       );
 
   /// The desks staff can pick from, and the one the caller works at.
@@ -849,6 +840,56 @@ class EndpointItems extends _i2.EndpointRef {
       );
 }
 
+/// Your own inbox: notices about your reports, claims and, for desk staff,
+/// your desk's items. Each person sees only their own.
+/// {@category Endpoint}
+class EndpointNotices extends _i2.EndpointRef {
+  EndpointNotices(_i2.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'notices';
+
+  /// Your newest notices, newest first.
+  _i3.Future<List<_i29.NoticeView>> mine() =>
+      caller.callServerEndpoint<List<_i29.NoticeView>>(
+        'notices',
+        'mine',
+        {},
+      );
+
+  _i3.Future<int> unreadCount() => caller.callServerEndpoint<int>(
+    'notices',
+    'unreadCount',
+    {},
+  );
+
+  /// Marks your notices [ids] read. Anyone else's ids are ignored.
+  _i3.Future<void> markRead(List<int> ids) => caller.callServerEndpoint<void>(
+    'notices',
+    'markRead',
+    {'ids': ids},
+  );
+
+  _i3.Future<void> markAllRead() => caller.callServerEndpoint<void>(
+    'notices',
+    'markAllRead',
+    {},
+  );
+
+  /// Your new notices as they arrive, on whichever server raised them, for
+  /// [watchFor]; then it ends and the app watches again.
+  _i3.Stream<_i29.NoticeView> watch() =>
+      caller.callStreamingServerEndpoint<
+        _i3.Stream<_i29.NoticeView>,
+        _i29.NoticeView
+      >(
+        'notices',
+        'watch',
+        {},
+        {},
+      );
+}
+
 /// What a student's campus agent may do, over A2A: search handed-in items as
 /// that student, search one of their reports again, and list their reports.
 ///
@@ -863,11 +904,11 @@ class EndpointSearchAgent extends _i2.EndpointRef {
   @override
   String get name => 'searchAgent';
 
-  _i3.Future<_i29.LossReportResult> findItems(
+  _i3.Future<_i30.LossReportResult> findItems(
     String text,
-    List<_i30.LossField> fields,
+    List<_i31.LossField> fields,
     DateTime? lostAt,
-  ) => caller.callServerEndpoint<_i29.LossReportResult>(
+  ) => caller.callServerEndpoint<_i30.LossReportResult>(
     'searchAgent',
     'findItems',
     {
@@ -877,15 +918,15 @@ class EndpointSearchAgent extends _i2.EndpointRef {
     },
   );
 
-  _i3.Future<_i29.LossReportResult> searchAgain(int reportId) =>
-      caller.callServerEndpoint<_i29.LossReportResult>(
+  _i3.Future<_i30.LossReportResult> searchAgain(int reportId) =>
+      caller.callServerEndpoint<_i30.LossReportResult>(
         'searchAgent',
         'searchAgain',
         {'reportId': reportId},
       );
 
-  _i3.Future<List<_i31.AgentReportView>> myReports() =>
-      caller.callServerEndpoint<List<_i31.AgentReportView>>(
+  _i3.Future<List<_i32.AgentReportView>> myReports() =>
+      caller.callServerEndpoint<List<_i32.AgentReportView>>(
         'searchAgent',
         'myReports',
         {},
@@ -902,12 +943,12 @@ class EndpointSearch extends _i2.EndpointRef {
   @override
   String get name => 'search';
 
-  _i3.Future<_i29.LossReportResult> fileLossReport({
+  _i3.Future<_i30.LossReportResult> fileLossReport({
     required String text,
-    required List<_i30.LossField> fields,
+    required List<_i31.LossField> fields,
     String? photo,
     DateTime? lostAt,
-  }) => caller.callServerEndpoint<_i29.LossReportResult>(
+  }) => caller.callServerEndpoint<_i30.LossReportResult>(
     'search',
     'fileLossReport',
     {
@@ -920,15 +961,15 @@ class EndpointSearch extends _i2.EndpointRef {
 
   /// Runs one of the caller's own reports again, against what is listed
   /// now.
-  _i3.Future<_i29.LossReportResult> searchAgain(int reportId) =>
-      caller.callServerEndpoint<_i29.LossReportResult>(
+  _i3.Future<_i30.LossReportResult> searchAgain(int reportId) =>
+      caller.callServerEndpoint<_i30.LossReportResult>(
         'search',
         'searchAgain',
         {'reportId': reportId},
       );
 
-  _i3.Future<List<_i32.LossReport>> myLossReports() =>
-      caller.callServerEndpoint<List<_i32.LossReport>>(
+  _i3.Future<List<_i33.LossReport>> myLossReports() =>
+      caller.callServerEndpoint<List<_i33.LossReport>>(
         'search',
         'myLossReports',
         {},
@@ -970,15 +1011,15 @@ class EndpointStaffAgent extends _i2.EndpointRef {
       );
 
   /// [filter]: "received", "flagged", "disposal" or "all".
-  _i3.Future<List<_i33.AgentItemView>> items(String filter) =>
-      caller.callServerEndpoint<List<_i33.AgentItemView>>(
+  _i3.Future<List<_i34.AgentItemView>> items(String filter) =>
+      caller.callServerEndpoint<List<_i34.AgentItemView>>(
         'staffAgent',
         'items',
         {'filter': filter},
       );
 
-  _i3.Future<_i33.AgentItemView> item(int itemId) =>
-      caller.callServerEndpoint<_i33.AgentItemView>(
+  _i3.Future<_i34.AgentItemView> item(int itemId) =>
+      caller.callServerEndpoint<_i34.AgentItemView>(
         'staffAgent',
         'item',
         {'itemId': itemId},
@@ -995,17 +1036,17 @@ class EndpointStaffAgent extends _i2.EndpointRef {
 
   /// Where a claim stands and how strong its evidence is. Never who the
   /// claimant is.
-  _i3.Future<_i34.AgentClaimView> claimStatus(int claimId) =>
-      caller.callServerEndpoint<_i34.AgentClaimView>(
+  _i3.Future<_i35.AgentClaimView> claimStatus(int claimId) =>
+      caller.callServerEndpoint<_i35.AgentClaimView>(
         'staffAgent',
         'claimStatus',
         {'claimId': claimId},
       );
 
-  _i3.Future<_i33.AgentItemView> setBin(
+  _i3.Future<_i34.AgentItemView> setBin(
     int itemId,
     String bin,
-  ) => caller.callServerEndpoint<_i33.AgentItemView>(
+  ) => caller.callServerEndpoint<_i34.AgentItemView>(
     'staffAgent',
     'setBin',
     {
@@ -1043,20 +1084,20 @@ class EndpointUserProfile extends _i2.EndpointRef {
   @override
   String get name => 'userProfile';
 
-  _i3.Future<_i35.UserProfile?> getMyProfile() =>
-      caller.callServerEndpoint<_i35.UserProfile?>(
+  _i3.Future<_i36.UserProfile?> getMyProfile() =>
+      caller.callServerEndpoint<_i36.UserProfile?>(
         'userProfile',
         'getMyProfile',
         {},
       );
 
-  _i3.Future<_i35.UserProfile> upsertMyProfile({
+  _i3.Future<_i36.UserProfile> upsertMyProfile({
     required String name,
     String? fullAddress,
     required String city,
     required String state,
     required String country,
-  }) => caller.callServerEndpoint<_i35.UserProfile>(
+  }) => caller.callServerEndpoint<_i36.UserProfile>(
     'userProfile',
     'upsertMyProfile',
     {
@@ -1100,7 +1141,7 @@ class Client extends _i2.ServerpodClientShared {
     bool? disconnectStreamsOnLostInternetConnection,
   }) : super(
          host,
-         _i36.Protocol(),
+         _i37.Protocol(),
          securityContext: securityContext,
          streamingConnectionTimeout: streamingConnectionTimeout,
          connectionTimeout: connectionTimeout,
@@ -1118,6 +1159,7 @@ class Client extends _i2.ServerpodClientShared {
     googlePlaces = EndpointGooglePlaces(this);
     intake = EndpointIntake(this);
     items = EndpointItems(this);
+    notices = EndpointNotices(this);
     searchAgent = EndpointSearchAgent(this);
     search = EndpointSearch(this);
     staffAgent = EndpointStaffAgent(this);
@@ -1143,6 +1185,8 @@ class Client extends _i2.ServerpodClientShared {
 
   late final EndpointItems items;
 
+  late final EndpointNotices notices;
+
   late final EndpointSearchAgent searchAgent;
 
   late final EndpointSearch search;
@@ -1164,6 +1208,7 @@ class Client extends _i2.ServerpodClientShared {
     'googlePlaces': googlePlaces,
     'intake': intake,
     'items': items,
+    'notices': notices,
     'searchAgent': searchAgent,
     'search': search,
     'staffAgent': staffAgent,
