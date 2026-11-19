@@ -4,11 +4,16 @@ fields:
   receivedNotListed: int
   personalDetailsFlagged: int
   unverifiable: int
+  # Items with details the intake check could not confirm, waiting for staff.
+  detailsToCheck: int
   dueForDisposal: int
   claimsChallenged: int
   claimsInReview: int
   claimsNotVerified: int
   claimsReleased: int
+  # Released items still at the desk, and those past their collect-by date.
+  readyForPickup: int
+  pickupOverdue: int
   claimsRejected: int
   openReports: int
   reportsWithNewMatches: int

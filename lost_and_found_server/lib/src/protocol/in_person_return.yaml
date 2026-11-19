@@ -1,0 +1,21 @@
+# An item handed to its owner at the counter, with no claim in the app:
+# they described it before staff showed it, staff checked their photo ID,
+# and the staff member signed for it (I4). Kept as the record of the
+# hand-over (I6).
+class: InPersonReturn
+serverOnly: true
+table: in_person_return
+fields:
+  itemId: int, relation(parent=items, onDelete=Restrict)
+  deskId: int, relation(parent=desk, onDelete=Restrict)
+  handedOverBy: UuidValue
+  ownerName: String
+  # An email or phone number, if they gave one.
+  ownerContact: String?
+  # What they said about the item before they saw it.
+  described: String
+  at: DateTime
+indexes:
+  in_person_return_item_idx:
+    fields: itemId
+    unique: true

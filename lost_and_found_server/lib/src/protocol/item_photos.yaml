@@ -1,0 +1,7 @@
+# An item's sharp photos, for the staff who see it (the desk holding it):
+# the photos they took and the one of what is inside. JPEG, base64. Never
+# sent to a seeker or an assistant, which only get the blurred image (I5).
+class: ItemPhotos
+fields:
+  photos: List<String>
+  contents: String?

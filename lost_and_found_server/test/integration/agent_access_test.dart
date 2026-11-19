@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:image/image.dart' as img;
+import 'package:lost_and_found_server/src/endpoints/desks_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/admin_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/agent_access_endpoint.dart';
 import 'package:lost_and_found_server/src/endpoints/claim_endpoint.dart';
@@ -25,6 +26,7 @@ import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 class _Json implements JsonModel {
@@ -103,8 +105,8 @@ void main() {
         reason: '${e.runtimeType}',
       );
     }
-    // A new endpoint must be added to the list (and so require a person)
-    // or be an agent endpoint on purpose.
+    // A new endpoint must be added to the list (and so require a person),
+    // be an agent endpoint on purpose, or be open to anyone on purpose.
     final declared = [
       for (final f in Directory('lib/src/endpoints').listSync())
         if (f is File)
@@ -119,9 +121,13 @@ void main() {
         ...[for (final e in _appEndpoints) '${e.runtimeType}'],
         'SearchAgentEndpoint',
         'StaffAgentEndpoint',
+        // The desk list: names, places and hours, like a sign on the wall.
+        'DesksEndpoint',
       ]..sort(),
     );
     expect(SearchAgentEndpoint().requiredScopes, {AgentAccess.search});
+    expect(DesksEndpoint().requireLogin, isFalse);
+    expect(DesksEndpoint().requiredScopes, isEmpty);
   });
 
   test('an assistant sees sealed detail only when the server shares it', () {
@@ -130,11 +136,14 @@ void main() {
       category: 'Bag/Backpack',
       status: ItemStatus.active,
       location: 'Snell Library',
+      atMyDesk: true,
+      seesDetails: true,
       flags: [],
       intakeDate: DateTime.utc(2026, 11, 1),
       features: ['sticker: faded concert sticker'],
       contentsInside: ['black charger'],
       privateDetails: [],
+      checks: [],
       personalDetailsInFrames: [],
       unverifiable: false,
       dueForDisposal: false,
@@ -187,13 +196,17 @@ void main() {
       );
     });
 
-    Future<int> handIn() => endpoints.intake.submitFound(
-      person(finder),
-      photos: [_photo, _photo, _photo],
-      category: 'Bag/Backpack',
-      flags: [],
-      location: 'Snell Library',
-    );
+    Future<int> handIn() async {
+      await joinDesk(sessionBuilder.build(), '$finder');
+      await joinDesk(sessionBuilder.build(), '$staff');
+      return endpoints.intake.submitFound(
+        as(finder, {Scope.admin, AgentAccess.person}),
+        photos: [_photo, _photo, _photo],
+        category: 'Bag/Backpack',
+        flags: [],
+        location: 'Snell Library',
+      );
+    }
 
     Future<int> handInAndPublish() async {
       final id = await handIn();
@@ -280,7 +293,29 @@ void main() {
         );
         final entry = log.singleWhere((e) => e.reason == 'bin B-7');
         expect(entry.actor, staff);
+        expect(
+          (await endpoints.staffAgent.item(staffAgent(), id)).heldAt,
+          marino,
+        );
       });
+
+      test(
+        'only at the desk holding the item, like its staff member',
+        () async {
+          final id = await handIn();
+          await joinDesk(sessionBuilder.build(), '$staff', snell);
+          await expectLater(
+            endpoints.staffAgent.setBin(staffAgent(), id, 'B-8'),
+            throwsA(
+              isA<ClaimRejected>().having(
+                (e) => e.reason,
+                'reason',
+                'This item is at $marino. Staff there handle it.',
+              ),
+            ),
+          );
+        },
+      );
 
       test('close a claim nobody answered, and only that', () async {
         final item = await handInAndPublish();
@@ -333,6 +368,35 @@ void main() {
         );
         expect(status.status, ClaimStatus.inReview);
         expect(status.answers, isNull, reason: 'not shared by default');
+      });
+
+      test('see the claim queue, never who is claiming', () async {
+        final item = await handInAndPublish();
+        await EmailAccount.db.insertRow(
+          sessionBuilder.build(),
+          EmailAccount(
+            authUserId: student,
+            email: 'claimant@uni.edu',
+            passwordHash: 'unused',
+          ),
+        );
+        final report = await LossSearch(HashingEmbedder()).file(
+          person(student).build(),
+          text: 'navy North Face backpack, concert sticker, Snell Library',
+          fields: [],
+        );
+        await Claims(person(student).build()).open(report.reportId, item);
+
+        // Staff in the console see who it is; their assistant never does.
+        final console = await endpoints.admin.claimQueue(staffPerson());
+        expect(console.single.claimant, 'claimant@uni.edu');
+        final queue = await endpoints.staffAgent.claimQueue(staffAgent());
+        expect(queue.single.itemId, item);
+        expect(queue.single.claimant, isNull);
+        expect(
+          jsonEncode([for (final c in queue) c.toJson()]),
+          isNot(contains('claimant@uni.edu')),
+        );
       });
     });
 

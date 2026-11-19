@@ -7,11 +7,16 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 
-/// Finder intake. Photos, a category tap, one-tap flags and where it was
-/// found: the location is the only thing typed, so a finder is done in about
-/// 30 seconds. Everything else is read from the photos on the server.
+/// Desk intake, for staff. Someone brings a found item to the desk; staff
+/// photograph it, tap its category and flags, and type where it was found
+/// and anything the finder told them. Everything else is read from the
+/// photos on the server, and the desk then holds the item.
 class ReportFoundItemPage extends StatefulWidget {
-  const ReportFoundItemPage({super.key});
+  const ReportFoundItemPage({super.key, this.loadDesk});
+
+  /// The desk the signed-in staff member logs at; asks the server when not
+  /// given.
+  final Future<String?> Function()? loadDesk;
 
   static const minPhotos = 3;
   static const maxPhotos = 5;
@@ -24,7 +29,11 @@ class ReportFoundItemPage extends StatefulWidget {
 class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
   final _locationController = TextEditingController();
   final _noteController = TextEditingController();
+  final _emailController = TextEditingController();
   final _timer = Stopwatch()..start();
+  late final Future<String?> _desk = (widget.loadDesk ?? _myDesk)().catchError(
+    (_) => null,
+  );
   List<XFile> _photos = [];
   XFile? _contentsPhoto;
   String? _category;
@@ -50,10 +59,14 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
     IntakeFlag.damaged: 'Damaged or wet',
   };
 
+  static Future<String?> _myDesk() async =>
+      (await ApiService().desks()).mine?.name;
+
   @override
   void dispose() {
     _locationController.dispose();
     _noteController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -63,7 +76,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
     }
     if (_category == null) return 'Pick what kind of item it is';
     if (_locationController.text.trim().isEmpty) {
-      return 'Add where you found it';
+      return 'Add where it was found';
     }
     return null;
   }
@@ -87,10 +100,14 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
             ? _contentsPhoto
             : null,
         finderNote: _noteController.text.trim(),
+        finderEmail: _emailController.text.trim(),
       );
       if (!mounted) return;
-      _show('Thanks, you’re done. Receipt #$receipt.', error: false);
-      context.go('/dashboard');
+      _show(
+        'Logged as item #$receipt. It’s listed once the photos are checked.',
+        error: false,
+      );
+      context.go('/admin');
     } on IntakeRejected catch (e) {
       _show(e.reason);
     } catch (_) {
@@ -114,10 +131,10 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Hand in a found item'),
+        title: const Text('Log a found item'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
+          onPressed: () => context.go('/admin'),
         ),
       ),
       body: SingleChildScrollView(
@@ -131,6 +148,29 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                FutureBuilder<String?>(
+                  future: _desk,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const SizedBox.shrink();
+                    }
+                    final desk = snapshot.data;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppTheme.spaceMD),
+                      child: Text(
+                        desk == null
+                            ? 'You’re not at a desk yet: ask an admin to add '
+                                  'you to one before logging items.'
+                            : 'Logging at $desk',
+                        style: text.titleSmall?.copyWith(
+                          color: desk == null
+                              ? Colors.red
+                              : AppTheme.textSecondary,
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 Text(
                   'Photograph it from a few sides',
                   style: text.headlineSmall?.copyWith(
@@ -211,11 +251,12 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                   minLines: 2,
                   maxLines: 4,
                   decoration: const InputDecoration(
-                    labelText: 'Anything the photos can’t show? (optional)',
+                    labelText: 'What the finder told you (optional)',
                     hintText:
                         'Front zip pocket has a bus pass; strap clip is broken',
                     helperText:
-                        'Only staff see this. It helps check who the owner is.',
+                        'Only staff see this. It becomes questions only the '
+                        'owner can answer.',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -223,12 +264,26 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
 
                 TextField(
                   controller: _locationController,
-                  textInputAction: TextInputAction.done,
+                  textInputAction: TextInputAction.next,
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
-                    labelText: 'Where did you find it?',
+                    labelText: 'Where was it found?',
                     hintText: 'Snell Library, 2nd floor',
                     prefixIcon: Icon(Icons.location_on_outlined),
+                  ),
+                ),
+                const SizedBox(height: AppTheme.spaceLG),
+
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'Finder’s email (optional)',
+                    helperText:
+                        'Only staff see this. Someone who has seen the item '
+                        'can’t then claim it.',
+                    prefixIcon: Icon(Icons.alternate_email),
                   ),
                 ),
                 const SizedBox(height: AppTheme.space2XL),
@@ -251,7 +306,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
                             ),
                           ),
                         )
-                      : const Text('Hand it in'),
+                      : const Text('Log item'),
                 ),
               ],
             ),

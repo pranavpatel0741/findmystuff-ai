@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../config/theme.dart';
 
 /// Responsive navigation bar for the landing pages
@@ -12,8 +11,6 @@ class LandingNavigationBar extends StatefulWidget {
 }
 
 class _LandingNavigationBarState extends State<LandingNavigationBar> {
-  bool _isMenuOpen = false;
-
   @override
   Widget build(BuildContext context) {
     // Use mobile menu for Tablet and Mobile (overflow protection)
@@ -103,6 +100,8 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
         const SizedBox(width: AppTheme.spaceLG),
         _buildNavLink(context, 'How It Works', '/how-it-works'),
         const SizedBox(width: AppTheme.spaceLG),
+        _buildNavLink(context, 'Desks', '/desks'),
+        const SizedBox(width: AppTheme.spaceLG),
       ],
     );
   }
@@ -113,9 +112,6 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
     return InkWell(
       onTap: () {
         context.go(route);
-        setState(() {
-          _isMenuOpen = false;
-        });
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -196,6 +192,12 @@ class MobileNavigationDrawer extends StatelessWidget {
               'How It Works',
               '/how-it-works',
               Icons.help_outline,
+            ),
+            _buildDrawerItem(
+              context,
+              'Desks',
+              '/desks',
+              Icons.storefront_outlined,
             ),
             const Spacer(),
             Padding(

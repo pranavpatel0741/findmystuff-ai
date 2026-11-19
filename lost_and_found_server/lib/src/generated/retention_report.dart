@@ -17,17 +17,20 @@ abstract class RetentionReport
   RetentionReport._({
     required this.itemsPurged,
     required this.reportsPurged,
+    required this.pickupReminders,
   });
 
   factory RetentionReport({
     required int itemsPurged,
     required int reportsPurged,
+    required int pickupReminders,
   }) = _RetentionReportImpl;
 
   factory RetentionReport.fromJson(Map<String, dynamic> jsonSerialization) {
     return RetentionReport(
       itemsPurged: jsonSerialization['itemsPurged'] as int,
       reportsPurged: jsonSerialization['reportsPurged'] as int,
+      pickupReminders: jsonSerialization['pickupReminders'] as int,
     );
   }
 
@@ -35,12 +38,15 @@ abstract class RetentionReport
 
   int reportsPurged;
 
+  int pickupReminders;
+
   /// Returns a shallow copy of this [RetentionReport]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
   RetentionReport copyWith({
     int? itemsPurged,
     int? reportsPurged,
+    int? pickupReminders,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -48,6 +54,7 @@ abstract class RetentionReport
       '__className__': 'RetentionReport',
       'itemsPurged': itemsPurged,
       'reportsPurged': reportsPurged,
+      'pickupReminders': pickupReminders,
     };
   }
 
@@ -57,6 +64,7 @@ abstract class RetentionReport
       '__className__': 'RetentionReport',
       'itemsPurged': itemsPurged,
       'reportsPurged': reportsPurged,
+      'pickupReminders': pickupReminders,
     };
   }
 
@@ -70,9 +78,11 @@ class _RetentionReportImpl extends RetentionReport {
   _RetentionReportImpl({
     required int itemsPurged,
     required int reportsPurged,
+    required int pickupReminders,
   }) : super._(
          itemsPurged: itemsPurged,
          reportsPurged: reportsPurged,
+         pickupReminders: pickupReminders,
        );
 
   /// Returns a shallow copy of this [RetentionReport]
@@ -82,10 +92,12 @@ class _RetentionReportImpl extends RetentionReport {
   RetentionReport copyWith({
     int? itemsPurged,
     int? reportsPurged,
+    int? pickupReminders,
   }) {
     return RetentionReport(
       itemsPurged: itemsPurged ?? this.itemsPurged,
       reportsPurged: reportsPurged ?? this.reportsPurged,
+      pickupReminders: pickupReminders ?? this.pickupReminders,
     );
   }
 }

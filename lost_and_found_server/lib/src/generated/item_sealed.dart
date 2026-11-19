@@ -11,7 +11,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/serverpod.dart' as _i1;
-import 'package:lost_and_found_server/src/generated/protocol.dart' as _i2;
+import 'detail_check.dart' as _i2;
+import 'package:lost_and_found_server/src/generated/protocol.dart' as _i3;
 
 abstract class ItemSealed
     implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
@@ -23,10 +24,14 @@ abstract class ItemSealed
     this.contentsInside,
     this.contentsPrompt,
     this.finderNote,
+    this.finderEmail,
     this.attributes,
     this.visionModel,
     this.visionPrompt,
     this.visionSkill,
+    this.detailChecks,
+    this.checkModel,
+    this.checkPrompt,
     this.piiFrames,
     this.unverifiable,
     this.embedding,
@@ -42,10 +47,14 @@ abstract class ItemSealed
     List<String>? contentsInside,
     String? contentsPrompt,
     String? finderNote,
+    String? finderEmail,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
     String? visionSkill,
+    List<_i2.DetailCheck>? detailChecks,
+    String? checkModel,
+    String? checkPrompt,
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
@@ -59,35 +68,43 @@ abstract class ItemSealed
       itemId: jsonSerialization['itemId'] as int,
       sharpImageKeys: jsonSerialization['sharpImageKeys'] == null
           ? null
-          : _i2.Protocol().deserialize<List<String>>(
+          : _i3.Protocol().deserialize<List<String>>(
               jsonSerialization['sharpImageKeys'],
             ),
       contentsImageKey: jsonSerialization['contentsImageKey'] as String?,
       contentsInside: jsonSerialization['contentsInside'] == null
           ? null
-          : _i2.Protocol().deserialize<List<String>>(
+          : _i3.Protocol().deserialize<List<String>>(
               jsonSerialization['contentsInside'],
             ),
       contentsPrompt: jsonSerialization['contentsPrompt'] as String?,
       finderNote: jsonSerialization['finderNote'] as String?,
+      finderEmail: jsonSerialization['finderEmail'] as String?,
       attributes: jsonSerialization['attributes'] as String?,
       visionModel: jsonSerialization['visionModel'] as String?,
       visionPrompt: jsonSerialization['visionPrompt'] as String?,
       visionSkill: jsonSerialization['visionSkill'] as String?,
+      detailChecks: jsonSerialization['detailChecks'] == null
+          ? null
+          : _i3.Protocol().deserialize<List<_i2.DetailCheck>>(
+              jsonSerialization['detailChecks'],
+            ),
+      checkModel: jsonSerialization['checkModel'] as String?,
+      checkPrompt: jsonSerialization['checkPrompt'] as String?,
       piiFrames: jsonSerialization['piiFrames'] == null
           ? null
-          : _i2.Protocol().deserialize<List<int>>(
+          : _i3.Protocol().deserialize<List<int>>(
               jsonSerialization['piiFrames'],
             ),
       unverifiable: jsonSerialization['unverifiable'] as bool?,
       embedding: jsonSerialization['embedding'] == null
           ? null
-          : _i2.Protocol().deserialize<List<double>>(
+          : _i3.Protocol().deserialize<List<double>>(
               jsonSerialization['embedding'],
             ),
       imageEmbedding: jsonSerialization['imageEmbedding'] == null
           ? null
-          : _i2.Protocol().deserialize<List<double>>(
+          : _i3.Protocol().deserialize<List<double>>(
               jsonSerialization['imageEmbedding'],
             ),
       embeddingModel: jsonSerialization['embeddingModel'] as String?,
@@ -113,6 +130,8 @@ abstract class ItemSealed
 
   String? finderNote;
 
+  String? finderEmail;
+
   String? attributes;
 
   String? visionModel;
@@ -120,6 +139,12 @@ abstract class ItemSealed
   String? visionPrompt;
 
   String? visionSkill;
+
+  List<_i2.DetailCheck>? detailChecks;
+
+  String? checkModel;
+
+  String? checkPrompt;
 
   List<int>? piiFrames;
 
@@ -145,10 +170,14 @@ abstract class ItemSealed
     List<String>? contentsInside,
     String? contentsPrompt,
     String? finderNote,
+    String? finderEmail,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
     String? visionSkill,
+    List<_i2.DetailCheck>? detailChecks,
+    String? checkModel,
+    String? checkPrompt,
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
@@ -166,10 +195,15 @@ abstract class ItemSealed
       if (contentsInside != null) 'contentsInside': contentsInside?.toJson(),
       if (contentsPrompt != null) 'contentsPrompt': contentsPrompt,
       if (finderNote != null) 'finderNote': finderNote,
+      if (finderEmail != null) 'finderEmail': finderEmail,
       if (attributes != null) 'attributes': attributes,
       if (visionModel != null) 'visionModel': visionModel,
       if (visionPrompt != null) 'visionPrompt': visionPrompt,
       if (visionSkill != null) 'visionSkill': visionSkill,
+      if (detailChecks != null)
+        'detailChecks': detailChecks?.toJson(valueToJson: (v) => v.toJson()),
+      if (checkModel != null) 'checkModel': checkModel,
+      if (checkPrompt != null) 'checkPrompt': checkPrompt,
       if (piiFrames != null) 'piiFrames': piiFrames?.toJson(),
       if (unverifiable != null) 'unverifiable': unverifiable,
       if (embedding != null) 'embedding': embedding?.toJson(),
@@ -224,10 +258,14 @@ class _ItemSealedImpl extends ItemSealed {
     List<String>? contentsInside,
     String? contentsPrompt,
     String? finderNote,
+    String? finderEmail,
     String? attributes,
     String? visionModel,
     String? visionPrompt,
     String? visionSkill,
+    List<_i2.DetailCheck>? detailChecks,
+    String? checkModel,
+    String? checkPrompt,
     List<int>? piiFrames,
     bool? unverifiable,
     List<double>? embedding,
@@ -241,10 +279,14 @@ class _ItemSealedImpl extends ItemSealed {
          contentsInside: contentsInside,
          contentsPrompt: contentsPrompt,
          finderNote: finderNote,
+         finderEmail: finderEmail,
          attributes: attributes,
          visionModel: visionModel,
          visionPrompt: visionPrompt,
          visionSkill: visionSkill,
+         detailChecks: detailChecks,
+         checkModel: checkModel,
+         checkPrompt: checkPrompt,
          piiFrames: piiFrames,
          unverifiable: unverifiable,
          embedding: embedding,
@@ -264,10 +306,14 @@ class _ItemSealedImpl extends ItemSealed {
     Object? contentsInside = _Undefined,
     Object? contentsPrompt = _Undefined,
     Object? finderNote = _Undefined,
+    Object? finderEmail = _Undefined,
     Object? attributes = _Undefined,
     Object? visionModel = _Undefined,
     Object? visionPrompt = _Undefined,
     Object? visionSkill = _Undefined,
+    Object? detailChecks = _Undefined,
+    Object? checkModel = _Undefined,
+    Object? checkPrompt = _Undefined,
     Object? piiFrames = _Undefined,
     Object? unverifiable = _Undefined,
     Object? embedding = _Undefined,
@@ -290,10 +336,16 @@ class _ItemSealedImpl extends ItemSealed {
           ? contentsPrompt
           : this.contentsPrompt,
       finderNote: finderNote is String? ? finderNote : this.finderNote,
+      finderEmail: finderEmail is String? ? finderEmail : this.finderEmail,
       attributes: attributes is String? ? attributes : this.attributes,
       visionModel: visionModel is String? ? visionModel : this.visionModel,
       visionPrompt: visionPrompt is String? ? visionPrompt : this.visionPrompt,
       visionSkill: visionSkill is String? ? visionSkill : this.visionSkill,
+      detailChecks: detailChecks is List<_i2.DetailCheck>?
+          ? detailChecks
+          : this.detailChecks?.map((e0) => e0.copyWith()).toList(),
+      checkModel: checkModel is String? ? checkModel : this.checkModel,
+      checkPrompt: checkPrompt is String? ? checkPrompt : this.checkPrompt,
       piiFrames: piiFrames is List<int>?
           ? piiFrames
           : this.piiFrames?.map((e0) => e0).toList(),
@@ -350,6 +402,11 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
     value,
   );
 
+  _i1.ColumnValue<String, String> finderEmail(String? value) => _i1.ColumnValue(
+    table.finderEmail,
+    value,
+  );
+
   _i1.ColumnValue<String, String> attributes(String? value) => _i1.ColumnValue(
     table.attributes,
     value,
@@ -368,6 +425,23 @@ class ItemSealedUpdateTable extends _i1.UpdateTable<ItemSealedTable> {
 
   _i1.ColumnValue<String, String> visionSkill(String? value) => _i1.ColumnValue(
     table.visionSkill,
+    value,
+  );
+
+  _i1.ColumnValue<List<_i2.DetailCheck>, List<_i2.DetailCheck>> detailChecks(
+    List<_i2.DetailCheck>? value,
+  ) => _i1.ColumnValue(
+    table.detailChecks,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> checkModel(String? value) => _i1.ColumnValue(
+    table.checkModel,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> checkPrompt(String? value) => _i1.ColumnValue(
+    table.checkPrompt,
     value,
   );
 
@@ -429,6 +503,10 @@ class ItemSealedTable extends _i1.Table<int?> {
       'finderNote',
       this,
     );
+    finderEmail = _i1.ColumnString(
+      'finderEmail',
+      this,
+    );
     attributes = _i1.ColumnString(
       'attributes',
       this,
@@ -443,6 +521,18 @@ class ItemSealedTable extends _i1.Table<int?> {
     );
     visionSkill = _i1.ColumnString(
       'visionSkill',
+      this,
+    );
+    detailChecks = _i1.ColumnSerializable<List<_i2.DetailCheck>>(
+      'detailChecks',
+      this,
+    );
+    checkModel = _i1.ColumnString(
+      'checkModel',
+      this,
+    );
+    checkPrompt = _i1.ColumnString(
+      'checkPrompt',
       this,
     );
     piiFrames = _i1.ColumnSerializable<List<int>>(
@@ -481,6 +571,8 @@ class ItemSealedTable extends _i1.Table<int?> {
 
   late final _i1.ColumnString finderNote;
 
+  late final _i1.ColumnString finderEmail;
+
   late final _i1.ColumnString attributes;
 
   late final _i1.ColumnString visionModel;
@@ -488,6 +580,12 @@ class ItemSealedTable extends _i1.Table<int?> {
   late final _i1.ColumnString visionPrompt;
 
   late final _i1.ColumnString visionSkill;
+
+  late final _i1.ColumnSerializable<List<_i2.DetailCheck>> detailChecks;
+
+  late final _i1.ColumnString checkModel;
+
+  late final _i1.ColumnString checkPrompt;
 
   late final _i1.ColumnSerializable<List<int>> piiFrames;
 
@@ -508,10 +606,14 @@ class ItemSealedTable extends _i1.Table<int?> {
     contentsInside,
     contentsPrompt,
     finderNote,
+    finderEmail,
     attributes,
     visionModel,
     visionPrompt,
     visionSkill,
+    detailChecks,
+    checkModel,
+    checkPrompt,
     piiFrames,
     unverifiable,
     embedding,

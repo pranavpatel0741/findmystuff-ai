@@ -130,7 +130,8 @@ McpServer staffMcpServer(StaffApi api) {
   );
   tool(
     'get_item',
-    'One found item: status, where it was found, bin, dates and flags.',
+    'One found item: status, where it was found, the desk holding it, bin, '
+        'dates and flags.',
     annotations: read,
     properties: {'item_id': itemId},
     required: ['item_id'],

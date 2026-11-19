@@ -17,11 +17,14 @@ abstract class AdminOverview implements _i1.SerializableModel {
     required this.receivedNotListed,
     required this.personalDetailsFlagged,
     required this.unverifiable,
+    required this.detailsToCheck,
     required this.dueForDisposal,
     required this.claimsChallenged,
     required this.claimsInReview,
     required this.claimsNotVerified,
     required this.claimsReleased,
+    required this.readyForPickup,
+    required this.pickupOverdue,
     required this.claimsRejected,
     required this.openReports,
     required this.reportsWithNewMatches,
@@ -31,11 +34,14 @@ abstract class AdminOverview implements _i1.SerializableModel {
     required int receivedNotListed,
     required int personalDetailsFlagged,
     required int unverifiable,
+    required int detailsToCheck,
     required int dueForDisposal,
     required int claimsChallenged,
     required int claimsInReview,
     required int claimsNotVerified,
     required int claimsReleased,
+    required int readyForPickup,
+    required int pickupOverdue,
     required int claimsRejected,
     required int openReports,
     required int reportsWithNewMatches,
@@ -47,11 +53,14 @@ abstract class AdminOverview implements _i1.SerializableModel {
       personalDetailsFlagged:
           jsonSerialization['personalDetailsFlagged'] as int,
       unverifiable: jsonSerialization['unverifiable'] as int,
+      detailsToCheck: jsonSerialization['detailsToCheck'] as int,
       dueForDisposal: jsonSerialization['dueForDisposal'] as int,
       claimsChallenged: jsonSerialization['claimsChallenged'] as int,
       claimsInReview: jsonSerialization['claimsInReview'] as int,
       claimsNotVerified: jsonSerialization['claimsNotVerified'] as int,
       claimsReleased: jsonSerialization['claimsReleased'] as int,
+      readyForPickup: jsonSerialization['readyForPickup'] as int,
+      pickupOverdue: jsonSerialization['pickupOverdue'] as int,
       claimsRejected: jsonSerialization['claimsRejected'] as int,
       openReports: jsonSerialization['openReports'] as int,
       reportsWithNewMatches: jsonSerialization['reportsWithNewMatches'] as int,
@@ -64,6 +73,8 @@ abstract class AdminOverview implements _i1.SerializableModel {
 
   int unverifiable;
 
+  int detailsToCheck;
+
   int dueForDisposal;
 
   int claimsChallenged;
@@ -73,6 +84,10 @@ abstract class AdminOverview implements _i1.SerializableModel {
   int claimsNotVerified;
 
   int claimsReleased;
+
+  int readyForPickup;
+
+  int pickupOverdue;
 
   int claimsRejected;
 
@@ -87,11 +102,14 @@ abstract class AdminOverview implements _i1.SerializableModel {
     int? receivedNotListed,
     int? personalDetailsFlagged,
     int? unverifiable,
+    int? detailsToCheck,
     int? dueForDisposal,
     int? claimsChallenged,
     int? claimsInReview,
     int? claimsNotVerified,
     int? claimsReleased,
+    int? readyForPickup,
+    int? pickupOverdue,
     int? claimsRejected,
     int? openReports,
     int? reportsWithNewMatches,
@@ -103,11 +121,14 @@ abstract class AdminOverview implements _i1.SerializableModel {
       'receivedNotListed': receivedNotListed,
       'personalDetailsFlagged': personalDetailsFlagged,
       'unverifiable': unverifiable,
+      'detailsToCheck': detailsToCheck,
       'dueForDisposal': dueForDisposal,
       'claimsChallenged': claimsChallenged,
       'claimsInReview': claimsInReview,
       'claimsNotVerified': claimsNotVerified,
       'claimsReleased': claimsReleased,
+      'readyForPickup': readyForPickup,
+      'pickupOverdue': pickupOverdue,
       'claimsRejected': claimsRejected,
       'openReports': openReports,
       'reportsWithNewMatches': reportsWithNewMatches,
@@ -125,11 +146,14 @@ class _AdminOverviewImpl extends AdminOverview {
     required int receivedNotListed,
     required int personalDetailsFlagged,
     required int unverifiable,
+    required int detailsToCheck,
     required int dueForDisposal,
     required int claimsChallenged,
     required int claimsInReview,
     required int claimsNotVerified,
     required int claimsReleased,
+    required int readyForPickup,
+    required int pickupOverdue,
     required int claimsRejected,
     required int openReports,
     required int reportsWithNewMatches,
@@ -137,11 +161,14 @@ class _AdminOverviewImpl extends AdminOverview {
          receivedNotListed: receivedNotListed,
          personalDetailsFlagged: personalDetailsFlagged,
          unverifiable: unverifiable,
+         detailsToCheck: detailsToCheck,
          dueForDisposal: dueForDisposal,
          claimsChallenged: claimsChallenged,
          claimsInReview: claimsInReview,
          claimsNotVerified: claimsNotVerified,
          claimsReleased: claimsReleased,
+         readyForPickup: readyForPickup,
+         pickupOverdue: pickupOverdue,
          claimsRejected: claimsRejected,
          openReports: openReports,
          reportsWithNewMatches: reportsWithNewMatches,
@@ -155,11 +182,14 @@ class _AdminOverviewImpl extends AdminOverview {
     int? receivedNotListed,
     int? personalDetailsFlagged,
     int? unverifiable,
+    int? detailsToCheck,
     int? dueForDisposal,
     int? claimsChallenged,
     int? claimsInReview,
     int? claimsNotVerified,
     int? claimsReleased,
+    int? readyForPickup,
+    int? pickupOverdue,
     int? claimsRejected,
     int? openReports,
     int? reportsWithNewMatches,
@@ -169,11 +199,14 @@ class _AdminOverviewImpl extends AdminOverview {
       personalDetailsFlagged:
           personalDetailsFlagged ?? this.personalDetailsFlagged,
       unverifiable: unverifiable ?? this.unverifiable,
+      detailsToCheck: detailsToCheck ?? this.detailsToCheck,
       dueForDisposal: dueForDisposal ?? this.dueForDisposal,
       claimsChallenged: claimsChallenged ?? this.claimsChallenged,
       claimsInReview: claimsInReview ?? this.claimsInReview,
       claimsNotVerified: claimsNotVerified ?? this.claimsNotVerified,
       claimsReleased: claimsReleased ?? this.claimsReleased,
+      readyForPickup: readyForPickup ?? this.readyForPickup,
+      pickupOverdue: pickupOverdue ?? this.pickupOverdue,
       claimsRejected: claimsRejected ?? this.claimsRejected,
       openReports: openReports ?? this.openReports,
       reportsWithNewMatches:

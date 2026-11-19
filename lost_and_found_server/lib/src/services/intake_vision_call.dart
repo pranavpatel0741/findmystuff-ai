@@ -5,14 +5,16 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'agents/gemini_client.dart';
+import 'agents/intake_check/intake_check_agent.dart';
 import 'agents/intake_vision/intake_vision_agent.dart';
 import 'agents/embedder.dart';
 import 'blur_view.dart';
+import 'intake_check_call.dart';
 import 'rematch.dart';
 
-/// The ingest pipeline that runs after a finder submits, so the finder never
-/// waits for it: intake-vision, then the search vector, then blur-view and
-/// publication.
+/// The ingest pipeline that runs after a desk logs an item, so the desk
+/// never waits for it: intake-vision, then the search vector, the intake
+/// check, then blur-view and publication.
 class IntakeVisionCall extends FutureCall<IntakeJob> {
   static const callName = 'intakeVision';
 
@@ -31,10 +33,9 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         session.passwords['geminiApiKey'] ??
         session.passwords['GEMINI_API_KEY'];
     if (key == null || key.isEmpty) {
-      session.log(
-        'Intake pipeline skipped for item ${job.itemId}: no Gemini key',
-        level: LogLevel.warning,
-      );
+      // Kept for later: the call is stored, so it runs once the server
+      // restarts with a key. Staff see the item under Not listed yet.
+      await _retry(session, job, 'no Gemini key');
       return;
     }
 
@@ -51,6 +52,7 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
           thinking: models.visionThinking,
         ),
         embedder: GeminiEmbedder(gemini, model: models.embedding),
+        checker: IntakeCheckCall.checkerFor(gemini, session),
       );
       session.log(
         'Intake item ${job.itemId} (${models.vision}, '
@@ -58,36 +60,44 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         '${models.visionThinking.name} thinking): ${gemini.usage}',
       );
     } catch (e) {
-      if (job.attempt < retryDelays.length) {
-        session.log(
-          'Intake pipeline failed for item ${job.itemId} '
-          '(attempt ${job.attempt + 1}), retrying: $e',
-          level: LogLevel.warning,
-        );
-        await session.serverpod.futureCallWithDelay(
-          callName,
-          job.copyWith(attempt: job.attempt + 1),
-          retryDelays[job.attempt],
-        );
-      } else {
-        session.log(
-          'Intake pipeline gave up on item ${job.itemId}; it stays received '
-          'until an admin looks at it: $e',
-          level: LogLevel.error,
-        );
-      }
+      await _retry(session, job, '$e');
     } finally {
       gemini.close();
     }
   }
 
+  /// Tries [job] again later, up to [retryDelays]; after that the item
+  /// stays received until staff retry it.
+  static Future<void> _retry(Session session, IntakeJob job, String why) async {
+    if (job.attempt < retryDelays.length) {
+      session.log(
+        'Intake pipeline failed for item ${job.itemId} '
+        '(attempt ${job.attempt + 1}), retrying: $why',
+        level: LogLevel.warning,
+      );
+      await session.serverpod.futureCallWithDelay(
+        callName,
+        job.copyWith(attempt: job.attempt + 1),
+        retryDelays[job.attempt],
+      );
+    } else {
+      session.log(
+        'Intake pipeline gave up on item ${job.itemId}; it stays received '
+        'until an admin looks at it: $why',
+        level: LogLevel.error,
+      );
+    }
+  }
+
   /// One run of the pipeline for [job]. Separate from [invoke] so tests can
-  /// hand it a fake agent and embedder.
+  /// hand it a fake agent, embedder and [checker]; without a checker the
+  /// intake check is skipped.
   static Future<void> process(
     Session session,
     IntakeJob job, {
     required IntakeVisionAgent agent,
     required Embedder embedder,
+    IntakeCheckAgent? checker,
   }) async {
     final photos = [
       for (final data in await sealedPhotos(session, job.itemId))
@@ -143,6 +153,26 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         await agent.readContents(contentsPhoto),
         prompt: IntakeVisionAgent.contentsPromptVersion,
       );
+    }
+
+    // A second model checks what was recorded before any of it becomes an
+    // ownership question; what it can't confirm waits for desk staff. The
+    // item is listed either way.
+    if (checker != null) {
+      try {
+        await IntakeCheckCall.run(
+          session,
+          job.itemId,
+          checker: checker,
+          photos: photos,
+        );
+      } catch (e) {
+        session.log(
+          'Intake check failed for item ${job.itemId}; staff can run it '
+          'again: $e',
+          level: LogLevel.warning,
+        );
+      }
     }
 
     // The public image comes from a frame with no legible personal details.

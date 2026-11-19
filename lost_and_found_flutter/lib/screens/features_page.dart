@@ -111,7 +111,7 @@ class _FeaturesPageState extends State<FeaturesPage> {
         icon: Icons.add_circle_outline,
         title: 'Quick Reporting',
         description:
-            'Report lost or found items in seconds with our intuitive form. Add photos, descriptions, and location details.',
+            'Report a lost item in seconds: your own words, the details you remember, and a photo if you have one. One search covers every desk on campus.',
         iconColor: AppTheme.primaryColor,
       ),
       FeatureCard(
@@ -123,9 +123,9 @@ class _FeaturesPageState extends State<FeaturesPage> {
       ),
       FeatureCard(
         icon: Icons.notifications_active,
-        title: 'Real-time Alerts',
+        title: 'New-Match Flags',
         description:
-            'Get instant notifications when items matching your search criteria are reported in your area.',
+            'When a desk logs something that could be yours, your report is flagged so you know to search again.',
         iconColor: AppTheme.accentColor,
       ),
       FeatureCard(
@@ -139,7 +139,7 @@ class _FeaturesPageState extends State<FeaturesPage> {
         icon: Icons.verified_user,
         title: 'Secure Platform',
         description:
-            'Your data is protected with enterprise-grade security. Connect safely with item finders or owners.',
+            'What identifies an item stays with staff, and photos are blurred for everyone else. You never meet a stranger: items are collected from the desk.',
         iconColor: Color(0xFFF59E0B),
       ),
       FeatureCard(

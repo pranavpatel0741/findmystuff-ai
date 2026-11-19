@@ -7,3 +7,10 @@ fields:
   category: String
   status: ClaimStatus
   message: String
+  # The desk holding the item, where an approved claimant collects it.
+  heldAt: String?
+  # Once approved: the code to show at the desk and the date to collect it
+  # by. Then when it was collected.
+  pickupCode: String?
+  collectBy: DateTime?
+  collectedAt: DateTime?

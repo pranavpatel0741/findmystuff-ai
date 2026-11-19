@@ -1,0 +1,12 @@
+# A released item waiting for its owner, found by the pickup code they show
+# at the desk. Staff-only. Never the code itself.
+class: PickupView
+fields:
+  claimId: int
+  itemId: int
+  category: String
+  # Who claimed it, so staff can check it against their student ID.
+  claimant: String?
+  heldAt: String?
+  collectBy: DateTime?
+  collectedAt: DateTime?

@@ -118,6 +118,18 @@ List<(String set, String words, List<LossField> fields)> ownerReports(
           '${r[LossFieldType.marks]}.',
       const <LossField>[],
     ),
+    // What many seekers type: the item in a few words, no sentence.
+    (
+      'short phrase',
+      '${r[LossFieldType.colour]} ${r[LossFieldType.brand]} '
+          '${r[LossFieldType.category]}, ${r[LossFieldType.marks]}',
+      const <LossField>[],
+    ),
+    (
+      'few words',
+      '${r[LossFieldType.colour]} ${r[LossFieldType.category]}',
+      const <LossField>[],
+    ),
     (
       'vague: category and colour',
       '',
@@ -186,6 +198,7 @@ Future<EvalResult> runMatchEval(
   List<EvalPair> pairs, {
   List<Lookalike> lookalikes = const [],
   double relative = relativeCutoff,
+  double floor = relevanceFloor,
 }) async {
   final start = DateTime.utc(2026, 9, 1);
   final found = [
@@ -206,7 +219,12 @@ Future<EvalResult> runMatchEval(
     for (final (name, words, fields) in ownerReports(pair)) {
       final set = sets[name] ??= SetResult(name);
       final query = await lossQuery(embedder, words, fields, null);
-      final shown = match(query, pool, relative: relative).itemIds;
+      final shown = match(
+        query,
+        pool,
+        relative: relative,
+        floor: floor,
+      ).itemIds;
       final scores = [for (final c in pool) relevance(query, c)];
       final own = scores[i];
       final mean = scores.fold(0.0, (s, v) => s + v) / scores.length;

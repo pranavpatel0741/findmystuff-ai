@@ -1,0 +1,14 @@
+# Why a claim ended without the claimant collecting the item, when it was
+# not a decision on the claim itself.
+enum: ClaimEnd
+serialized: byName
+values:
+  # Another claim on the item was approved.
+  - otherClaimApproved
+  # Staff handed the item to its owner at the counter.
+  - returnedInPerson
+  # The item was held past the retention period and disposed of.
+  - disposed
+  # Approved, but not collected by the date to collect by: the item went
+  # back on the shelf.
+  - notCollected

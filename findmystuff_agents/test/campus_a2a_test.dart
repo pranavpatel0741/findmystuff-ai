@@ -53,6 +53,7 @@ class FakeSearchApi implements SearchApi {
       filedAt: DateTime.utc(2026, 11, 1),
       state: LossReportState.open,
       newMatches: true,
+      askedInBy: 'Marino Center front desk',
     ),
   ];
 }
@@ -213,7 +214,13 @@ void main() {
       );
       final parts = response['result']['message']['parts'] as List;
       expect(parts[0]['text'], contains('new possible matches'));
-      expect(parts[1]['data']['reports'].single['reportId'], 41);
+      expect(
+        parts[0]['text'],
+        contains('Marino Center front desk asked you to come in'),
+      );
+      final report = parts[1]['data']['reports'].single;
+      expect(report['reportId'], 41);
+      expect(report['askedInBy'], 'Marino Center front desk');
     });
 
     test('a refusal from the server is an answer, not a crash', () async {

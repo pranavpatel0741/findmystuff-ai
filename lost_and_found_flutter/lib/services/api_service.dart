@@ -45,8 +45,9 @@ class ApiService {
     return photoBase64List;
   }
 
-  /// Hand in a FOUND item: photos, a category, one-tap flags and where it
-  /// was found. Returns the receipt number; vision runs on the server
+  /// Log a found item someone brought to the signed-in staff member's desk:
+  /// photos, a category, one-tap flags, where it was found, and what the
+  /// finder said. Returns the item number; vision runs on the server
   /// afterwards.
   Future<int> submitFoundItem({
     required List<XFile> photos,
@@ -56,6 +57,7 @@ class ApiService {
     required Duration timeTaken,
     XFile? contentsPhoto,
     String? finderNote,
+    String? finderEmail,
   }) async {
     final contents = contentsPhoto == null
         ? <String>[]
@@ -68,6 +70,9 @@ class ApiService {
       intakeMillis: timeTaken.inMilliseconds,
       contentsPhoto: contents.firstOrNull,
       finderNote: finderNote == null || finderNote.isEmpty ? null : finderNote,
+      finderEmail: finderEmail == null || finderEmail.isEmpty
+          ? null
+          : finderEmail,
     );
   }
 
@@ -140,9 +145,36 @@ class ApiService {
   Future<ChallengeView> myChallenge(int claimId) =>
       client.claim.myChallenge(claimId);
 
+  /// Every lost-and-found desk, where it is and when it is open. Anyone
+  /// may ask, signed in or not; fetched once.
+  Future<List<DeskInfo>> deskList() =>
+      _deskList ??= client.desks.list().catchError((Object e) {
+        _deskList = null;
+        throw e;
+      });
+  Future<List<DeskInfo>>? _deskList;
+
+  /// The desk called [name], if it is listed.
+  Future<DeskInfo?> desk(String? name) async {
+    if (name == null) return null;
+    try {
+      return (await deskList()).where((d) => d.name == name).firstOrNull;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ---- Staff (admin scope only) ----
 
+  /// Claims on items at the caller's desk.
   Future<List<ClaimQueueEntry>> claimQueue() => client.admin.claimQueue();
+
+  /// The desks staff can pick from, and the caller's own.
+  Future<StaffDesks> desks() => client.admin.desks();
+
+  /// Sends an item to another desk; only its holding desk can.
+  Future<AdminItemView> moveItem(int itemId, int deskId) =>
+      client.admin.moveItem(itemId, deskId);
 
   Future<EvidencePacket> evidencePacket(int claimId) =>
       client.admin.evidencePacket(claimId);
@@ -168,13 +200,75 @@ class ApiService {
 
   Future<void> allowRetry(int claimId) => client.admin.allowRetry(claimId);
 
+  /// The item waiting for the pickup code someone shows at the counter.
+  Future<PickupView?> pickup(String code) => client.admin.pickup(code);
+
+  /// Hands over the item waiting for [code].
+  Future<PickupView> handOver(String code) => client.admin.handOver(code);
+
+  /// Counts for the caller's desk.
   Future<AdminOverview> adminOverview() => client.admin.overview();
 
-  /// [filter]: "received", "flagged", "disposal", or "all".
+  /// Items at the caller's desk. [filter]: "received", "check",
+  /// "flagged", "disposal", or "all".
   Future<List<AdminItemView>> adminItems(String filter) =>
       client.admin.items(filter);
 
   Future<AdminItemView> adminItem(int itemId) => client.admin.item(itemId);
+
+  /// Asks the owner of a loss report to come to the desk about an item it
+  /// was shown and this desk holds.
+  Future<ReportMatches> inviteToDesk(int reportId, int itemId) =>
+      client.admin.inviteToDesk(reportId, itemId);
+
+  /// What someone at the counter said about an item, set against the
+  /// desk's record.
+  Future<List<MatchNote>> checkDescription(int itemId, String text) =>
+      client.admin.checkDescription(itemId, text);
+
+  /// Hands an item to its owner at the counter, signed by the staff member.
+  Future<AdminItemView> returnInPerson(
+    int itemId, {
+    required String ownerName,
+    String? ownerContact,
+    required String described,
+    required bool idChecked,
+  }) => client.admin.returnInPerson(
+    itemId,
+    ownerName: ownerName,
+    ownerContact: ownerContact,
+    described: described,
+    idChecked: idChecked,
+  );
+
+  /// Puts an item nobody collected by its date back on the shelf.
+  Future<void> putBackOnShelf(int claimId) =>
+      client.admin.putBackOnShelf(claimId);
+
+  /// Desks that think they may have the signed-in student's item.
+  Future<List<DeskInviteView>> deskInvites() => client.claim.deskInvites();
+
+  /// Searches every desk's inventory by words, then by AI for the words or
+  /// a photo of one like it.
+  Future<InventorySearch> searchInventory(String text, {XFile? photo}) async =>
+      client.admin.searchInventory(
+        text,
+        photo: photo == null
+            ? null
+            : (await _convertPhotosToBase64([photo])).firstOrNull,
+      );
+
+  /// The sharp photos of an item, for the desk holding it.
+  Future<ItemPhotos> itemPhotos(int itemId) => client.admin.itemPhotos(itemId);
+
+  /// What a claimant sent with their claim: their own photo and their loss
+  /// report's photo. For the desk holding the item.
+  Future<ClaimPhotos> claimPhotos(int claimId) =>
+      client.admin.claimPhotos(claimId);
+
+  /// The photo on a loss report, for a desk it was shown an item from.
+  Future<String?> reportPhoto(int reportId) =>
+      client.admin.reportPhoto(reportId);
 
   Future<AdminItemView> setBin(int itemId, String? bin) =>
       client.admin.setBin(itemId, bin);
@@ -186,6 +280,19 @@ class ApiService {
     String kind,
     String detail,
   ) => client.admin.addPrivateDetail(itemId, kind, detail);
+
+  /// Records what staff found on the item about a detail the intake check
+  /// could not confirm.
+  Future<AdminItemView> decideDetail(
+    int itemId,
+    String source,
+    int index, {
+    required bool present,
+  }) => client.admin.decideDetail(itemId, source, index, present);
+
+  /// Runs the intake check on an item again, in the background.
+  Future<void> recheckDetails(int itemId) =>
+      client.admin.recheckDetails(itemId);
 
   Future<AdminItemView> removePrivateDetail(int itemId, int detailId) =>
       client.admin.removePrivateDetail(itemId, detailId);
@@ -218,57 +325,5 @@ class ApiService {
     } catch (_) {
       return false;
     }
-  }
-
-  Future<Map<String, dynamic>> createClaim({
-    required int itemId,
-    required String notes,
-    List<XFile>? photos,
-  }) async {
-    await Future.delayed(const Duration(seconds: 2));
-    return {
-      'success': true,
-      'claimId': DateTime.now().millisecondsSinceEpoch,
-      'message': 'Claim submitted',
-    };
-  }
-
-  /// Other users' reports come back as summaries: type, category, status
-  /// and date only.
-  Future<List<Map<String, dynamic>>> getMyReports() async {
-    await Future.delayed(const Duration(seconds: 1));
-    return List.generate(
-      3,
-      (index) => {
-        'id': index,
-        'type': index % 2 == 0 ? 'lost' : 'found',
-        'title': index % 2 == 0 ? 'My Lost Item' : 'My Found Item',
-        'category': 'Electronics',
-        'location': 'Library',
-        'date': DateTime.now()
-            .subtract(Duration(days: index))
-            .toIso8601String(),
-        'photoUrl': null,
-        'status': ['active', 'claimed', 'matched'][index % 3],
-        'description': 'Item description',
-      },
-    );
-  }
-
-  Future<Map<String, dynamic>> getItemDetails(int itemId) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    return {
-      'id': itemId,
-      'title': 'Sample Item',
-      'category': 'Electronics',
-      'description': 'Detailed description',
-      'location': 'Library - 2nd Floor',
-      'date': DateTime.now()
-          .subtract(const Duration(days: 2))
-          .toIso8601String(),
-      'photoUrls': [],
-      'status': 'active',
-      'contactInfo': 'Contact via app',
-    };
   }
 }

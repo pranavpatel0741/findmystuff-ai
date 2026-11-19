@@ -77,6 +77,11 @@ class ClaimEndpoint extends Endpoint {
 
   Future<List<ClaimView>> myClaims(Session session) => Claims(session).mine();
 
+  /// Desks that think they may have the caller's item: claim it from the
+  /// report, or go to the desk.
+  Future<List<DeskInviteView>> deskInvites(Session session) =>
+      Claims(session).invites();
+
   /// Whether the caller can review claims, so the app can show the screen.
   Future<bool> isAdmin(Session session) async =>
       session.authenticated?.scopes.contains(Scope.admin) ?? false;

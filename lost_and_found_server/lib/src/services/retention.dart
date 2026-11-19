@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
+import 'notify.dart';
 
 /// How long things are kept. One place, so the policy can be read and
 /// changed as a policy.
@@ -9,6 +10,14 @@ import '../seal/seal.dart';
 /// Found items are held this long before staff dispose of them. The system
 /// only lists them as due; disposing is a physical act a person confirms.
 const holdFoundItemsFor = Duration(days: 90);
+
+/// How long an owner has to collect a released item from the desk. Staff
+/// see the item as overdue after this and can put it back on the shelf;
+/// nothing else happens on its own.
+const collectWithin = Duration(days: 7);
+
+/// Owners who haven't collected are reminded this long before their date.
+const remindBefore = Duration(days: 2);
 
 /// After a release, the photos and sealed detail are no longer needed.
 const purgeReleasedAfter = Duration(days: 30);
@@ -44,11 +53,34 @@ Future<RetentionReport> runRetention(Session session, {DateTime? now}) async {
     await purgeLossReport(session, report);
   }
 
+  final due = await pickupsToRemind(
+    session,
+    now: at,
+    before: at.add(remindBefore),
+  );
+  for (final (claim, deskId) in due) {
+    final desk = await deskOf(session, deskId);
+    await tellStudent(
+      session,
+      claim.claimantId,
+      subject: 'Reminder: collect your item by ${_day(claim.collectBy!)}',
+      text:
+          'It is waiting at ${deskLine(desk?.name, hours: desk?.hours)}. '
+          'Bring your pickup code, which is in the app under your claim, and '
+          'your student ID by ${_day(claim.collectBy!)}, or it goes back on '
+          'the shelf.',
+    );
+    await markPickupReminded(session, claim);
+  }
+
   return RetentionReport(
     itemsPurged: items.length,
     reportsPurged: reports.length,
+    pickupReminders: due.length,
   );
 }
+
+String _day(DateTime d) => d.toIso8601String().substring(0, 10);
 
 /// Runs [runRetention] once a day, rescheduling itself.
 class RetentionCall extends FutureCall<RetentionReport> {
@@ -61,7 +93,8 @@ class RetentionCall extends FutureCall<RetentionReport> {
       final report = await runRetention(session);
       session.log(
         'Retention: purged ${report.itemsPurged} items and '
-        '${report.reportsPurged} loss reports',
+        '${report.reportsPurged} loss reports; reminded '
+        '${report.pickupReminders} owners to collect',
       );
     } finally {
       await schedule(session.serverpod, after: every);

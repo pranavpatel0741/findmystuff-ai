@@ -3,3 +3,5 @@ class: RetentionReport
 fields:
   itemsPurged: int
   reportsPurged: int
+  # Owners reminded to collect an item before their date.
+  pickupReminders: int

@@ -11,16 +11,30 @@ jwtRefresh:
 admin:
   - claimQueue:
   - evidencePacket:
+  - claimPhotos:
   - release:
   - reject:
+  - pickup:
+  - handOver:
   - allowRetry:
   - openReports:
   - reportMatches:
+  - desks:
   - overview:
   - items:
   - item:
+  - itemPhotos:
+  - searchInventory:
+  - inviteToDesk:
+  - checkDescription:
+  - returnInPerson:
+  - putBackOnShelf:
+  - reportPhoto:
   - setBin:
+  - moveItem:
   - addPrivateDetail:
+  - decideDetail:
+  - recheckDetails:
   - removePrivateDetail:
   - retryPipeline:
   - disposeItem:
@@ -36,7 +50,10 @@ claim:
   - addOwnerPhoto:
   - myChallenge:
   - myClaims:
+  - deskInvites:
   - isAdmin:
+desks:
+  - list:
 googlePlaces:
   - search:
   - getDetails:
@@ -44,7 +61,6 @@ intake:
   - submitFound:
 items:
   - getById:
-  - getMyReports:
 searchAgent:
   - findItems:
   - searchAgain:

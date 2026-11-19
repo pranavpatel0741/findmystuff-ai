@@ -27,11 +27,14 @@ class FakeStaffApi implements StaffApi {
     receivedNotListed: 2,
     personalDetailsFlagged: 0,
     unverifiable: 0,
+    detailsToCheck: 0,
     dueForDisposal: 1,
     claimsChallenged: 1,
     claimsInReview: 3,
     claimsNotVerified: 0,
     claimsReleased: 4,
+    readyForPickup: 1,
+    pickupOverdue: 0,
     claimsRejected: 0,
     openReports: 5,
     reportsWithNewMatches: 1,
@@ -213,6 +216,78 @@ void main() {
     request.write(jsonEncode({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}));
     return request.close();
   }
+
+  group('an older MCP client', () {
+    Future<(int, Map<String, dynamic>?, String?)> post(
+      Map<String, dynamic> body, {
+      String token = 'staff-token-1',
+      String? session,
+    }) async {
+      final request = await HttpClient().postUrl(url);
+      request.headers
+        ..contentType = ContentType.json
+        ..set('Accept', 'application/json, text/event-stream')
+        ..set('Authorization', 'Bearer $token');
+      if (session != null) {
+        request.headers
+          ..set('mcp-session-id', session)
+          ..set('mcp-protocol-version', '2025-06-18');
+      }
+      request.write(jsonEncode(body));
+      final response = await request.close();
+      final text = await utf8.decodeStream(response);
+      return (
+        response.statusCode,
+        text.isEmpty ? null : jsonDecode(text) as Map<String, dynamic>,
+        response.headers.value('mcp-session-id'),
+      );
+    }
+
+    test(
+      'opens a session with initialize, and only its token uses it',
+      () async {
+        final (status, _, session) = await post({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'initialize',
+          'params': {
+            'protocolVersion': '2025-06-18',
+            'capabilities': <String, dynamic>{},
+            'clientInfo': {'name': 'older-assistant', 'version': '1.0'},
+          },
+        });
+        expect(status, HttpStatus.ok);
+        expect(session, isNotNull);
+        await post({
+          'jsonrpc': '2.0',
+          'method': 'notifications/initialized',
+        }, session: session);
+
+        final (listed, tools, _) = await post({
+          'jsonrpc': '2.0',
+          'id': 2,
+          'method': 'tools/list',
+        }, session: session);
+        expect(listed, HttpStatus.ok);
+        expect([
+          for (final t in tools!['result']['tools'] as List) t['name'],
+        ], contains('overview'));
+
+        final (other, _, _) = await post(
+          {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/list'},
+          token: 'staff-token-2',
+          session: session,
+        );
+        expect(other, HttpStatus.notFound, reason: 'someone else\'s session');
+        final (unknown, _, _) = await post({
+          'jsonrpc': '2.0',
+          'id': 4,
+          'method': 'tools/list',
+        }, session: 'not-a-session');
+        expect(unknown, HttpStatus.notFound);
+      },
+    );
+  });
 
   test('no token: 401 with a bearer challenge, and nothing runs', () async {
     final response = await raw();

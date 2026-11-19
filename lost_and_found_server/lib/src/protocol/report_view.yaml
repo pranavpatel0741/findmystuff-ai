@@ -11,3 +11,5 @@ fields:
   alerted: bool
   # Distinct items the report has been shown, over every search.
   shown: int
+  # Whether the seeker added a photo of one like it (reportPhoto).
+  hasPhoto: bool

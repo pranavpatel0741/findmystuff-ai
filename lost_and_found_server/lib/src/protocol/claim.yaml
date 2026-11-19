@@ -16,6 +16,18 @@ fields:
   reportPredatesListing: bool
   # An admin allowed this claimant one more attempt, in person.
   retryAllowed: bool
+  # Set at release: the one-time code the claimant shows at the desk, and
+  # the date to collect the item by. Only the claimant sees the code; staff
+  # type in what the person at the counter shows them.
+  pickupCode: String?
+  collectBy: DateTime?
+  # When the item was handed over, and by whom.
+  collectedAt: DateTime?
+  handedOverBy: UuidValue?
+  # When its claimant was reminded to collect it, once, before the date.
+  pickupRemindedAt: DateTime?
+  # Why it ended, when something other than a decision on it ended it.
+  endedBecause: ClaimEnd?
 indexes:
   claims_item_idx:
     fields: itemId

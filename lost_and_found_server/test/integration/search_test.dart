@@ -7,12 +7,14 @@ import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
+import 'package:lost_and_found_server/src/services/match.dart';
 import 'package:lost_and_found_server/src/services/reembed.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
 import '../support/hashing_embedder.dart';
+import '../support/desks.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 const _finder = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -68,6 +70,12 @@ Map<String, dynamic> _seen(
 
 void main() {
   withServerpod('Search (M4)', (sessionBuilder, endpoints) {
+    // Items are logged by staff at a desk, and decided at the same desk.
+    setUp(() async {
+      await joinDesk(sessionBuilder.build(), _finder);
+      await joinDesk(sessionBuilder.build(), _admin);
+    });
+
     TestSessionBuilder as(String user, [Set<Scope> scopes = const {}]) =>
         sessionBuilder.copyWith(
           authentication: AuthenticationOverride.authenticationInfo(
@@ -89,7 +97,7 @@ void main() {
       Map<String, dynamic> seen,
     ) async {
       final id = await endpoints.intake.submitFound(
-        as(_finder),
+        as(_finder, {Scope.admin}),
         photos: [_photo, _photo, _photo],
         category: category,
         flags: [],
@@ -298,10 +306,10 @@ void main() {
           fields: backpackReport,
         );
         final set = (await resultSets(result.reportId)).single;
-        expect(set.matchRule, 'relative/1');
+        expect(set.matchRule, matchRule);
         expect(set.scores, hasLength(set.itemIds.length));
         expect(set.scores!.every((s) => s >= set.cutoff!), isTrue);
-        expect(set.cutoff, greaterThanOrEqualTo(0.45));
+        expect(set.cutoff, greaterThanOrEqualTo(relevanceFloor));
 
         final wire = '${result.toJsonForProtocol()}';
         for (final hidden in ['score', 'cutoff', '${set.cutoff}']) {

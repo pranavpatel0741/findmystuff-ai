@@ -22,7 +22,9 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
 
   bool get _staff => widget.kind == AgentKind.staff;
 
-  void _reload() => setState(() => _tokens = ApiService().myAgentTokens());
+  void _reload() => setState(() {
+    _tokens = ApiService().myAgentTokens();
+  });
 
   void _show(String message, {bool error = false}) =>
       ScaffoldMessenger.of(context).showSnackBar(

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:mcp_dart/mcp_dart.dart';
 
@@ -10,7 +11,8 @@ import 'staff_api.dart';
 import 'staff_mcp.dart';
 
 /// Serves the assistants over HTTP:
-/// - `/mcp`: staff assistants (MCP 2026-07-28);
+/// - `/mcp`: staff assistants (MCP 2026-07-28, stateless; and older
+///   clients that open a session with `initialize`);
 /// - `/.well-known/agent-card.json` and `/a2a`: students' campus agents
 ///   (A2A, JSON-RPC);
 /// - `/health`.
@@ -43,6 +45,14 @@ class AgentsHttpServer {
 
   HttpServer? _server;
 
+  /// Sessions of staff assistants on MCP before 2026-07-28, which open with
+  /// `initialize` and send its session id on every later request. Each is
+  /// tied to the token that opened it.
+  final _sessions = <String, _McpSession>{};
+
+  /// A session unused for this long is closed; the assistant opens another.
+  static const mcpSessionIdle = Duration(minutes: 30);
+
   /// Binds to [host]:[port]; localhost only by default.
   Future<HttpServer> start({String host = '127.0.0.1', int port = 8095}) async {
     final server = await HttpServer.bind(host, port);
@@ -50,7 +60,13 @@ class AgentsHttpServer {
     return _server = server;
   }
 
-  Future<void> close() async => _server?.close(force: true);
+  Future<void> close() async {
+    for (final s in _sessions.values) {
+      await s.mcp.close();
+    }
+    _sessions.clear();
+    await _server?.close(force: true);
+  }
 
   Future<void> _handle(HttpRequest request) async {
     try {
@@ -108,11 +124,40 @@ class AgentsHttpServer {
   Future<void> _mcp(HttpRequest request) async {
     final token = await _admit(request, 'staff assistant');
     if (token == null) return;
+    await _closeIdle();
 
+    // A later request in an older client's session.
+    final id = request.headers.value('mcp-session-id');
+    if (id != null) {
+      final session = _sessions[id];
+      if (session == null || session.token != token) {
+        // Unknown, closed, or someone else's: the client starts again.
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+        return;
+      }
+      session.used = DateTime.now();
+      await session.transport.handleRequest(request);
+      await request.response.done;
+      if (request.method == 'DELETE') {
+        _sessions.remove(id);
+        await session.mcp.close();
+      }
+      return;
+    }
+
+    // A 2026-07-28 request stands alone and is closed after it. An older
+    // client's initialize opens a session, kept for its later requests.
     final mcp = staffMcpServer(staffApi(token));
-    final transport = StreamableHTTPServerTransport(
+    late final StreamableHTTPServerTransport transport;
+    String? opened;
+    transport = StreamableHTTPServerTransport(
       options: StreamableHTTPServerTransportOptions(
-        sessionIdGenerator: () => null,
+        sessionIdGenerator: _newSessionId,
+        onsessioninitialized: (sessionId) {
+          opened = sessionId;
+          _sessions[sessionId] = _McpSession(token, mcp, transport);
+        },
         enableJsonResponse: true,
         // Origin is checked above; the Host header varies behind a proxy.
         enableDnsRebindingProtection: false,
@@ -123,7 +168,25 @@ class AgentsHttpServer {
       await transport.handleRequest(request);
       await request.response.done;
     } finally {
-      await mcp.close();
+      if (opened == null) await mcp.close();
+    }
+  }
+
+  static final _random = Random.secure();
+
+  static String _newSessionId() => [
+    for (var i = 0; i < 16; i++)
+      _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
+
+  Future<void> _closeIdle() async {
+    final now = DateTime.now();
+    final idle = [
+      for (final MapEntry(key: id, value: s) in _sessions.entries)
+        if (now.difference(s.used) > mcpSessionIdle) id,
+    ];
+    for (final id in idle) {
+      await _sessions.remove(id)?.mcp.close();
     }
   }
 
@@ -203,4 +266,14 @@ String? bearerToken(String? header) {
     caseSensitive: false,
   ).firstMatch(header.trim());
   return match?.group(1);
+}
+
+/// An older MCP client's open session.
+class _McpSession {
+  _McpSession(this.token, this.mcp, this.transport);
+
+  final String token;
+  final McpServer mcp;
+  final StreamableHTTPServerTransport transport;
+  DateTime used = DateTime.now();
 }

@@ -20,6 +20,7 @@ abstract class AgentItemView implements _i1.SerializableModel {
     required this.category,
     required this.status,
     required this.location,
+    this.heldAt,
     this.bin,
     required this.intakeDate,
     this.listedAt,
@@ -34,6 +35,7 @@ abstract class AgentItemView implements _i1.SerializableModel {
     required String category,
     required _i2.ItemStatus status,
     required String location,
+    String? heldAt,
     String? bin,
     required DateTime intakeDate,
     DateTime? listedAt,
@@ -49,6 +51,7 @@ abstract class AgentItemView implements _i1.SerializableModel {
       category: jsonSerialization['category'] as String,
       status: _i2.ItemStatus.fromJson((jsonSerialization['status'] as String)),
       location: jsonSerialization['location'] as String,
+      heldAt: jsonSerialization['heldAt'] as String?,
       bin: jsonSerialization['bin'] as String?,
       intakeDate: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['intakeDate'],
@@ -76,6 +79,8 @@ abstract class AgentItemView implements _i1.SerializableModel {
 
   String location;
 
+  String? heldAt;
+
   String? bin;
 
   DateTime intakeDate;
@@ -98,6 +103,7 @@ abstract class AgentItemView implements _i1.SerializableModel {
     String? category,
     _i2.ItemStatus? status,
     String? location,
+    String? heldAt,
     String? bin,
     DateTime? intakeDate,
     DateTime? listedAt,
@@ -114,6 +120,7 @@ abstract class AgentItemView implements _i1.SerializableModel {
       'category': category,
       'status': status.toJson(),
       'location': location,
+      if (heldAt != null) 'heldAt': heldAt,
       if (bin != null) 'bin': bin,
       'intakeDate': intakeDate.toJson(),
       if (listedAt != null) 'listedAt': listedAt?.toJson(),
@@ -138,6 +145,7 @@ class _AgentItemViewImpl extends AgentItemView {
     required String category,
     required _i2.ItemStatus status,
     required String location,
+    String? heldAt,
     String? bin,
     required DateTime intakeDate,
     DateTime? listedAt,
@@ -150,6 +158,7 @@ class _AgentItemViewImpl extends AgentItemView {
          category: category,
          status: status,
          location: location,
+         heldAt: heldAt,
          bin: bin,
          intakeDate: intakeDate,
          listedAt: listedAt,
@@ -168,6 +177,7 @@ class _AgentItemViewImpl extends AgentItemView {
     String? category,
     _i2.ItemStatus? status,
     String? location,
+    Object? heldAt = _Undefined,
     Object? bin = _Undefined,
     DateTime? intakeDate,
     Object? listedAt = _Undefined,
@@ -181,6 +191,7 @@ class _AgentItemViewImpl extends AgentItemView {
       category: category ?? this.category,
       status: status ?? this.status,
       location: location ?? this.location,
+      heldAt: heldAt is String? ? heldAt : this.heldAt,
       bin: bin is String? ? bin : this.bin,
       intakeDate: intakeDate ?? this.intakeDate,
       listedAt: listedAt is DateTime? ? listedAt : this.listedAt,

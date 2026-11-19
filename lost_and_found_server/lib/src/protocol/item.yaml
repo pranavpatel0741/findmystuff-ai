@@ -13,13 +13,17 @@ fields:
   bin: String?
   dateLostFound: DateTime
   status: ItemStatus
-  # Auth user who reported it. Null only on rows created before reporters
-  # were tracked (they were all saved as user 1).
+  # The staff member who logged a found item at their desk (before desks,
+  # the student who handed it in). Null only on rows created before
+  # reporters were tracked.
   reporterId: UuidValue?
+  # The desk holding a found item, where its owner collects it. Null on
+  # items logged before desks.
+  deskId: int?, relation(parent=desk, onDelete=Restrict)
   imageUrls: List<String>?, !persist
-  # One-tap flags from finder intake.
+  # One-tap flags from intake.
   flags: List<IntakeFlag>?
-  # How long the finder took from opening intake to submitting, for the
+  # How long intake took from opening the form to submitting, for the
   # 30-second intake target.
   intakeMillis: int?
   # When a found item was first published. Evidence tier 1 compares a loss

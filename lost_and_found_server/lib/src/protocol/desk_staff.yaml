@@ -1,0 +1,12 @@
+# The desk a staff member works at: one each. Staff log items at their desk
+# and act only on items it holds.
+class: DeskStaff
+serverOnly: true
+table: desk_staff
+fields:
+  deskId: int, relation(parent=desk, onDelete=Cascade)
+  authUserId: UuidValue
+indexes:
+  desk_staff_user_idx:
+    fields: authUserId
+    unique: true

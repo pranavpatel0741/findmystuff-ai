@@ -5,10 +5,22 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
+import '../widgets/ai_tag.dart';
 
-/// What a seeker sees after describing their item: published found items
-/// that could be it, newest first. Only blurred photos, category and date,
-/// and no scores or ranking: you'll know your own item when you see it.
+/// Why a seeker sees what they see, shown with every list of results.
+const _why = [
+  'Your description was compared with every item at every desk, by meaning, '
+      'not exact words. These stood out from the rest.',
+  'Newest first, with no scores or ranking: you’ll know your own item when '
+      'you see it.',
+  'Photos are blurred on purpose. You’ll recognise yours; nobody else can '
+      'read its details.',
+];
+
+/// What a seeker sees after describing their item: found items at every
+/// desk that could be it, newest first. Only blurred photos, category, date
+/// and the desk holding each, and no scores or ranking: you'll know your own
+/// item when you see it.
 class SearchResultsPage extends StatefulWidget {
   const SearchResultsPage({super.key, required this.result});
 
@@ -84,6 +96,16 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    const SizedBox(height: AppTheme.spaceLG),
+                    const AiNote(
+                      title: 'Why nothing showed up',
+                      points: [
+                        'Your description was compared with every item at '
+                            'every desk. None stood out enough to show you.',
+                        'Items are handed in every day: we keep checking '
+                            'new ones against your report.',
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -94,12 +116,9 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 bottom: AppTheme.space2XL,
               ),
               children: [
-                Text(
-                  'Photos are blurred on purpose. You’ll recognise your own '
-                  'item; nobody else can read its details.',
-                  style: text.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
+                const AiNote(
+                  title: 'Why these results?',
+                  points: _why,
                 ),
                 const SizedBox(height: AppTheme.spaceLG),
                 for (final item in items)
@@ -162,8 +181,11 @@ class _ResultCard extends StatelessWidget {
                   )
                 : null,
             subtitle: Text(
-              '${item.type == ItemType.found ? 'Found' : 'Lost'} '
-              '${shortDate(date)}',
+              [
+                '${item.type == ItemType.found ? 'Found' : 'Lost'} '
+                    '${shortDate(date)}',
+                if (item.heldAt != null) 'At ${item.heldAt}',
+              ].join(' · '),
             ),
           ),
         ],

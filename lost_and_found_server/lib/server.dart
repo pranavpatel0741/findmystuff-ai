@@ -9,8 +9,10 @@ import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
 import 'src/services/email/smtp_email_service.dart';
 import 'src/services/admins.dart';
+import 'src/services/desks.dart';
 import 'src/services/agent_access.dart';
 import 'src/services/agents/skills/skill_registry.dart';
+import 'src/services/intake_check_call.dart';
 import 'src/services/intake_vision_call.dart';
 import 'src/services/photo_check_call.dart';
 import 'src/services/reembed.dart';
@@ -29,6 +31,7 @@ void run(List<String> args) async {
 
   // Vision runs in the background after a finder submits.
   pod.registerFutureCall(IntakeVisionCall(), IntakeVisionCall.callName);
+  pod.registerFutureCall(IntakeCheckCall(), IntakeCheckCall.callName);
   // A claimant's own photo, checked against the record in the background.
   pod.registerFutureCall(PhotoCheckCall(), PhotoCheckCall.callName);
   // Retention runs daily, deleting photos and vectors no longer needed.
@@ -64,12 +67,20 @@ void run(List<String> args) async {
               required authUserId,
               required emailAccountId,
               required transaction,
-            }) => applyAdminList(
-              session,
-              accounts: {email: authUserId},
-              adminEmails: adminEmailsFrom(pod.getPassword('adminEmails')),
-              transaction: transaction,
-            ),
+            }) async {
+              await applyAdminList(
+                session,
+                accounts: {email: authUserId},
+                adminEmails: adminEmailsFrom(pod.getPassword('adminEmails')),
+                transaction: transaction,
+              );
+              await applyDeskList(
+                session,
+                accounts: {email: authUserId},
+                desks: desksFrom(pod.getPassword('desks')),
+                transaction: transaction,
+              );
+            },
       ),
     ],
   );
@@ -136,13 +147,19 @@ void run(List<String> args) async {
 
   await RetentionCall.schedule(pod, after: const Duration(minutes: 5));
 
-  // Keep the admin scope in line with the admin email list.
+  // Keep the admin scope and the desks in line with their settings.
   final session = await pod.createSession(enableLogging: false);
   try {
     await syncAdminScopes(
       session,
       adminEmailsFrom(pod.getPassword('adminEmails')),
       signOut: _signOutEverywhere,
+    );
+    final desks = pod.getPassword('desks');
+    await syncDesks(
+      session,
+      desksFrom(desks),
+      places: deskPlacesFrom(desks),
     );
   } finally {
     await session.close();

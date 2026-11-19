@@ -25,6 +25,7 @@ abstract class ReportView
     required this.filedAt,
     required this.alerted,
     required this.shown,
+    required this.hasPhoto,
   });
 
   factory ReportView({
@@ -36,6 +37,7 @@ abstract class ReportView
     required DateTime filedAt,
     required bool alerted,
     required int shown,
+    required bool hasPhoto,
   }) = _ReportViewImpl;
 
   factory ReportView.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -52,6 +54,7 @@ abstract class ReportView
       filedAt: _i1.DateTimeJsonExtension.fromJson(jsonSerialization['filedAt']),
       alerted: jsonSerialization['alerted'] as bool,
       shown: jsonSerialization['shown'] as int,
+      hasPhoto: jsonSerialization['hasPhoto'] as bool,
     );
   }
 
@@ -71,6 +74,8 @@ abstract class ReportView
 
   int shown;
 
+  bool hasPhoto;
+
   /// Returns a shallow copy of this [ReportView]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -83,6 +88,7 @@ abstract class ReportView
     DateTime? filedAt,
     bool? alerted,
     int? shown,
+    bool? hasPhoto,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -96,6 +102,7 @@ abstract class ReportView
       'filedAt': filedAt.toJson(),
       'alerted': alerted,
       'shown': shown,
+      'hasPhoto': hasPhoto,
     };
   }
 
@@ -111,6 +118,7 @@ abstract class ReportView
       'filedAt': filedAt.toJson(),
       'alerted': alerted,
       'shown': shown,
+      'hasPhoto': hasPhoto,
     };
   }
 
@@ -132,6 +140,7 @@ class _ReportViewImpl extends ReportView {
     required DateTime filedAt,
     required bool alerted,
     required int shown,
+    required bool hasPhoto,
   }) : super._(
          reportId: reportId,
          seeker: seeker,
@@ -141,6 +150,7 @@ class _ReportViewImpl extends ReportView {
          filedAt: filedAt,
          alerted: alerted,
          shown: shown,
+         hasPhoto: hasPhoto,
        );
 
   /// Returns a shallow copy of this [ReportView]
@@ -156,6 +166,7 @@ class _ReportViewImpl extends ReportView {
     DateTime? filedAt,
     bool? alerted,
     int? shown,
+    bool? hasPhoto,
   }) {
     return ReportView(
       reportId: reportId ?? this.reportId,
@@ -166,6 +177,7 @@ class _ReportViewImpl extends ReportView {
       filedAt: filedAt ?? this.filedAt,
       alerted: alerted ?? this.alerted,
       shown: shown ?? this.shown,
+      hasPhoto: hasPhoto ?? this.hasPhoto,
     );
   }
 }

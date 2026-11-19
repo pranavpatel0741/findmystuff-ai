@@ -10,19 +10,27 @@ import 'dart:math' as math;
 /// they could read the sealed attributes off the ranking.
 ///
 /// The cut-off is set by each search's own scores (see [cutoffFor]). Real
-/// embeddings score any two lost-item descriptions high: on
-/// gemini-embedding-2 unrelated items scored 0.57 to 0.80 against a report,
-/// so a fixed floor showed every listed item. Change any of these constants
-/// only with bin/eval_match.dart run against real embeddings: every owner's
-/// item must stay in their results.
-const matchRule = 'relative/1';
+/// embeddings put scores on a different scale for each way of writing: on
+/// gemini-embedding-2 a sentence scored unrelated items 0.57 to 0.80, while
+/// a short phrase ("Black Compaq laptop") scored its owner's item 0.43 and
+/// everything else lower. No fixed score works for both, so it is the gap to
+/// the rest of the search that counts. Change any of these constants only
+/// with bin/eval_match.dart run against real embeddings: every owner's item
+/// must stay in their results.
+///
+/// relative/2: one standard deviation, floor 0.35. relative/1 (0.5, 0.45)
+/// showed short phrases nothing at all, and five or more items for a
+/// sentence or for "asdf".
+const matchRule = 'relative/2';
 
-/// Never shown below this, whatever the other scores.
-const relevanceFloor = 0.45;
+/// Never shown below this, whatever the other scores. Below the lowest
+/// owner's score seen for a short phrase (0.42), so it rarely decides.
+const relevanceFloor = 0.35;
 
 /// How many standard deviations above the average score of a search an item
-/// must be to be shown.
-const relativeCutoff = 0.5;
+/// must be to be shown. Every owner's item in the eval stood at least 1.7
+/// above it.
+const relativeCutoff = 1.0;
 
 /// With fewer listed items than this the average says little, and showing
 /// them all costs the seeker nothing: only [relevanceFloor] applies.
@@ -75,16 +83,20 @@ class MatchResult {
 }
 
 /// The [candidates] at or above [cutoffFor] their scores, newest intake
-/// first. [relative] is there for the eval to try other cut-offs.
+/// first. [relative] and [floor] are there for the eval to try other
+/// cut-offs.
 MatchResult match(
   MatchQuery query,
   List<MatchCandidate> candidates, {
   double relative = relativeCutoff,
+  double floor = relevanceFloor,
 }) {
   final scored = [for (final c in candidates) (c, relevance(query, c))];
-  final cutoff = cutoffFor([
-    for (final (_, s) in scored) s,
-  ], relative: relative);
+  final cutoff = cutoffFor(
+    [for (final (_, s) in scored) s],
+    relative: relative,
+    floor: floor,
+  );
   final kept =
       [
         for (final e in scored)
@@ -111,17 +123,21 @@ bool wouldShow(
     cutoffFor([for (final c in pool) relevance(query, c)]);
 
 /// The score an item needs among [scores] to be shown: [relative] standard
-/// deviations above their mean, never below [relevanceFloor] and never
-/// above the best score, so the closest items always show. Below
-/// [relativeFrom] scores, only the floor.
-double cutoffFor(List<double> scores, {double relative = relativeCutoff}) {
-  if (scores.length < relativeFrom) return relevanceFloor;
+/// deviations above their mean, never below [floor] and never above the
+/// best score, so the closest items always show. Below [relativeFrom]
+/// scores, only the floor.
+double cutoffFor(
+  List<double> scores, {
+  double relative = relativeCutoff,
+  double floor = relevanceFloor,
+}) {
+  if (scores.length < relativeFrom) return floor;
   final mean = scores.fold(0.0, (s, v) => s + v) / scores.length;
   final variance =
       scores.fold(0.0, (s, v) => s + (v - mean) * (v - mean)) / scores.length;
   final best = scores.reduce(math.max);
   return math.max(
-    relevanceFloor,
+    floor,
     math.min(mean + relative * math.sqrt(variance), best),
   );
 }

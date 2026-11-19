@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'screens/interactive_landing_page.dart'; // New interactive page
 import 'screens/about_page.dart';
+import 'screens/desks_page.dart';
 import 'screens/features_page.dart';
 import 'screens/how_it_works_page.dart';
 import 'screens/app_dashboard_page.dart';
@@ -16,6 +17,7 @@ import 'screens/challenge_page.dart';
 import 'screens/admin_claims_page.dart';
 import 'screens/report_results_page.dart';
 import 'widgets/agent_access_panel.dart';
+import 'widgets/role_gate.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 /// GoRouter configuration for the application
@@ -39,12 +41,17 @@ final GoRouter router = GoRouter(
       path: '/how-it-works',
       builder: (context, state) => const HowItWorksPage(),
     ),
+    GoRoute(
+      path: '/desks',
+      builder: (context, state) => const DesksPage(),
+    ),
 
     // App routes (authentication required)
+    // Desk staff and students each land on their own home.
     GoRoute(
       path: '/dashboard',
       builder: (context, state) => const SignInScreen(
-        child: AppDashboardPage(),
+        child: RoleGate(staff: AdminClaimsPage(), student: AppDashboardPage()),
       ),
     ),
     GoRoute(
@@ -54,8 +61,12 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/report-found',
-      builder: (context, state) =>
-          const SignInScreen(child: ReportFoundItemPage()),
+      builder: (context, state) => const SignInScreen(
+        child: RoleGate(
+          staff: ReportFoundItemPage(),
+          student: AppDashboardPage(),
+        ),
+      ),
     ),
     GoRoute(
       path: '/search',
@@ -108,7 +119,9 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/admin',
-      builder: (context, state) => const SignInScreen(child: AdminClaimsPage()),
+      builder: (context, state) => const SignInScreen(
+        child: RoleGate(staff: AdminClaimsPage(), student: AppDashboardPage()),
+      ),
     ),
     GoRoute(
       path: '/results',

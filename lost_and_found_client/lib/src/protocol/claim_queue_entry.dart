@@ -20,6 +20,10 @@ abstract class ClaimQueueEntry implements _i1.SerializableModel {
     required this.category,
     required this.status,
     required this.openedAt,
+    this.claimant,
+    this.heldAt,
+    this.collectBy,
+    this.collectedAt,
   });
 
   factory ClaimQueueEntry({
@@ -28,6 +32,10 @@ abstract class ClaimQueueEntry implements _i1.SerializableModel {
     required String category,
     required _i2.ClaimStatus status,
     required DateTime openedAt,
+    String? claimant,
+    String? heldAt,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   }) = _ClaimQueueEntryImpl;
 
   factory ClaimQueueEntry.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -39,6 +47,16 @@ abstract class ClaimQueueEntry implements _i1.SerializableModel {
       openedAt: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['openedAt'],
       ),
+      claimant: jsonSerialization['claimant'] as String?,
+      heldAt: jsonSerialization['heldAt'] as String?,
+      collectBy: jsonSerialization['collectBy'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['collectBy']),
+      collectedAt: jsonSerialization['collectedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['collectedAt'],
+            ),
     );
   }
 
@@ -52,6 +70,14 @@ abstract class ClaimQueueEntry implements _i1.SerializableModel {
 
   DateTime openedAt;
 
+  String? claimant;
+
+  String? heldAt;
+
+  DateTime? collectBy;
+
+  DateTime? collectedAt;
+
   /// Returns a shallow copy of this [ClaimQueueEntry]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -61,6 +87,10 @@ abstract class ClaimQueueEntry implements _i1.SerializableModel {
     String? category,
     _i2.ClaimStatus? status,
     DateTime? openedAt,
+    String? claimant,
+    String? heldAt,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -71,6 +101,10 @@ abstract class ClaimQueueEntry implements _i1.SerializableModel {
       'category': category,
       'status': status.toJson(),
       'openedAt': openedAt.toJson(),
+      if (claimant != null) 'claimant': claimant,
+      if (heldAt != null) 'heldAt': heldAt,
+      if (collectBy != null) 'collectBy': collectBy?.toJson(),
+      if (collectedAt != null) 'collectedAt': collectedAt?.toJson(),
     };
   }
 
@@ -80,6 +114,8 @@ abstract class ClaimQueueEntry implements _i1.SerializableModel {
   }
 }
 
+class _Undefined {}
+
 class _ClaimQueueEntryImpl extends ClaimQueueEntry {
   _ClaimQueueEntryImpl({
     required int claimId,
@@ -87,12 +123,20 @@ class _ClaimQueueEntryImpl extends ClaimQueueEntry {
     required String category,
     required _i2.ClaimStatus status,
     required DateTime openedAt,
+    String? claimant,
+    String? heldAt,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   }) : super._(
          claimId: claimId,
          itemId: itemId,
          category: category,
          status: status,
          openedAt: openedAt,
+         claimant: claimant,
+         heldAt: heldAt,
+         collectBy: collectBy,
+         collectedAt: collectedAt,
        );
 
   /// Returns a shallow copy of this [ClaimQueueEntry]
@@ -105,6 +149,10 @@ class _ClaimQueueEntryImpl extends ClaimQueueEntry {
     String? category,
     _i2.ClaimStatus? status,
     DateTime? openedAt,
+    Object? claimant = _Undefined,
+    Object? heldAt = _Undefined,
+    Object? collectBy = _Undefined,
+    Object? collectedAt = _Undefined,
   }) {
     return ClaimQueueEntry(
       claimId: claimId ?? this.claimId,
@@ -112,6 +160,10 @@ class _ClaimQueueEntryImpl extends ClaimQueueEntry {
       category: category ?? this.category,
       status: status ?? this.status,
       openedAt: openedAt ?? this.openedAt,
+      claimant: claimant is String? ? claimant : this.claimant,
+      heldAt: heldAt is String? ? heldAt : this.heldAt,
+      collectBy: collectBy is DateTime? ? collectBy : this.collectBy,
+      collectedAt: collectedAt is DateTime? ? collectedAt : this.collectedAt,
     );
   }
 }

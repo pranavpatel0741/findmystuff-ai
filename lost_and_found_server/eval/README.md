@@ -41,6 +41,7 @@ and are easy to miss: reports count them separately.
 | Item, 3 photos | gemini-3.8-flash, high photos, default thinking | 3929 / 558 / 914 | $0.0085 |
 | Item, 3 photos | gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/4 | 2312 / 285 / 109 | $0.0032 |
 | Item, 3 photos | **gemini-3.8-flash, medium photos, low thinking, prompt intake-vision/5** | 2308 / 239 / 0 | **$0.0026** |
+| Intake check, 3 photos, 4 to 12 details | **gemini-3.8-flash, medium photos, low thinking, prompt intake-check/2** | 4552 / 308 / 0 to 10166 / 867 / 0 (2 calls) | **$0.005 to $0.011** |
 | Claimant's own photo against 3 of the finder's, 7 details | **gemini-3.8-flash, medium photos, low thinking, prompt photo-check/1** | 2602 / 60 / 0 | **$0.0022** |
 
 Bold rows are the defaults. With prompt grade/2 both graders score 27/27
@@ -66,6 +67,30 @@ need no model; `test/unit/match_notes_test.dart` runs them on the 12
 pairs in `test/fixtures/match_pairs.json`: an owner's own words never
 "differ" and a wrong value never "agrees".
 
+## Intake check
+
+After the photo analysis, a second pass checks every recorded mark, piece
+of writing and brand against the photos before any of it can become an
+ownership question. It points to where each detail is, then looks closer at
+high resolution. Damage and writing are looked at blind: the close-up asks
+what damage or text is there, without saying what was claimed, and code
+compares. Anything not confirmed waits for desk staff ("It's there" / "Not
+there") and is not asked about until then.
+
+Measured Nov 2026 on the demo's real photos (gemini-3.8-flash, medium
+photos, low thinking), 2 calls per item, about 4,500 to 10,000 prompt
+tokens, $0.005 to $0.011 an item:
+
+- intake-check/1 asked the second look about each claim directly and
+  confirmed an invented dent on a real water bottle (a reflection): a model
+  told there is a dent tends to see one.
+- intake-check/2 (blind) flagged that dent and a word fragment ("ard" from
+  "Card") on a real wallet, and confirmed the 23 correct details of the
+  synthetic backpack, keys and wallet apart from one ("KIA" on a fob). On
+  the real items it also flagged two correct words ("RAYMYLO", "FARE"):
+  staff confirm those in one tap. A missed invented detail fails a real
+  owner; a false flag costs staff a tap.
+
 ## Search
 
 Measured Nov 2026 on gemini-embedding-2 at 768 dimensions. Any two
@@ -74,17 +99,50 @@ scored 0.57 to 0.80 against a report (median 0.69), lookalikes 0.70 to 0.92
 and the owner's own item 0.90 to 0.97. A fixed floor of 0.45 therefore
 showed every listed item, and every new item alerted every open report.
 
-Search now shows the items at least 0.5 standard deviations above the
+Search then showed the items at least 0.5 standard deviations above the
 average score of that search (never below 0.45, never above the best
-score). On the 144 reports all 144 owners kept their item, with 5.7 of the
-29 items shown on average instead of 29. The owner's item was always at
-least 1.7 deviations above the average, so the cut-off has a margin.
-Ranked by score, the owner's item would have come first in 12 of 12
-reports with every detail right and 66 of 72 with one detail wrong, but
-the seeker still sees the shown items by date, without scores. Staff see
-them closest first. Embedding plain sentences instead of the
-`category: …` lines made no real difference. The reports are synthetic and
-text-only: rerun on real reports from the office when there are some.
+score): 144 of 144 owners kept their item, with 5.7 of the 29 items shown
+on average instead of 29.
+
+That rule (`relative/1`) failed on real photos. Fifteen items logged from
+the Objectron videos (laptops, cameras, cups, shoes, books) were searched
+the way students type. A short phrase ("Black Compaq laptop, an older one,
+with AMD and Windows stickers near the keyboard") scores everything lower
+than a sentence (0.27 on average against 0.57): the owner's item came first
+for all 15 owners, but four of them scored just under the 0.45 floor (0.43
+to 0.45) and those searches showed nothing at all. Written as a sentence
+("I lost my …"), five or six items were shown, and the opening pulled the
+search towards the items with the longest records: three backpacks
+outscored an owner's own navy sneakers. A query like "asdf" showed seven or
+eight items.
+
+Search now (`relative/2`) leaves out the opening ("I lost my", "Has anyone
+found a", "Looking for my") before embedding, and shows the items at least
+one standard deviation above the average (never below 0.35, never above
+the best score):
+
+| | relative/1 | relative/2 |
+|---|---|---|
+| 168 fixture reports, owner's item kept | 168/168, 5.3 shown | 168/168, 2.6 shown |
+| 15 real items, short phrase | 11/15, 1.1 shown, 4 empty | 15/15, 1.8 shown |
+| 15 real items, sentence | 14/15, 5.2 shown | 15/15, 1.8 shown |
+| 15 real items, two or three words | 14/15, 3.6 shown | 14/15, 2.1 shown |
+| "asdf", "help", "my stuff" | 7 to 8 shown | 1 to 2 shown |
+
+The fixture set now also files a short phrase and a few words per owner.
+In every set the owner's item was at least 1.7 deviations above the
+average, so one deviation leaves a margin. The miss left is "navy running
+shoes": the item's record leads with a retail security tag and the sole's
+materials, and backpacks score higher. Ranked by score, the owner's item
+would have come first in 12 of 12 reports with every detail right and 66
+of 72 with one detail wrong, but the seeker still sees the shown items by
+date, without scores. Staff see them closest first. The task type
+(query or document) made no difference on gemini-embedding-2, and neither
+did prefixing "Lost item:" or embedding the words as a record line.
+Reports filed before `relative/2` keep their stored vectors: searching
+again applies the new cut-off to them, and only new reports leave out the
+opening. The real items are the scratch run of Nov 9; rerun on reports from
+the office when there are some.
 
 ## The photo set for `eval_intake_vision`
 

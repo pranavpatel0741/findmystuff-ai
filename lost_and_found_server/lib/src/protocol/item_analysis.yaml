@@ -1,0 +1,30 @@
+# How intake-vision read a found item, for staff: what the photos showed,
+# what came from the finder, what it could not check, and the text stored
+# for search. Built from the sealed record; never sent to a seeker.
+class: ItemAnalysis
+fields:
+  # Model, prompt version and skill (name@version) that read the photos.
+  model: String?
+  prompt: String?
+  skill: String?
+  # How many photos staff took.
+  photos: int
+  category: List<String>
+  colours: List<String>
+  brand: String?
+  material: String?
+  # Details the photos showed.
+  seen: List<SeenDetail>
+  # Writing it could read, with where.
+  writing: List<String>
+  contentsSeen: List<String>
+  # Details from what the finder told the desk, which no photo shows.
+  fromFinder: List<String>
+  # What it could not check from the photos.
+  uncertain: List<String>
+  # The text an item is searched by, and the model that turned it into
+  # numbers. The numbers themselves stay on the server.
+  searchText: String
+  searchModel: String?
+  # Whether the first photo is also searchable, for seekers who add one.
+  photoSearch: bool

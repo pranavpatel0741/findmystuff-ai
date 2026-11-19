@@ -7,3 +7,5 @@ fields:
   state: LossReportState
   # A newly listed item may match: search again to see it.
   newMatches: bool
+  # A desk that thinks it has the item and asked them to come in.
+  askedInBy: String?

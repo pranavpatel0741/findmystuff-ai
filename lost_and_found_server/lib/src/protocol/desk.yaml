@@ -1,0 +1,19 @@
+# A lost-and-found desk that holds items, such as a building's front desk.
+# Desks and who staffs them come from the `desks` setting
+# (lib/src/services/desks.dart).
+class: Desk
+serverOnly: true
+table: desk
+fields:
+  name: String
+  # False once the desk is no longer in the setting. Its items stay with it
+  # until staff move them.
+  active: bool
+  # Where to find it and when it is open, from the `desks` setting, so
+  # someone can find the desk.
+  location: String?
+  hours: String?
+indexes:
+  desk_name_idx:
+    fields: name
+    unique: true

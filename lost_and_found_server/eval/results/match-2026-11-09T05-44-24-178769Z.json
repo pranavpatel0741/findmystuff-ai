@@ -1,0 +1,49 @@
+{
+  "agent": "match",
+  "model": "gemini-embedding-2",
+  "prompt": "relative/2",
+  "at": "2026-11-09T05:44:24.178769Z",
+  "skills": {
+    "all details right": {
+      "passed": 12,
+      "total": 12
+    },
+    "one detail wrong": {
+      "passed": 72,
+      "total": 72
+    },
+    "two wrong: colour and marks": {
+      "passed": 12,
+      "total": 12
+    },
+    "two wrong: brand and place": {
+      "passed": 12,
+      "total": 12
+    },
+    "wrong colour, marked not sure": {
+      "passed": 12,
+      "total": 12
+    },
+    "own words only": {
+      "passed": 12,
+      "total": 12
+    },
+    "short phrase": {
+      "passed": 12,
+      "total": 12
+    },
+    "few words": {
+      "passed": 12,
+      "total": 12
+    },
+    "vague: category and colour": {
+      "passed": 12,
+      "total": 12
+    }
+  },
+  "settings": "relative 1.0, floor 0.35, pool 29",
+  "calls": 0,
+  "promptTokens": 0,
+  "outputTokens": 0,
+  "thoughtTokens": 0
+}

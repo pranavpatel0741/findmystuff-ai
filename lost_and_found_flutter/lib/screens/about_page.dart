@@ -164,7 +164,7 @@ class _AboutPageState extends State<AboutPage> {
               _buildStoryItem(
                 context,
                 'The Solution',
-                'We created FindMyStuff AI to bridge this gap. Our platform leverages modern technology to connect people who have lost items with those who have found them, creating a seamless experience for everyone involved.',
+                'We created FindMyStuff AI to bridge this gap. Lost-and-found desks across campus log what is handed in, and anyone who lost something searches every desk at once, proves it is theirs, and collects it from the desk that has it.',
               ),
               const SizedBox(height: AppTheme.spaceLG),
               _buildStoryItem(

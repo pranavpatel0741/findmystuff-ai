@@ -38,8 +38,21 @@ class StaffAgentEndpoint extends Endpoint {
   Future<AgentItemView> item(Session session, int itemId) async =>
       itemView(await Console(session).item(itemId), share: _share(session));
 
-  Future<List<ClaimQueueEntry>> claimQueue(Session session) =>
-      Claims(session).queue();
+  /// Claims at the caller's desk. Never who the claimant is: the console's
+  /// queue names them for staff, so only these fields are passed on.
+  Future<List<ClaimQueueEntry>> claimQueue(Session session) async => [
+    for (final c in await Claims(session).queue())
+      ClaimQueueEntry(
+        claimId: c.claimId,
+        itemId: c.itemId,
+        category: c.category,
+        status: c.status,
+        openedAt: c.openedAt,
+        heldAt: c.heldAt,
+        collectBy: c.collectBy,
+        collectedAt: c.collectedAt,
+      ),
+  ];
 
   /// Where a claim stands and how strong its evidence is. Never who the
   /// claimant is.
@@ -95,6 +108,7 @@ class StaffAgentEndpoint extends Endpoint {
         category: v.category,
         status: v.status,
         location: v.location,
+        heldAt: v.heldAt,
         bin: v.bin,
         intakeDate: v.intakeDate,
         listedAt: v.firstPublicVisibility,

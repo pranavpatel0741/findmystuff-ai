@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
-import '../main.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
+import '../widgets/claim_tracker.dart';
 
-/// My Reports Page - History of user's reports
+/// My Reports: your lost-item reports and your claims.
 class MyReportsPage extends StatefulWidget {
   const MyReportsPage({super.key});
 
@@ -22,7 +21,7 @@ class _MyReportsPageState extends State<MyReportsPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -57,81 +56,44 @@ class _MyReportsPageState extends State<MyReportsPage>
           controller: _tabController,
           tabs: const [
             Tab(text: 'Lost Items', icon: Icon(Icons.search)),
-            Tab(text: 'Found Items', icon: Icon(Icons.check_circle)),
             Tab(text: 'Claims', icon: Icon(Icons.verified_outlined)),
           ],
         ),
       ),
-      body: FutureBuilder<(List<Item>, List<LossReport>)>(
-        future: _load(),
+      body: FutureBuilder<List<LossReport>>(
+        future: ApiService().myLossReports(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return const Center(child: Text('Couldn’t load your reports.'));
           }
 
-          final (allItems, lossReports) =
-              snapshot.data ?? (<Item>[], <LossReport>[]);
-          // Lost items filed before loss reports existed are still shown.
-          final lostItems = allItems
-              .where((i) => i.type == ItemType.lost)
-              .toList();
-          final foundItems = allItems
-              .where((i) => i.type == ItemType.found)
-              .toList();
-
+          final lossReports = snapshot.data ?? const <LossReport>[];
           return TabBarView(
             controller: _tabController,
             children: [
               lossReports.isEmpty
-                  ? _buildItemsList(lostItems, true)
+                  ? _buildEmptyState(
+                      icon: Icons.search_off,
+                      title: 'No lost items reported',
+                      message: 'Items you report as lost will appear here',
+                      actionLabel: 'Report Lost Item',
+                      onAction: () => context.go('/report-lost'),
+                    )
                   : ListView(
                       padding: AppTheme.getResponsivePadding(context),
                       children: [
                         for (final r in lossReports) _buildLossReportCard(r),
-                        for (final i in lostItems) _buildItemCard(i),
                       ],
                     ),
-              _buildItemsList(foundItems, false),
               _buildClaimsList(),
             ],
           );
         },
       ),
-    );
-  }
-
-  Widget _buildItemsList(List<Item> items, bool isLost) {
-    if (items.isEmpty) {
-      if (isLost) {
-        return _buildEmptyState(
-          icon: Icons.search_off,
-          title: 'No lost items reported',
-          message: 'Items you report as lost will appear here',
-          actionLabel: 'Report Lost Item',
-          onAction: () => context.go('/report-lost'),
-        );
-      } else {
-        return _buildEmptyState(
-          icon: Icons.inbox_outlined,
-          title: 'No found items reported',
-          message: 'Items you report as found will appear here',
-          actionLabel: 'Report Found Item',
-          onAction: () => context.go('/report-found'),
-        );
-      }
-    }
-
-    return ListView.builder(
-      padding: AppTheme.getResponsivePadding(context),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return _buildItemCard(item);
-      },
     );
   }
 
@@ -181,9 +143,6 @@ class _MyReportsPageState extends State<MyReportsPage>
       ),
     );
   }
-
-  Future<(List<Item>, List<LossReport>)> _load() async =>
-      (await client.items.getMyReports(), await ApiService().myLossReports());
 
   /// One of your loss reports. Searching again checks it against everything
   /// handed in since.
@@ -257,34 +216,36 @@ class _MyReportsPageState extends State<MyReportsPage>
     );
   }
 
-  /// Your claims, in plain words: never which answers were right.
-  Widget _buildClaimsList() => FutureBuilder<List<ClaimView>>(
-    future: ApiService().myClaims(),
+  /// Your claims, each with where it stands: never which answers were
+  /// right.
+  Widget _buildClaimsList() => FutureBuilder<(List<ClaimView>, List<DeskInfo>)>(
+    future: Future.wait([
+      ApiService().myClaims(),
+      ApiService().deskList().catchError((_) => <DeskInfo>[]),
+    ]).then((r) => (r[0] as List<ClaimView>, r[1] as List<DeskInfo>)),
     builder: (context, snapshot) {
-      final claims = snapshot.data;
-      if (claims == null) {
+      if (snapshot.hasError) {
+        return const Center(child: Text('Couldn’t load your claims.'));
+      }
+      final data = snapshot.data;
+      if (data == null) {
         return const Center(child: CircularProgressIndicator());
       }
+      final (claims, desks) = data;
       if (claims.isEmpty) {
         return const Center(child: Text('You haven’t claimed anything yet'));
       }
       return ListView(
-        padding: AppTheme.getResponsivePadding(context),
+        padding: AppTheme.getResponsivePadding(
+          context,
+        ).copyWith(top: AppTheme.spaceMD),
         children: [
           for (final c in claims)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.verified_outlined),
-                title: Text(c.category),
-                subtitle: Text(c.message),
-                // Unanswered: pick the questions up where they were left.
-                trailing: c.status == ClaimStatus.challenged
-                    ? const Icon(Icons.chevron_right)
-                    : null,
-                onTap: c.status == ClaimStatus.challenged
-                    ? () => _resumeClaim(c.claimId)
-                    : null,
-              ),
+            ClaimTracker(
+              claim: c,
+              desk: desks.where((d) => d.name == c.heldAt).firstOrNull,
+              // Unanswered: pick the questions up where they were left.
+              onAnswer: () => _resumeClaim(c.claimId),
             ),
         ],
       );
@@ -309,67 +270,5 @@ class _MyReportsPageState extends State<MyReportsPage>
         );
       }
     }
-  }
-
-  Widget _buildItemCard(Item item) {
-    Color statusColor = AppTheme.accentColor;
-    if (item.status == ItemStatus.claimed) statusColor = Colors.green;
-    if (item.status == ItemStatus.closed) statusColor = Colors.grey;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
-      child: ListTile(
-        leading: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: (item.type == ItemType.lost ? Colors.red : Colors.green)
-                .withOpacity(0.1),
-            borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-          ),
-          child: Icon(
-            item.type == ItemType.lost ? Icons.search : Icons.check_circle,
-            color: item.type == ItemType.lost ? Colors.red : Colors.green,
-          ),
-        ),
-        title: Text(
-          item.title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text('${item.category} • ${item.location}'),
-            const SizedBox(height: 2),
-            Text(
-              item.dateLostFound.toString().split(' ')[0],
-              style: TextStyle(color: Colors.grey[600], fontSize: 12),
-            ),
-          ],
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.spaceSM,
-            vertical: 4,
-          ),
-          decoration: BoxDecoration(
-            color: statusColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-          ),
-          child: Text(
-            item.status.name.toUpperCase(),
-            style: TextStyle(
-              color: statusColor,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        onTap: () {
-          // TODO: Navigate to item details
-        },
-      ),
-    );
   }
 }
