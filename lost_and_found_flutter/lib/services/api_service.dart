@@ -185,6 +185,10 @@ class ApiService {
   Future<ReportMatches> reportMatches(int reportId) =>
       client.admin.reportMatches(reportId);
 
+  /// The open loss reports that may be for item [itemId].
+  Future<List<ReportView>> itemReports(int itemId) =>
+      client.admin.itemReports(itemId);
+
   Future<void> releaseClaim(
     int claimId, {
     required bool possessionProof,

@@ -3,6 +3,7 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'match.dart';
+import 'match_notes.dart' show seekerKinds;
 import 'notify.dart';
 
 /// After [itemId] is published, flags every open loss report whose search
@@ -26,7 +27,11 @@ Future<List<int>> rematchNewItem(
     for (final r in await openReportsFor(session, model: model))
       if ((r.textVector != null || r.imageVector != null) &&
           wouldShow(
-            MatchQuery(text: r.textVector, image: r.imageVector),
+            MatchQuery(
+              text: r.textVector,
+              image: r.imageVector,
+              kinds: seekerKinds(r.text, r.fields),
+            ),
             candidate,
             pool,
           ))
@@ -45,6 +50,9 @@ Future<List<int>> rematchNewItem(
 Future<void> _tellSeeker(Session session, LossReport report) => tellStudent(
   session,
   report.userId,
+  kind: NoticeKind.newMatch,
+  // The report only: the notice never says which item.
+  reportId: report.id,
   subject: 'Something that might be yours was handed in',
   text:
       'An item that could match your lost-item report was just handed in. '

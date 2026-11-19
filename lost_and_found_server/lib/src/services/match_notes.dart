@@ -7,7 +7,7 @@ import 'challenge.dart';
 import 'loss_search.dart';
 
 /// Version of the rules below, shown with the notes.
-const matchNotesVersion = 'match-notes/2';
+const matchNotesVersion = 'match-notes/3';
 
 /// What a found item's record says, as match notes compare it: the shared
 /// canonical form plus every sealed detail, labelled as staff see them.
@@ -73,7 +73,8 @@ ItemRecord itemRecord({
 /// Sets what a seeker [said] against an item's [record], field by field,
 /// by word match. No model and no score: each note says whether the words
 /// agree, differ, or have nothing on record to compare with. Staff weigh
-/// them; nothing here filters, ranks or decides (I2, I4).
+/// them; the notes filter, rank and decide nothing (I2, I4). The search's
+/// kind check ([seekerKinds], [itemKinds]) uses the same kind words.
 ///
 /// A mark the photos don't show is "not on record", never "differs": it may
 /// be on a side nobody photographed.
@@ -106,7 +107,9 @@ List<MatchNote> compareFields(
           recorded.isEmpty
               ? note(MatchOutcome.notOnRecord)
               : note(
-                  recorded.any((c) => _sameKind(value, c))
+                  recorded.any(
+                        (c) => _sameKind(value, c) || _relatedKinds(value, c),
+                      )
                       ? MatchOutcome.agrees
                       : MatchOutcome.differs,
                   recorded.toSet().join(', '),
@@ -200,8 +203,8 @@ List<MatchNote> compareText(
   ItemRecord record, {
   Set<LossFieldType> skip = const {},
 }) {
-  var text = withoutOpening(words);
-  if (_words(text).isEmpty) return const [];
+  if (_words(withoutOpening(words)).isEmpty) return const [];
+  final (text, places) = _placesOut(withoutOpening(words));
   final item = record.canonical;
   final notes = <MatchNote>[];
   MatchNote Function(MatchOutcome, [String?]) noteOn(
@@ -216,19 +219,8 @@ List<MatchNote> compareText(
         onRecord: onRecord,
       );
 
-  // Where they lost it: "at the Marino gym", never "in the corner".
-  final places = [
-    for (final m in _where.allMatches(text))
-      if (m[1]!.trim() case final place
-          when place.isNotEmpty &&
-              !_notPlaces.contains(_stem(place.split(' ').first.toLowerCase())))
-        (m, place),
-  ];
-  for (final (m, _) in places.reversed) {
-    text = text.replaceRange(m.start, m.end, ' ');
-  }
   if (places.isNotEmpty && !skip.contains(LossFieldType.place)) {
-    final said = [for (final (_, p) in places) p].join('; ');
+    final said = places.join('; ');
     notes.add(
       _compareWords(
         said,
@@ -261,13 +253,7 @@ List<MatchNote> compareText(
   final details = record.details.isEmpty
       ? [...item.features, ...item.text, ...item.contents]
       : record.details;
-  // A maker's name is not a kind of item: "Hydro Flask", "Totes".
-  final tokens = _tokens(head).toSet();
-  final names = {
-    for (final b in [..._brands, ?item.brand?.toLowerCase()])
-      if (_tokens(b) case final t when t.isNotEmpty && t.every(tokens.contains))
-        ...t,
-  };
+  final names = _makerWords(head, brand: item.brand);
   final kinds = _kindsIn(head, names);
 
   if (!skip.contains(LossFieldType.category) && kinds.isNotEmpty) {
@@ -456,13 +442,151 @@ final _headEnd = RegExp(
 Set<String> _content(String piece) =>
     _words(piece).difference(_positionWords).difference(_filler);
 
+/// The kind families a seeker is sure they lost, for the search's kind
+/// check ([differentKind]): from the category they filled in, if they are
+/// sure of it, otherwise from what their own words call the item ("brown
+/// leather shoes, size 9"). Empty when they named no kind or are not sure
+/// of it, and then nothing is checked.
+Set<String> seekerKinds(String words, List<LossField> fields) {
+  final category = [
+    for (final f in fields)
+      if (f.field == LossFieldType.category && f.value.trim().isNotEmpty) f,
+  ];
+  if (category.isNotEmpty) {
+    return category.every((f) => f.sure)
+        ? kindFamilies([for (final f in category) f.value])
+        : const {};
+  }
+  final (text, _) = _placesOut(withoutOpening(words));
+  final head = text.split(_headEnd).first;
+  return _familiesOf(_namedKinds(head, _makerWords(head)));
+}
+
+/// The kind families of a found item, from the desk's category [tap] and
+/// what vision called it in its sealed [attributes]. Both count, so one
+/// wrong label cannot hide the item from its owner.
+Set<String> itemKinds({required String tap, String? attributes}) {
+  var vision = const <String>[];
+  if (attributes != null) {
+    try {
+      vision = VisionAttributes.fromModel(
+        jsonDecode(attributes) as Map<String, dynamic>,
+        frameCount: 0,
+      ).category;
+    } catch (_) {
+      // Attributes from before intake-vision v2: the tap alone.
+    }
+  }
+  return kindFamilies([tap, ...vision]);
+}
+
+/// The kind families [names] name. A vague name ("Other") names none.
+Set<String> kindFamilies(Iterable<String> names) => {
+  for (final n in names)
+    if (n.trim().isNotEmpty && !_vagueKinds.contains(n.trim().toLowerCase()))
+      ..._familiesOf(_namedKinds(n, const {})),
+};
+
+Set<String> _familiesOf(Iterable<String> kinds) => {
+  for (final k in kinds) ...(_kindFamilies[_kindOf(k)] ?? {_kindOf(k)}),
+};
+
+/// Two names of an item name related kinds: one is the broader kind of the
+/// other ("shoes" and "Clothing"), never two of one family ("duffel bag"
+/// and "backpack").
+bool _relatedKinds(String a, String b) {
+  final x = _kindsIn(a, const {}).map(_kindOf);
+  final y = _kindsIn(b, const {}).map(_kindOf);
+  return x.any((k) => y.any((v) => _related(k, v)));
+}
+
+/// Which families each kind is in, for the kind check. Kinds an owner
+/// could honestly mix up share a family: a duffel for a backpack, a thermos
+/// for a bottle, a raincoat for an umbrella, a bracelet for a watch, a
+/// lanyard for keys, an ID for the wallet it is in. A kind not listed is a
+/// family of its own. Change it only with bin/eval_match.dart and the
+/// owner kind test: no owner's item may fall to the check.
+const _kindFamilies = <String, Set<String>>{
+  'bag': {'bag'},
+  'backpack': {'bag'},
+  'duffel': {'bag'},
+  'tote': {'bag'},
+  'handbag': {'bag'},
+  'wallet': {'bag', 'documents'},
+  'electronics': {'electronics'},
+  'laptop': {'electronics'},
+  'phone': {'electronics'},
+  'tablet': {'electronics'},
+  'earbuds': {'electronics'},
+  'headphones': {'electronics'},
+  'camera': {'electronics'},
+  'charger': {'electronics'},
+  'calculator': {'electronics'},
+  'watch': {'electronics', 'jewelry'},
+  'jewelry': {'jewelry'},
+  'ring': {'jewelry'},
+  'necklace': {'jewelry'},
+  'bracelet': {'jewelry'},
+  'earring': {'jewelry'},
+  'clothing': {'clothing'},
+  'shoe': {'clothing'},
+  'jacket': {'clothing'},
+  'sweater': {'clothing'},
+  'shirt': {'clothing'},
+  'hat': {'clothing'},
+  'scarf': {'clothing'},
+  'gloves': {'clothing'},
+  'umbrella': {'clothing'},
+  'keys': {'keys'},
+  'lanyard': {'keys', 'documents'},
+  'documents': {'documents'},
+  'id': {'documents'},
+  'book': {'documents'},
+  'bottle': {'drinkware'},
+  'flask': {'drinkware'},
+  'cup': {'drinkware'},
+};
+
+/// [text] without the places it names ("at the Marino gym", never "in the
+/// corner"), and those places.
+(String, List<String>) _placesOut(String text) {
+  final places = [
+    for (final m in _where.allMatches(text))
+      if (m[1]!.trim() case final place
+          when place.isNotEmpty &&
+              !_notPlaces.contains(_stem(place.split(' ').first.toLowerCase())))
+        (m, place),
+  ];
+  var rest = text;
+  for (final (m, _) in places.reversed) {
+    rest = rest.replaceRange(m.start, m.end, ' ');
+  }
+  return (rest, [for (final (_, p) in places) p]);
+}
+
+/// The words of makers [head] names: a maker's name is not a kind of item
+/// ("Hydro Flask", "Totes"). [brand] is the record's own.
+Set<String> _makerWords(String head, {String? brand}) {
+  final tokens = _tokens(head).toSet();
+  return {
+    for (final b in [..._brands, ?brand?.toLowerCase()])
+      if (_tokens(b) case final t when t.isNotEmpty && t.every(tokens.contains))
+        ...t,
+  };
+}
+
+/// Every kind of item [text] names, as written, leaving out maker [names]:
+/// "laptop bag" names a laptop and a bag. The kind check takes them all,
+/// so it never drops an item for a word it took the wrong way.
+List<String> _namedKinds(String text, Set<String> names) => [
+  for (final w in _tokens(text))
+    if (!names.contains(w) && _kindWords.containsKey(_stem(w))) w,
+];
+
 /// The kinds of item [text] names, as written, leaving out maker [names]:
 /// the narrow ones when it names both ("duffel bag" is a duffel).
 List<String> _kindsIn(String text, Set<String> names) {
-  final named = [
-    for (final w in _tokens(text))
-      if (!names.contains(w) && _kindWords.containsKey(_stem(w))) w,
-  ];
+  final named = _namedKinds(text, names);
   final narrow = [
     for (final w in named)
       if (!_broader.containsValue(_kindOf(w))) w,

@@ -125,12 +125,13 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Photos (${_photos.length}/${widget.maxPhotos})',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+            Expanded(
+              child: Text(
+                'Photos (${_photos.length}/${widget.maxPhotos})',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             if (_photos.length < widget.maxPhotos)

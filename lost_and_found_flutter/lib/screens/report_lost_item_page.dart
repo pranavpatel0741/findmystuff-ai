@@ -7,6 +7,7 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../utils/dates.dart';
+import '../widgets/page_bar.dart';
 
 /// Describe what you lost. Your own words, then whatever details you
 /// remember, each marked sure or not sure. A detail you're not sure of
@@ -90,16 +91,11 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Report a lost item'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
-        ),
-      ),
+      appBar: const PageBar(title: Text('Report a lost item')),
       body: SingleChildScrollView(
-        padding: AppTheme.getResponsivePadding(
+        padding: AppTheme.pagePadding(
           context,
+          maxWidth: 720,
         ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space2XL),
         child: Center(
           child: ConstrainedBox(

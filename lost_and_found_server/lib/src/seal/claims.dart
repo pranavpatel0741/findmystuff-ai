@@ -250,6 +250,29 @@ extension ClaimStore on ScopedSession {
     return claim == null ? null : _own(claim);
   }
 
+  /// The items the caller claimed from their report [reportId] that are
+  /// still at a desk, so searching again shows each as their claim rather
+  /// than as a new match. Through the allow-list, like any claimant read of
+  /// an item.
+  Future<List<int>> ownClaimedItemIds(int reportId) async {
+    final claims = await Claim.db.find(
+      _session,
+      where: (t) => t.reportId.equals(reportId) & t.claimantId.equals(_me),
+    );
+    final ids = <int>[];
+    for (final itemId in {for (final c in claims) c.itemId}) {
+      final item = (await select('items', [
+        'id',
+        'status',
+      ], id: itemId)).firstOrNull;
+      final status = item == null ? null : ItemStatus.fromJson(item['status']);
+      if (status == ItemStatus.active || status == ItemStatus.claimed) {
+        ids.add(itemId);
+      }
+    }
+    return ids;
+  }
+
   Future<List<OwnClaim>> ownClaims() async {
     final claims = await Claim.db.find(
       _session,
@@ -1059,6 +1082,37 @@ Future<List<(Claim, int? deskId)>> pickupsToRemind(
       i.id!: i.deskId,
   };
   return [for (final c in due) (c, desks[c.itemId])];
+}
+
+/// Released claims whose item still waits at a desk past its date to be
+/// collected by, each with the desk holding its item. Server-internal, for
+/// the daily notice to that desk.
+Future<List<(Claim, int? deskId)>> overduePickups(
+  Session session, {
+  required DateTime now,
+}) async {
+  final due = await Claim.db.find(
+    session,
+    where: (t) =>
+        t.status.equals(ClaimStatus.released) &
+        t.pickupCode.notEquals(null) &
+        t.collectedAt.equals(null) &
+        (t.collectBy < now),
+  );
+  if (due.isEmpty) return const [];
+  final desks = {
+    for (final i in await Item.db.find(
+      session,
+      where: (t) =>
+          t.id.inSet(<int>{for (final c in due) c.itemId}) &
+          t.status.equals(ItemStatus.claimed),
+    ))
+      i.id!: i.deskId,
+  };
+  return [
+    for (final c in due)
+      if (desks.containsKey(c.itemId)) (c, desks[c.itemId]),
+  ];
 }
 
 /// Records that [claim]'s claimant was reminded, so they are reminded once.

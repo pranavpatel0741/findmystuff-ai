@@ -24,6 +24,7 @@ abstract class ResultSet
     this.cutoff,
     this.matchRule,
     this.skippedItemIds,
+    this.droppedByKind,
   });
 
   factory ResultSet({
@@ -35,6 +36,7 @@ abstract class ResultSet
     double? cutoff,
     String? matchRule,
     List<int>? skippedItemIds,
+    List<int>? droppedByKind,
   }) = _ResultSetImpl;
 
   factory ResultSet.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -56,6 +58,11 @@ abstract class ResultSet
           ? null
           : _i2.Protocol().deserialize<List<int>>(
               jsonSerialization['skippedItemIds'],
+            ),
+      droppedByKind: jsonSerialization['droppedByKind'] == null
+          ? null
+          : _i2.Protocol().deserialize<List<int>>(
+              jsonSerialization['droppedByKind'],
             ),
     );
   }
@@ -81,6 +88,8 @@ abstract class ResultSet
 
   List<int>? skippedItemIds;
 
+  List<int>? droppedByKind;
+
   @override
   _i1.Table<int?> get table => t;
 
@@ -96,6 +105,7 @@ abstract class ResultSet
     double? cutoff,
     String? matchRule,
     List<int>? skippedItemIds,
+    List<int>? droppedByKind,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -109,6 +119,7 @@ abstract class ResultSet
       if (cutoff != null) 'cutoff': cutoff,
       if (matchRule != null) 'matchRule': matchRule,
       if (skippedItemIds != null) 'skippedItemIds': skippedItemIds?.toJson(),
+      if (droppedByKind != null) 'droppedByKind': droppedByKind?.toJson(),
     };
   }
 
@@ -159,6 +170,7 @@ class _ResultSetImpl extends ResultSet {
     double? cutoff,
     String? matchRule,
     List<int>? skippedItemIds,
+    List<int>? droppedByKind,
   }) : super._(
          id: id,
          reportId: reportId,
@@ -168,6 +180,7 @@ class _ResultSetImpl extends ResultSet {
          cutoff: cutoff,
          matchRule: matchRule,
          skippedItemIds: skippedItemIds,
+         droppedByKind: droppedByKind,
        );
 
   /// Returns a shallow copy of this [ResultSet]
@@ -183,6 +196,7 @@ class _ResultSetImpl extends ResultSet {
     Object? cutoff = _Undefined,
     Object? matchRule = _Undefined,
     Object? skippedItemIds = _Undefined,
+    Object? droppedByKind = _Undefined,
   }) {
     return ResultSet(
       id: id is int? ? id : this.id,
@@ -197,6 +211,9 @@ class _ResultSetImpl extends ResultSet {
       skippedItemIds: skippedItemIds is List<int>?
           ? skippedItemIds
           : this.skippedItemIds?.map((e0) => e0).toList(),
+      droppedByKind: droppedByKind is List<int>?
+          ? droppedByKind
+          : this.droppedByKind?.map((e0) => e0).toList(),
     );
   }
 }
@@ -242,6 +259,12 @@ class ResultSetUpdateTable extends _i1.UpdateTable<ResultSetTable> {
         table.skippedItemIds,
         value,
       );
+
+  _i1.ColumnValue<List<int>, List<int>> droppedByKind(List<int>? value) =>
+      _i1.ColumnValue(
+        table.droppedByKind,
+        value,
+      );
 }
 
 class ResultSetTable extends _i1.Table<int?> {
@@ -275,6 +298,10 @@ class ResultSetTable extends _i1.Table<int?> {
       'skippedItemIds',
       this,
     );
+    droppedByKind = _i1.ColumnSerializable<List<int>>(
+      'droppedByKind',
+      this,
+    );
   }
 
   late final ResultSetUpdateTable updateTable;
@@ -293,6 +320,8 @@ class ResultSetTable extends _i1.Table<int?> {
 
   late final _i1.ColumnSerializable<List<int>> skippedItemIds;
 
+  late final _i1.ColumnSerializable<List<int>> droppedByKind;
+
   @override
   List<_i1.Column> get columns => [
     id,
@@ -303,6 +332,7 @@ class ResultSetTable extends _i1.Table<int?> {
     cutoff,
     matchRule,
     skippedItemIds,
+    droppedByKind,
   ];
 }
 

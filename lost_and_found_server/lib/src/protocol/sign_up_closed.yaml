@@ -1,0 +1,5 @@
+# Signing up or resetting a password is off: a hosted demo with ready-made
+# accounts and no email.
+exception: SignUpClosed
+fields:
+  reason: String

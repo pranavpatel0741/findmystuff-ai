@@ -107,6 +107,20 @@ class AppTheme {
     }
   }
 
+  /// Side padding for a signed-in page: the phone, tablet or desktop margin,
+  /// and on wide screens enough more to keep the content at most [maxWidth]
+  /// wide and centred, so a page never stretches across a desktop. Forms
+  /// read best at about 720, lists and the desk console at 1100.
+  static EdgeInsets pagePadding(
+    BuildContext context, {
+    double maxWidth = 1100,
+  }) {
+    final base = getResponsivePadding(context).left;
+    final width = MediaQuery.sizeOf(context).width;
+    final centred = (width - maxWidth) / 2;
+    return EdgeInsets.symmetric(horizontal: centred > base ? centred : base);
+  }
+
   /// Get max content width for responsive layout
   static double getMaxContentWidth(BuildContext context) {
     if (isDesktop(context)) return 1200.0;

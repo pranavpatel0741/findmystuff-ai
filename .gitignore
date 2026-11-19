@@ -29,3 +29,13 @@ doc/api/
 
 # macOS
 .DS_Store
+
+# Azure demo: desks, generated demo passwords (never committed)
+deploy/azure/demo.local.env*
+deploy/azure/demo-accounts.local.md
+
+# Screenshots that must not be published: Objectron photos (local testing
+# only), the unsorted archive, and screenshots showing personal accounts.
+docs/screenshots/raw-*/
+docs/screenshots/**/*OBJECTRON*
+docs/screenshots/**/user-reported-*

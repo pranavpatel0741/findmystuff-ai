@@ -11,6 +11,7 @@ import 'agents/grade/grade_agent.dart';
 import 'challenge.dart';
 import 'desks.dart';
 import 'match_notes.dart';
+import 'notices.dart';
 import 'notify.dart';
 import 'photo.dart';
 import 'photo_check_call.dart';
@@ -74,8 +75,23 @@ class Claims {
       required: selection.required,
       unverifiable: selection.unverifiable,
     );
+    final claimId = own.claim.id!;
+    await tellDesk(
+      _session,
+      await deskIdOf(_session, itemId),
+      kind: NoticeKind.claimOpened,
+      title: 'New claim on item #$itemId',
+      body: selection.unverifiable
+          ? 'Item #$itemId (${context.category}) has nothing to ask about, '
+                'so the claim waits for you to check it in person.'
+          : 'A student claimed item #$itemId (${context.category}) and is '
+                'answering its questions.',
+      claimId: claimId,
+      itemId: itemId,
+      dedupeKey: 'claim-opened:$claimId',
+    );
     return ChallengeView(
-      claimId: own.claim.id!,
+      claimId: claimId,
       questions: selection.questions,
       unverifiable: selection.unverifiable,
     );
@@ -148,6 +164,22 @@ class Claims {
       gradePrompt: GradeAgent.promptVersion,
       gradeSkills: skills,
       status: status,
+    );
+    final itemId = own.claim.itemId;
+    await tellDesk(
+      _session,
+      await deskIdOf(_session, itemId),
+      kind: NoticeKind.claimAnswered,
+      title: status == ClaimStatus.inReview
+          ? 'Claim #$claimId is ready for you'
+          : 'Claim #$claimId didn’t pass its questions',
+      body: status == ClaimStatus.inReview
+          ? 'The answers for item #$itemId are in. Check them and decide.'
+          : 'Item #$itemId stays listed. You can allow one more try, in '
+                'person.',
+      claimId: claimId,
+      itemId: itemId,
+      dedupeKey: 'claim-answered:$claimId',
     );
     return _view(
       OwnClaim(
@@ -523,6 +555,8 @@ class Claims {
       await tellStudent(
         _session,
         record.claim.claimantId,
+        kind: NoticeKind.claimApproved,
+        claimId: record.claim.id,
         subject: 'Approved: collect your item at ${desk?.name ?? 'the desk'}',
         text:
             'Your claim was approved. Collect it from $where by '
@@ -533,6 +567,8 @@ class Claims {
       await tellStudent(
         _session,
         record.claim.claimantId,
+        kind: NoticeKind.claimNotApproved,
+        claimId: record.claim.id,
         subject: 'Your claim wasn’t approved',
         text:
             'The desk couldn’t confirm the item is yours. If you think it '
@@ -556,6 +592,8 @@ class Claims {
     await tellStudent(
       _session,
       lapsed.claimantId,
+      kind: NoticeKind.backOnShelf,
+      claimId: lapsed.id,
       subject: 'Your item went back on the shelf',
       text:
           'It wasn’t collected by ${_day(lapsed.collectBy!)}, so '

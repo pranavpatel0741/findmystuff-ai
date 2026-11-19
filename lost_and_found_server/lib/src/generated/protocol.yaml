@@ -1,9 +1,9 @@
 emailIdp:
-  - login:
   - startRegistration:
+  - startPasswordReset:
+  - login:
   - verifyRegistrationCode:
   - finishRegistration:
-  - startPasswordReset:
   - verifyPasswordResetCode:
   - finishPasswordReset:
 jwtRefresh:
@@ -19,6 +19,7 @@ admin:
   - allowRetry:
   - openReports:
   - reportMatches:
+  - itemReports:
   - desks:
   - overview:
   - items:
@@ -61,6 +62,12 @@ intake:
   - submitFound:
 items:
   - getById:
+notices:
+  - mine:
+  - unreadCount:
+  - markRead:
+  - markAllRead:
+  - watch:
 searchAgent:
   - findItems:
   - searchAgain:

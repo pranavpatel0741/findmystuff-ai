@@ -10,6 +10,7 @@ import 'agents/intake_vision/intake_vision_agent.dart';
 import 'agents/embedder.dart';
 import 'blur_view.dart';
 import 'intake_check_call.dart';
+import 'notices.dart';
 import 'rematch.dart';
 
 /// The ingest pipeline that runs after a desk logs an item, so the desk
@@ -85,6 +86,16 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         'Intake pipeline gave up on item ${job.itemId}; it stays received '
         'until an admin looks at it: $why',
         level: LogLevel.error,
+      );
+      await tellDesk(
+        session,
+        await deskIdOf(session, job.itemId),
+        kind: NoticeKind.listingFailed,
+        title: 'Item #${job.itemId} couldn’t be listed',
+        body:
+            'Reading its photos failed, so seekers can’t find it yet. Open it '
+            'and choose Try listing it again.',
+        itemId: job.itemId,
       );
     }
   }
@@ -200,14 +211,34 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
       },
     );
 
-    // Tell seekers whose open reports this item could match.
+    // Tell seekers whose open reports this item could match, then the desk
+    // whether it has a match.
+    var matched = 0;
     try {
-      await rematchNewItem(session, job.itemId, model: embedder.model);
+      matched = (await rematchNewItem(
+        session,
+        job.itemId,
+        model: embedder.model,
+      )).length;
     } catch (e) {
       session.log(
         'Re-match after publishing item ${job.itemId} failed: $e',
         level: LogLevel.warning,
       );
     }
+    await tellDesk(
+      session,
+      await deskIdOf(session, job.itemId),
+      kind: NoticeKind.itemListed,
+      title: 'Item #${job.itemId} is listed',
+      body: matched == 0
+          ? 'No open report matches it yet. New reports are checked against '
+                'it, and you get a notice if one does.'
+          : 'It may match $matched open '
+                '${matched == 1 ? 'report' : 'reports'}. Open the item to see '
+                '${matched == 1 ? 'it' : 'them'}.',
+      itemId: job.itemId,
+      dedupeKey: 'listed:${job.itemId}',
+    );
   }
 }

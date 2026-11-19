@@ -18,11 +18,13 @@ abstract class LossReportResult implements _i1.SerializableModel {
   LossReportResult._({
     required this.reportId,
     required this.items,
+    this.yourClaims,
   });
 
   factory LossReportResult({
     required int reportId,
     required List<_i2.ItemSummary> items,
+    List<int>? yourClaims,
   }) = _LossReportResultImpl;
 
   factory LossReportResult.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -31,6 +33,11 @@ abstract class LossReportResult implements _i1.SerializableModel {
       items: _i3.Protocol().deserialize<List<_i2.ItemSummary>>(
         jsonSerialization['items'],
       ),
+      yourClaims: jsonSerialization['yourClaims'] == null
+          ? null
+          : _i3.Protocol().deserialize<List<int>>(
+              jsonSerialization['yourClaims'],
+            ),
     );
   }
 
@@ -38,12 +45,15 @@ abstract class LossReportResult implements _i1.SerializableModel {
 
   List<_i2.ItemSummary> items;
 
+  List<int>? yourClaims;
+
   /// Returns a shallow copy of this [LossReportResult]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
   LossReportResult copyWith({
     int? reportId,
     List<_i2.ItemSummary>? items,
+    List<int>? yourClaims,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -51,6 +61,7 @@ abstract class LossReportResult implements _i1.SerializableModel {
       '__className__': 'LossReportResult',
       'reportId': reportId,
       'items': items.toJson(valueToJson: (v) => v.toJson()),
+      if (yourClaims != null) 'yourClaims': yourClaims?.toJson(),
     };
   }
 
@@ -60,13 +71,17 @@ abstract class LossReportResult implements _i1.SerializableModel {
   }
 }
 
+class _Undefined {}
+
 class _LossReportResultImpl extends LossReportResult {
   _LossReportResultImpl({
     required int reportId,
     required List<_i2.ItemSummary> items,
+    List<int>? yourClaims,
   }) : super._(
          reportId: reportId,
          items: items,
+         yourClaims: yourClaims,
        );
 
   /// Returns a shallow copy of this [LossReportResult]
@@ -76,10 +91,14 @@ class _LossReportResultImpl extends LossReportResult {
   LossReportResult copyWith({
     int? reportId,
     List<_i2.ItemSummary>? items,
+    Object? yourClaims = _Undefined,
   }) {
     return LossReportResult(
       reportId: reportId ?? this.reportId,
       items: items ?? this.items.map((e0) => e0.copyWith()).toList(),
+      yourClaims: yourClaims is List<int>?
+          ? yourClaims
+          : this.yourClaims?.map((e0) => e0).toList(),
     );
   }
 }

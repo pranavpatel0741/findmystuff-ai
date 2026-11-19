@@ -527,6 +527,18 @@ extension Console on ScopedSession {
     return alerts;
   }
 
+  /// The loss reports item [itemId] flagged when it was listed, and when.
+  Future<Map<int, DateTime>> alertsOf(int itemId) async {
+    _requireAdmin('report_alert');
+    return {
+      for (final a in await ReportAlert.db.find(
+        _session,
+        where: (t) => t.itemId.equals(itemId),
+      ))
+        a.reportId: a.at,
+    };
+  }
+
   /// When this desk asked the owner of [reportId] about each item.
   Future<Map<int, DateTime>> invitesFor(int reportId) async {
     _requireAdmin('desk_invite');

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import 'search_results_page.dart';
+import '../widgets/page_bar.dart';
 
 /// The page for report [id], keyed by it: following a link to another
 /// report must load that one, not show the last one's results again.
@@ -39,16 +39,13 @@ class _ReportResultsPageState extends State<ReportResultsPage> {
       if (snapshot.hasData) return SearchResultsPage(result: snapshot.data!);
       final error = snapshot.error;
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Your report'),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.go('/my-reports'),
-          ),
+        appBar: const PageBar(
+          title: Text('Your report'),
+          parent: '/my-reports',
         ),
         body: Center(
           child: Padding(
-            padding: AppTheme.getResponsivePadding(context),
+            padding: AppTheme.pagePadding(context, maxWidth: 720),
             child: error == null
                 ? const CircularProgressIndicator()
                 : Text(

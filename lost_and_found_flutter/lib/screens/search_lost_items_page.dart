@@ -6,6 +6,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
+import '../widgets/page_bar.dart';
 
 /// Quick search: a few words, or a photo of one like it. There are no
 /// category, place or date filters on purpose: a misremembered detail
@@ -60,16 +61,11 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search found items'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/dashboard'),
-        ),
-      ),
+      appBar: const PageBar(title: Text('Search found items')),
       body: SingleChildScrollView(
-        padding: AppTheme.getResponsivePadding(
+        padding: AppTheme.pagePadding(
           context,
+          maxWidth: 720,
         ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
         child: Center(
           child: ConstrainedBox(
@@ -105,7 +101,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
                 ),
                 const SizedBox(height: AppTheme.spaceMD),
                 TextButton(
-                  onPressed: () => context.go('/report-lost'),
+                  onPressed: () => context.push('/report-lost'),
                   child: const Text('Describe it in more detail'),
                 ),
               ],

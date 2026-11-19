@@ -5,6 +5,7 @@ import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/seal/seal.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
+import 'package:lost_and_found_server/src/services/claims.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
 import 'package:lost_and_found_server/src/services/match.dart';
@@ -213,6 +214,65 @@ void main() {
         ],
       );
       expect(result.items.map((i) => i.id), contains(backpack));
+    });
+
+    test('a seeker sure of a kind is not shown another kind', () async {
+      // The words fit the wallet; the seeker is sure they lost shoes.
+      final result = await search.file(
+        seeker(),
+        text: 'brown Fossil, corner peeling on the front, Marino',
+        fields: [
+          LossField(field: LossFieldType.category, value: 'shoes', sure: true),
+          LossField(field: LossFieldType.colour, value: 'brown', sure: false),
+        ],
+      );
+      expect(result.items.map((i) => i.id), isNot(contains(wallet)));
+      final recorded = (await resultSets(result.reportId)).single;
+      expect(recorded.droppedByKind, contains(wallet));
+      expect(recorded.itemIds, isNot(contains(wallet)));
+      expect(recorded.matchRule, 'relative/3');
+
+      // Not sure it was shoes: the wallet shows.
+      final unsure = await search.file(
+        seeker(_other),
+        text: 'brown Fossil, corner peeling on the front, Marino',
+        fields: [
+          LossField(field: LossFieldType.category, value: 'shoes', sure: false),
+        ],
+      );
+      expect(unsure.items.map((i) => i.id), contains(wallet));
+    });
+
+    test('staff looking through the inventory get no kind check', () async {
+      // Staff judge every item: a desk searching "shoes" still sees the
+      // wallet that fits the rest of the words.
+      final closest = await search.closest(
+        as(_admin, {Scope.admin}).build(),
+        'brown leather shoes, Fossil, corner peeling on the front',
+        null,
+      );
+      expect(closest, contains(wallet));
+    });
+
+    test('what the seeker claimed shows as their claim', () async {
+      final report = await search.file(
+        seeker(),
+        text: 'brown Fossil wallet, corner peeling on the front',
+        fields: [],
+      );
+      expect(report.yourClaims, isNull);
+      await Claims(seeker()).open(report.reportId, wallet);
+
+      final again = await search.searchAgain(seeker(), report.reportId);
+      expect(again.yourClaims, [wallet]);
+      expect(again.items.map((i) => i.id), contains(wallet));
+      // Another seeker's search says nothing of it.
+      final other = await search.file(
+        seeker(_other),
+        text: 'brown Fossil wallet, corner peeling on the front',
+        fields: [],
+      );
+      expect(other.yourClaims, isNull);
     });
 
     test('every run is recorded, including when nothing is found', () async {

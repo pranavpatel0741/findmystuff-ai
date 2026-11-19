@@ -10,6 +10,7 @@ import '../config/theme.dart';
 import '../main.dart';
 import '../services/google_places_service.dart';
 import '../widgets/particle_network_bg.dart';
+import '../widgets/demo_sign_in_form.dart';
 
 class SignInScreen extends StatefulWidget {
   final Widget child;
@@ -450,52 +451,14 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ),
 
-          // 2. Back Button (Top Left)
-          Positioned(
-            top: 40,
-            left: 20,
-            child: SafeArea(
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () => context.go('/'),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.8),
-                      borderRadius: BorderRadius.circular(30),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10,
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.arrow_back,
-                          size: 18,
-                          color: AppTheme.primaryColor,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Back to Home',
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+          // 2. Back Button (Top Left). On a phone it scrolls with the
+          // page instead, so the logo never slides under it.
+          if (!mobile)
+            Positioned(
+              top: 40,
+              left: 20,
+              child: SafeArea(child: _backHome(context)),
             ),
-          ),
 
           // 3. Centered Content with Frosted Glass
           Center(
@@ -504,7 +467,7 @@ class _SignInScreenState extends State<SignInScreen> {
               padding: mobile
                   ? const EdgeInsets.fromLTRB(
                       AppTheme.spaceSM,
-                      96,
+                      AppTheme.spaceLG,
                       AppTheme.spaceSM,
                       0,
                     )
@@ -512,6 +475,16 @@ class _SignInScreenState extends State<SignInScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  if (mobile)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppTheme.spaceLG,
+                        ),
+                        child: _backHome(context),
+                      ),
+                    ),
                   // Logo with Glow
                   Container(
                     width: 140,
@@ -617,29 +590,53 @@ class _SignInScreenState extends State<SignInScreen> {
                                   ),
                                 ),
                               ),
-                              child: SignInWidget(
-                                client: client,
-                                // Without this a wrong password, an expired
-                                // code or a lockout fails silently.
-                                onError: (error) {
-                                  if (!mounted) return;
-                                  ScaffoldMessenger.of(context)
-                                    ..hideCurrentSnackBar()
-                                    ..showSnackBar(
-                                      SnackBar(content: Text('$error')),
-                                    );
-                                },
-                                onAuthenticated: () async {
-                                  final profile = await client.userProfile
-                                      .getMyProfile();
-                                  if (!mounted) return;
+                              child: appConfig.signUp
+                                  ? SignInWidget(
+                                      client: client,
+                                      // Without this a wrong password, an expired
+                                      // code or a lockout fails silently.
+                                      onError: (error) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(context)
+                                          ..hideCurrentSnackBar()
+                                          ..showSnackBar(
+                                            SnackBar(content: Text('$error')),
+                                          );
+                                      },
+                                      onAuthenticated: () async {
+                                        final profile = await client.userProfile
+                                            .getMyProfile();
+                                        if (!mounted) return;
 
-                                  if (profile == null) {
-                                    setState(() => _needsProfile = true);
-                                    return;
-                                  }
-                                },
-                              ),
+                                        if (profile == null) {
+                                          setState(() => _needsProfile = true);
+                                          return;
+                                        }
+                                      },
+                                    )
+                                  : DemoSignInForm(
+                                      client: client,
+                                      // Without this a wrong password, an expired
+                                      // code or a lockout fails silently.
+                                      onError: (error) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(context)
+                                          ..hideCurrentSnackBar()
+                                          ..showSnackBar(
+                                            SnackBar(content: Text('$error')),
+                                          );
+                                      },
+                                      onAuthenticated: () async {
+                                        final profile = await client.userProfile
+                                            .getMyProfile();
+                                        if (!mounted) return;
+
+                                        if (profile == null) {
+                                          setState(() => _needsProfile = true);
+                                          return;
+                                        }
+                                      },
+                                    ),
                             ),
                           ],
                         ),
@@ -657,3 +654,45 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 }
+
+/// Back to the landing page.
+Widget _backHome(BuildContext context) => MouseRegion(
+  cursor: SystemMouseCursors.click,
+  child: GestureDetector(
+    onTap: () => context.go('/'),
+    child: Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.8),
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.arrow_back,
+            size: 18,
+            color: AppTheme.primaryColor,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Back to Home',
+            style: GoogleFonts.inter(
+              fontWeight: FontWeight.w600,
+              color: AppTheme.primaryColor,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);

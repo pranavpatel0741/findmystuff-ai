@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../config/theme.dart';
 import '../widgets/photo_gallery.dart';
+import '../widgets/page_bar.dart';
 
 /// Item Detail Page - shows full details of a lost/found item
 class ItemDetailPage extends StatefulWidget {
@@ -68,17 +68,11 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Item Details'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: const PageBar(title: Text('Item details')),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: AppTheme.getResponsivePadding(context).copyWith(
+              padding: AppTheme.pagePadding(context, maxWidth: 900).copyWith(
                 top: AppTheme.spaceXL,
                 bottom: AppTheme.space2XL,
               ),

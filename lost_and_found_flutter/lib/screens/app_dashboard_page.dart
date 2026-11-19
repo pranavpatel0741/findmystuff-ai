@@ -6,6 +6,8 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../main.dart';
 import '../services/api_service.dart';
+import '../widgets/notice_bell.dart';
+import '../widgets/refresh_on_notice.dart';
 import '../utils/dates.dart';
 import '../widgets/ai_tag.dart';
 import '../widgets/claim_tracker.dart';
@@ -21,7 +23,11 @@ class AppDashboardPage extends StatefulWidget {
   State<AppDashboardPage> createState() => _AppDashboardPageState();
 }
 
-class _AppDashboardPageState extends State<AppDashboardPage> {
+class _AppDashboardPageState extends State<AppDashboardPage>
+    with RefreshOnNotice {
+  @override
+  void reloadForNotice() => setState(_load);
+
   int _selectedIndex = 0;
   late Future<List<ClaimView>> _claims;
   late Future<List<LossReport>> _reports;
@@ -71,10 +77,12 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           ),
         ),
         actions: [
+          const NoticeBell(),
           IconButton(
+            tooltip: 'Profile',
             icon: const Icon(Icons.person_outline),
             onPressed: () {
-              context.go('/profile');
+              context.push('/profile');
             },
           ),
           const SizedBox(width: AppTheme.spaceSM),
@@ -172,13 +180,13 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
         context.go('/dashboard');
         break;
       case 1:
-        context.go('/search');
+        context.push('/search');
         break;
       case 2:
-        context.go('/report-lost');
+        context.push('/report-lost');
         break;
       case 3:
-        context.go('/my-reports');
+        context.push('/my-reports');
         break;
     }
   }
@@ -189,7 +197,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
       onRefresh: () async => setState(_load),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: AppTheme.getResponsivePadding(
+        padding: AppTheme.pagePadding(
           context,
         ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space3XL),
         child: Column(
@@ -217,7 +225,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                         'Describe it once. We search every desk and keep '
                         'watching for it.',
                     color: AppTheme.primaryColor,
-                    onTap: () => context.go('/report-lost'),
+                    onTap: () => context.push('/report-lost'),
                   ),
                   _buildActionCard(
                     context,
@@ -225,7 +233,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                     title: 'Quick search',
                     description: 'A few words, or a photo of one like it',
                     color: AppTheme.secondaryColor,
-                    onTap: () => context.go('/search'),
+                    onTap: () => context.push('/search'),
                   ),
                 ];
                 if (box.maxWidth < 640) {
@@ -308,7 +316,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
         context,
         'Your claims',
         action: TextButton(
-          onPressed: () => context.go('/my-reports'),
+          onPressed: () => context.push('/my-reports'),
           child: const Text('View all'),
         ),
       ),
@@ -430,7 +438,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
         context,
         'Your reports',
         action: TextButton(
-          onPressed: () => context.go('/my-reports'),
+          onPressed: () => context.push('/my-reports'),
           child: const Text('View all'),
         ),
       ),
@@ -483,7 +491,7 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
                           'still watching',
                       ].join(' · '),
                     ),
-                    onTap: () => context.go('/my-reports'),
+                    onTap: () => context.push('/my-reports'),
                   ),
                 ),
             ],
