@@ -22,6 +22,6 @@ RUN apt-get update \
 COPY --from=build /agents_server /agents_server
 USER findmystuff
 
-# Listen on every interface at Cloud Run's PORT.
+# Listen on every interface, at the platform's PORT if it gives one.
 ENV AGENTS_HOST=0.0.0.0
 ENTRYPOINT ["/bin/sh", "-c", "export AGENTS_PORT=${PORT:-8095}; exec /agents_server"]

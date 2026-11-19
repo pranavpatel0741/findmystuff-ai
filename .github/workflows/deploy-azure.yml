@@ -1,0 +1,123 @@
+name: Deploy to Azure
+
+# Every merge to main is a release, with no downtime: images (API, assistants,
+# web app) are built and pushed, migrations run (additive only), then each
+# app's new revision takes over once its health checks pass; the old one
+# serves until then. Signs in
+# to Azure with GitHub's OIDC token: no password is stored here. Needs the
+# repository variables deploy/azure/setup.sh sets.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Registry
+        run: |
+          registry="$(az acr list -g "$RG" --query '[0].name' -o tsv)"
+          az acr login -n "$registry"
+          echo "REGISTRY=$(az acr show -n "$registry" --query loginServer -o tsv)" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+
+      # The web image writes config.json at start-up: the API and no
+      # sign-up, from the app's settings in apps.bicep.
+      - name: Web app build
+        working-directory: lost_and_found_flutter
+        run: |
+          flutter pub get
+          flutter build web --release --pwa-strategy=none
+
+      - name: Images
+        run: |
+          docker build -t "$REGISTRY/server:$TAG" lost_and_found_server
+          if docker run --rm --entrypoint sh "$REGISTRY/server:$TAG" -c \
+              'test -e /app/config/passwords.yaml'; then
+            echo "passwords.yaml is in the image" >&2
+            exit 1
+          fi
+          docker build -f findmystuff_agents/Dockerfile -t "$REGISTRY/agents:$TAG" .
+          docker build -t "$REGISTRY/web:$TAG" lost_and_found_flutter
+          docker push "$REGISTRY/server:$TAG"
+          docker push "$REGISTRY/agents:$TAG"
+          docker push "$REGISTRY/web:$TAG"
+
+      - name: Migrations
+        run: |
+          az deployment group create -g "$RG" -n "migrate-$TAG" \
+            -f deploy/azure/apps.bicep -p tag="$TAG" migrateOnly=true -o none
+          run="$(az containerapp job start -g "$RG" -n findmystuff-migrate --query name -o tsv)"
+          for i in $(seq 1 90); do
+            status="$(az containerapp job execution show -g "$RG" -n findmystuff-migrate \
+              --job-execution-name "$run" --query properties.status -o tsv)"
+            echo "migrations: $status"
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped|Degraded) exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "migrations took too long" >&2
+          exit 1
+
+      - name: Apps
+        run: |
+          az deployment group create -g "$RG" -n "apps-$TAG" \
+            -f deploy/azure/apps.bicep -p tag="$TAG" \
+            --query properties.outputs -o json > outputs.json
+          for key in apiUrl agentsUrl webUrl; do
+            echo "$(echo "$key" | tr '[:lower:]' '[:upper:]')=$(jq -r ".${key}.value" outputs.json)" >> "$GITHUB_ENV"
+          done
+
+      - name: The new revision serves
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS "$APIURL" >/dev/null && exit 0
+            sleep 5
+          done
+          echo "the API did not come up" >&2
+          exit 1
+
+      - name: Smoke test
+        run: |
+          curl -fsS "$APIURL" | head -c 80; echo
+          # The assistants sleep when unused: the first call wakes them.
+          for i in $(seq 1 24); do
+            curl -fsS "$AGENTSURL/health" && break
+            sleep 5
+          done
+          # The web app sleeps when unused too.
+          for i in $(seq 1 24); do
+            curl -fsS "$WEBURL" -o /dev/null && break
+            sleep 5
+          done
+          curl -fsS "$WEBURL/assets/assets/config.json"; echo
+          echo "API     $APIURL"
+          echo "App     $WEBURL"
+          echo "MCP     $AGENTSURL/mcp"

@@ -1,54 +1,48 @@
-# This is the configuration file for your production environment.
-# Typically, you will want to route the traffic through a load balancer
-# which adds SSL security through https. If you use Serverpod's standard
-# Terraform scripts to deploy your server, all you need to change in
-# this file is the examplepod.com domain name.
+# Configuration for production: Azure Container Apps (deploy/azure). Every
+# host below is a placeholder that the deploy replaces with environment
+# variables (SERVERPOD_API_SERVER_PUBLIC_HOST, SERVERPOD_DATABASE_HOST,
+# SERVERPOD_DATABASE_USER, SERVERPOD_REDIS_HOST, ...); passwords come from
+# SERVERPOD_PASSWORD_* and never live in this file.
 
 # Configuration for the main API server.
 apiServer:
   port: 8080
-  publicHost: api.examplepod.com
+  publicHost: api.findmystuff.example
   publicPort: 443
   publicScheme: https
   host: 0.0.0.0
 
-# Configuration for the Insights server.
+# Configuration for the Insights server. Not exposed outside the container.
 insightsServer:
   port: 8081
-  publicHost: insights.examplepod.com
+  publicHost: insights.findmystuff.example
   publicPort: 443
   publicScheme: https
   host: 0.0.0.0
 
-# Configuration for the web server.
+# Configuration for the web server. The app itself is served by Static Web
+# Apps; this only answers inside the container.
 webServer:
   port: 8082
-  publicHost: app.examplepod.com
+  publicHost: app.findmystuff.example
   publicPort: 443
   publicScheme: https
   host: 0.0.0.0
 
-# This is the database setup for your servers. The default for the Google Cloud
-# Engine Terraform configuration is to connect on a private IP address.
-# If you are connecting on a public IP (e.g. on AWS or Google Cloud Run), you
-# connect on the public IP of the database e.g. database.examplepod.com.
+# Azure Database for PostgreSQL, over TLS.
 database:
-  host: /cloudsql/lost-and-found-482321:us-central1:lost-and-found
+  host: findmystuff-db.postgres.database.azure.com
   port: 5432
-  name: lost-and-found
-  user: Dhrumil
-  isUnixSocket: true
-  requireSsl: false
-  #isUnixSocket: true # defaults to false
+  name: findmystuff
+  user: findmystuff
+  requireSsl: true
   #maxConnectionCount: 10 # Defaults to 10, a negative or null value removes the limit
 
-# This is the setup for Redis. The default for the Google Cloud Engine Terraform
-# configuration is to connect on a private IP address.
-# If you are connecting on a public IP (e.g. on AWS or Google Cloud Run), you
-# connect on the public IP of the database e.g. redis.examplepod.com.
+# Redis carries live inbox notices between servers, and caches. On Azure it
+# is the findmystuff-redis container app, reached inside the environment.
 redis:
-  enabled: false
-  host: redis.private-production.examplepod.com
+  enabled: true
+  host: findmystuff-redis
   port: 6379
   #user: # defaults to empty
   #requireSsl: true # defaults to false

@@ -80,7 +80,7 @@ enforces every rule. See [findmystuff_agents/README.md](findmystuff_agents/READM
 | `lost_and_found_flutter/` | The app (web, iOS, Android) |
 | `lost_and_found_client/` | Generated client the app and the adapters use |
 | `findmystuff_agents/` | MCP and A2A adapters |
-| `deploy/` | Google Cloud Run deployment |
+| `deploy/` | Azure deployment: Container Apps, PostgreSQL, Blob Storage, Key Vault (see deploy/README.md) |
 
 ## Run it locally
 
@@ -127,8 +127,9 @@ Each run is saved per skill and compared with the last.
 
 ## Deploy
 
-[deploy/README.md](deploy/README.md): one-time Google Cloud setup, then a
-manual GitHub workflow that builds, migrates and rolls out.
+[deploy/README.md](deploy/README.md): Azure, set up once by
+`deploy/azure/setup.sh`, then every merge to `main` is released with no
+downtime by the Deploy to Azure workflow (about $20 a month).
 
 ## Status
 

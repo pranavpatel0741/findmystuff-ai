@@ -1,141 +1,152 @@
-# Deploying FindMyStuff AI to Google Cloud Run
+# Deploying FindMyStuff AI to Azure
 
-One script, `deploy/cloud-run.sh`, does a full deploy: it builds the three
-images, applies database migrations as a one-off job, then rolls out the
-three services. The **Deploy to Cloud Run** GitHub workflow runs it by hand
-(Actions → Deploy to Cloud Run → Run workflow). The setup below is needed
-once per Google Cloud project.
+The hosted demo runs on Azure. It is set up once by `deploy/azure/setup.sh`.
+After that, every merge to `main` is a release: the **Deploy to Azure**
+workflow ships it with no downtime.
 
 ## What runs where
 
-| Service | Image | What it is |
-|---|---|---|
-| `findmystuff-api` | `lost_and_found_server` | The Serverpod API **and** the background jobs (photo analysis and listing, re-matching, retention). One always-on instance with CPU always allocated, so the jobs run between requests and run once. |
-| `findmystuff-web` | `lost_and_found_flutter` | The Flutter web app behind nginx. `API_URL` is written into the app's `config.json` at start-up, so one image works in any environment. |
-| `findmystuff-agents` | `findmystuff_agents` | MCP for staff assistants, A2A for students' campus agents. Holds no secrets. |
-| `findmystuff-migrate` (job) | `lost_and_found_server` | Applies pending migrations and exits; runs before every rollout. |
+| Piece | Azure service | Size | About a month |
+|---|---|---|---|
+| Web app (Flutter, behind nginx) | Container App `findmystuff-web` | sleeps when unused | ~$0–1 |
+| API (Serverpod): app calls, live inbox, background jobs | Container App `findmystuff-api` | 0.25 vCPU, 0.5 GiB, 1 replica | ~$14 |
+| Redis: live notices between servers, caches | Container App `findmystuff-redis`, internal only | 0.25 vCPU, 0.5 GiB | ~$6 |
+| Assistants (MCP for staff, A2A for students) | Container App `findmystuff-agents` | sleeps when unused | ~$0–1 |
+| Database migrations | Container Apps Job `findmystuff-migrate` | runs at each release | ~$0 |
+| Records | PostgreSQL Flexible Server B1ms, 32 GB, TLS only | daily backups, 7 days | $0 for 12 months on Azure for Students, then ~$16 |
+| Photos | Blob Storage: `public` (blurred), `private` (sharp) | 7-day soft delete | <$0.50 |
+| Images | Container Registry, Standard | | $0 for 12 months on Azure for Students |
+| Secrets | Key Vault, read by the apps' managed identity | | ~$0 |
+| Logs | Log Analytics, 30 days, 0.15 GB/day cap | | $0 (5 GB/month free) |
 
-All three services are public on HTTPS: the app and the API are used from
-browsers and phones, and the assistant endpoints check every caller's own
-token.
+That's about **$20 a month**, so roughly 5 months on a $100 credit. The demo
+can also be paused between uses (see below) for about $1 a month.
 
-## One-time setup
+**No email.** The demo's accounts are made ahead of time
+(`demoAccounts`), and sign-up and password reset are off (`signUpOpen` is
+`false`): both would email a code. Notices reach people through the in-app
+inbox only; `emailNotices` stays off.
 
-Replace the values in angle brackets.
+**Several users at once.** The server keeps no per-person state in memory:
+- records are in PostgreSQL;
+- live inbox events go through Redis;
+- daily caps are counted in the database.
 
-```bash
-PROJECT=<project-id>
-REGION=us-central1
-gcloud config set project $PROJECT
-gcloud services enable run.googleapis.com sqladmin.googleapis.com \
-  artifactregistry.googleapis.com secretmanager.googleapis.com \
-  iamcredentials.googleapis.com
-```
+So any replica can serve anyone. To scale out, run
+`deploy/azure/rollback.sh` with `apiReplicas=2` or `3`, or pass it to the
+workflow's deployment. The API then runs as `serverless`, and a
+`findmystuff-worker` (monolith, no ingress) runs the background jobs.
+Background jobs are claimed atomically from the database, and the retention
+schedule is taken under a database lock, so nothing runs twice.
 
-**Images.** `gcloud artifacts repositories create findmystuff --repository-format=docker --location=$REGION`
+## First-time setup (once)
 
-**Database.** A Cloud SQL for PostgreSQL 16 instance with automated backups
-on, a database `lost-and-found` and a user for the app. Its connection
-name (`<project>:<region>:<instance>`) is `CLOUDSQL_CONN`. The server
-connects through the Cloud SQL socket as set in
-`lost_and_found_server/config/production.yaml`; set the `DB_USER` variable
-if your user differs from the one there.
+1. Install the tools and sign in. Azure for Students needs no card:
+   ```bash
+   brew install azure-cli
+   ```
+   ```bash
+   az login
+   ```
+   ```bash
+   gh auth login
+   ```
+2. Run the setup from the repository root. Add your own staff email if you
+   want one:
+   ```bash
+   EXTRA_STAFF=you@northeastern.edu deploy/azure/setup.sh
+   ```
+   It does the following:
+   - refuses any subscription that isn't Azure for Students (a university
+     or company one would be billed for real money); set `AZ_SUBSCRIPTION`
+     to pick yours;
+   - checks the regions your subscription allows. Azure for Students allows
+     only a few (here: Norway East, Belgium Central, Canada Central, West US,
+     North Central US). The default is North Central US;
+   - creates everything in `deploy/azure/core.bicep`;
+   - generates the secrets and stores them in Key Vault, never printing
+     them; the Gemini key comes from `lost_and_found_server/config/passwords.yaml`;
+   - writes the demo accounts and their passwords to
+     `deploy/azure/demo-accounts.local.md`, which is not committed;
+   - copies the Redis image into the registry;
+   - sets the four GitHub repository variables the workflow signs in with.
+3. Start the first release: **Actions → Deploy to Azure → Run workflow**.
+   Or:
+   ```bash
+   gh workflow run deploy-azure.yml
+   ```
+   The run ends by printing the app, API and MCP addresses.
 
-**Runtime service account** (what the services and the job run as):
+## Releases, with zero downtime
 
-```bash
-gcloud iam service-accounts create findmystuff-run
-RUN_SA=findmystuff-run@$PROJECT.iam.gserviceaccount.com
-for role in roles/cloudsql.client roles/secretmanager.secretAccessor; do
-  gcloud projects add-iam-policy-binding $PROJECT --member serviceAccount:$RUN_SA --role $role
-done
-```
+`.github/workflows/deploy-azure.yml`, on every push to `main`:
 
-**Deployer** (GitHub Actions through Workload Identity Federation): a
-service account with `roles/run.admin`, `roles/artifactregistry.writer`, and
-`roles/iam.serviceAccountUser` on the runtime account, plus a workload
-identity pool and provider trusting this repository.
+1. **Sign in.** It signs in to Azure with GitHub's OIDC token: a federated
+   credential on the `findmystuff-deploy` identity, with no stored password.
+2. **Images.** It builds the server and assistant images tagged with the
+   commit and pushes them to the registry, failing if `passwords.yaml` is in
+   the image.
+3. **Migrations.** It runs the migrations job and waits for it. **Migrations
+   must be additive**: add tables and columns, and drop old ones only in a
+   later release. The running revision keeps working against the new
+   schema.
+4. **Apps.** It updates the apps to the new images. Each app runs one
+   revision at a time, and a new revision gets traffic only after its
+   startup and readiness checks pass (`GET /` answers 200 only when the
+   database is reachable). Until then the old revision serves everyone.
+   Open inbox connections move over by reconnecting within seconds.
+5. **Web app.** The Flutter build goes into the nginx image, which writes
+   `config.json` at start-up with the API address and `signUp: false`. Its
+   nginx config keeps browsers from caching an old build.
+6. **Smoke test.** It checks the API, the assistants' `/health` and the
+   web page.
 
-**Secrets** (Secret Manager). Create each one with
-`printf '%s' "<value>" | gcloud secrets create <name> --data-file=-`:
+## Operating it
 
-| Secret | Server setting | Value |
-|---|---|---|
-| `sp-db-password` | `database` | The database user's password |
-| `sp-service-secret` | `serviceSecret` | `openssl rand -base64 32` |
-| `sp-email-pepper` | `emailSecretHashPepper` | `openssl rand -base64 32` |
-| `sp-jwt-private` | `jwtHmacSha512PrivateKey` | `openssl rand -base64 64` |
-| `sp-jwt-pepper` | `jwtRefreshTokenHashPepper` | `openssl rand -base64 32` |
-| `sp-agent-token-pepper` | `serverSideSessionKeyHashPepper` | `openssl rand -base64 32` (turns on assistant access) |
-| `sp-gemini-api-key` | `geminiApiKey` | A Gemini API key with billing |
-| `sp-admin-emails` | `adminEmails` | Staff emails, comma separated |
-| `sp-desks` | `desks` | Each desk and its staff, e.g. `Marino Center front desk = a@uni.edu, b@uni.edu; Snell Library desk = c@uni.edu`. Staff log items at their desk and act only on the items it holds. |
-| `sp-google-maps-key` | `googleMapsApiKey` | For address autocomplete in profiles |
+- **Roll back:**
+  ```bash
+  deploy/azure/rollback.sh <git commit>
+  ```
+  This runs that release's images again. Nothing is migrated back.
+- **Pause** between demos:
+  ```bash
+  deploy/azure/pause.sh
+  ```
+  **Resume** before the next one:
+  ```bash
+  deploy/azure/resume.sh
+  ```
+  A paused database starts by itself after 7 days, which Azure requires.
+- **Backups:** PostgreSQL keeps daily backups for 7 days. Restoring to a
+  point in time makes a new server: Portal → the database → Restore. Point
+  the apps at it by changing the host in `apps.bicep`, or rename the
+  servers. Deleted photos stay recoverable for 7 days (Blob soft delete).
+- **Logs:** Portal → `findmystuff-logs` → Logs, or:
+  ```bash
+  az containerapp logs show -g findmystuff -n findmystuff-api --follow
+  ```
+- **Costs:** budget alerts may not work on Azure for Students. Check
+  Portal → Cost Management → Cost analysis on day 1, day 3, then weekly,
+  and look for unexpected meters.
+- **Remove everything:**
+  ```bash
+  az group delete -n findmystuff
+  ```
 
-Optional, for email (verification codes, "new possible match" alerts): the
-`sp-smtp-host`, `-port`, `-username`, `-password`, `-from`, `-ssl` and
-`-allow-insecure` secrets, then set the `SMTP_SECRETS` variable to `1`.
-Optional server settings without secrets: `geminiVisionModel`,
-`geminiGradeModel`, `geminiEmbeddingModel`, `geminiVisionResolution`,
-`geminiVisionThinking` and `agentShareSealedDetail` can be added as
-`SERVERPOD_PASSWORD_<name>` environment variables (what the Gemini ones
-cost: `lost_and_found_server/eval/README.md`).
+## Data and privacy notes
 
-Changing a hash pepper invalidates what it protects: sign-ins for the JWT
-pepper, assistant tokens for `sp-agent-token-pepper`.
+- **Sharp photos** live in the `private` container. Only the server's
+  identity can read them, and only the desk holding an item gets them
+  (I5). The storage account allows no account keys.
+- **Blurred photos** live in the `public` container, which is public by
+  design, the same as on the search page.
+- **The database** accepts connections from Azure services only, over TLS,
+  with a 28-character password kept in Key Vault.
+- **Demo photos:** the Objectron photos used in local testing (demo items
+  #12–#26) are licensed for local testing only. Never upload them to the
+  hosted demo; log real items with your own photos.
 
-**GitHub repository variables** (Settings → Secrets and variables →
-Actions → Variables), and an environment named `production` (add required
-reviewers there to approve each deploy):
+## Running locally
 
-| Variable | Example |
-|---|---|
-| `GCP_PROJECT_ID` | `findmystuff-prod` |
-| `GCP_REGION` | `us-central1` |
-| `ARTIFACT_REPO` | `findmystuff` |
-| `CLOUDSQL_CONN` | `findmystuff-prod:us-central1:findmystuff` |
-| `RUNTIME_SA_EMAIL` | `findmystuff-run@findmystuff-prod.iam.gserviceaccount.com` |
-| `WIF_PROVIDER` | `projects/123/locations/global/workloadIdentityPools/github/providers/github` |
-| `WIF_SERVICE_ACCOUNT` | the deployer service account |
-| `CLOUD_RUN_API_SERVICE` | optional, default `findmystuff-api` |
-| `API_PUBLIC_HOST`, `WEB_PUBLIC_URL`, `AGENTS_PUBLIC_URL` | optional, for custom domains; otherwise the Cloud Run URLs are used |
-| `DB_USER`, `SMTP_SECRETS` | optional, see above |
-
-## Deploy
-
-Run the workflow. It prints the four addresses at the end:
-
-```
-API     https://findmystuff-api-….run.app
-App     https://findmystuff-web-….run.app
-MCP     https://findmystuff-agents-….run.app/mcp
-A2A     https://findmystuff-agents-….run.app/.well-known/agent-card.json
-```
-
-Then check, in this order:
-
-1. `curl <API>/` answers (Serverpod's health route).
-2. Sign up in the app with an email on `sp-admin-emails` and `sp-desks`;
-   the staff console appears, showing your desk.
-3. Log a found item with photos from the staff console; within a minute it
-   is listed with a
-   blurred photo (the background job ran). If it stays "not yet listed",
-   check the API logs for Gemini errors, and run
-   `GEMINI_API_KEY=… dart run bin/check_gemini.dart` locally.
-4. `curl <A2A card URL>` returns the agent card.
-
-## Rolling back
-
-Each deploy is a new Cloud Run revision:
-`gcloud run services update-traffic findmystuff-api --to-revisions <previous>=100`
-(likewise for the web and agents services). Migrations only move forward,
-so restore from the Cloud SQL backup if a migration itself must be undone;
-every migration so far only adds tables and columns.
-
-## Growing past one instance
-
-The API runs as one instance because the background jobs run inside it.
-To scale the API out, run it with `SERVERPOD_SERVER_ROLE=serverless` and as
-many instances as needed, and run the same image as a Cloud Run job with
-`SERVERPOD_SERVER_ROLE=maintenance` every minute from Cloud Scheduler to
-process the background jobs.
+See the repository README. Locally, photos stay in the database, Redis runs
+in `docker compose`, and sign-up is open (codes are logged in development).
