@@ -159,7 +159,7 @@ resource githubMain 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedI
 }
 
 var roles = {
-  acrPull: '7f951dda-4ed3-4ba8-a8c4-2bcd5a7a1d35'
+  acrPull: '7f951dda-4ed3-4680-a7ca-43fe172d538d'
   acrPush: '8311e382-0749-4cb8-b61a-304f252e45ec'
   blobContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
   secretsUser: '4633458b-17de-408a-b874-0445c86b69e6'

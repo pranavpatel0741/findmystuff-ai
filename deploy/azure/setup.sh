@@ -67,6 +67,8 @@ random() { openssl rand -base64 48 | tr -d '/+=\n' | head -c "$1"; }
 # The database password: kept from an earlier run, otherwise new.
 vault="$(az keyvault list -g "$RG" --query "[0].name" -o tsv 2>/dev/null || true)"
 db_file="$(mktemp)"
+params=""
+trap 'rm -f "$db_file" "$params"' EXIT
 if [[ -n "$vault" ]] && az keyvault secret show --vault-name "$vault" -n db-password \
     --query value -o tsv 2>/dev/null | tr -d '\n' >"$db_file" && [[ -s "$db_file" ]]; then
   echo "    Keeping the database password in Key Vault"
