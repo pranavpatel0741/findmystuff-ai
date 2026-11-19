@@ -11,6 +11,9 @@ fields:
   claimsInReview: int
   claimsNotVerified: int
   claimsReleased: int
+  # Released items still at the desk, and those past their collect-by date.
+  readyForPickup: int
+  pickupOverdue: int
   claimsRejected: int
   openReports: int
   reportsWithNewMatches: int

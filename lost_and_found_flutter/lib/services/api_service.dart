@@ -145,11 +145,29 @@ class ApiService {
   Future<ChallengeView> myChallenge(int claimId) =>
       client.claim.myChallenge(claimId);
 
+  /// Every lost-and-found desk, where it is and when it is open. Anyone
+  /// may ask, signed in or not; fetched once.
+  Future<List<DeskInfo>> deskList() =>
+      _deskList ??= client.desks.list().catchError((Object e) {
+        _deskList = null;
+        throw e;
+      });
+  Future<List<DeskInfo>>? _deskList;
+
+  /// The desk called [name], if it is listed.
+  Future<DeskInfo?> desk(String? name) async {
+    if (name == null) return null;
+    try {
+      return (await deskList()).where((d) => d.name == name).firstOrNull;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ---- Staff (admin scope only) ----
 
-  /// Claims on items at the caller's desk, or every desk with [allDesks].
-  Future<List<ClaimQueueEntry>> claimQueue({bool allDesks = false}) =>
-      client.admin.claimQueue(allDesks: allDesks);
+  /// Claims on items at the caller's desk.
+  Future<List<ClaimQueueEntry>> claimQueue() => client.admin.claimQueue();
 
   /// The desks staff can pick from, and the caller's own.
   Future<StaffDesks> desks() => client.admin.desks();
@@ -182,16 +200,75 @@ class ApiService {
 
   Future<void> allowRetry(int claimId) => client.admin.allowRetry(claimId);
 
-  Future<AdminOverview> adminOverview({bool allDesks = false}) =>
-      client.admin.overview(allDesks: allDesks);
+  /// The item waiting for the pickup code someone shows at the counter.
+  Future<PickupView?> pickup(String code) => client.admin.pickup(code);
 
-  /// [filter]: "received", "flagged", "disposal", or "all".
-  Future<List<AdminItemView>> adminItems(
-    String filter, {
-    bool allDesks = false,
-  }) => client.admin.items(filter, allDesks: allDesks);
+  /// Hands over the item waiting for [code].
+  Future<PickupView> handOver(String code) => client.admin.handOver(code);
+
+  /// Counts for the caller's desk.
+  Future<AdminOverview> adminOverview() => client.admin.overview();
+
+  /// Items at the caller's desk. [filter]: "received", "check",
+  /// "flagged", "disposal", or "all".
+  Future<List<AdminItemView>> adminItems(String filter) =>
+      client.admin.items(filter);
 
   Future<AdminItemView> adminItem(int itemId) => client.admin.item(itemId);
+
+  /// Asks the owner of a loss report to come to the desk about an item it
+  /// was shown and this desk holds.
+  Future<ReportMatches> inviteToDesk(int reportId, int itemId) =>
+      client.admin.inviteToDesk(reportId, itemId);
+
+  /// What someone at the counter said about an item, set against the
+  /// desk's record.
+  Future<List<MatchNote>> checkDescription(int itemId, String text) =>
+      client.admin.checkDescription(itemId, text);
+
+  /// Hands an item to its owner at the counter, signed by the staff member.
+  Future<AdminItemView> returnInPerson(
+    int itemId, {
+    required String ownerName,
+    String? ownerContact,
+    required String described,
+    required bool idChecked,
+  }) => client.admin.returnInPerson(
+    itemId,
+    ownerName: ownerName,
+    ownerContact: ownerContact,
+    described: described,
+    idChecked: idChecked,
+  );
+
+  /// Puts an item nobody collected by its date back on the shelf.
+  Future<void> putBackOnShelf(int claimId) =>
+      client.admin.putBackOnShelf(claimId);
+
+  /// Desks that think they may have the signed-in student's item.
+  Future<List<DeskInviteView>> deskInvites() => client.claim.deskInvites();
+
+  /// Searches every desk's inventory by words, then by AI for the words or
+  /// a photo of one like it.
+  Future<InventorySearch> searchInventory(String text, {XFile? photo}) async =>
+      client.admin.searchInventory(
+        text,
+        photo: photo == null
+            ? null
+            : (await _convertPhotosToBase64([photo])).firstOrNull,
+      );
+
+  /// The sharp photos of an item, for the desk holding it.
+  Future<ItemPhotos> itemPhotos(int itemId) => client.admin.itemPhotos(itemId);
+
+  /// What a claimant sent with their claim: their own photo and their loss
+  /// report's photo. For the desk holding the item.
+  Future<ClaimPhotos> claimPhotos(int claimId) =>
+      client.admin.claimPhotos(claimId);
+
+  /// The photo on a loss report, for a desk it was shown an item from.
+  Future<String?> reportPhoto(int reportId) =>
+      client.admin.reportPhoto(reportId);
 
   Future<AdminItemView> setBin(int itemId, String? bin) =>
       client.admin.setBin(itemId, bin);

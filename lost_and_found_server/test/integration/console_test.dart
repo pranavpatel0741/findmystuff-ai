@@ -2,11 +2,12 @@ import 'dart:convert';
 
 import 'package:image/image.dart' as img;
 import 'package:lost_and_found_server/src/generated/protocol.dart';
-import 'package:lost_and_found_server/src/seal/seal.dart';
+import 'package:lost_and_found_server/src/seal/seal.dart' hide Console;
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/grade/grade_agent.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/claims.dart';
+import 'package:lost_and_found_server/src/services/console.dart';
 import 'package:lost_and_found_server/src/services/export.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
@@ -23,6 +24,7 @@ import 'test_tools/serverpod_test_tools.dart';
 const _finder = '20000000-0000-4000-8000-000000000001';
 const _seeker = '20000000-0000-4000-8000-000000000002';
 const _admin = '20000000-0000-4000-8000-000000000003';
+const _snellStaff = '20000000-0000-4000-8000-000000000004';
 
 class _Json implements JsonModel {
   _Json(this.reply);
@@ -150,6 +152,61 @@ void main() {
         );
         expect(again.items.map((i) => i.id), contains(item));
         expect((await report(filed.reportId)).alertedAt, isNull);
+      });
+
+      test('the desk that lists it sees who may be looking for it, and can '
+          'ask them in', () async {
+        await joinDesk(server(), _snellStaff, snell);
+        Console desk(String user) => Console(as(user, {Scope.admin}).build());
+        final filed = await search.file(
+          as(_seeker).build(),
+          text: _description,
+          fields: [],
+        );
+        Set<int> reportsAt(List<ReportView> r) => {
+          for (final v in r) v.reportId,
+        };
+        expect(
+          reportsAt(await desk(_admin).openReports()),
+          isNot(contains(filed.reportId)),
+        );
+
+        final item = await handInAndPublish();
+
+        // Before the seeker has searched again.
+        expect(
+          reportsAt(await desk(_admin).openReports()),
+          contains(filed.reportId),
+        );
+        expect((await desk(_admin).overview()).reportsWithNewMatches, 1);
+        expect(
+          reportsAt(await desk(_snellStaff).openReports()),
+          isNot(contains(filed.reportId)),
+        );
+        final matches = await desk(_admin).reportMatches(filed.reportId);
+        final listed = matches.items.single;
+        expect(listed.itemId, item);
+        expect(listed.newSinceSearch, isTrue);
+        expect(listed.atMyDesk, isTrue);
+        expect(listed.notes, isNotEmpty);
+
+        await desk(_admin).invite(filed.reportId, item);
+        final invite = (await Claims(as(_seeker).build()).invites()).single;
+        expect(invite.item.id, item);
+
+        // Searching again shows it, and it can be claimed.
+        final again = await search.searchAgain(
+          as(_seeker).build(),
+          filed.reportId,
+        );
+        expect(again.items.map((i) => i.id), contains(item));
+        expect(
+          (await desk(
+            _admin,
+          ).reportMatches(filed.reportId)).items.single.newSinceSearch,
+          isFalse,
+        );
+        await Claims(as(_seeker).build()).open(filed.reportId, item);
       });
 
       test('with many items listed, only an item the search would show '
@@ -770,6 +827,98 @@ void main() {
             where: (t) => t.itemId.equals(item),
           ),
           0,
+        );
+      });
+    });
+
+    group('inventory search', () {
+      Console desk(String user) => Console(as(user, {Scope.admin}).build());
+      Set<int> ids(InventorySearch r) => {for (final v in r.items) v.id};
+      Set<int> byWords(InventorySearch r) => {
+        for (final v in r.items)
+          if (!r.byAi.contains(v.id)) v.id,
+      };
+      final ai = LossSearch(HashingEmbedder());
+
+      test('finds what is written down, at every desk, without AI', () async {
+        await joinDesk(server(), _snellStaff, snell);
+        final item = await handInAndPublish();
+        final keys = await endpoints.intake.submitFound(
+          as(_finder, {Scope.admin}),
+          photos: [_photo, _photo, _photo],
+          category: 'Keys',
+          flags: [],
+          location: 'Cafe',
+        );
+
+        // No Gemini in tests: the words still search, and staff are told.
+        final found = await desk(_admin).inventory('Backpacks');
+        expect(ids(found), {item});
+        expect(found.note, contains('word matches only'));
+        expect(ids(await desk(_admin).inventory('keys')), {keys});
+        expect(ids(await desk(_admin).inventory('#$item')), {item});
+        expect(ids(await desk(_admin).inventory('wallet')), isEmpty);
+
+        // The desk holding it searches its whole record.
+        final mine = await desk(_admin).inventory('north face sticker');
+        expect(ids(mine), {item});
+        expect(mine.items.single.seesDetails, isTrue);
+
+        // Another desk finds it by what any desk sees, and learns only
+        // where it is.
+        final theirs = (await desk(
+          _snellStaff,
+        ).inventory('navy backpack')).items.single;
+        expect(theirs.id, item);
+        expect(theirs.heldAt, marino);
+        expect(theirs.colour, 'navy');
+        expect(theirs.seesDetails, isFalse);
+        expect(theirs.features, isEmpty);
+        expect(
+          ids(await desk(_snellStaff).inventory('north face sticker')),
+          isEmpty,
+          reason: 'its brand and sticker are sealed at Marino',
+        );
+      });
+
+      test('the AI finds what the words miss, from words or a photo', () async {
+        final item = await handInAndPublish();
+        final words =
+            await desk(
+              _admin,
+            ).inventory(
+              'navy North Face rucksack, faded concert sticker',
+              search: ai,
+            );
+        expect(byWords(words), isEmpty, reason: 'nothing says rucksack');
+        expect(words.byAi, [item]);
+        expect(words.note, isNull);
+
+        final photo = await desk(
+          _admin,
+        ).inventory('', photo: base64Decode(_photo), search: ai);
+        expect(photo.byAi, [item]);
+
+        // Found by both: listed once, as a word match.
+        final both = await desk(_admin).inventory('navy backpack', search: ai);
+        expect(both.items.map((v) => v.id), [item]);
+        expect(both.byAi, isEmpty);
+      });
+
+      test('only holds what is still at a desk', () async {
+        final item = await handInAndPublish();
+        final row = (await Item.db.findById(server(), item))!;
+        await Item.db.updateRow(
+          server(),
+          row.copyWith(status: ItemStatus.disposed),
+        );
+        expect(ids(await desk(_admin).inventory('backpack')), isEmpty);
+      });
+
+      test('is staff-only', () async {
+        await expectLater(
+          endpoints.admin.searchInventory(as(_seeker), 'backpack'),
+          throwsA(isA<ServerpodInsufficientAccessException>()),
         );
       });
     });

@@ -1,0 +1,7 @@
+# A desk as anyone may see it, signed in or not: where to hand something in
+# and where to collect it.
+class: DeskInfo
+fields:
+  name: String
+  location: String?
+  hours: String?

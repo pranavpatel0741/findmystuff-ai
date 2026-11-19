@@ -1,0 +1,10 @@
+# What a desk's inventory search found: items with every word typed, then
+# the AI's closest to the words or photo, for staff to check. Items at
+# other desks show only where they are, as everywhere in the console.
+class: InventorySearch
+fields:
+  items: List<AdminItemView>
+  # Of [items], the ones only the AI search found.
+  byAi: List<int>
+  # Why the AI search did not run, if it did not.
+  note: String?

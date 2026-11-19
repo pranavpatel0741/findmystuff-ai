@@ -1,0 +1,8 @@
+# What a claimant sent with their claim that staff look at themselves: their
+# own photo of the item and the photo on their loss report. JPEG, base64,
+# for the desk holding the item only; null where there is none or it was
+# deleted under retention.
+class: ClaimPhotos
+fields:
+  claimant: String?
+  report: String?

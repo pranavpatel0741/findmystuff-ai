@@ -7,6 +7,7 @@ import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
+import 'package:lost_and_found_server/src/services/match.dart';
 import 'package:lost_and_found_server/src/services/reembed.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:lost_and_found_server/src/services/agent_access.dart';
@@ -305,10 +306,10 @@ void main() {
           fields: backpackReport,
         );
         final set = (await resultSets(result.reportId)).single;
-        expect(set.matchRule, 'relative/1');
+        expect(set.matchRule, matchRule);
         expect(set.scores, hasLength(set.itemIds.length));
         expect(set.scores!.every((s) => s >= set.cutoff!), isTrue);
-        expect(set.cutoff, greaterThanOrEqualTo(0.45));
+        expect(set.cutoff, greaterThanOrEqualTo(relevanceFloor));
 
         final wire = '${result.toJsonForProtocol()}';
         for (final hidden in ['score', 'cutoff', '${set.cutoff}']) {

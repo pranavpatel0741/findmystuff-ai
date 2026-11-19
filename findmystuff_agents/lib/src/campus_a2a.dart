@@ -272,27 +272,33 @@ class CampusA2a {
     });
   }
 
-  Map<String, dynamic> _reports(List<AgentReportView> reports, _Reply reply) =>
-      reply.message(
-        reports.isEmpty
-            ? 'No loss reports yet.'
-            : '${reports.length} loss report${reports.length == 1 ? '' : 's'}'
-                  '${reports.any((r) => r.newMatches) ? '; some have new '
-                            'possible matches: search them again' : ''}.',
-        {
-          'reports': [
-            for (final r in reports)
-              {
-                'reportId': r.reportId,
-                'text': r.text,
-                'filedAt': r.filedAt.toUtc().toIso8601String(),
-                'state': r.state.name,
-                'newMatches': r.newMatches,
-                'openInApp': '$appUrl#/reports/${r.reportId}',
-              },
-          ],
-        },
-      );
+  Map<String, dynamic> _reports(List<AgentReportView> reports, _Reply reply) {
+    // Desks that think they have the item and asked the student in.
+    final askedIn = {for (final r in reports) ?r.askedInBy};
+    return reply.message(
+      reports.isEmpty
+          ? 'No loss reports yet.'
+          : '${reports.length} loss report${reports.length == 1 ? '' : 's'}'
+                '${reports.any((r) => r.newMatches) ? '; some have new '
+                          'possible matches: search them again' : ''}'
+                '${askedIn.isEmpty ? '' : '; ${askedIn.join(', ')} asked you '
+                          'to come in: claim it in the app'}.',
+      {
+        'reports': [
+          for (final r in reports)
+            {
+              'reportId': r.reportId,
+              'text': r.text,
+              'filedAt': r.filedAt.toUtc().toIso8601String(),
+              'state': r.state.name,
+              'newMatches': r.newMatches,
+              'askedInBy': r.askedInBy,
+              'openInApp': '$appUrl#/reports/${r.reportId}',
+            },
+        ],
+      },
+    );
+  }
 
   static List<LossField>? _fields(Object? raw) {
     if (raw == null) return [];

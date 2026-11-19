@@ -21,6 +21,7 @@ abstract class AgentReportView
     required this.filedAt,
     required this.state,
     required this.newMatches,
+    this.askedInBy,
   });
 
   factory AgentReportView({
@@ -29,6 +30,7 @@ abstract class AgentReportView
     required DateTime filedAt,
     required _i2.LossReportState state,
     required bool newMatches,
+    String? askedInBy,
   }) = _AgentReportViewImpl;
 
   factory AgentReportView.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -40,6 +42,7 @@ abstract class AgentReportView
         (jsonSerialization['state'] as String),
       ),
       newMatches: jsonSerialization['newMatches'] as bool,
+      askedInBy: jsonSerialization['askedInBy'] as String?,
     );
   }
 
@@ -53,6 +56,8 @@ abstract class AgentReportView
 
   bool newMatches;
 
+  String? askedInBy;
+
   /// Returns a shallow copy of this [AgentReportView]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -62,6 +67,7 @@ abstract class AgentReportView
     DateTime? filedAt,
     _i2.LossReportState? state,
     bool? newMatches,
+    String? askedInBy,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -72,6 +78,7 @@ abstract class AgentReportView
       'filedAt': filedAt.toJson(),
       'state': state.toJson(),
       'newMatches': newMatches,
+      if (askedInBy != null) 'askedInBy': askedInBy,
     };
   }
 
@@ -84,6 +91,7 @@ abstract class AgentReportView
       'filedAt': filedAt.toJson(),
       'state': state.toJson(),
       'newMatches': newMatches,
+      if (askedInBy != null) 'askedInBy': askedInBy,
     };
   }
 
@@ -93,6 +101,8 @@ abstract class AgentReportView
   }
 }
 
+class _Undefined {}
+
 class _AgentReportViewImpl extends AgentReportView {
   _AgentReportViewImpl({
     required int reportId,
@@ -100,12 +110,14 @@ class _AgentReportViewImpl extends AgentReportView {
     required DateTime filedAt,
     required _i2.LossReportState state,
     required bool newMatches,
+    String? askedInBy,
   }) : super._(
          reportId: reportId,
          text: text,
          filedAt: filedAt,
          state: state,
          newMatches: newMatches,
+         askedInBy: askedInBy,
        );
 
   /// Returns a shallow copy of this [AgentReportView]
@@ -118,6 +130,7 @@ class _AgentReportViewImpl extends AgentReportView {
     DateTime? filedAt,
     _i2.LossReportState? state,
     bool? newMatches,
+    Object? askedInBy = _Undefined,
   }) {
     return AgentReportView(
       reportId: reportId ?? this.reportId,
@@ -125,6 +138,7 @@ class _AgentReportViewImpl extends AgentReportView {
       filedAt: filedAt ?? this.filedAt,
       state: state ?? this.state,
       newMatches: newMatches ?? this.newMatches,
+      askedInBy: askedInBy is String? ? askedInBy : this.askedInBy,
     );
   }
 }

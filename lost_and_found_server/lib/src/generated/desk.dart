@@ -17,12 +17,16 @@ abstract class Desk implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     this.id,
     required this.name,
     required this.active,
+    this.location,
+    this.hours,
   });
 
   factory Desk({
     int? id,
     required String name,
     required bool active,
+    String? location,
+    String? hours,
   }) = _DeskImpl;
 
   factory Desk.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -30,6 +34,8 @@ abstract class Desk implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       id: jsonSerialization['id'] as int?,
       name: jsonSerialization['name'] as String,
       active: jsonSerialization['active'] as bool,
+      location: jsonSerialization['location'] as String?,
+      hours: jsonSerialization['hours'] as String?,
     );
   }
 
@@ -44,6 +50,10 @@ abstract class Desk implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   bool active;
 
+  String? location;
+
+  String? hours;
+
   @override
   _i1.Table<int?> get table => t;
 
@@ -54,6 +64,8 @@ abstract class Desk implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     int? id,
     String? name,
     bool? active,
+    String? location,
+    String? hours,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -62,6 +74,8 @@ abstract class Desk implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       if (id != null) 'id': id,
       'name': name,
       'active': active,
+      if (location != null) 'location': location,
+      if (hours != null) 'hours': hours,
     };
   }
 
@@ -107,10 +121,14 @@ class _DeskImpl extends Desk {
     int? id,
     required String name,
     required bool active,
+    String? location,
+    String? hours,
   }) : super._(
          id: id,
          name: name,
          active: active,
+         location: location,
+         hours: hours,
        );
 
   /// Returns a shallow copy of this [Desk]
@@ -121,11 +139,15 @@ class _DeskImpl extends Desk {
     Object? id = _Undefined,
     String? name,
     bool? active,
+    Object? location = _Undefined,
+    Object? hours = _Undefined,
   }) {
     return Desk(
       id: id is int? ? id : this.id,
       name: name ?? this.name,
       active: active ?? this.active,
+      location: location is String? ? location : this.location,
+      hours: hours is String? ? hours : this.hours,
     );
   }
 }
@@ -142,6 +164,16 @@ class DeskUpdateTable extends _i1.UpdateTable<DeskTable> {
     table.active,
     value,
   );
+
+  _i1.ColumnValue<String, String> location(String? value) => _i1.ColumnValue(
+    table.location,
+    value,
+  );
+
+  _i1.ColumnValue<String, String> hours(String? value) => _i1.ColumnValue(
+    table.hours,
+    value,
+  );
 }
 
 class DeskTable extends _i1.Table<int?> {
@@ -155,6 +187,14 @@ class DeskTable extends _i1.Table<int?> {
       'active',
       this,
     );
+    location = _i1.ColumnString(
+      'location',
+      this,
+    );
+    hours = _i1.ColumnString(
+      'hours',
+      this,
+    );
   }
 
   late final DeskUpdateTable updateTable;
@@ -163,11 +203,17 @@ class DeskTable extends _i1.Table<int?> {
 
   late final _i1.ColumnBool active;
 
+  late final _i1.ColumnString location;
+
+  late final _i1.ColumnString hours;
+
   @override
   List<_i1.Column> get columns => [
     id,
     name,
     active,
+    location,
+    hours,
   ];
 }
 

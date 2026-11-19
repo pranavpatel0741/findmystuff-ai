@@ -4,6 +4,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
+import '../widgets/claim_tracker.dart';
 
 /// My Reports: your lost-item reports and your claims.
 class MyReportsPage extends StatefulWidget {
@@ -215,41 +216,36 @@ class _MyReportsPageState extends State<MyReportsPage>
     );
   }
 
-  /// Your claims, in plain words: never which answers were right.
-  Widget _buildClaimsList() => FutureBuilder<List<ClaimView>>(
-    future: ApiService().myClaims(),
+  /// Your claims, each with where it stands: never which answers were
+  /// right.
+  Widget _buildClaimsList() => FutureBuilder<(List<ClaimView>, List<DeskInfo>)>(
+    future: Future.wait([
+      ApiService().myClaims(),
+      ApiService().deskList().catchError((_) => <DeskInfo>[]),
+    ]).then((r) => (r[0] as List<ClaimView>, r[1] as List<DeskInfo>)),
     builder: (context, snapshot) {
-      final claims = snapshot.data;
-      if (claims == null) {
+      if (snapshot.hasError) {
+        return const Center(child: Text('Couldn’t load your claims.'));
+      }
+      final data = snapshot.data;
+      if (data == null) {
         return const Center(child: CircularProgressIndicator());
       }
+      final (claims, desks) = data;
       if (claims.isEmpty) {
         return const Center(child: Text('You haven’t claimed anything yet'));
       }
       return ListView(
-        padding: AppTheme.getResponsivePadding(context),
+        padding: AppTheme.getResponsivePadding(
+          context,
+        ).copyWith(top: AppTheme.spaceMD),
         children: [
           for (final c in claims)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.verified_outlined),
-                title: Text(c.category),
-                subtitle: Text(
-                  [
-                    c.message,
-                    // Released says where to collect it already.
-                    if (c.heldAt != null && c.status != ClaimStatus.released)
-                      'At ${c.heldAt}',
-                  ].join('\n'),
-                ),
-                // Unanswered: pick the questions up where they were left.
-                trailing: c.status == ClaimStatus.challenged
-                    ? const Icon(Icons.chevron_right)
-                    : null,
-                onTap: c.status == ClaimStatus.challenged
-                    ? () => _resumeClaim(c.claimId)
-                    : null,
-              ),
+            ClaimTracker(
+              claim: c,
+              desk: desks.where((d) => d.name == c.heldAt).firstOrNull,
+              // Unanswered: pick the questions up where they were left.
+              onAnswer: () => _resumeClaim(c.claimId),
             ),
         ],
       );

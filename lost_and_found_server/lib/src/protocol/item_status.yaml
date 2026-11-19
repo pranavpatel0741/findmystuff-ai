@@ -4,8 +4,10 @@ values:
   - received
   # Published and searchable: the listed state.
   - active
+  # Released to its owner, waiting at the desk for them to collect it.
   - claimed
   - matched
+  # Handed to its owner at the desk, who showed their pickup code.
   - closed
   # Held past the retention period and disposed of by staff. Photos and
   # sealed detail are purged; the record stays (I6).

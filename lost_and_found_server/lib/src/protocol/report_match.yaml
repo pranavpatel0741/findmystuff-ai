@@ -6,6 +6,14 @@ fields:
   status: ItemStatus
   location: String
   heldAt: String?
+  # Whether the caller's desk holds it: only then does it get notes, and
+  # only then can the desk ask the seeker to come in about it.
+  atMyDesk: bool
+  # When this desk asked the seeker to come in about it.
+  invitedAt: DateTime?
+  # Listed after the seeker's last search, which it would now show: they
+  # were told something may match, not which item.
+  newSinceSearch: bool
   intakeDate: DateTime
   blurredImageUrl: String?
   notes: List<MatchNote>

@@ -99,17 +99,50 @@ scored 0.57 to 0.80 against a report (median 0.69), lookalikes 0.70 to 0.92
 and the owner's own item 0.90 to 0.97. A fixed floor of 0.45 therefore
 showed every listed item, and every new item alerted every open report.
 
-Search now shows the items at least 0.5 standard deviations above the
+Search then showed the items at least 0.5 standard deviations above the
 average score of that search (never below 0.45, never above the best
-score). On the 144 reports all 144 owners kept their item, with 5.7 of the
-29 items shown on average instead of 29. The owner's item was always at
-least 1.7 deviations above the average, so the cut-off has a margin.
-Ranked by score, the owner's item would have come first in 12 of 12
-reports with every detail right and 66 of 72 with one detail wrong, but
-the seeker still sees the shown items by date, without scores. Staff see
-them closest first. Embedding plain sentences instead of the
-`category: …` lines made no real difference. The reports are synthetic and
-text-only: rerun on real reports from the office when there are some.
+score): 144 of 144 owners kept their item, with 5.7 of the 29 items shown
+on average instead of 29.
+
+That rule (`relative/1`) failed on real photos. Fifteen items logged from
+the Objectron videos (laptops, cameras, cups, shoes, books) were searched
+the way students type. A short phrase ("Black Compaq laptop, an older one,
+with AMD and Windows stickers near the keyboard") scores everything lower
+than a sentence (0.27 on average against 0.57): the owner's item came first
+for all 15 owners, but four of them scored just under the 0.45 floor (0.43
+to 0.45) and those searches showed nothing at all. Written as a sentence
+("I lost my …"), five or six items were shown, and the opening pulled the
+search towards the items with the longest records: three backpacks
+outscored an owner's own navy sneakers. A query like "asdf" showed seven or
+eight items.
+
+Search now (`relative/2`) leaves out the opening ("I lost my", "Has anyone
+found a", "Looking for my") before embedding, and shows the items at least
+one standard deviation above the average (never below 0.35, never above
+the best score):
+
+| | relative/1 | relative/2 |
+|---|---|---|
+| 168 fixture reports, owner's item kept | 168/168, 5.3 shown | 168/168, 2.6 shown |
+| 15 real items, short phrase | 11/15, 1.1 shown, 4 empty | 15/15, 1.8 shown |
+| 15 real items, sentence | 14/15, 5.2 shown | 15/15, 1.8 shown |
+| 15 real items, two or three words | 14/15, 3.6 shown | 14/15, 2.1 shown |
+| "asdf", "help", "my stuff" | 7 to 8 shown | 1 to 2 shown |
+
+The fixture set now also files a short phrase and a few words per owner.
+In every set the owner's item was at least 1.7 deviations above the
+average, so one deviation leaves a margin. The miss left is "navy running
+shoes": the item's record leads with a retail security tag and the sole's
+materials, and backpacks score higher. Ranked by score, the owner's item
+would have come first in 12 of 12 reports with every detail right and 66
+of 72 with one detail wrong, but the seeker still sees the shown items by
+date, without scores. Staff see them closest first. The task type
+(query or document) made no difference on gemini-embedding-2, and neither
+did prefixing "Lost item:" or embedding the words as a record line.
+Reports filed before `relative/2` keep their stored vectors: searching
+again applies the new cut-off to them, and only new reports leave out the
+opening. The real items are the scratch run of Nov 9; rerun on reports from
+the office when there are some.
 
 ## The photo set for `eval_intake_vision`
 

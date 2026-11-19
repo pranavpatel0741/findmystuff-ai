@@ -63,6 +63,32 @@ void main() {
       );
       expect(await deskOf(session, b), 'Marino');
     });
+
+    test('anyone can see where each desk is and when it is open', () async {
+      final session = sessionBuilder.build();
+      const raw =
+          'Marino | Marino Center, 1st floor | 6am to 11pm = a@uni.edu; '
+          'Snell = b@uni.edu';
+      await syncDesks(session, desksFrom(raw), places: deskPlacesFrom(raw));
+      await Desk.db.insertRow(session, Desk(name: 'Closed', active: false));
+
+      // No sign-in needed.
+      final desks = await endpoints.desks.list(sessionBuilder);
+      expect(
+        [for (final d in desks) (d.name, d.location, d.hours)],
+        [
+          ('Marino', 'Marino Center, 1st floor', '6am to 11pm'),
+          ('Snell', null, null),
+        ],
+      );
+
+      // Taking the hours out of the setting takes them off the desk.
+      await syncDesks(session, desksFrom('Marino = a@uni.edu'));
+      expect(
+        (await endpoints.desks.list(sessionBuilder)).single.hours,
+        isNull,
+      );
+    });
   });
 
   // Real transactions, as at sign-up: the default rollback runs every test

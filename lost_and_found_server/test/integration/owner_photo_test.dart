@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:image/image.dart' as img;
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/seal/seal.dart';
+import 'package:lost_and_found_server/src/services/match_notes.dart';
 import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/grade/grade_agent.dart';
@@ -348,7 +349,7 @@ void main() {
           transcript['photo_check']['rows'][0],
           {'detail': 'main colour: navy', 'result': 'matches'},
         );
-        expect(transcript['match_notes']['rules'], 'match-notes/1');
+        expect(transcript['match_notes']['rules'], matchNotesVersion);
       });
 
       test('goes 30 days after the release; what it showed stays', () async {
@@ -454,9 +455,10 @@ void main() {
           admin(),
           withFields,
         );
+        // The details they filled in first, then what their own words add.
         expect(
           [
-            for (final n in packet.matchNotes)
+            for (final n in packet.matchNotes.take(4))
               '${n.field} "${n.said}" ${n.outcome.name}'
                   '${n.sure ? '' : ' (not sure)'}',
           ],
@@ -467,8 +469,17 @@ void main() {
             'marks "a keyring" notOnRecord',
           ],
         );
+        expect(
+          packet.matchNotes.where((n) => n.field == 'colour'),
+          hasLength(1),
+          reason: 'a detail they filled in is not compared again',
+        );
+        // Words alone are compared too.
         final other = await endpoints.admin.evidencePacket(admin(), plain);
-        expect(other.matchNotes, isEmpty);
+        expect(
+          {for (final n in other.matchNotes) n.field: n.outcome},
+          containsPair('category', MatchOutcome.agrees),
+        );
         expect(packet.tier, other.tier);
       });
 
@@ -487,7 +498,7 @@ void main() {
         expect(match.location, 'Snell Library');
         expect(match.blurredImageUrl, isNotNull);
         expect(
-          match.notes.map((n) => n.outcome.name),
+          match.notes.take(4).map((n) => n.outcome.name),
           ['agrees', 'differs', 'agrees', 'notOnRecord'],
         );
 

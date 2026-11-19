@@ -134,6 +134,31 @@ Future<List<LossReport>> openReportsFor(
       t.state.equals(LossReportState.open) & t.embeddingModel.equals(model),
 );
 
+/// Records that newly listed [itemId] flagged [reports], for the desk
+/// holding it. A pair already recorded is left alone.
+Future<void> recordAlerts(
+  Session session,
+  int itemId,
+  List<LossReport> reports,
+) async {
+  if (reports.isEmpty) return;
+  final known = {
+    for (final a in await ReportAlert.db.find(
+      session,
+      where: (t) =>
+          t.itemId.equals(itemId) &
+          t.reportId.inSet(<int>{for (final r in reports) r.id!}),
+    ))
+      a.reportId,
+  };
+  final now = DateTime.now().toUtc();
+  await ReportAlert.db.insert(session, [
+    for (final r in reports)
+      if (!known.contains(r.id))
+        ReportAlert(reportId: r.id!, itemId: itemId, at: now),
+  ]);
+}
+
 /// Flags [reports] as having new possible matches. Returns the ones newly
 /// flagged, so their seekers are told only once. A report closed or purged
 /// since it was read is left alone.
@@ -209,8 +234,8 @@ Future<void> purgeItemData(
   );
 }
 
-/// Released items whose release was signed before [before] and whose data
-/// is still held.
+/// Released items, collected or not, whose release was signed before
+/// [before] and whose data is still held.
 Future<List<Item>> releasedBefore(Session session, DateTime before) async {
   final decisions = await ClaimDecision.db.find(
     session,
@@ -225,7 +250,7 @@ Future<List<Item>> releasedBefore(Session session, DateTime before) async {
     session,
     where: (t) =>
         t.id.inSet(<int>{for (final c in claims) c.itemId}) &
-        t.status.equals(ItemStatus.claimed) &
+        t.status.inSet({ItemStatus.claimed, ItemStatus.closed}) &
         t.purgedAt.equals(null),
   );
 }
@@ -435,6 +460,83 @@ extension Console on ScopedSession {
   Future<Map<int, String>> deskNames(Set<int> ids) async {
     _requireAdmin('desk');
     return _deskNames(ids);
+  }
+
+  /// Tells the owner of [report] that the desk holding [item] may have it:
+  /// only that desk, only for a listed item the report was shown or that
+  /// flagged it when listed. Asking twice keeps the first.
+  Future<DeskInvite> inviteToDesk(LossReport report, Item item) async {
+    _requireAdmin('desk_invite');
+    await requireHoldingDesk(item);
+    final desk = item.deskId;
+    if (desk == null) {
+      throw ClaimRejected(reason: 'Move it to a desk first.');
+    }
+    if (item.status != ItemStatus.active) {
+      throw ClaimRejected(reason: 'Only a listed item can be offered.');
+    }
+    final shown = await ResultSet.db.find(
+      _session,
+      where: (t) => t.reportId.equals(report.id!),
+    );
+    final flagged = await ReportAlert.db.count(
+      _session,
+      where: (t) => t.reportId.equals(report.id!) & t.itemId.equals(item.id!),
+    );
+    if (flagged == 0 && !shown.any((r) => r.itemIds.contains(item.id))) {
+      throw ClaimRejected(reason: 'That report was never shown this item.');
+    }
+    final asked = await DeskInvite.db.findFirstRow(
+      _session,
+      where: (t) => t.reportId.equals(report.id!) & t.itemId.equals(item.id!),
+    );
+    if (asked != null) return asked;
+    final invite = await DeskInvite.db.insertRow(
+      _session,
+      DeskInvite(
+        reportId: report.id!,
+        itemId: item.id!,
+        deskId: desk,
+        invitedBy: _me,
+        invitedAt: DateTime.now().toUtc(),
+      ),
+    );
+    await _audit(
+      _session,
+      'item',
+      item.id!,
+      item.status.name,
+      item.status.name,
+      _me,
+      reason: 'asked the owner of report ${report.id} to come in',
+    );
+    return invite;
+  }
+
+  /// The newly listed items that flagged each of [reportIds].
+  Future<Map<int, Set<int>>> alertsFor(Set<int> reportIds) async {
+    _requireAdmin('report_alert');
+    if (reportIds.isEmpty) return {};
+    final alerts = <int, Set<int>>{};
+    for (final a in await ReportAlert.db.find(
+      _session,
+      where: (t) => t.reportId.inSet(reportIds),
+    )) {
+      (alerts[a.reportId] ??= {}).add(a.itemId);
+    }
+    return alerts;
+  }
+
+  /// When this desk asked the owner of [reportId] about each item.
+  Future<Map<int, DateTime>> invitesFor(int reportId) async {
+    _requireAdmin('desk_invite');
+    return {
+      for (final i in await DeskInvite.db.find(
+        _session,
+        where: (t) => t.reportId.equals(reportId),
+      ))
+        i.itemId: i.invitedAt,
+    };
   }
 
   /// Sends [item] from the desk holding it to desk [deskId], which then
@@ -709,11 +811,31 @@ extension Console on ScopedSession {
     });
   }
 
+  /// The sharp photos of [item] and of what is inside it, for the staff who
+  /// see it ([requireDeskView]): the desk that took them. Only the staff
+  /// console asks; a seeker and an assistant only ever get the blurred
+  /// image (I5). Empty once purged under retention.
+  Future<({List<Uint8List> photos, Uint8List? contents})> staffPhotos(
+    Item item,
+  ) async {
+    _requireAdmin('item_sealed');
+    await requireDeskView(item);
+    return (
+      photos: [
+        for (final p in await sealedPhotos(_session, item.id!))
+          p.buffer.asUint8List(p.offsetInBytes, p.lengthInBytes),
+      ],
+      contents: await sealedContentsPhoto(_session, item.id!),
+    );
+  }
+
   /// Staff disposed of the item: record it, then purge its photos and
   /// sealed detail. An item already released or disposed of stays as it
-  /// is; the item is locked so a release cannot slip in between.
-  Future<void> disposeItem(Item item, {String? note}) async {
+  /// is; the item is locked so a release cannot slip in between. Returns
+  /// the open claims it ended.
+  Future<List<Claim>> disposeItem(Item item, {String? note}) async {
     _requireAdmin('items');
+    final ended = <Claim>[];
     await _session.db.transaction((transaction) async {
       await _lockItem(_session, item.id!, transaction);
       final current = (await Item.db.findById(
@@ -722,7 +844,12 @@ extension Console on ScopedSession {
         transaction: transaction,
       ))!;
       await requireHoldingDesk(current, transaction: transaction);
-      if (current.status == ItemStatus.claimed ||
+      if (current.status == ItemStatus.claimed) {
+        throw ClaimRejected(
+          reason: 'This item is waiting for its owner to collect it.',
+        );
+      }
+      if (current.status == ItemStatus.closed ||
           current.status == ItemStatus.disposed) {
         throw ClaimRejected(reason: 'That item has already left the desk.');
       }
@@ -749,10 +876,14 @@ extension Console on ScopedSession {
             t.itemId.equals(item.id!) & t.status.inSet(_openClaimStates),
         transaction: transaction,
       )) {
+        ended.add(claim);
         await Claim.db.updateById(
           _session,
           claim.id!,
-          columnValues: (t) => [t.status(ClaimStatus.rejected)],
+          columnValues: (t) => [
+            t.status(ClaimStatus.rejected),
+            t.endedBecause(ClaimEnd.disposed),
+          ],
           transaction: transaction,
         );
         await _audit(
@@ -769,6 +900,7 @@ extension Console on ScopedSession {
     });
     final fresh = await Item.db.findById(_session, item.id!);
     await purgeItemData(_session, fresh!, reason: 'disposed of');
+    return ended;
   }
 }
 

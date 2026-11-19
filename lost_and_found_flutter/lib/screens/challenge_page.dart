@@ -11,8 +11,11 @@ import '../widgets/photo_capture_widget.dart';
 /// claimant learns only "submitted" or "could not be verified", never which
 /// answers were right.
 ///
-/// They can also add an old photo of their own item. Only staff see how it
-/// compared, so it tells the claimant nothing about the item.
+/// They can also add an old photo of their own item. It goes with their
+/// report and answers to the desk holding the item; it tells the claimant
+/// nothing about the item.
+const _photoSent = 'Your photo was sent to the desk holding the item.';
+
 class ChallengePage extends StatefulWidget {
   const ChallengePage({super.key, required this.challenge});
 
@@ -76,7 +79,7 @@ class _ChallengePageState extends State<ChallengePage> {
     try {
       await ApiService().addOwnerPhoto(widget.challenge.claimId, photo);
       _ownerPhoto = null;
-      return 'Your photo was sent to staff.';
+      return _photoSent;
     } on ClaimRejected catch (e) {
       return 'The photo couldn’t be added: ${e.reason}';
     } catch (_) {
@@ -101,9 +104,9 @@ class _ChallengePageState extends State<ChallengePage> {
       Text('Have an old photo of it? (optional)', style: text.titleMedium),
       const SizedBox(height: AppTheme.spaceXS),
       Text(
-        'One you took before you lost it, from your camera roll. Only staff '
-        'see it. It helps them check your claim, and is deleted with your '
-        'report.',
+        'One you took before you lost it, from your camera roll. It goes '
+        'with your report and answers to the desk holding the item, and only '
+        'staff there see it. It is deleted with your report.',
         style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
       ),
       const SizedBox(height: AppTheme.spaceSM),
@@ -157,8 +160,7 @@ class _ChallengePageState extends State<ChallengePage> {
                         Text(note, textAlign: TextAlign.center),
                       ],
                       // Nothing to answer: the photo can still go to staff.
-                      if (outcome == null &&
-                          _photoNote != 'Your photo was sent to staff.') ...[
+                      if (outcome == null && _photoNote != _photoSent) ...[
                         const SizedBox(height: AppTheme.spaceLG),
                         _photoSection(text),
                         const SizedBox(height: AppTheme.spaceSM),
@@ -166,7 +168,7 @@ class _ChallengePageState extends State<ChallengePage> {
                           onPressed: _sending || _ownerPhoto == null
                               ? null
                               : _sendPhotoOnly,
-                          child: const Text('Send photo to staff'),
+                          child: const Text('Send photo to the desk'),
                         ),
                       ],
                       const SizedBox(height: AppTheme.spaceLG),

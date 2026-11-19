@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:serverpod/serverpod.dart';
@@ -279,12 +280,35 @@ final class ScopedSession {
     if (held == null) return;
     final mine = await myDesk(transaction: transaction);
     if (mine?.id == held) return;
+    throw await _elsewhere(held, transaction);
+  }
+
+  /// Whether the caller sees [item]'s sealed record, its sharp photos and
+  /// the claims on it, with what claimants sent: staff at the desk holding
+  /// it, any staff for an item at no desk yet, and staff at no desk, who
+  /// look over every desk without changing anything. Other desks see where
+  /// it is and nothing more: it is not their work.
+  Future<bool> seesItem(Item item) async {
+    _requireStaff('items');
+    final held = item.deskId;
+    if (held == null) return true;
+    final mine = await myDesk();
+    return mine == null || mine.id == held;
+  }
+
+  /// Refuses, with where the item is, unless the caller [seesItem].
+  Future<void> requireDeskView(Item item) async {
+    if (await seesItem(item)) return;
+    throw await _elsewhere(item.deskId!, null);
+  }
+
+  Future<ClaimRejected> _elsewhere(int held, Transaction? transaction) async {
     final desk = await Desk.db.findById(
       _session,
       held,
       transaction: transaction,
     );
-    throw ClaimRejected(
+    return ClaimRejected(
       reason:
           'This item is at ${desk?.name ?? 'another desk'}. '
           'Staff there handle it.',
@@ -351,6 +375,33 @@ final class ScopedSession {
     orderBy: (t) => t.filedAt,
     orderDescending: true,
   );
+
+  /// Desks that asked the caller to come in about an item one of their
+  /// open loss reports was shown, newest first, while it is still listed.
+  Future<List<(DeskInvite, ItemSummary)>> ownInvites() async {
+    final open = {
+      for (final r in await ownLossReports())
+        if (r.state == LossReportState.open) r.id!,
+    };
+    if (open.isEmpty) return const [];
+    final invites = await DeskInvite.db.find(
+      _session,
+      where: (t) => t.reportId.inSet(open),
+      orderBy: (t) => t.invitedAt,
+      orderDescending: true,
+    );
+    final items = {
+      for (final s in await summaries(
+        ids: [for (final i in invites) i.itemId],
+      ))
+        s.id: s,
+    };
+    return [
+      for (final i in invites)
+        if (items[i.itemId] case final s? when s.status == ItemStatus.active)
+          (i, s),
+    ];
+  }
 
   /// The caller's own loss report [id], or null if it is not theirs.
   Future<LossReport?> ownLossReport(int id) => LossReport.db.findFirstRow(
@@ -426,8 +477,8 @@ Future<(List<MatchCandidate>, List<int> skipped)> matchCandidates(
   );
 }
 
-/// The photo a seeker attached to [report], for re-embedding. Never send it
-/// anywhere else.
+/// The photo a seeker attached to [report], for re-embedding, and for the
+/// staff at a desk the report was shown an item from. Never to anyone else.
 Future<Uint8List?> lossReportPhoto(Session session, LossReport report) async {
   final key = report.photoKey;
   if (key == null) return null;
@@ -464,8 +515,9 @@ Future<void> recordResultSet(
   );
 }
 
-/// The sharp photos of report [itemId], for server-internal steps such as
-/// vision analysis. Never send them to a client (I5).
+/// The sharp photos of item [itemId], for server-internal steps such as
+/// vision analysis. Only [Console.staffPhotos] sends them anywhere: to
+/// the staff who see the item, never to a seeker or an assistant (I5).
 Future<List<ByteData>> sealedPhotos(Session session, int itemId) async {
   final sealed = await ItemSealed.db.findFirstRow(
     session,

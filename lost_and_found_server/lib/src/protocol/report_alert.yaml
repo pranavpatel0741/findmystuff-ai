@@ -1,0 +1,14 @@
+# Which newly listed item flagged which loss report. It tells the desk
+# holding the item that someone may be looking for it before they have
+# searched again; the seeker's own flag never says which item.
+class: ReportAlert
+serverOnly: true
+table: report_alert
+fields:
+  reportId: int, relation(parent=loss_report, onDelete=Cascade)
+  itemId: int, relation(parent=items, onDelete=Cascade)
+  at: DateTime
+indexes:
+  report_alert_report_item_idx:
+    fields: reportId, itemId
+    unique: true

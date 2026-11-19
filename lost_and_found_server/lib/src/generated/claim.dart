@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/serverpod.dart' as _i1;
 import 'claim_status.dart' as _i2;
+import 'claim_end.dart' as _i3;
 
 abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
   Claim._({
@@ -23,6 +24,12 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required this.status,
     required this.reportPredatesListing,
     required this.retryAllowed,
+    this.pickupCode,
+    this.collectBy,
+    this.collectedAt,
+    this.handedOverBy,
+    this.pickupRemindedAt,
+    this.endedBecause,
   });
 
   factory Claim({
@@ -34,6 +41,12 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     required _i2.ClaimStatus status,
     required bool reportPredatesListing,
     required bool retryAllowed,
+    String? pickupCode,
+    DateTime? collectBy,
+    DateTime? collectedAt,
+    _i1.UuidValue? handedOverBy,
+    DateTime? pickupRemindedAt,
+    _i3.ClaimEnd? endedBecause,
   }) = _ClaimImpl;
 
   factory Claim.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -50,6 +63,30 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       status: _i2.ClaimStatus.fromJson((jsonSerialization['status'] as String)),
       reportPredatesListing: jsonSerialization['reportPredatesListing'] as bool,
       retryAllowed: jsonSerialization['retryAllowed'] as bool,
+      pickupCode: jsonSerialization['pickupCode'] as String?,
+      collectBy: jsonSerialization['collectBy'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['collectBy']),
+      collectedAt: jsonSerialization['collectedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['collectedAt'],
+            ),
+      handedOverBy: jsonSerialization['handedOverBy'] == null
+          ? null
+          : _i1.UuidValueJsonExtension.fromJson(
+              jsonSerialization['handedOverBy'],
+            ),
+      pickupRemindedAt: jsonSerialization['pickupRemindedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['pickupRemindedAt'],
+            ),
+      endedBecause: jsonSerialization['endedBecause'] == null
+          ? null
+          : _i3.ClaimEnd.fromJson(
+              (jsonSerialization['endedBecause'] as String),
+            ),
     );
   }
 
@@ -74,6 +111,18 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
 
   bool retryAllowed;
 
+  String? pickupCode;
+
+  DateTime? collectBy;
+
+  DateTime? collectedAt;
+
+  _i1.UuidValue? handedOverBy;
+
+  DateTime? pickupRemindedAt;
+
+  _i3.ClaimEnd? endedBecause;
+
   @override
   _i1.Table<int?> get table => t;
 
@@ -89,6 +138,12 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
     _i2.ClaimStatus? status,
     bool? reportPredatesListing,
     bool? retryAllowed,
+    String? pickupCode,
+    DateTime? collectBy,
+    DateTime? collectedAt,
+    _i1.UuidValue? handedOverBy,
+    DateTime? pickupRemindedAt,
+    _i3.ClaimEnd? endedBecause,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -102,6 +157,13 @@ abstract class Claim implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'status': status.toJson(),
       'reportPredatesListing': reportPredatesListing,
       'retryAllowed': retryAllowed,
+      if (pickupCode != null) 'pickupCode': pickupCode,
+      if (collectBy != null) 'collectBy': collectBy?.toJson(),
+      if (collectedAt != null) 'collectedAt': collectedAt?.toJson(),
+      if (handedOverBy != null) 'handedOverBy': handedOverBy?.toJson(),
+      if (pickupRemindedAt != null)
+        'pickupRemindedAt': pickupRemindedAt?.toJson(),
+      if (endedBecause != null) 'endedBecause': endedBecause?.toJson(),
     };
   }
 
@@ -152,6 +214,12 @@ class _ClaimImpl extends Claim {
     required _i2.ClaimStatus status,
     required bool reportPredatesListing,
     required bool retryAllowed,
+    String? pickupCode,
+    DateTime? collectBy,
+    DateTime? collectedAt,
+    _i1.UuidValue? handedOverBy,
+    DateTime? pickupRemindedAt,
+    _i3.ClaimEnd? endedBecause,
   }) : super._(
          id: id,
          itemId: itemId,
@@ -161,6 +229,12 @@ class _ClaimImpl extends Claim {
          status: status,
          reportPredatesListing: reportPredatesListing,
          retryAllowed: retryAllowed,
+         pickupCode: pickupCode,
+         collectBy: collectBy,
+         collectedAt: collectedAt,
+         handedOverBy: handedOverBy,
+         pickupRemindedAt: pickupRemindedAt,
+         endedBecause: endedBecause,
        );
 
   /// Returns a shallow copy of this [Claim]
@@ -176,6 +250,12 @@ class _ClaimImpl extends Claim {
     _i2.ClaimStatus? status,
     bool? reportPredatesListing,
     bool? retryAllowed,
+    Object? pickupCode = _Undefined,
+    Object? collectBy = _Undefined,
+    Object? collectedAt = _Undefined,
+    Object? handedOverBy = _Undefined,
+    Object? pickupRemindedAt = _Undefined,
+    Object? endedBecause = _Undefined,
   }) {
     return Claim(
       id: id is int? ? id : this.id,
@@ -187,6 +267,18 @@ class _ClaimImpl extends Claim {
       reportPredatesListing:
           reportPredatesListing ?? this.reportPredatesListing,
       retryAllowed: retryAllowed ?? this.retryAllowed,
+      pickupCode: pickupCode is String? ? pickupCode : this.pickupCode,
+      collectBy: collectBy is DateTime? ? collectBy : this.collectBy,
+      collectedAt: collectedAt is DateTime? ? collectedAt : this.collectedAt,
+      handedOverBy: handedOverBy is _i1.UuidValue?
+          ? handedOverBy
+          : this.handedOverBy,
+      pickupRemindedAt: pickupRemindedAt is DateTime?
+          ? pickupRemindedAt
+          : this.pickupRemindedAt,
+      endedBecause: endedBecause is _i3.ClaimEnd?
+          ? endedBecause
+          : this.endedBecause,
     );
   }
 }
@@ -234,6 +326,43 @@ class ClaimUpdateTable extends _i1.UpdateTable<ClaimTable> {
     table.retryAllowed,
     value,
   );
+
+  _i1.ColumnValue<String, String> pickupCode(String? value) => _i1.ColumnValue(
+    table.pickupCode,
+    value,
+  );
+
+  _i1.ColumnValue<DateTime, DateTime> collectBy(DateTime? value) =>
+      _i1.ColumnValue(
+        table.collectBy,
+        value,
+      );
+
+  _i1.ColumnValue<DateTime, DateTime> collectedAt(DateTime? value) =>
+      _i1.ColumnValue(
+        table.collectedAt,
+        value,
+      );
+
+  _i1.ColumnValue<_i1.UuidValue, _i1.UuidValue> handedOverBy(
+    _i1.UuidValue? value,
+  ) => _i1.ColumnValue(
+    table.handedOverBy,
+    value,
+  );
+
+  _i1.ColumnValue<DateTime, DateTime> pickupRemindedAt(DateTime? value) =>
+      _i1.ColumnValue(
+        table.pickupRemindedAt,
+        value,
+      );
+
+  _i1.ColumnValue<_i3.ClaimEnd, _i3.ClaimEnd> endedBecause(
+    _i3.ClaimEnd? value,
+  ) => _i1.ColumnValue(
+    table.endedBecause,
+    value,
+  );
 }
 
 class ClaimTable extends _i1.Table<int?> {
@@ -268,6 +397,31 @@ class ClaimTable extends _i1.Table<int?> {
       'retryAllowed',
       this,
     );
+    pickupCode = _i1.ColumnString(
+      'pickupCode',
+      this,
+    );
+    collectBy = _i1.ColumnDateTime(
+      'collectBy',
+      this,
+    );
+    collectedAt = _i1.ColumnDateTime(
+      'collectedAt',
+      this,
+    );
+    handedOverBy = _i1.ColumnUuid(
+      'handedOverBy',
+      this,
+    );
+    pickupRemindedAt = _i1.ColumnDateTime(
+      'pickupRemindedAt',
+      this,
+    );
+    endedBecause = _i1.ColumnEnum(
+      'endedBecause',
+      this,
+      _i1.EnumSerialization.byName,
+    );
   }
 
   late final ClaimUpdateTable updateTable;
@@ -286,6 +440,18 @@ class ClaimTable extends _i1.Table<int?> {
 
   late final _i1.ColumnBool retryAllowed;
 
+  late final _i1.ColumnString pickupCode;
+
+  late final _i1.ColumnDateTime collectBy;
+
+  late final _i1.ColumnDateTime collectedAt;
+
+  late final _i1.ColumnUuid handedOverBy;
+
+  late final _i1.ColumnDateTime pickupRemindedAt;
+
+  late final _i1.ColumnEnum<_i3.ClaimEnd> endedBecause;
+
   @override
   List<_i1.Column> get columns => [
     id,
@@ -296,6 +462,12 @@ class ClaimTable extends _i1.Table<int?> {
     status,
     reportPredatesListing,
     retryAllowed,
+    pickupCode,
+    collectBy,
+    collectedAt,
+    handedOverBy,
+    pickupRemindedAt,
+    endedBecause,
   ];
 }
 

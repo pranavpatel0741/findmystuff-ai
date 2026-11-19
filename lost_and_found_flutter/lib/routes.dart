@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'screens/interactive_landing_page.dart'; // New interactive page
 import 'screens/about_page.dart';
+import 'screens/desks_page.dart';
 import 'screens/features_page.dart';
 import 'screens/how_it_works_page.dart';
 import 'screens/app_dashboard_page.dart';
@@ -39,6 +40,10 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/how-it-works',
       builder: (context, state) => const HowItWorksPage(),
+    ),
+    GoRoute(
+      path: '/desks',
+      builder: (context, state) => const DesksPage(),
     ),
 
     // App routes (authentication required)

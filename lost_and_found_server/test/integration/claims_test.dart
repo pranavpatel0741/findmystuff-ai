@@ -10,6 +10,9 @@ import 'package:lost_and_found_server/src/services/claims.dart';
 import 'package:lost_and_found_server/src/services/console.dart';
 import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:lost_and_found_server/src/services/loss_search.dart';
+import 'package:lost_and_found_server/src/services/notify.dart';
+import 'package:lost_and_found_server/src/services/retention.dart';
+import 'package:lost_and_found_server/src/endpoints/search_agent_endpoint.dart';
 import 'package:lost_and_found_server/src/services/challenge.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
@@ -264,7 +267,10 @@ void main() {
           'inconsistent',
         ]);
         expect(result.status, ClaimStatus.inReview);
-        expect(result.message, contains('Submitted'));
+        expect(
+          result.message,
+          'Sent to $marino. Staff there will check it and get back to you.',
+        );
         final wire = '${result.toJsonForProtocol()}';
         expect(wire, isNot(contains('inconsistent')));
       },
@@ -766,7 +772,11 @@ void main() {
           await staffClaims(_admin).decide(view.claimId, release: true);
           final mine = (await claims(_owner).mine()).single;
           expect(mine.heldAt, marino);
-          expect(mine.message, 'Approved. Collect it from $marino.');
+          expect(
+            mine.message,
+            'Approved. Collect it from $marino: show your pickup code and '
+            'your student ID.',
+          );
         },
       );
 
@@ -894,6 +904,9 @@ void main() {
               c.claimId,
           };
           expect(await queue(_admin), {view.claimId});
+          final entry = (await staffClaims(_admin).queue()).single;
+          expect(entry.heldAt, marino);
+          expect(entry.itemId, item);
           expect(await queue(_snellStaff), isEmpty);
           expect(await queue(_snellStaff, all: true), {view.claimId});
 
@@ -952,6 +965,556 @@ void main() {
         );
         // Someone else still can.
         await claims(_owner).open(await reportFor(_owner), logged);
+      });
+
+      test('a desk sees its own items in full, others only where', () async {
+        final mine = await console(_admin).item(item);
+        expect(mine.seesDetails, isTrue);
+        expect(mine.features, isNotEmpty);
+        expect(mine.analysis, isNotNull);
+        final photos = await console(_admin).photos(item);
+        expect(photos.photos, hasLength(3), reason: 'the ones the desk took');
+        expect(photos.contents, isNotNull);
+
+        final theirs = await console(_snellStaff).item(item);
+        expect(theirs.heldAt, marino);
+        expect(theirs.seesDetails, isFalse);
+        expect(theirs.features, isEmpty);
+        expect(theirs.contentsInside, isEmpty);
+        expect(theirs.analysis, isNull);
+        expect(theirs.finderEmail, isNull);
+        await expectLater(console(_snellStaff).photos(item), atMarino);
+
+        // Staff at no desk look over every desk.
+        expect((await console(_noDesk).item(item)).seesDetails, isTrue);
+        expect((await console(_noDesk).photos(item)).photos, hasLength(3));
+      });
+
+      test(
+        'a claim reaches the desk holding the item with all it sent',
+        () async {
+          final report = await reportFor(_owner);
+          final view = await claims(_owner).open(report, item);
+          await answer(_owner, view.claimId, [
+            'consistent',
+            'consistent',
+            'consistent',
+          ]);
+          await claims(
+            _owner,
+          ).addOwnerPhoto(view.claimId, base64Decode(_photo));
+
+          final packet = await staffClaims(_admin).packet(view.claimId);
+          expect(
+            packet.reportText,
+            'navy North Face backpack, concert sticker, Snell Library',
+          );
+          expect(packet.reportHasPhoto, isFalse);
+          expect(packet.answers, hasLength(3));
+          final sent = await staffClaims(_admin).photos(view.claimId);
+          expect(sent.claimant, isNotNull);
+          expect(sent.report, isNull);
+
+          // Another desk gets none of it.
+          await expectLater(
+            staffClaims(_snellStaff).packet(view.claimId),
+            atMarino,
+          );
+          await expectLater(
+            staffClaims(_snellStaff).photos(view.claimId),
+            atMarino,
+          );
+        },
+      );
+
+      test(
+        'a loss report is the work of the desks it was shown items from',
+        () async {
+          final report = await reportFor(_owner);
+          Future<Set<int>> reportsOf(String user) async => {
+            for (final r in await console(user).openReports()) r.reportId,
+          };
+          expect(await reportsOf(_admin), contains(report));
+          expect(await reportsOf(_snellStaff), isNot(contains(report)));
+          expect(await reportsOf(_noDesk), contains(report));
+          expect(
+            [
+              for (final m in (await console(
+                _admin,
+              ).reportMatches(report)).items)
+                m.itemId,
+            ],
+            contains(item),
+          );
+          await expectLater(
+            console(_snellStaff).reportMatches(report),
+            throwsA(
+              isA<ClaimRejected>().having(
+                (e) => e.reason,
+                'reason',
+                'That report has no match at your desk.',
+              ),
+            ),
+          );
+          expect(
+            (await console(_snellStaff).overview()).openReports,
+            lessThan((await console(_admin).overview()).openReports),
+          );
+        },
+      );
+
+      test(
+        'the desk holding an item its report was shown can ask the owner in',
+        () async {
+          final report = await reportFor(_owner);
+          expect(await claims(_owner).invites(), isEmpty);
+
+          final matches = await console(_admin).invite(report, item);
+          final ours = matches.items.singleWhere((m) => m.itemId == item);
+          expect(ours.atMyDesk, isTrue);
+          expect(ours.invitedAt, isNotNull);
+          // Twice is once.
+          await console(_admin).invite(report, item);
+
+          final invite = (await claims(_owner).invites()).single;
+          expect(invite.reportId, report);
+          expect(invite.item.id, item);
+          expect(invite.desk.name, marino);
+          expect(await claims(_impostor).invites(), isEmpty);
+          expect(
+            await AuditLog.db.count(
+              admin().build(),
+              where: (t) =>
+                  t.entityId.equals(item) &
+                  t.reason.equals(
+                    'asked the owner of report $report to come in',
+                  ),
+            ),
+            1,
+          );
+
+          // Only the desk holding it, and only about what the report was
+          // shown.
+          await expectLater(
+            console(_snellStaff).invite(report, item),
+            throwsA(
+              isA<ClaimRejected>().having(
+                (e) => e.reason,
+                'reason',
+                'That report has no match at your desk.',
+              ),
+            ),
+          );
+          final other = await LossSearch(HashingEmbedder()).file(
+            as(_impostor).build(),
+            text: 'pink umbrella with polka dots',
+            fields: [],
+          );
+          await expectLater(
+            console(_admin).invite(other.reportId, item),
+            throwsA(isA<ClaimRejected>()),
+          );
+
+          // Once it is released, there is nothing left to come in about.
+          final view = await claims(_owner).open(report, item);
+          await answer(_owner, view.claimId, [
+            'consistent',
+            'consistent',
+            'consistent',
+          ]);
+          await staffClaims(_admin).decide(view.claimId, release: true);
+          expect(await claims(_owner).invites(), isEmpty);
+        },
+      );
+
+      test('a claim compares what the seeker wrote with the record', () async {
+        final report = await reportFor(_owner);
+        final view = await claims(_owner).open(report, item);
+        final packet = await staffClaims(_admin).packet(view.claimId);
+        final notes = {for (final n in packet.matchNotes) n.field: n.outcome};
+        expect(notes['category'], MatchOutcome.agrees);
+        expect(notes['colour'], MatchOutcome.agrees);
+        expect(notes['brand'], MatchOutcome.agrees);
+        expect(notes.values, isNot(contains(MatchOutcome.differs)));
+
+        final matches = await console(_admin).reportMatches(report);
+        expect(
+          matches.items.singleWhere((m) => m.itemId == item).notes,
+          isNotEmpty,
+        );
+      });
+
+      group('pickup', () {
+        final noPickup = throwsA(
+          isA<ClaimRejected>().having(
+            (e) => e.reason,
+            'reason',
+            'No item is waiting for that code.',
+          ),
+        );
+
+        // Notices staff actions send, instead of email.
+        final sent = <(String, String, String)>[];
+        final realMail = sendMail;
+        setUp(() {
+          sent.clear();
+          sendMail =
+              (session, {required to, required subject, required text}) async =>
+                  sent.add((to, subject, text));
+        });
+        tearDown(() => sendMail = realMail);
+
+        /// A signed-in student with an email address, as their user id.
+        Future<String> student(String email) async {
+          final session = admin().build();
+          final id = (await const AuthUsers().create(session)).id;
+          await EmailAccount.db.insertRow(
+            session,
+            EmailAccount(authUserId: id, email: email, passwordHash: 'unused'),
+          );
+          return id.uuid;
+        }
+
+        /// Releases [item] to the owner and returns their claim.
+        Future<ClaimView> released() async {
+          final view = await claims(_owner).open(await reportFor(_owner), item);
+          await answer(_owner, view.claimId, [
+            'consistent',
+            'consistent',
+            'consistent',
+          ]);
+          final before = (await claims(_owner).mine()).single;
+          expect(before.pickupCode, isNull, reason: 'not approved yet');
+          expect(before.collectBy, isNull);
+          await staffClaims(_admin).decide(view.claimId, release: true);
+          return (await claims(_owner).mine()).single;
+        }
+
+        test(
+          'an item nobody collects goes back on the shelf, and its owner may '
+          'claim again',
+          () async {
+            final mine = await released();
+            await expectLater(
+              staffClaims(_admin).putBack(mine.claimId),
+              throwsA(
+                isA<ClaimRejected>().having(
+                  (e) => e.reason,
+                  'reason',
+                  startsWith('They have until'),
+                ),
+              ),
+            );
+            await expectLater(
+              console(_admin).returnInPerson(
+                item,
+                ownerName: 'Someone',
+                described: 'a bag',
+                idChecked: true,
+              ),
+              throwsA(
+                isA<ClaimRejected>().having(
+                  (e) => e.reason,
+                  'reason',
+                  startsWith('This item is waiting for someone'),
+                ),
+              ),
+            );
+            final row = (await Claim.db.findById(
+              admin().build(),
+              mine.claimId,
+            ))!;
+            await Claim.db.updateRow(
+              admin().build(),
+              row.copyWith(
+                collectBy: DateTime.now().toUtc().subtract(
+                  const Duration(days: 1),
+                ),
+              ),
+            );
+            await expectLater(
+              staffClaims(_snellStaff).putBack(mine.claimId),
+              atMarino,
+            );
+            await staffClaims(_admin).putBack(mine.claimId);
+
+            final after = (await claims(_owner).mine()).single;
+            expect(after.status, ClaimStatus.rejected);
+            expect(after.message, startsWith('Not collected in time'));
+            expect(after.pickupCode, isNull);
+            expect(
+              (await Item.db.findById(admin().build(), item))!.status,
+              ItemStatus.active,
+            );
+            expect(await staffClaims(_admin).pickup(mine.pickupCode!), isNull);
+            // Listed again, and theirs to claim again.
+            await claims(_owner).open(await reportFor(_owner), item);
+          },
+        );
+
+        test(
+          'someone at the counter gets it once they describe it and show ID',
+          () async {
+            await claims(_impostor).open(await reportFor(_impostor), item);
+            final notes = await console(_admin).checkDescription(
+              item,
+              'navy North Face backpack with a concert sticker',
+            );
+            expect(
+              {for (final n in notes) n.field: n.outcome},
+              containsPair('category', MatchOutcome.agrees),
+            );
+            Future<AdminItemView> handOver(String user, {bool id = true}) =>
+                console(user).returnInPerson(
+                  item,
+                  ownerName: 'Sam Lee',
+                  ownerContact: 'sam@uni.edu',
+                  described: 'navy North Face backpack, concert sticker',
+                  idChecked: id,
+                );
+            await expectLater(handOver(_snellStaff), atMarino);
+            await expectLater(
+              handOver(_admin, id: false),
+              throwsA(
+                isA<ClaimRejected>().having(
+                  (e) => e.reason,
+                  'reason',
+                  'Check their photo ID first.',
+                ),
+              ),
+            );
+
+            final view = await handOver(_admin);
+            expect(view.status, ItemStatus.closed);
+            expect(
+              view.handedOverInPerson,
+              allOf(contains('Sam Lee'), contains('concert sticker')),
+            );
+            final ended = (await claims(_impostor).mine()).single;
+            expect(ended.status, ClaimStatus.rejected);
+            expect(ended.message, startsWith('Someone else showed the desk'));
+            expect(
+              await AuditLog.db.count(
+                admin().build(),
+                where: (t) =>
+                    t.entityId.equals(item) &
+                    t.reason.equals('handed to its owner in person'),
+              ),
+              1,
+            );
+            await expectLater(
+              handOver(_admin),
+              throwsA(
+                isA<ClaimRejected>().having(
+                  (e) => e.reason,
+                  'reason',
+                  'That item has already left the desk.',
+                ),
+              ),
+            );
+          },
+        );
+
+        test('an owner who hasn’t collected is reminded once, before the '
+            'date', () async {
+          final owner = await student('late@uni.edu');
+          final view = await claims(owner).open(await reportFor(owner), item);
+          await answer(owner, view.claimId, [
+            'consistent',
+            'consistent',
+            'consistent',
+          ]);
+          await staffClaims(_admin).decide(view.claimId, release: true);
+          sent.clear();
+          expect((await runRetention(admin().build())).pickupReminders, 0);
+
+          final row = (await Claim.db.findById(admin().build(), view.claimId))!;
+          await Claim.db.updateRow(
+            admin().build(),
+            row.copyWith(
+              collectBy: DateTime.now().toUtc().add(const Duration(days: 1)),
+            ),
+          );
+          expect((await runRetention(admin().build())).pickupReminders, 1);
+          final (to, subject, _) = sent.single;
+          expect(to, 'late@uni.edu');
+          expect(subject, startsWith('Reminder: collect your item by'));
+          expect((await runRetention(admin().build())).pickupReminders, 0);
+        });
+
+        test('a claim on an item disposed of says so', () async {
+          await claims(_owner).open(await reportFor(_owner), item);
+          await console(_admin).dispose(item, note: 'held too long');
+          expect(
+            (await claims(_owner).mine()).single.message,
+            startsWith('The desk no longer has this item'),
+          );
+        });
+
+        test(
+          'students are told what happened, never what the record says',
+          () async {
+            final owner = await student('owner@uni.edu');
+            final other = await student('other@uni.edu');
+            final report = await reportFor(owner);
+            await console(_admin).invite(report, item);
+            expect(
+              (await SearchAgentEndpoint().myReports(
+                as(owner).build(),
+              )).singleWhere((r) => r.reportId == report).askedInBy,
+              marino,
+              reason: 'their assistant knows a desk asked them in',
+            );
+            await claims(other).open(await reportFor(other), item);
+            final view = await claims(owner).open(report, item);
+            await answer(owner, view.claimId, [
+              'consistent',
+              'consistent',
+              'consistent',
+            ]);
+            await staffClaims(_admin).decide(view.claimId, release: true);
+
+            expect(
+              [for (final (to, subject, _) in sent) (to, subject)],
+              [
+                ('owner@uni.edu', '$marino may have your item'),
+                ('owner@uni.edu', 'Approved: collect your item at $marino'),
+                ('other@uni.edu', 'Your claim has ended'),
+              ],
+            );
+            final code = (await claims(owner).mine()).single.pickupCode!;
+            for (final (_, _, text) in sent) {
+              expect(text, isNot(contains(code)));
+              expect(text, isNot(contains('concert')));
+            }
+          },
+        );
+
+        test(
+          'a release gives the owner a code and a date to collect by',
+          () async {
+            final mine = await released();
+            expect(mine.pickupCode, matches(RegExp(r'^[A-HJ-NP-Z2-9]{6}$')));
+            expect(
+              mine.collectBy!.difference(DateTime.now().toUtc()).inHours,
+              inInclusiveRange(7 * 24 - 1, 7 * 24),
+            );
+            expect(mine.collectedAt, isNull);
+
+            final entry = (await staffClaims(_admin).queue()).single;
+            expect(entry.collectBy, mine.collectBy);
+            final overview = await console(_admin).overview();
+            expect(overview.readyForPickup, 1);
+            expect(overview.pickupOverdue, 0);
+
+            // Past the date it shows as overdue, and can still be collected.
+            await Claim.db.updateById(
+              admin().build(),
+              mine.claimId,
+              columnValues: (t) => [
+                t.collectBy(
+                  DateTime.now().toUtc().subtract(Duration(hours: 1)),
+                ),
+              ],
+            );
+            expect((await console(_admin).overview()).pickupOverdue, 1);
+            await staffClaims(_admin).handOver(mine.pickupCode!);
+          },
+        );
+
+        test('the desk holding it hands it over to the code, once', () async {
+          final mine = await released();
+          final code = mine.pickupCode!;
+          await expectLater(staffClaims(_admin).handOver('AAAAAA'), noPickup);
+          expect(await staffClaims(_admin).pickup('AAAAAA'), isNull);
+
+          // Any desk can look the code up; only the holding desk hands over.
+          final found = await staffClaims(_snellStaff).pickup(code);
+          expect(found?.claimId, mine.claimId);
+          expect(found?.heldAt, marino);
+          await expectLater(staffClaims(_snellStaff).handOver(code), atMarino);
+
+          // Typed as it reads on the phone: any case, with a dash.
+          final typed =
+              '${code.substring(0, 3).toLowerCase()}-${code.substring(3)}';
+          final handed = await staffClaims(_admin).handOver(typed);
+          expect(handed.collectedAt, isNotNull);
+          expect(
+            (await Item.db.findById(admin().build(), item))!.status,
+            ItemStatus.closed,
+          );
+          final audit = await AuditLog.db.find(
+            admin().build(),
+            where: (t) => t.entity.equals('item') & t.entityId.equals(item),
+            orderBy: (t) => t.id,
+          );
+          expect(audit.last.toState, ItemStatus.closed.name);
+          expect(audit.last.actor, UuidValue.fromString(_admin));
+
+          final after = (await claims(_owner).mine()).single;
+          expect(after.collectedAt, isNotNull);
+          expect(after.pickupCode, isNull, reason: 'used up');
+          expect(after.message, startsWith('Collected'));
+
+          await expectLater(staffClaims(_admin).handOver(code), noPickup);
+          expect(await staffClaims(_admin).pickup(code), isNull);
+          expect((await console(_admin).overview()).readyForPickup, 0);
+          await expectLater(
+            console(_admin).dispose(item),
+            throwsA(
+              isA<ClaimRejected>().having(
+                (e) => e.reason,
+                'reason',
+                'That item has already left the desk.',
+              ),
+            ),
+          );
+        });
+
+        test(
+          'a claim released before pickup codes waits for nothing',
+          () async {
+            final mine = await released();
+            await Claim.db.updateById(
+              admin().build(),
+              mine.claimId,
+              columnValues: (t) => [t.pickupCode(null), t.collectBy(null)],
+            );
+            final legacy = (await claims(_owner).mine()).single;
+            expect(legacy.pickupCode, isNull);
+            expect(legacy.message, 'Approved. Collect it from $marino.');
+            expect((await console(_admin).overview()).readyForPickup, 0);
+          },
+        );
+
+        test('an item waiting for its owner is not disposed of', () async {
+          await released();
+          await expectLater(
+            console(_admin).dispose(item),
+            throwsA(
+              isA<ClaimRejected>().having(
+                (e) => e.reason,
+                'reason',
+                'This item is waiting for its owner to collect it.',
+              ),
+            ),
+          );
+        });
+
+        test(
+          'only staff hand over, and only the claimant sees the code',
+          () async {
+            final mine = await released();
+            await expectLater(
+              endpoints.admin.handOver(as(_owner), mine.pickupCode!),
+              throwsA(isA<ServerpodInsufficientAccessException>()),
+            );
+            expect(await claims(_impostor).mine(), isEmpty);
+            final packet = await staffClaims(_admin).packet(mine.claimId);
+            expect(packet.collectBy, mine.collectBy);
+            expect(packet.toJson().values, isNot(contains(mine.pickupCode)));
+          },
+        );
       });
     });
   });

@@ -83,6 +83,17 @@ const _openClaimStates = {
   ClaimStatus.notVerified,
 };
 
+/// Characters of a pickup code: no 0 or O, 1 or I, to misread at the
+/// counter.
+const _pickupAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const pickupCodeLength = 6;
+
+/// [code] as typed at the counter, in upper case, without spaces or dashes.
+String normalizePickupCode(String code) =>
+    code.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+
+const _noPickup = 'No item is waiting for that code.';
+
 const _alreadyTried =
     'You’ve already tried to claim this item. Ask at the desk holding it '
     'if you’d like another try.';
@@ -417,13 +428,15 @@ extension ClaimStore on ScopedSession {
   }
 
   /// A person's signed decision (I4). A release needs an answered claim on
-  /// an item still listed; it marks the item claimed, closes the owner's
-  /// report and ends every other claim on the item. A no can also close a
-  /// claim left unanswered.
+  /// an item still listed; it marks the item claimed, gives the claimant a
+  /// pickup code to collect it by [collectBy], closes the owner's report and
+  /// ends every other claim on the item. A no can also close a claim left
+  /// unanswered.
   ///
   /// The item is locked throughout, so two releases of one item, or a
   /// release racing a disposal, cannot both happen.
-  Future<void> decide(
+  /// Returns the other claims on the item a release ended.
+  Future<List<Claim>> decide(
     ClaimRecord record, {
     required bool release,
     required int tier,
@@ -431,6 +444,7 @@ extension ClaimStore on ScopedSession {
     required String transcript,
     String? reason,
     Set<ClaimStatus>? onlyFrom,
+    DateTime? collectBy,
   }) async {
     _requireAdmin('claims');
     final id = record.claim.id!;
@@ -442,7 +456,7 @@ extension ClaimStore on ScopedSession {
       ClaimStatus.notVerified,
       if (!release) ClaimStatus.challenged,
     }.intersection(onlyFrom ?? ClaimStatus.values.toSet());
-    await _session.db.transaction((transaction) async {
+    return _session.db.transaction((transaction) async {
       await _lockItem(_session, record.claim.itemId, transaction);
       final claim = await Claim.db.findById(
         _session,
@@ -478,10 +492,14 @@ extension ClaimStore on ScopedSession {
         ),
         transaction: transaction,
       );
+      final code = release ? await _newPickupCode(transaction) : null;
       await Claim.db.updateById(
         _session,
         id,
-        columnValues: (t) => [t.status(to)],
+        columnValues: (t) => [
+          t.status(to),
+          if (release) ...[t.pickupCode(code), t.collectBy(collectBy)],
+        ],
         transaction: transaction,
       );
       await _audit(
@@ -494,7 +512,7 @@ extension ClaimStore on ScopedSession {
         reason: reason,
         transaction: transaction,
       );
-      if (!release) return;
+      if (!release) return <Claim>[];
 
       // The owner has their item: stop re-matching their report.
       await LossReport.db.updateWhere(
@@ -535,7 +553,10 @@ extension ClaimStore on ScopedSession {
         await Claim.db.updateById(
           _session,
           other.id!,
-          columnValues: (t) => [t.status(ClaimStatus.rejected)],
+          columnValues: (t) => [
+            t.status(ClaimStatus.rejected),
+            t.endedBecause(ClaimEnd.otherClaimApproved),
+          ],
           transaction: transaction,
         );
         await _audit(
@@ -549,7 +570,275 @@ extension ClaimStore on ScopedSession {
           transaction: transaction,
         );
       }
+      return others;
     });
+  }
+
+  /// Hands [item] to its owner at the counter, with no claim in the app:
+  /// they described it before staff showed it, staff checked their photo
+  /// ID, and the signed-in staff member signs for it here (I4). Only the
+  /// desk holding it, only while it is on the shelf. Every open claim on it
+  /// ends; they are returned so their claimants can be told.
+  Future<List<Claim>> returnInPerson(
+    Item item, {
+    required String ownerName,
+    String? ownerContact,
+    required String described,
+  }) async {
+    _requireAdmin('in_person_return');
+    return _session.db.transaction((transaction) async {
+      await _lockItem(_session, item.id!, transaction);
+      final current = (await Item.db.findById(
+        _session,
+        item.id!,
+        transaction: transaction,
+      ))!;
+      await requireHoldingDesk(current, transaction: transaction);
+      final desk = current.deskId;
+      if (desk == null) throw ClaimRejected(reason: 'Move it to a desk first.');
+      if (current.status == ItemStatus.claimed) {
+        throw ClaimRejected(
+          reason:
+              'This item is waiting for someone with a pickup code. Put it '
+              'back on the shelf from their claim first if they missed it.',
+        );
+      }
+      if (current.status != ItemStatus.received &&
+          current.status != ItemStatus.active) {
+        throw ClaimRejected(reason: 'That item has already left the desk.');
+      }
+      await InPersonReturn.db.insertRow(
+        _session,
+        InPersonReturn(
+          itemId: current.id!,
+          deskId: desk,
+          handedOverBy: _me,
+          ownerName: ownerName,
+          ownerContact: ownerContact,
+          described: described,
+          at: DateTime.now().toUtc(),
+        ),
+        transaction: transaction,
+      );
+      await Item.db.updateById(
+        _session,
+        current.id!,
+        columnValues: (t) => [t.status(ItemStatus.closed)],
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        current.id!,
+        current.status.name,
+        ItemStatus.closed.name,
+        _me,
+        reason: 'handed to its owner in person',
+        transaction: transaction,
+      );
+      final open = await Claim.db.find(
+        _session,
+        where: (t) =>
+            t.itemId.equals(current.id!) & t.status.inSet(_openClaimStates),
+        transaction: transaction,
+      );
+      for (final claim in open) {
+        await Claim.db.updateById(
+          _session,
+          claim.id!,
+          columnValues: (t) => [
+            t.status(ClaimStatus.rejected),
+            t.endedBecause(ClaimEnd.returnedInPerson),
+          ],
+          transaction: transaction,
+        );
+        await _audit(
+          _session,
+          'claim',
+          claim.id!,
+          claim.status.name,
+          ClaimStatus.rejected.name,
+          _me,
+          reason: 'item handed to its owner in person',
+          transaction: transaction,
+        );
+      }
+      return open;
+    });
+  }
+
+  /// How item [itemId] was handed over at the counter, if it was.
+  Future<InPersonReturn?> inPersonReturn(int itemId) async {
+    _requireAdmin('in_person_return');
+    return InPersonReturn.db.findFirstRow(
+      _session,
+      where: (t) => t.itemId.equals(itemId),
+    );
+  }
+
+  /// Puts an item nobody collected back on the shelf: its release passed
+  /// the date to collect by. Only the desk holding it. The claim ends as not
+  /// collected, its claimant may claim again, and the item is listed again.
+  Future<Claim> putBackOnShelf(ClaimRecord record) async {
+    _requireAdmin('claims');
+    return _session.db.transaction((transaction) async {
+      await _lockItem(_session, record.claim.itemId, transaction);
+      final claim = (await Claim.db.findById(
+        _session,
+        record.claim.id!,
+        transaction: transaction,
+      ))!;
+      final item = (await Item.db.findById(
+        _session,
+        claim.itemId,
+        transaction: transaction,
+      ))!;
+      await requireHoldingDesk(item, transaction: transaction);
+      final by = claim.collectBy;
+      if (claim.status != ClaimStatus.released ||
+          claim.collectedAt != null ||
+          by == null ||
+          item.status != ItemStatus.claimed) {
+        throw ClaimRejected(reason: 'This item isn’t waiting to be collected.');
+      }
+      if (by.isAfter(DateTime.now().toUtc())) {
+        throw ClaimRejected(
+          reason:
+              'They have until ${by.toIso8601String().substring(0, 10)} to '
+              'collect it.',
+        );
+      }
+      final lapsed = await Claim.db.updateById(
+        _session,
+        claim.id!,
+        columnValues: (t) => [
+          t.status(ClaimStatus.rejected),
+          t.endedBecause(ClaimEnd.notCollected),
+          t.retryAllowed(true),
+        ],
+        transaction: transaction,
+      );
+      await Item.db.updateById(
+        _session,
+        item.id!,
+        columnValues: (t) => [t.status(ItemStatus.active)],
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'claim',
+        claim.id!,
+        ClaimStatus.released.name,
+        ClaimStatus.rejected.name,
+        _me,
+        reason: 'not collected by the date to collect by',
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        item.id!,
+        ItemStatus.claimed.name,
+        ItemStatus.active.name,
+        _me,
+        reason: 'not collected: back on the shelf',
+        transaction: transaction,
+      );
+      return lapsed!;
+    });
+  }
+
+  /// The released claim whose item waits at a desk for [code], for staff at
+  /// the counter. Null when no item waits for it.
+  Future<ClaimRecord?> pickupRecord(String code) async {
+    _requireAdmin('claims');
+    final claim = await _waitingFor(normalizePickupCode(code));
+    return claim == null ? null : _record(claim);
+  }
+
+  /// Hands the item waiting for [code] to the person at the counter, who
+  /// showed it. Only the desk holding the item can. The item is locked, so
+  /// it cannot be handed over twice.
+  Future<ClaimRecord> handOver(String code) async {
+    _requireAdmin('claims');
+    final normalized = normalizePickupCode(code);
+    final found = await _waitingFor(normalized);
+    if (found == null) throw ClaimRejected(reason: _noPickup);
+    await _session.db.transaction((transaction) async {
+      await _lockItem(_session, found.itemId, transaction);
+      final claim = await Claim.db.findById(
+        _session,
+        found.id!,
+        transaction: transaction,
+      );
+      if (claim == null ||
+          claim.status != ClaimStatus.released ||
+          claim.collectedAt != null ||
+          claim.pickupCode != normalized) {
+        throw ClaimRejected(reason: _noPickup);
+      }
+      final item = (await Item.db.findById(
+        _session,
+        claim.itemId,
+        transaction: transaction,
+      ))!;
+      await requireHoldingDesk(item, transaction: transaction);
+      if (item.status != ItemStatus.claimed) {
+        throw ClaimRejected(reason: 'This item isn’t waiting for pickup.');
+      }
+      await Claim.db.updateById(
+        _session,
+        claim.id!,
+        columnValues: (t) => [
+          t.collectedAt(DateTime.now().toUtc()),
+          t.handedOverBy(_me),
+        ],
+        transaction: transaction,
+      );
+      await Item.db.updateById(
+        _session,
+        item.id!,
+        columnValues: (t) => [t.status(ItemStatus.closed)],
+        transaction: transaction,
+      );
+      await _audit(
+        _session,
+        'item',
+        item.id!,
+        item.status.name,
+        ItemStatus.closed.name,
+        _me,
+        reason: 'handed over with the pickup code of claim ${claim.id}',
+        transaction: transaction,
+      );
+    });
+    return (await claimRecord(found.id!))!;
+  }
+
+  /// What the claimant of [record] sent with it that staff look at
+  /// themselves: their own photo of the item, and the photo they attached to
+  /// their loss report. For the staff who see its item ([requireDeskView]),
+  /// never an assistant. Null where there is none, or it was deleted under
+  /// retention.
+  Future<({Uint8List? claimant, Uint8List? report})> claimPhotos(
+    ClaimRecord record,
+  ) async {
+    _requireAdmin('photo_check');
+    await requireDeskView(record.item);
+    final key = record.photoCheck?.photoKey;
+    final data = key == null
+        ? null
+        : await _session.storage.retrieveFile(
+            storageId: _sealedStorage,
+            path: key,
+          );
+    return (
+      claimant: data?.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      ),
+      report: await lossReportPhoto(_session, record.report),
+    );
   }
 
   /// Lets the claimant of [record] try once more, started by an admin in
@@ -579,6 +868,38 @@ extension ClaimStore on ScopedSession {
       _me,
       reason: 'retry allowed',
     );
+  }
+
+  /// The released claim not yet collected whose code is [code].
+  Future<Claim?> _waitingFor(String code) async {
+    if (code.length != pickupCodeLength) return null;
+    return Claim.db.findFirstRow(
+      _session,
+      where: (t) =>
+          t.pickupCode.equals(code) &
+          t.status.equals(ClaimStatus.released) &
+          t.collectedAt.equals(null),
+    );
+  }
+
+  /// A pickup code no item still waiting at a desk has.
+  Future<String> _newPickupCode(Transaction transaction) async {
+    final random = Random.secure();
+    while (true) {
+      final code = String.fromCharCodes([
+        for (var i = 0; i < pickupCodeLength; i++)
+          _pickupAlphabet.codeUnitAt(random.nextInt(_pickupAlphabet.length)),
+      ]);
+      final taken = await Claim.db.count(
+        _session,
+        where: (t) =>
+            t.pickupCode.equals(code) &
+            t.status.equals(ClaimStatus.released) &
+            t.collectedAt.equals(null),
+        transaction: transaction,
+      );
+      if (taken == 0) return code;
+    }
   }
 
   void _requireAdmin(String table) {
@@ -711,6 +1032,43 @@ Future<void> _purgeOwnerPhotos(Session session, Set<int> claimIds) async {
 /// changes who an item belongs to (opening or answering a claim, a
 /// release, a disposal) takes this first, so those changes happen one at a
 /// time and each sees the last one's result.
+/// Released claims whose item still waits at a desk, due to be collected
+/// by [before] and not yet reminded, each with the desk holding its item.
+/// Server-internal, for the daily reminder.
+Future<List<(Claim, int? deskId)>> pickupsToRemind(
+  Session session, {
+  required DateTime now,
+  required DateTime before,
+}) async {
+  final due = await Claim.db.find(
+    session,
+    where: (t) =>
+        t.status.equals(ClaimStatus.released) &
+        t.pickupCode.notEquals(null) &
+        t.collectedAt.equals(null) &
+        t.pickupRemindedAt.equals(null) &
+        (t.collectBy > now) &
+        (t.collectBy <= before),
+  );
+  if (due.isEmpty) return const [];
+  final desks = {
+    for (final i in await Item.db.find(
+      session,
+      where: (t) => t.id.inSet(<int>{for (final c in due) c.itemId}),
+    ))
+      i.id!: i.deskId,
+  };
+  return [for (final c in due) (c, desks[c.itemId])];
+}
+
+/// Records that [claim]'s claimant was reminded, so they are reminded once.
+Future<void> markPickupReminded(Session session, Claim claim) =>
+    Claim.db.updateById(
+      session,
+      claim.id!,
+      columnValues: (t) => [t.pickupRemindedAt(DateTime.now().toUtc())],
+    );
+
 Future<void> _lockItem(
   Session session,
   int itemId,

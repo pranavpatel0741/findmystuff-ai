@@ -4,9 +4,10 @@ import '../generated/protocol.dart';
 import 'agents/canonical.dart';
 import 'agents/intake_vision/attributes.dart';
 import 'challenge.dart';
+import 'loss_search.dart';
 
 /// Version of the rules below, shown with the notes.
-const matchNotesVersion = 'match-notes/1';
+const matchNotesVersion = 'match-notes/2';
 
 /// What a found item's record says, as match notes compare it: the shared
 /// canonical form plus every sealed detail, labelled as staff see them.
@@ -97,7 +98,9 @@ List<MatchNote> compareFields(
       case LossFieldType.category:
         final recorded = [
           for (final c in item.category)
-            if (c.trim().isNotEmpty) c.trim(),
+            if (c.trim().isNotEmpty &&
+                !_vagueKinds.contains(c.trim().toLowerCase()))
+              c.trim(),
         ];
         notes.add(
           recorded.isEmpty
@@ -163,6 +166,572 @@ List<MatchNote> compareFields(
   return notes;
 }
 
+/// Everything a loss report said, set against [record]: the details the
+/// seeker filled in, then what their own words say beyond them.
+List<MatchNote> reportNotes(
+  String words,
+  List<LossField> fields,
+  ItemRecord record, {
+  DateTime? lostAt,
+}) => [
+  ...compareFields(fields, record, lostAt: lostAt),
+  ...compareText(
+    words,
+    record,
+    skip: {
+      for (final f in fields)
+        if (f.value.trim().isNotEmpty) f.field,
+    },
+  ),
+];
+
+/// What a seeker wrote in their own words, set against [record] by the same
+/// word rules as [compareFields]: the kind of item, its colours, maker and
+/// material, where they lost it, and each mark they describe. Most seekers
+/// write a sentence and fill in no details. [skip] are the details they did
+/// fill in, which [compareFields] covers.
+///
+/// The sentence up to "with" or "It has" names the item ("grey ASUS
+/// laptop"); each piece after it is a mark ("a red Beats sticker"). A mark
+/// nothing on record shares a word with is "not on record": staff check it
+/// on the item.
+List<MatchNote> compareText(
+  String words,
+  ItemRecord record, {
+  Set<LossFieldType> skip = const {},
+}) {
+  var text = withoutOpening(words);
+  if (_words(text).isEmpty) return const [];
+  final item = record.canonical;
+  final notes = <MatchNote>[];
+  MatchNote Function(MatchOutcome, [String?]) noteOn(
+    LossFieldType field,
+    String said,
+  ) =>
+      (outcome, [onRecord]) => MatchNote(
+        field: field.name,
+        said: said,
+        sure: true,
+        outcome: outcome,
+        onRecord: onRecord,
+      );
+
+  // Where they lost it: "at the Marino gym", never "in the corner".
+  final places = [
+    for (final m in _where.allMatches(text))
+      if (m[1]!.trim() case final place
+          when place.isNotEmpty &&
+              !_notPlaces.contains(_stem(place.split(' ').first.toLowerCase())))
+        (m, place),
+  ];
+  for (final (m, _) in places.reversed) {
+    text = text.replaceRange(m.start, m.end, ' ');
+  }
+  if (places.isNotEmpty && !skip.contains(LossFieldType.place)) {
+    final said = [for (final (_, p) in places) p].join('; ');
+    notes.add(
+      _compareWords(
+        said,
+        item.place,
+        noteOn(LossFieldType.place, said),
+        ignore: _placeWords,
+      ),
+    );
+  }
+
+  final head = text.split(_headEnd).first;
+  final tail = [
+    for (final p in text.substring(head.length).split(_pieceBreak))
+      if (_words(p).isNotEmpty) p.trim(),
+  ];
+  // A mark says what is on the item, not only which part ("red cover"):
+  // a piece with only a colour and a part says the item's colour.
+  final marks = [
+    for (final p in tail)
+      if (_content(
+        p,
+      ).difference(_colourWords).difference(_partWords).isNotEmpty)
+        p,
+  ];
+  final colourText = [
+    head,
+    for (final p in tail)
+      if (!marks.contains(p)) p,
+  ].join(' ');
+  final details = record.details.isEmpty
+      ? [...item.features, ...item.text, ...item.contents]
+      : record.details;
+  // A maker's name is not a kind of item: "Hydro Flask", "Totes".
+  final tokens = _tokens(head).toSet();
+  final names = {
+    for (final b in [..._brands, ?item.brand?.toLowerCase()])
+      if (_tokens(b) case final t when t.isNotEmpty && t.every(tokens.contains))
+        ...t,
+  };
+  final kinds = _kindsIn(head, names);
+
+  if (!skip.contains(LossFieldType.category) && kinds.isNotEmpty) {
+    final recorded = [
+      for (final c in item.category)
+        if (c.trim().isNotEmpty &&
+            !_vagueKinds.contains(c.trim().toLowerCase()))
+          c.trim(),
+    ];
+    final onRecord = {
+      for (final c in recorded) ..._kindsIn(c, const {}).map(_kindOf),
+    };
+    final note = noteOn(LossFieldType.category, kinds.toSet().join(', '));
+    notes.add(
+      onRecord.isEmpty
+          ? note(MatchOutcome.notOnRecord)
+          : note(
+              kinds.any((w) => onRecord.any((k) => _related(_kindOf(w), k)))
+                  ? MatchOutcome.agrees
+                  : MatchOutcome.differs,
+              recorded.toSet().join(', '),
+            ),
+    );
+  }
+
+  if (!skip.contains(LossFieldType.colour)) {
+    final said = [
+      for (final w in _tokens(colourText))
+        if (_colourWords.contains(w)) w,
+    ];
+    if (said.isNotEmpty) {
+      final note = noteOn(LossFieldType.colour, said.toSet().join(', '));
+      notes.add(
+        item.colours.isEmpty
+            ? note(MatchOutcome.notOnRecord)
+            : note(
+                _sameColour(said.join(' '), item.colours.join(' '))
+                    ? MatchOutcome.agrees
+                    : MatchOutcome.differs,
+                item.colours.join(', '),
+              ),
+      );
+    }
+  }
+
+  if (!skip.contains(LossFieldType.brand)) {
+    notes.addAll(
+      _named(
+        LossFieldType.brand,
+        head,
+        item.brand,
+        _brands,
+        noteOn,
+        aliases: _makers,
+      ),
+    );
+  }
+  if (!skip.contains(LossFieldType.material)) {
+    notes.addAll(
+      _named(
+        LossFieldType.material,
+        head,
+        item.material,
+        _materials,
+        noteOn,
+        aliases: const {'aluminum': 'aluminium'},
+      ),
+    );
+  }
+
+  if (!skip.contains(LossFieldType.marks)) {
+    // What the item's name says beyond its kind ("a French book by Michel
+    // Onfray") counts only when the record has it.
+    final more = _content(head)
+        .difference(_colourWords)
+        .difference(_materials)
+        .difference({for (final n in names) _stem(n), ..._makers.keys})
+        .where((w) => !_kindWords.containsKey(w));
+    final ignore = {..._colourWords, ..._partWords};
+    if (more.isNotEmpty) {
+      final note = _compareMark(
+        head.trim(),
+        details,
+        true,
+        ignore: {...ignore, for (final n in names) _stem(n)},
+      );
+      if (note.outcome == MatchOutcome.agrees) notes.add(note);
+    }
+    for (final p in marks) {
+      notes.add(_compareMark(p, details, true, ignore: ignore));
+    }
+  }
+  return notes;
+}
+
+/// A maker or material the seeker named in [head]: the one on record,
+/// another one staff would know of, or one with nothing on record.
+List<MatchNote> _named(
+  LossFieldType field,
+  String head,
+  String? recorded,
+  Set<String> known,
+  MatchNote Function(MatchOutcome, [String?]) Function(LossFieldType, String)
+  noteOn, {
+  Map<String, String> aliases = const {},
+}) {
+  String norm(String w) => aliases[w] ?? w;
+  final said = _tokens(head).map(norm).toSet();
+  final onRecord = recorded?.trim() ?? '';
+  // "stainless steel" has "steel"; "Hydro Flask" is not any flask.
+  final mine = {
+    for (final w in _tokens(onRecord).map(norm))
+      if (w.length >= 3 &&
+          !_stopWords.contains(w) &&
+          !_kindWords.containsKey(_stem(w)))
+        w,
+  };
+  if (mine.any(said.contains)) {
+    return [noteOn(field, onRecord)(MatchOutcome.agrees, onRecord)];
+  }
+  final others = [
+    for (final k in known)
+      if (k.split(' ').every(said.contains)) k,
+  ];
+  if (others.isEmpty) return const [];
+  final note = noteOn(field, others.join(', '));
+  return [
+    onRecord.isEmpty
+        ? note(MatchOutcome.notOnRecord)
+        : note(MatchOutcome.differs, onRecord),
+  ];
+}
+
+final _colourWords = _colourFamilies.keys.toSet();
+
+/// Parts of an item. Two marks on the same part ("red cover", "worn
+/// cover corners") are not the same mark.
+final _partWords = {
+  for (final w in [
+    'cover',
+    'lid',
+    'base',
+    'strap',
+    'pocket',
+    'handle',
+    'zip',
+    'zipper',
+    'sole',
+    'insole',
+    'heel',
+    'collar',
+    'lining',
+    'tongue',
+    'lace',
+    'corner',
+    'edge',
+    'sleeve',
+    'pouch',
+    'spine',
+    'page',
+  ])
+    _stem(w),
+};
+
+/// What a record says when nobody could tell what the item is: nothing to
+/// compare a kind with.
+const _vagueKinds = {
+  'other',
+  'unidentified item',
+  'unidentified object',
+  'unknown',
+  'unknown item',
+  'item',
+  'object',
+};
+
+// Where the item's name ends and its marks begin.
+final _headEnd = RegExp(
+  r"\.(?:\s|$)|[!?;]|\bwith\b|\bit\s+has\b|\bthere(?:'s|\s+is)\b"
+  r"|\bit\s+says\b",
+  caseSensitive: false,
+);
+
+/// Words of [piece] that could say something about an item: not where on
+/// it, and not what people say around one ("left", "pretty", "just").
+Set<String> _content(String piece) =>
+    _words(piece).difference(_positionWords).difference(_filler);
+
+/// The kinds of item [text] names, as written, leaving out maker [names]:
+/// the narrow ones when it names both ("duffel bag" is a duffel).
+List<String> _kindsIn(String text, Set<String> names) {
+  final named = [
+    for (final w in _tokens(text))
+      if (!names.contains(w) && _kindWords.containsKey(_stem(w))) w,
+  ];
+  final narrow = [
+    for (final w in named)
+      if (!_broader.containsValue(_kindOf(w))) w,
+  ];
+  return narrow.isEmpty ? named : narrow;
+}
+
+/// Lower-case words of [text], kept whole (no stemming), for names.
+List<String> _tokens(String text) => [
+  for (final w in text.toLowerCase().split(RegExp(r'[^a-z0-9]+')))
+    if (w.isNotEmpty) w,
+];
+
+String _kindOf(String word) => _kindWords[_stem(word)] ?? _stem(word);
+
+/// The same kind, or one the broader kind of the other ("bag", "backpack").
+bool _related(String a, String b) =>
+    a == b || _broader[a] == b || _broader[b] == a;
+
+// "at the Marino gym", "in Snell library", up to a comma or a time; not
+// "the inside collar", a part of it.
+final _where = RegExp(
+  r"(?<!\bthe\s)\b(?:at|in|near|outside|inside)\s+(?:the\s+)?"
+  r"(?!(?:a|an|my|its|his|her|their|our|one|some)\b)"
+  r"([a-z0-9][a-z0-9'’ -]*?)"
+  r"(?=\s+(?:on|last|this|yesterday|today|around|about|when|while|after|before)\b|[,.;!?]|$)",
+  caseSensitive: false,
+);
+
+// Where a sentence moves on to another thing about the item.
+final _pieceBreak = RegExp(
+  r"[,.;!?]|\b(?:and|plus)\s+(?=(?:a|an|the|it|its|my|some|one)\b)"
+  r"|\bwith\b|\bit\s+has\b|\bthere(?:'s|\s+is)\b",
+  caseSensitive: false,
+);
+
+/// After "in" or "at", a part of the item or how it is, not a place.
+final _notPlaces = {
+  for (final w in [
+    ..._positionWords,
+    'corner',
+    'lid',
+    'base',
+    'cover',
+    'strap',
+    'pocket',
+    'handle',
+    'zip',
+    'zipper',
+    'sole',
+    'heel',
+    'case',
+    'box',
+    'sleeve',
+    'pouch',
+    'condition',
+    'colour',
+    'color',
+    'good',
+    'bad',
+    'great',
+    'perfect',
+    'shape',
+    'pair',
+    ..._colourFamilies.keys,
+  ])
+    _stem(w),
+  ..._partWords,
+};
+
+/// What people write around an item, not about it.
+final _filler = {
+  for (final w in [
+    'left',
+    'lost',
+    'dropped',
+    'forgot',
+    'misplaced',
+    'found',
+    'pretty',
+    'really',
+    'quite',
+    'just',
+    'only',
+    'kind',
+    'sort',
+    'thing',
+    'stuff',
+    'somewhere',
+    'pair',
+    'dark',
+    'light',
+    'bright',
+    'pale',
+    'please',
+    'anyone',
+    'seen',
+    'thank',
+    'thanks',
+    'hello',
+  ])
+    _stem(w),
+};
+
+/// Kinds of item, by the words people and records use for them.
+final _kindWords = {
+  for (final e in const {
+    'backpack': 'backpack', 'rucksack': 'backpack', 'knapsack': 'backpack',
+    'bookbag': 'backpack', 'duffel': 'duffel', 'duffle': 'duffel',
+    'tote': 'tote', 'handbag': 'handbag', 'satchel': 'handbag',
+    'wallet': 'wallet', 'purse': 'wallet', 'cardholder': 'wallet',
+    'laptop': 'laptop', 'macbook': 'laptop', 'chromebook': 'laptop',
+    'phone': 'phone', 'iphone': 'phone', 'smartphone': 'phone',
+    'tablet': 'tablet', 'ipad': 'tablet', 'kindle': 'tablet',
+    'earbud': 'earbuds', 'airpod': 'earbuds', 'earphone': 'earbuds',
+    'headphone': 'headphones', 'headset': 'headphones',
+    'camera': 'camera', 'dslr': 'camera', 'charger': 'charger',
+    'calculator': 'calculator', 'watch': 'watch', 'smartwatch': 'watch',
+    'key': 'keys', 'keyring': 'keys', 'keychain': 'keys', 'fob': 'keys',
+    'lanyard': 'lanyard', 'bottle': 'bottle', 'flask': 'flask',
+    'thermos': 'flask', 'cup': 'cup', 'mug': 'cup', 'tumbler': 'cup',
+    'book': 'book', 'paperback': 'book', 'hardcover': 'book',
+    'novel': 'book', 'textbook': 'book', 'notebook': 'book',
+    'shoe': 'shoe', 'sneaker': 'shoe', 'trainer': 'shoe', 'boot': 'shoe',
+    'sandal': 'shoe', 'slipper': 'shoe', 'loafer': 'shoe',
+    'jacket': 'jacket', 'coat': 'jacket', 'parka': 'jacket',
+    'raincoat': 'jacket', 'windbreaker': 'jacket', 'hoodie': 'sweater',
+    'sweater': 'sweater', 'sweatshirt': 'sweater', 'jumper': 'sweater',
+    'cardigan': 'sweater', 'shirt': 'shirt', 'jersey': 'shirt',
+    'hat': 'hat', 'cap': 'hat', 'beanie': 'hat', 'scarf': 'scarf',
+    'glove': 'gloves', 'mitten': 'gloves', 'glasses': 'glasses',
+    'sunglasses': 'glasses', 'spectacles': 'glasses', 'umbrella': 'umbrella',
+    'ring': 'ring', 'necklace': 'necklace', 'bracelet': 'bracelet',
+    'earring': 'earring', 'passport': 'id', 'license': 'id', 'licence': 'id',
+    // The desk's broader categories.
+    'bag': 'bag', 'electronics': 'electronics', 'clothing': 'clothing',
+    'clothes': 'clothing', 'jewelry': 'jewelry', 'jewellery': 'jewelry',
+    'documents': 'documents',
+  }.entries)
+    _stem(e.key): e.value,
+};
+
+/// The broader kind a kind is one of.
+const _broader = {
+  'backpack': 'bag',
+  'duffel': 'bag',
+  'tote': 'bag',
+  'handbag': 'bag',
+  'laptop': 'electronics',
+  'phone': 'electronics',
+  'tablet': 'electronics',
+  'earbuds': 'electronics',
+  'headphones': 'electronics',
+  'camera': 'electronics',
+  'charger': 'electronics',
+  'calculator': 'electronics',
+  'watch': 'electronics',
+  'shoe': 'clothing',
+  'jacket': 'clothing',
+  'sweater': 'clothing',
+  'shirt': 'clothing',
+  'hat': 'clothing',
+  'scarf': 'clothing',
+  'gloves': 'clothing',
+  'ring': 'jewelry',
+  'necklace': 'jewelry',
+  'bracelet': 'jewelry',
+  'earring': 'jewelry',
+  'id': 'documents',
+};
+
+/// Makers staff would know, so a seeker naming another one shows.
+const _brands = {
+  'apple',
+  'samsung',
+  'google',
+  'dell',
+  'lenovo',
+  'asus',
+  'acer',
+  'hp',
+  'microsoft',
+  'sony',
+  'bose',
+  'beats',
+  'jbl',
+  'sennheiser',
+  'anker',
+  'logitech',
+  'canon',
+  'nikon',
+  'fujifilm',
+  'gopro',
+  'fitbit',
+  'garmin',
+  'casio',
+  'timex',
+  'fossil',
+  'nike',
+  'adidas',
+  'puma',
+  'umbro',
+  'reebok',
+  'converse',
+  'vans',
+  'skechers',
+  'asics',
+  'new balance',
+  'timberland',
+  'columbia',
+  'patagonia',
+  'north face',
+  'jansport',
+  'herschel',
+  'samsonite',
+  'osprey',
+  'yeti',
+  'stanley',
+  'hydro flask',
+  'contigo',
+  'starbucks',
+  'ray ban',
+  'oakley',
+  'warby parker',
+  'gucci',
+  'prada',
+  'coach',
+  'lululemon',
+  'uniqlo',
+  'champion',
+  'under armour',
+  'moleskine',
+  'toyota',
+  'honda',
+  'ford',
+  'tesla',
+  'nissan',
+  'trailmark',
+  'olympikus',
+  'totes',
+};
+
+/// Materials staff would know.
+// Weaves (knit, mesh) are left out: photos can't tell one fabric's from
+// another's.
+const _materials = {
+  'leather',
+  'canvas',
+  'plastic',
+  'metal',
+  'steel',
+  'aluminium',
+  'ceramic',
+  'glass',
+  'cotton',
+  'wool',
+  'nylon',
+  'polyester',
+  'denim',
+  'rubber',
+  'suede',
+  'silicone',
+  'wood',
+  'wooden',
+  'paper',
+  'velvet',
+  'silk',
+};
+
 MatchNote _compareWords(
   String said,
   String? recorded,
@@ -190,12 +759,17 @@ MatchNote _compareWords(
 /// sharing most words with it. Words that only say where ("back", "left")
 /// are not enough. A shared word with clashing colours ("red sticker",
 /// "blue sticker") differs.
-MatchNote _compareMark(String piece, List<String> details, bool sure) {
-  final said = _words(piece).difference(_positionWords);
+MatchNote _compareMark(
+  String piece,
+  List<String> details,
+  bool sure, {
+  Set<String> ignore = const {},
+}) {
+  final said = _words(piece).difference(_positionWords).difference(ignore);
   String? best;
   var most = 0;
   for (final d in details) {
-    final words = _words(d).difference(_positionWords);
+    final words = _words(d).difference(_positionWords).difference(ignore);
     final shared = said.where((x) => words.any((y) => _sameWord(x, y)));
     if (shared.length > most) {
       most = shared.length;

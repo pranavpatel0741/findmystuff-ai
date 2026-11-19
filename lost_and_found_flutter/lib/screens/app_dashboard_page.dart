@@ -6,8 +6,14 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../main.dart';
 import '../services/api_service.dart';
+import '../utils/dates.dart';
+import '../widgets/ai_tag.dart';
+import '../widgets/claim_tracker.dart';
+import '../widgets/desk_card.dart';
+import '../widgets/desk_invite_card.dart';
 
-/// Main app dashboard/home page after authentication
+/// A student's home: search every desk, follow each claim to pickup, and
+/// see the reports still being watched. Desk staff have their own home.
 class AppDashboardPage extends StatefulWidget {
   const AppDashboardPage({super.key});
 
@@ -17,6 +23,23 @@ class AppDashboardPage extends StatefulWidget {
 
 class _AppDashboardPageState extends State<AppDashboardPage> {
   int _selectedIndex = 0;
+  late Future<List<ClaimView>> _claims;
+  late Future<List<LossReport>> _reports;
+  late Future<List<DeskInviteView>> _invites;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    _claims = ApiService().myClaims();
+    _reports = ApiService().myLossReports();
+    _invites = ApiService().deskInvites().catchError(
+      (_) => <DeskInviteView>[],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,118 +184,355 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
   }
 
   Widget _buildDashboardContent(BuildContext context) {
-    return SingleChildScrollView(
-      padding: AppTheme.getResponsivePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: AppTheme.spaceXL),
-          Text(
-            'Dashboard',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+    final text = Theme.of(context).textTheme;
+    return RefreshIndicator(
+      onRefresh: () async => setState(_load),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: AppTheme.getResponsivePadding(
+          context,
+        ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space3XL),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Lost something?',
+              style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-          ),
-          const SizedBox(height: AppTheme.spaceXL),
-          _buildQuickActions(context),
-          const SizedBox(height: AppTheme.space2XL),
-          _buildRecentActivity(context),
-        ],
+            const SizedBox(height: AppTheme.spaceXS),
+            Text(
+              'Search every lost-and-found desk on campus at once.',
+              style: text.bodyLarge?.copyWith(color: AppTheme.textSecondary),
+            ),
+            const SizedBox(height: AppTheme.spaceLG),
+            _buildInvites(context),
+            LayoutBuilder(
+              builder: (context, box) {
+                final cards = [
+                  _buildActionCard(
+                    context,
+                    icon: Icons.add_circle,
+                    title: 'Report a lost item',
+                    description:
+                        'Describe it once. We search every desk and keep '
+                        'watching for it.',
+                    color: AppTheme.primaryColor,
+                    onTap: () => context.go('/report-lost'),
+                  ),
+                  _buildActionCard(
+                    context,
+                    icon: Icons.search,
+                    title: 'Quick search',
+                    description: 'A few words, or a photo of one like it',
+                    color: AppTheme.secondaryColor,
+                    onTap: () => context.go('/search'),
+                  ),
+                ];
+                if (box.maxWidth < 640) {
+                  return Column(
+                    children: [
+                      cards[0],
+                      const SizedBox(height: AppTheme.spaceMD),
+                      cards[1],
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: cards[0]),
+                    const SizedBox(width: AppTheme.spaceLG),
+                    Expanded(child: cards[1]),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: AppTheme.space2XL),
+            _buildClaims(context),
+            const SizedBox(height: AppTheme.spaceXL),
+            _buildReports(context),
+            const SizedBox(height: AppTheme.spaceXL),
+            _buildDesks(context),
+            const SizedBox(height: AppTheme.spaceXL),
+            const AiNote(
+              title: 'How AI helps you find it',
+              points: [
+                'Your description is compared with every item at every desk, '
+                    'by meaning, not exact words.',
+                'You see only the items that stand out for your description, '
+                    'with blurred photos and no scores, so nobody can work '
+                    'out an item’s hidden details.',
+                'To claim, you answer questions only the owner would know. AI '
+                    'grades the answers; desk staff make the decision.',
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildQuickActions(BuildContext context) {
-    // Three cards side by side need room for their text; decide from the
-    // space they actually get (the side menu takes some), not the screen.
-    return LayoutBuilder(
-      builder: (context, constraints) =>
-          _quickActions(context, stacked: constraints.maxWidth < 840),
-    );
+  Widget _section(BuildContext context, String title, {Widget? action}) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Text(
+        title,
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      ?action,
+    ],
+  );
+
+  Widget _quiet(BuildContext context, String message) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(AppTheme.spaceLG),
+    decoration: BoxDecoration(
+      color: Colors.grey[100],
+      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+    ),
+    child: Text(
+      message,
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium?.copyWith(color: AppTheme.textSecondary),
+    ),
+  );
+
+  /// Your claims, each with where it stands: ready for pickup first, then
+  /// those waiting on you or on staff, then the finished ones.
+  Widget _buildClaims(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _section(
+        context,
+        'Your claims',
+        action: TextButton(
+          onPressed: () => context.go('/my-reports'),
+          child: const Text('View all'),
+        ),
+      ),
+      const SizedBox(height: AppTheme.spaceMD),
+      FutureBuilder<(List<ClaimView>, List<DeskInfo>)>(
+        future: Future.wait([
+          _claims,
+          ApiService().deskList().catchError((_) => <DeskInfo>[]),
+        ]).then((r) => (r[0] as List<ClaimView>, r[1] as List<DeskInfo>)),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _quiet(context, 'Couldn’t load your claims.');
+          }
+          final data = snapshot.data;
+          if (data == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final (claims, desks) = data;
+          if (claims.isEmpty) {
+            return _quiet(
+              context,
+              'When you claim an item, you’ll follow it here step by step, '
+              'up to collecting it from the desk.',
+            );
+          }
+          int order(ClaimView c) => ClaimTracker.stopped(c)
+              ? 4
+              : switch (ClaimTracker.stepsDone(c)) {
+                  3 => 0,
+                  0 => 1,
+                  1 => 2,
+                  _ => 3,
+                };
+          final shown = [...claims]
+            ..sort((a, b) => order(a).compareTo(order(b)));
+          return Column(
+            children: [
+              for (final c in shown.take(3))
+                ClaimTracker(
+                  claim: c,
+                  desk: desks.where((d) => d.name == c.heldAt).firstOrNull,
+                  onAnswer: () => _answer(c.claimId),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+
+  Future<void> _answer(int claimId) async {
+    try {
+      final challenge = await ApiService().myChallenge(claimId);
+      if (mounted) context.push('/claim', extra: challenge);
+    } on ClaimRejected catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        setState(_load);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t open the claim. Try again.')),
+        );
+      }
+    }
   }
 
-  Widget _quickActions(BuildContext context, {required bool stacked}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Quick Actions',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+  /// Desks that think they may have your item, first: nothing to show when
+  /// none do.
+  Widget _buildInvites(BuildContext context) =>
+      FutureBuilder<List<DeskInviteView>>(
+        future: _invites,
+        builder: (context, snapshot) => Column(
+          children: [
+            for (final invite in snapshot.data ?? const <DeskInviteView>[])
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppTheme.spaceLG),
+                child: DeskInviteCard(
+                  invite: invite,
+                  onClaim: () => _claim(invite.reportId, invite.item.id),
+                  onReport: () => context.push('/reports/${invite.reportId}'),
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: AppTheme.spaceLG),
-        if (stacked)
-          Column(
-            children: [
-              _buildActionCard(
-                context,
-                icon: Icons.add_circle,
-                title: 'Report Lost Item',
-                description: 'I lost something',
-                color: AppTheme.primaryColor,
-                onTap: () => context.go('/report-lost'),
-              ),
-              const SizedBox(height: AppTheme.spaceMD),
-              _buildActionCard(
-                context,
-                icon: Icons.storefront_outlined,
-                title: 'Found something?',
-                description: 'Take it to any lost-and-found desk',
-                color: AppTheme.accentColor,
-                onTap: () => context.go('/how-it-works'),
-              ),
-              const SizedBox(height: AppTheme.spaceMD),
-              _buildActionCard(
-                context,
-                icon: Icons.search,
-                title: 'Search Lost Items',
-                description: 'Find what you\'re looking for',
-                color: AppTheme.secondaryColor,
-                onTap: () => context.go('/search'),
-              ),
-            ],
-          )
-        else
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionCard(
-                  context,
-                  icon: Icons.add_circle,
-                  title: 'Report Lost Item',
-                  description: 'I lost something',
-                  color: AppTheme.primaryColor,
-                  onTap: () => context.go('/report-lost'),
-                ),
-              ),
-              const SizedBox(width: AppTheme.spaceLG),
-              Expanded(
-                child: _buildActionCard(
-                  context,
-                  icon: Icons.storefront_outlined,
-                  title: 'Found something?',
-                  description: 'Take it to any lost-and-found desk',
-                  color: AppTheme.accentColor,
-                  onTap: () => context.go('/how-it-works'),
-                ),
-              ),
-              const SizedBox(width: AppTheme.spaceLG),
-              Expanded(
-                child: _buildActionCard(
-                  context,
-                  icon: Icons.search,
-                  title: 'Search Lost Items',
-                  description: 'Find what you\'re looking for',
-                  color: AppTheme.secondaryColor,
-                  onTap: () => context.go('/search'),
-                ),
-              ),
-            ],
-          ),
-      ],
-    );
+      );
+
+  Future<void> _claim(int reportId, int itemId) async {
+    try {
+      // A desk may ask about an item listed since their last search: search
+      // again first, so the claim is on what their report now shows.
+      await ApiService().searchAgain(reportId);
+      final challenge = await ApiService().openClaim(reportId, itemId);
+      if (mounted) context.push('/claim', extra: challenge);
+    } on ClaimRejected catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        setState(_load);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t start a claim. Try again.')),
+        );
+      }
+    }
   }
+
+  /// The three newest loss reports, and whether new items may match.
+  Widget _buildReports(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _section(
+        context,
+        'Your reports',
+        action: TextButton(
+          onPressed: () => context.go('/my-reports'),
+          child: const Text('View all'),
+        ),
+      ),
+      const SizedBox(height: AppTheme.spaceMD),
+      FutureBuilder<List<LossReport>>(
+        future: _reports,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _quiet(context, 'Couldn’t load your reports.');
+          }
+          final reports = snapshot.data;
+          if (reports == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (reports.isEmpty) {
+            return _quiet(
+              context,
+              'Report what you lost and we’ll keep checking new items '
+              'against it, at every desk.',
+            );
+          }
+          return Column(
+            children: [
+              for (final r in reports.take(3))
+                Card(
+                  margin: const EdgeInsets.only(bottom: AppTheme.spaceSM),
+                  child: ListTile(
+                    leading: Icon(
+                      r.alertedAt != null
+                          ? Icons.notifications_active_outlined
+                          : Icons.search,
+                      color: r.alertedAt != null
+                          ? AppTheme.primaryColor
+                          : AppTheme.textSecondary,
+                    ),
+                    title: Text(
+                      _reportTitle(r),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      [
+                        'Reported ${shortDate(r.filedAt.toLocal())}',
+                        if (r.state == LossReportState.closed)
+                          'closed'
+                        else if (r.alertedAt != null)
+                          'new items may match: search again'
+                        else
+                          'still watching',
+                      ].join(' · '),
+                    ),
+                    onTap: () => context.go('/my-reports'),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+
+  /// Where to take something found, and where to collect what's yours.
+  Widget _buildDesks(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _section(
+        context,
+        'Found something?',
+        action: TextButton(
+          onPressed: () => context.go('/desks'),
+          child: const Text('All desks'),
+        ),
+      ),
+      const SizedBox(height: AppTheme.spaceXS),
+      Text(
+        'Take it to any desk below. Staff photograph it and list it, so its '
+        'owner can find it.',
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: AppTheme.textSecondary),
+      ),
+      const SizedBox(height: AppTheme.spaceMD),
+      FutureBuilder<List<DeskInfo>>(
+        future: ApiService().deskList(),
+        builder: (context, snapshot) {
+          final desks = snapshot.data;
+          if (snapshot.hasError) {
+            return _quiet(context, 'Couldn’t load the desks.');
+          }
+          if (desks == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Wrap(
+            spacing: AppTheme.spaceSM,
+            runSpacing: AppTheme.spaceSM,
+            children: [for (final d in desks) DeskCard(desk: d)],
+          );
+        },
+      ),
+    ],
+  );
 
   Widget _buildActionCard(
     BuildContext context, {
@@ -288,9 +548,9 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
       child: Container(
         padding: const EdgeInsets.all(AppTheme.spaceLG),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-          border: Border.all(color: color.withOpacity(0.3), width: 2),
+          border: Border.all(color: color.withValues(alpha: 0.3), width: 2),
         ),
         child: Row(
           children: [
@@ -327,121 +587,6 @@ class _AppDashboardPageState extends State<AppDashboardPage> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildRecentActivity(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Recent Activity',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.go('/my-reports'),
-              child: const Text('View All'),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppTheme.spaceLG),
-        FutureBuilder<List<LossReport>>(
-          future: ApiService().myLossReports(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (snapshot.hasError) {
-              return Container(
-                padding: const EdgeInsets.all(AppTheme.spaceMD),
-                decoration: BoxDecoration(
-                  color: Colors.red[50],
-                  borderRadius: BorderRadius.circular(AppTheme.radiusMD),
-                ),
-                child: const Text('Couldn’t load your reports.'),
-              );
-            }
-
-            final reports = snapshot.data ?? const <LossReport>[];
-            if (reports.isEmpty) {
-              return Container(
-                padding: const EdgeInsets.all(AppTheme.space2XL),
-                decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-                ),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.inbox_outlined,
-                        size: 64,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: AppTheme.spaceMD),
-                      Text(
-                        'No recent activity',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: AppTheme.textSecondary,
-                            ),
-                      ),
-                      const SizedBox(height: AppTheme.spaceSM),
-                      Text(
-                        'Your lost-item reports will appear here',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.textLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            // The three most recent reports.
-            return Column(
-              children: [
-                for (final r in reports.take(3))
-                  Card(
-                    margin: const EdgeInsets.only(bottom: AppTheme.spaceMD),
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.search,
-                        color: AppTheme.primaryColor,
-                      ),
-                      title: Text(
-                        _reportTitle(r),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        'Filed ${r.filedAt.toLocal().toString().split(' ')[0]}'
-                        '${r.alertedAt != null ? ' • New items may match' : ''}',
-                      ),
-                      trailing: Text(
-                        r.state.name.toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.blue,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 10,
-                        ),
-                      ),
-                      onTap: () => context.go('/my-reports'),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
     );
   }
 

@@ -22,13 +22,28 @@ MatchCandidate _at(int id, double degrees, {int day = 1}) {
   return _item(id, [math.cos(r), math.sin(r)], day: day);
 }
 
+/// An item whose text scores [score] against the query [1, 0].
+MatchCandidate _scoring(int id, double score) =>
+    _at(id, math.acos(score) * 180 / math.pi);
+
+/// Records what is embedded.
+class _Recording extends HashingEmbedder {
+  final texts = <String>[];
+
+  @override
+  Future<List<double>> text(String text, {bool query = false}) {
+    texts.add(text);
+    return super.text(text, query: query);
+  }
+}
+
 void main() {
   test('the cut-off and weights are pinned', () {
     // Each is a filter by another name: change them only with
     // bin/eval_match.dart run against real embeddings.
-    expect(matchRule, 'relative/1');
-    expect(relevanceFloor, 0.45);
-    expect(relativeCutoff, 0.5);
+    expect(matchRule, 'relative/2');
+    expect(relevanceFloor, 0.35);
+    expect(relativeCutoff, 1.0);
     expect(relativeFrom, 5);
     expect(unsureWeight, 0.4);
     expect((textWeight, imageWeight), (0.7, 0.3));
@@ -68,6 +83,27 @@ void main() {
         _at(10, 80),
       ]).itemIds;
       expect(ids.toSet(), {for (var i = 1; i <= 9; i++) i});
+    });
+
+    test('a short phrase: its owner shows though every score is low', () {
+      // "Wide black coffee cup with a handle, says latte on it in white"
+      // against the demo's 23 listed items on gemini-embedding-2: the
+      // owner's cup far ahead of the rest, but below relative/1's floor,
+      // which showed nothing at all.
+      final scores = [
+        0.434, 0.222, 0.179, 0.171, 0.168, 0.162, 0.158, 0.155, 0.151, //
+        0.148, 0.144, 0.141, 0.137, 0.133, 0.129, 0.126, 0.121, 0.117,
+        0.112, 0.108, 0.101, 0.094, 0.088,
+      ];
+      final result = match(MatchQuery(text: [1, 0]), [
+        for (final (i, s) in scores.indexed) _scoring(i + 1, s),
+      ]);
+      expect(result.itemIds, [1]);
+      expect(
+        cutoffFor(scores, relative: 0.5, floor: 0.45),
+        greaterThan(scores.first),
+        reason: 'relative/1 hid it',
+      );
     });
 
     test('nothing shows below the floor, whatever the pool', () {
@@ -125,6 +161,40 @@ void main() {
     });
   });
 
+  group("a report's opening", () {
+    test('is left out, so the words about the item count', () {
+      for (final (typed, searched) in [
+        ('I lost my black Compaq laptop', 'black Compaq laptop'),
+        ("Hi! I've left my grey mug in Snell", 'grey mug in Snell'),
+        ('Has anyone found a navy backpack?', 'navy backpack?'),
+        ("I'm looking for my keys with a duck charm", 'keys with a duck charm'),
+        ('Lost: blue water bottle', 'blue water bottle'),
+        ('we dropped our umbrella', 'umbrella'),
+      ]) {
+        expect(withoutOpening(typed), searched, reason: typed);
+      }
+    });
+
+    test('only an opening goes: the description stays as typed', () {
+      for (final typed in [
+        'Black Compaq laptop',
+        'My ASUS laptop has a Beats sticker',
+        'Hilton hotel key card',
+        'Navy backpack, I think I lost it at Snell',
+        // Nothing but an opening: better than searching nothing.
+        'I lost my',
+      ]) {
+        expect(withoutOpening(typed), typed);
+      }
+    });
+
+    test('is not embedded', () async {
+      final embedder = _Recording();
+      await lossQuery(embedder, 'I lost my navy backpack', const [], null);
+      expect(embedder.texts, ['navy backpack']);
+    });
+  });
+
   group('a not-sure detail', () {
     final embedder = HashingEmbedder();
 
@@ -167,6 +237,14 @@ void main() {
     // Reports that give the details as fields. The offline embedder scores
     // free text and two-word reports below any real floor, so those sets
     // are checked against real embeddings only (bin/eval_match.dart).
+    //
+    // A word hash also separates an owner from lookalikes less than real
+    // embeddings do: with two details wrong, an owner stands 0.55 standard
+    // deviations above the rest here and at least 1.74 on
+    // gemini-embedding-2. So the pipeline is checked here at half a
+    // deviation; the pinned cut-off is accepted against real embeddings,
+    // the run saved in eval/results.
+    const offlineRelative = 0.5;
     const fieldSets = [
       'all details right',
       'one detail wrong',
@@ -194,6 +272,7 @@ void main() {
         HashingEmbedder(),
         pairs,
         lookalikes: lookalikes,
+        relative: offlineRelative,
       );
       expect(result.poolSize, 29);
       for (final name in fieldSets) {

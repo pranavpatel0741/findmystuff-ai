@@ -1,6 +1,6 @@
 // Search against real embeddings: 12 owners file the reports an owner might
-// (every detail right, one or two misremembered, only their own words,
-// barely anything) against their 12 items plus 17 lookalikes. Every owner's
+// (every detail right, one or two misremembered, a sentence, a short phrase,
+// a few words, barely anything) against their 12 items plus 17 lookalikes. Every owner's
 // item must be in every one of their results (I2), and the results should
 // be short.
 //
@@ -48,22 +48,30 @@ Future<void> main(List<String> args) async {
         GeminiModels.defaultEmbedding;
     final embedder = CachingEmbedder(GeminiEmbedder(gemini, model: model));
 
-    for (final relative in {relativeCutoff, 0.25, 1.0, 1.5}) {
+    // The current rule first, then others to compare it with: relative/1,
+    // and stricter and looser ones.
+    const current = (relativeCutoff, relevanceFloor);
+    for (final (relative, floor) in [
+      current,
+      for (final other in const [(0.5, 0.45), (0.75, 0.35), (1.25, 0.35)])
+        if (other != current) other,
+    ]) {
       final r = await runMatchEval(
         embedder,
         pairs,
         lookalikes: lookalikes,
         relative: relative,
+        floor: floor,
       );
-      final current = relative == relativeCutoff;
+      final isCurrent = (relative, floor) == current;
       stdout.writeln(
-        '${current ? 'Cut-off (current)' : 'Cut-off'}: $relative standard '
-        'deviations above the average, floor $relevanceFloor. '
+        '${isCurrent ? 'Cut-off (current)' : 'Cut-off'}: $relative standard '
+        'deviations above the average, floor $floor. '
         '${r.retained} of ${r.total} owners kept their item, '
         '${r.averageResults.toStringAsFixed(1)} of ${r.poolSize} items shown '
         'on average',
       );
-      if (!current) continue;
+      if (!isCurrent) continue;
       for (final s in r.sets) {
         stdout.writeln(
           '  ${s.passed ? 'PASS' : 'FAIL'}  ${s.name}: ${s.retained}/${s.total}'

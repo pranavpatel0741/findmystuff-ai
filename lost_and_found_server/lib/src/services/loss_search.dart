@@ -168,12 +168,73 @@ class LossSearch {
     return LossReportResult(reportId: report.id!, items: items);
   }
 
+  /// How many items the AI suggests to staff looking through the inventory.
+  static const closestShown = 5;
+
+  /// The [closestShown] listed items closest to [words] or [photo], closest
+  /// first, for staff looking through the inventory at the desk. Staff judge
+  /// each one, so this ranks where a seeker's search cuts off: on real
+  /// embeddings "red sneaker" scored the red running shoe just under the
+  /// seeker cut-off, behind a red book. Not a loss report, so nothing is
+  /// recorded.
+  Future<List<int>> closest(
+    Session session,
+    String words,
+    Uint8List? photo,
+  ) async {
+    final (candidates, _) = await matchCandidates(
+      session,
+      model: _embedder.model,
+    );
+    if (candidates.isEmpty) return const [];
+    final query = await _query(words, const [], photo);
+    final scored = [
+      for (final c in candidates)
+        if (relevance(query, c) case final s when s >= relevanceFloor)
+          (c.itemId, s),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    return [for (final (id, _) in scored.take(closestShown)) id];
+  }
+
   Future<MatchQuery> _query(
     String words,
     List<LossField> details,
     Uint8List? photo,
   ) => lossQuery(_embedder, words, details, photo);
 }
+
+/// [words] without the way people open a report ("I lost my", "Has anyone
+/// found a", "Looking for my"), which every report shares. On real
+/// embeddings an opening like that pulls a report towards whichever items
+/// have the longest descriptions and away from the owner's: an owner's
+/// sneakers ranked below three backpacks until it went. What is left is what
+/// the seeker said about the item.
+String withoutOpening(String words) {
+  var rest = words.trim();
+  for (final opening in _openings) {
+    final m = opening.firstMatch(rest);
+    if (m != null) rest = rest.substring(m.end).trimLeft();
+  }
+  return rest.isEmpty ? words.trim() : rest;
+}
+
+// "my", "a", "the" after an opening, if there.
+const _owned = r'(?:(?:my|our|a|an|the|this|some)(?:\s+|$))?';
+RegExp _opening(String pattern) =>
+    RegExp('^(?:$pattern)$_owned', caseSensitive: false);
+final _openings = [
+  RegExp(r'^(?:hi|hello|hey)\b[\s,!.]*', caseSensitive: false),
+  _opening(
+    r"(?:i\s+think\s+)?(?:i|we)(?:'ve|\s+have)?\s+"
+    r'(?:lost|left|misplaced|dropped|forgot)(?:\s+behind)?(?:\s+|$)',
+  ),
+  _opening(
+    r'(?:has\s+|did\s+)?(?:anyone|anybody|someone|somebody)\s+'
+    r'(?:seen|found|turned\s+in|handed\s+in|picked\s+up)(?:\s+|$)',
+  ),
+  _opening(r"(?:i'm\s+|i\s+am\s+)?looking\s+for(?:\s+|$)"),
+  RegExp(r'^lost\s*[:\-]\s*', caseSensitive: false),
+];
 
 /// One query vector from the seeker's own words and the details they are
 /// sure of (full weight) and not sure of ([unsureWeight]); a not-sure detail
@@ -187,7 +248,7 @@ Future<MatchQuery> lossQuery(
 ) async {
   final parts = <(List<double>, double)>[];
   if (words.isNotEmpty) {
-    parts.add((await embedder.text(words, query: true), 1.0));
+    parts.add((await embedder.text(withoutOpening(words), query: true), 1.0));
   }
   final sure = canonicalText(Canonical.fromLossFields(details, sure: true));
   if (sure.isNotEmpty) {

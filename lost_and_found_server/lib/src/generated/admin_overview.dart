@@ -24,6 +24,8 @@ abstract class AdminOverview
     required this.claimsInReview,
     required this.claimsNotVerified,
     required this.claimsReleased,
+    required this.readyForPickup,
+    required this.pickupOverdue,
     required this.claimsRejected,
     required this.openReports,
     required this.reportsWithNewMatches,
@@ -39,6 +41,8 @@ abstract class AdminOverview
     required int claimsInReview,
     required int claimsNotVerified,
     required int claimsReleased,
+    required int readyForPickup,
+    required int pickupOverdue,
     required int claimsRejected,
     required int openReports,
     required int reportsWithNewMatches,
@@ -56,6 +60,8 @@ abstract class AdminOverview
       claimsInReview: jsonSerialization['claimsInReview'] as int,
       claimsNotVerified: jsonSerialization['claimsNotVerified'] as int,
       claimsReleased: jsonSerialization['claimsReleased'] as int,
+      readyForPickup: jsonSerialization['readyForPickup'] as int,
+      pickupOverdue: jsonSerialization['pickupOverdue'] as int,
       claimsRejected: jsonSerialization['claimsRejected'] as int,
       openReports: jsonSerialization['openReports'] as int,
       reportsWithNewMatches: jsonSerialization['reportsWithNewMatches'] as int,
@@ -80,6 +86,10 @@ abstract class AdminOverview
 
   int claimsReleased;
 
+  int readyForPickup;
+
+  int pickupOverdue;
+
   int claimsRejected;
 
   int openReports;
@@ -99,6 +109,8 @@ abstract class AdminOverview
     int? claimsInReview,
     int? claimsNotVerified,
     int? claimsReleased,
+    int? readyForPickup,
+    int? pickupOverdue,
     int? claimsRejected,
     int? openReports,
     int? reportsWithNewMatches,
@@ -116,6 +128,8 @@ abstract class AdminOverview
       'claimsInReview': claimsInReview,
       'claimsNotVerified': claimsNotVerified,
       'claimsReleased': claimsReleased,
+      'readyForPickup': readyForPickup,
+      'pickupOverdue': pickupOverdue,
       'claimsRejected': claimsRejected,
       'openReports': openReports,
       'reportsWithNewMatches': reportsWithNewMatches,
@@ -135,6 +149,8 @@ abstract class AdminOverview
       'claimsInReview': claimsInReview,
       'claimsNotVerified': claimsNotVerified,
       'claimsReleased': claimsReleased,
+      'readyForPickup': readyForPickup,
+      'pickupOverdue': pickupOverdue,
       'claimsRejected': claimsRejected,
       'openReports': openReports,
       'reportsWithNewMatches': reportsWithNewMatches,
@@ -158,6 +174,8 @@ class _AdminOverviewImpl extends AdminOverview {
     required int claimsInReview,
     required int claimsNotVerified,
     required int claimsReleased,
+    required int readyForPickup,
+    required int pickupOverdue,
     required int claimsRejected,
     required int openReports,
     required int reportsWithNewMatches,
@@ -171,6 +189,8 @@ class _AdminOverviewImpl extends AdminOverview {
          claimsInReview: claimsInReview,
          claimsNotVerified: claimsNotVerified,
          claimsReleased: claimsReleased,
+         readyForPickup: readyForPickup,
+         pickupOverdue: pickupOverdue,
          claimsRejected: claimsRejected,
          openReports: openReports,
          reportsWithNewMatches: reportsWithNewMatches,
@@ -190,6 +210,8 @@ class _AdminOverviewImpl extends AdminOverview {
     int? claimsInReview,
     int? claimsNotVerified,
     int? claimsReleased,
+    int? readyForPickup,
+    int? pickupOverdue,
     int? claimsRejected,
     int? openReports,
     int? reportsWithNewMatches,
@@ -205,6 +227,8 @@ class _AdminOverviewImpl extends AdminOverview {
       claimsInReview: claimsInReview ?? this.claimsInReview,
       claimsNotVerified: claimsNotVerified ?? this.claimsNotVerified,
       claimsReleased: claimsReleased ?? this.claimsReleased,
+      readyForPickup: readyForPickup ?? this.readyForPickup,
+      pickupOverdue: pickupOverdue ?? this.pickupOverdue,
       claimsRejected: claimsRejected ?? this.claimsRejected,
       openReports: openReports ?? this.openReports,
       reportsWithNewMatches:

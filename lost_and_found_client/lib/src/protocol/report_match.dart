@@ -22,6 +22,9 @@ abstract class ReportMatch implements _i1.SerializableModel {
     required this.status,
     required this.location,
     this.heldAt,
+    required this.atMyDesk,
+    this.invitedAt,
+    required this.newSinceSearch,
     required this.intakeDate,
     this.blurredImageUrl,
     required this.notes,
@@ -34,6 +37,9 @@ abstract class ReportMatch implements _i1.SerializableModel {
     required _i2.ItemStatus status,
     required String location,
     String? heldAt,
+    required bool atMyDesk,
+    DateTime? invitedAt,
+    required bool newSinceSearch,
     required DateTime intakeDate,
     String? blurredImageUrl,
     required List<_i3.MatchNote> notes,
@@ -47,6 +53,11 @@ abstract class ReportMatch implements _i1.SerializableModel {
       status: _i2.ItemStatus.fromJson((jsonSerialization['status'] as String)),
       location: jsonSerialization['location'] as String,
       heldAt: jsonSerialization['heldAt'] as String?,
+      atMyDesk: jsonSerialization['atMyDesk'] as bool,
+      invitedAt: jsonSerialization['invitedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['invitedAt']),
+      newSinceSearch: jsonSerialization['newSinceSearch'] as bool,
       intakeDate: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['intakeDate'],
       ),
@@ -68,6 +79,12 @@ abstract class ReportMatch implements _i1.SerializableModel {
 
   String? heldAt;
 
+  bool atMyDesk;
+
+  DateTime? invitedAt;
+
+  bool newSinceSearch;
+
   DateTime intakeDate;
 
   String? blurredImageUrl;
@@ -85,6 +102,9 @@ abstract class ReportMatch implements _i1.SerializableModel {
     _i2.ItemStatus? status,
     String? location,
     String? heldAt,
+    bool? atMyDesk,
+    DateTime? invitedAt,
+    bool? newSinceSearch,
     DateTime? intakeDate,
     String? blurredImageUrl,
     List<_i3.MatchNote>? notes,
@@ -99,6 +119,9 @@ abstract class ReportMatch implements _i1.SerializableModel {
       'status': status.toJson(),
       'location': location,
       if (heldAt != null) 'heldAt': heldAt,
+      'atMyDesk': atMyDesk,
+      if (invitedAt != null) 'invitedAt': invitedAt?.toJson(),
+      'newSinceSearch': newSinceSearch,
       'intakeDate': intakeDate.toJson(),
       if (blurredImageUrl != null) 'blurredImageUrl': blurredImageUrl,
       'notes': notes.toJson(valueToJson: (v) => v.toJson()),
@@ -121,6 +144,9 @@ class _ReportMatchImpl extends ReportMatch {
     required _i2.ItemStatus status,
     required String location,
     String? heldAt,
+    required bool atMyDesk,
+    DateTime? invitedAt,
+    required bool newSinceSearch,
     required DateTime intakeDate,
     String? blurredImageUrl,
     required List<_i3.MatchNote> notes,
@@ -131,6 +157,9 @@ class _ReportMatchImpl extends ReportMatch {
          status: status,
          location: location,
          heldAt: heldAt,
+         atMyDesk: atMyDesk,
+         invitedAt: invitedAt,
+         newSinceSearch: newSinceSearch,
          intakeDate: intakeDate,
          blurredImageUrl: blurredImageUrl,
          notes: notes,
@@ -147,6 +176,9 @@ class _ReportMatchImpl extends ReportMatch {
     _i2.ItemStatus? status,
     String? location,
     Object? heldAt = _Undefined,
+    bool? atMyDesk,
+    Object? invitedAt = _Undefined,
+    bool? newSinceSearch,
     DateTime? intakeDate,
     Object? blurredImageUrl = _Undefined,
     List<_i3.MatchNote>? notes,
@@ -158,6 +190,9 @@ class _ReportMatchImpl extends ReportMatch {
       status: status ?? this.status,
       location: location ?? this.location,
       heldAt: heldAt is String? ? heldAt : this.heldAt,
+      atMyDesk: atMyDesk ?? this.atMyDesk,
+      invitedAt: invitedAt is DateTime? ? invitedAt : this.invitedAt,
+      newSinceSearch: newSinceSearch ?? this.newSinceSearch,
       intakeDate: intakeDate ?? this.intakeDate,
       blurredImageUrl: blurredImageUrl is String?
           ? blurredImageUrl

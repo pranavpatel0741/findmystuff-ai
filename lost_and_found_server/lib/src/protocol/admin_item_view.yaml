@@ -1,9 +1,12 @@
-# One item as staff see it: sealed text included, but never the sharp
-# photos, which do not leave the server (I5).
+# One item as staff see it. The desk holding it gets the sealed record too,
+# and its sharp photos separately (ItemPhotos); other desks get where it is
+# and its public view, nothing sealed.
 class: AdminItemView
 fields:
   id: int
   category: String
+  # Its main colour as listed, for every desk.
+  colour: String?
   status: ItemStatus
   location: String
   # The desk holding it, and whether the caller works there: only that
@@ -11,6 +14,9 @@ fields:
   deskId: int?
   heldAt: String?
   atMyDesk: bool
+  # Whether the caller sees its sealed record, photos and claims: staff at
+  # its desk, or at no desk. False for other desks: the record is blank.
+  seesDetails: bool
   bin: String?
   flags: List<IntakeFlag>
   intakeDate: DateTime
@@ -35,3 +41,5 @@ fields:
   unverifiable: bool
   dueForDisposal: bool
   purged: bool
+  # Who it was handed to at the counter and when, if it left that way.
+  handedOverInPerson: String?

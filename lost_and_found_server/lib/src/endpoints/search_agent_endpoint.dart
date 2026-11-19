@@ -36,17 +36,22 @@ class SearchAgentEndpoint extends Endpoint {
         (search) => search.searchAgain(session, reportId),
       );
 
-  Future<List<AgentReportView>> myReports(Session session) async => [
-    for (final r in await ScopedSession(
-      session,
-      scope: SessionScope.claimant,
-    ).ownLossReports())
-      AgentReportView(
-        reportId: r.id!,
-        text: r.text,
-        filedAt: r.filedAt,
-        state: r.state,
-        newMatches: r.alertedAt != null,
-      ),
-  ];
+  Future<List<AgentReportView>> myReports(Session session) async {
+    final claimant = ScopedSession(session, scope: SessionScope.claimant);
+    final askedIn = {
+      for (final (invite, item) in await claimant.ownInvites())
+        invite.reportId: item.heldAt ?? 'A lost-and-found desk',
+    };
+    return [
+      for (final r in await claimant.ownLossReports())
+        AgentReportView(
+          reportId: r.id!,
+          text: r.text,
+          filedAt: r.filedAt,
+          state: r.state,
+          newMatches: r.alertedAt != null,
+          askedInBy: askedIn[r.id],
+        ),
+    ];
+  }
 }

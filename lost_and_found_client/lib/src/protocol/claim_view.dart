@@ -21,6 +21,9 @@ abstract class ClaimView implements _i1.SerializableModel {
     required this.status,
     required this.message,
     this.heldAt,
+    this.pickupCode,
+    this.collectBy,
+    this.collectedAt,
   });
 
   factory ClaimView({
@@ -30,6 +33,9 @@ abstract class ClaimView implements _i1.SerializableModel {
     required _i2.ClaimStatus status,
     required String message,
     String? heldAt,
+    String? pickupCode,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   }) = _ClaimViewImpl;
 
   factory ClaimView.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -40,6 +46,15 @@ abstract class ClaimView implements _i1.SerializableModel {
       status: _i2.ClaimStatus.fromJson((jsonSerialization['status'] as String)),
       message: jsonSerialization['message'] as String,
       heldAt: jsonSerialization['heldAt'] as String?,
+      pickupCode: jsonSerialization['pickupCode'] as String?,
+      collectBy: jsonSerialization['collectBy'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['collectBy']),
+      collectedAt: jsonSerialization['collectedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['collectedAt'],
+            ),
     );
   }
 
@@ -55,6 +70,12 @@ abstract class ClaimView implements _i1.SerializableModel {
 
   String? heldAt;
 
+  String? pickupCode;
+
+  DateTime? collectBy;
+
+  DateTime? collectedAt;
+
   /// Returns a shallow copy of this [ClaimView]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -65,6 +86,9 @@ abstract class ClaimView implements _i1.SerializableModel {
     _i2.ClaimStatus? status,
     String? message,
     String? heldAt,
+    String? pickupCode,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -76,6 +100,9 @@ abstract class ClaimView implements _i1.SerializableModel {
       'status': status.toJson(),
       'message': message,
       if (heldAt != null) 'heldAt': heldAt,
+      if (pickupCode != null) 'pickupCode': pickupCode,
+      if (collectBy != null) 'collectBy': collectBy?.toJson(),
+      if (collectedAt != null) 'collectedAt': collectedAt?.toJson(),
     };
   }
 
@@ -95,6 +122,9 @@ class _ClaimViewImpl extends ClaimView {
     required _i2.ClaimStatus status,
     required String message,
     String? heldAt,
+    String? pickupCode,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   }) : super._(
          claimId: claimId,
          itemId: itemId,
@@ -102,6 +132,9 @@ class _ClaimViewImpl extends ClaimView {
          status: status,
          message: message,
          heldAt: heldAt,
+         pickupCode: pickupCode,
+         collectBy: collectBy,
+         collectedAt: collectedAt,
        );
 
   /// Returns a shallow copy of this [ClaimView]
@@ -115,6 +148,9 @@ class _ClaimViewImpl extends ClaimView {
     _i2.ClaimStatus? status,
     String? message,
     Object? heldAt = _Undefined,
+    Object? pickupCode = _Undefined,
+    Object? collectBy = _Undefined,
+    Object? collectedAt = _Undefined,
   }) {
     return ClaimView(
       claimId: claimId ?? this.claimId,
@@ -123,6 +159,9 @@ class _ClaimViewImpl extends ClaimView {
       status: status ?? this.status,
       message: message ?? this.message,
       heldAt: heldAt is String? ? heldAt : this.heldAt,
+      pickupCode: pickupCode is String? ? pickupCode : this.pickupCode,
+      collectBy: collectBy is DateTime? ? collectBy : this.collectBy,
+      collectedAt: collectedAt is DateTime? ? collectedAt : this.collectedAt,
     );
   }
 }

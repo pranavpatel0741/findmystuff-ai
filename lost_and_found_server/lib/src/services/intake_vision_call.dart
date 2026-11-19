@@ -33,10 +33,9 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         session.passwords['geminiApiKey'] ??
         session.passwords['GEMINI_API_KEY'];
     if (key == null || key.isEmpty) {
-      session.log(
-        'Intake pipeline skipped for item ${job.itemId}: no Gemini key',
-        level: LogLevel.warning,
-      );
+      // Kept for later: the call is stored, so it runs once the server
+      // restarts with a key. Staff see the item under Not listed yet.
+      await _retry(session, job, 'no Gemini key');
       return;
     }
 
@@ -61,26 +60,32 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
         '${models.visionThinking.name} thinking): ${gemini.usage}',
       );
     } catch (e) {
-      if (job.attempt < retryDelays.length) {
-        session.log(
-          'Intake pipeline failed for item ${job.itemId} '
-          '(attempt ${job.attempt + 1}), retrying: $e',
-          level: LogLevel.warning,
-        );
-        await session.serverpod.futureCallWithDelay(
-          callName,
-          job.copyWith(attempt: job.attempt + 1),
-          retryDelays[job.attempt],
-        );
-      } else {
-        session.log(
-          'Intake pipeline gave up on item ${job.itemId}; it stays received '
-          'until an admin looks at it: $e',
-          level: LogLevel.error,
-        );
-      }
+      await _retry(session, job, '$e');
     } finally {
       gemini.close();
+    }
+  }
+
+  /// Tries [job] again later, up to [retryDelays]; after that the item
+  /// stays received until staff retry it.
+  static Future<void> _retry(Session session, IntakeJob job, String why) async {
+    if (job.attempt < retryDelays.length) {
+      session.log(
+        'Intake pipeline failed for item ${job.itemId} '
+        '(attempt ${job.attempt + 1}), retrying: $why',
+        level: LogLevel.warning,
+      );
+      await session.serverpod.futureCallWithDelay(
+        callName,
+        job.copyWith(attempt: job.attempt + 1),
+        retryDelays[job.attempt],
+      );
+    } else {
+      session.log(
+        'Intake pipeline gave up on item ${job.itemId}; it stays received '
+        'until an admin looks at it: $why',
+        level: LogLevel.error,
+      );
     }
   }
 

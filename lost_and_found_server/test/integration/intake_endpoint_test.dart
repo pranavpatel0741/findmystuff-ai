@@ -5,6 +5,7 @@ import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/seal/seal.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:lost_and_found_server/src/services/agent_access.dart';
+import 'package:lost_and_found_server/src/services/intake_vision_call.dart';
 import 'package:test/test.dart';
 
 import '../support/desks.dart';
@@ -241,6 +242,38 @@ void main() {
           expect(
             rows.map((r) => jsonDecode(r[0] as String)['itemId']),
             contains(itemId),
+          );
+        },
+      );
+
+      test(
+        'without a Gemini key, the vision step waits and tries again',
+        () async {
+          final session = sessionBuilder.build();
+          // Tests run with no key.
+          await IntakeVisionCall().invoke(
+            session,
+            IntakeJob(
+              itemId: itemId,
+              category: 'Keys',
+              location: 'Cafe',
+              attempt: 0,
+            ),
+          );
+          final rows = await session.db.unsafeQuery(
+            'SELECT "serializedObject" FROM serverpod_future_call '
+            "WHERE name = 'intakeVision'",
+          );
+          expect(
+            [
+              for (final r in rows)
+                if (jsonDecode(r[0] as String) case {
+                  'itemId': final int id,
+                  'attempt': final int attempt,
+                } when id == itemId)
+                  attempt,
+            ],
+            contains(1),
           );
         },
       );

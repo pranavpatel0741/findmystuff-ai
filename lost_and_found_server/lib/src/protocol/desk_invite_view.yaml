@@ -1,0 +1,9 @@
+# For a seeker: a desk thinks it may have their item. They claim it from
+# their report, or go to the desk, where staff ask about it before handing
+# it over.
+class: DeskInviteView
+fields:
+  reportId: int
+  item: ItemSummary
+  desk: DeskInfo
+  invitedAt: DateTime

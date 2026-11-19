@@ -12,10 +12,11 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _i1;
 import 'claim_status.dart' as _i2;
-import 'graded_answer.dart' as _i3;
-import 'photo_check_view.dart' as _i4;
-import 'match_note.dart' as _i5;
-import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i6;
+import 'loss_field.dart' as _i3;
+import 'graded_answer.dart' as _i4;
+import 'photo_check_view.dart' as _i5;
+import 'match_note.dart' as _i6;
+import 'package:lost_and_found_client/src/protocol/protocol.dart' as _i7;
 
 abstract class EvidencePacket implements _i1.SerializableModel {
   EvidencePacket._({
@@ -26,6 +27,10 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     required this.openedAt,
     required this.identity,
     required this.reportFiledAt,
+    required this.reportText,
+    required this.reportFields,
+    this.reportLostAt,
+    required this.reportHasPhoto,
     this.firstPublicVisibility,
     required this.reportPredatesListing,
     required this.answers,
@@ -38,6 +43,8 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     required this.tierReason,
     this.photoCheck,
     required this.matchNotes,
+    this.collectBy,
+    this.collectedAt,
   });
 
   factory EvidencePacket({
@@ -48,9 +55,13 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     required DateTime openedAt,
     required String identity,
     required DateTime reportFiledAt,
+    required String reportText,
+    required List<_i3.LossField> reportFields,
+    DateTime? reportLostAt,
+    required bool reportHasPhoto,
     DateTime? firstPublicVisibility,
     required bool reportPredatesListing,
-    required List<_i3.GradedAnswer> answers,
+    required List<_i4.GradedAnswer> answers,
     required int consistent,
     required int required,
     required bool passed,
@@ -58,8 +69,10 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     required bool contentsMatched,
     required int tier,
     required String tierReason,
-    _i4.PhotoCheckView? photoCheck,
-    required List<_i5.MatchNote> matchNotes,
+    _i5.PhotoCheckView? photoCheck,
+    required List<_i6.MatchNote> matchNotes,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   }) = _EvidencePacketImpl;
 
   factory EvidencePacket.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -75,13 +88,23 @@ abstract class EvidencePacket implements _i1.SerializableModel {
       reportFiledAt: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['reportFiledAt'],
       ),
+      reportText: jsonSerialization['reportText'] as String,
+      reportFields: _i7.Protocol().deserialize<List<_i3.LossField>>(
+        jsonSerialization['reportFields'],
+      ),
+      reportLostAt: jsonSerialization['reportLostAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['reportLostAt'],
+            ),
+      reportHasPhoto: jsonSerialization['reportHasPhoto'] as bool,
       firstPublicVisibility: jsonSerialization['firstPublicVisibility'] == null
           ? null
           : _i1.DateTimeJsonExtension.fromJson(
               jsonSerialization['firstPublicVisibility'],
             ),
       reportPredatesListing: jsonSerialization['reportPredatesListing'] as bool,
-      answers: _i6.Protocol().deserialize<List<_i3.GradedAnswer>>(
+      answers: _i7.Protocol().deserialize<List<_i4.GradedAnswer>>(
         jsonSerialization['answers'],
       ),
       consistent: jsonSerialization['consistent'] as int,
@@ -93,12 +116,20 @@ abstract class EvidencePacket implements _i1.SerializableModel {
       tierReason: jsonSerialization['tierReason'] as String,
       photoCheck: jsonSerialization['photoCheck'] == null
           ? null
-          : _i6.Protocol().deserialize<_i4.PhotoCheckView>(
+          : _i7.Protocol().deserialize<_i5.PhotoCheckView>(
               jsonSerialization['photoCheck'],
             ),
-      matchNotes: _i6.Protocol().deserialize<List<_i5.MatchNote>>(
+      matchNotes: _i7.Protocol().deserialize<List<_i6.MatchNote>>(
         jsonSerialization['matchNotes'],
       ),
+      collectBy: jsonSerialization['collectBy'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(jsonSerialization['collectBy']),
+      collectedAt: jsonSerialization['collectedAt'] == null
+          ? null
+          : _i1.DateTimeJsonExtension.fromJson(
+              jsonSerialization['collectedAt'],
+            ),
     );
   }
 
@@ -116,11 +147,19 @@ abstract class EvidencePacket implements _i1.SerializableModel {
 
   DateTime reportFiledAt;
 
+  String reportText;
+
+  List<_i3.LossField> reportFields;
+
+  DateTime? reportLostAt;
+
+  bool reportHasPhoto;
+
   DateTime? firstPublicVisibility;
 
   bool reportPredatesListing;
 
-  List<_i3.GradedAnswer> answers;
+  List<_i4.GradedAnswer> answers;
 
   int consistent;
 
@@ -136,9 +175,13 @@ abstract class EvidencePacket implements _i1.SerializableModel {
 
   String tierReason;
 
-  _i4.PhotoCheckView? photoCheck;
+  _i5.PhotoCheckView? photoCheck;
 
-  List<_i5.MatchNote> matchNotes;
+  List<_i6.MatchNote> matchNotes;
+
+  DateTime? collectBy;
+
+  DateTime? collectedAt;
 
   /// Returns a shallow copy of this [EvidencePacket]
   /// with some or all fields replaced by the given arguments.
@@ -151,9 +194,13 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     DateTime? openedAt,
     String? identity,
     DateTime? reportFiledAt,
+    String? reportText,
+    List<_i3.LossField>? reportFields,
+    DateTime? reportLostAt,
+    bool? reportHasPhoto,
     DateTime? firstPublicVisibility,
     bool? reportPredatesListing,
-    List<_i3.GradedAnswer>? answers,
+    List<_i4.GradedAnswer>? answers,
     int? consistent,
     int? required,
     bool? passed,
@@ -161,8 +208,10 @@ abstract class EvidencePacket implements _i1.SerializableModel {
     bool? contentsMatched,
     int? tier,
     String? tierReason,
-    _i4.PhotoCheckView? photoCheck,
-    List<_i5.MatchNote>? matchNotes,
+    _i5.PhotoCheckView? photoCheck,
+    List<_i6.MatchNote>? matchNotes,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -175,6 +224,10 @@ abstract class EvidencePacket implements _i1.SerializableModel {
       'openedAt': openedAt.toJson(),
       'identity': identity,
       'reportFiledAt': reportFiledAt.toJson(),
+      'reportText': reportText,
+      'reportFields': reportFields.toJson(valueToJson: (v) => v.toJson()),
+      if (reportLostAt != null) 'reportLostAt': reportLostAt?.toJson(),
+      'reportHasPhoto': reportHasPhoto,
       if (firstPublicVisibility != null)
         'firstPublicVisibility': firstPublicVisibility?.toJson(),
       'reportPredatesListing': reportPredatesListing,
@@ -188,6 +241,8 @@ abstract class EvidencePacket implements _i1.SerializableModel {
       'tierReason': tierReason,
       if (photoCheck != null) 'photoCheck': photoCheck?.toJson(),
       'matchNotes': matchNotes.toJson(valueToJson: (v) => v.toJson()),
+      if (collectBy != null) 'collectBy': collectBy?.toJson(),
+      if (collectedAt != null) 'collectedAt': collectedAt?.toJson(),
     };
   }
 
@@ -208,9 +263,13 @@ class _EvidencePacketImpl extends EvidencePacket {
     required DateTime openedAt,
     required String identity,
     required DateTime reportFiledAt,
+    required String reportText,
+    required List<_i3.LossField> reportFields,
+    DateTime? reportLostAt,
+    required bool reportHasPhoto,
     DateTime? firstPublicVisibility,
     required bool reportPredatesListing,
-    required List<_i3.GradedAnswer> answers,
+    required List<_i4.GradedAnswer> answers,
     required int consistent,
     required int required,
     required bool passed,
@@ -218,8 +277,10 @@ class _EvidencePacketImpl extends EvidencePacket {
     required bool contentsMatched,
     required int tier,
     required String tierReason,
-    _i4.PhotoCheckView? photoCheck,
-    required List<_i5.MatchNote> matchNotes,
+    _i5.PhotoCheckView? photoCheck,
+    required List<_i6.MatchNote> matchNotes,
+    DateTime? collectBy,
+    DateTime? collectedAt,
   }) : super._(
          claimId: claimId,
          itemId: itemId,
@@ -228,6 +289,10 @@ class _EvidencePacketImpl extends EvidencePacket {
          openedAt: openedAt,
          identity: identity,
          reportFiledAt: reportFiledAt,
+         reportText: reportText,
+         reportFields: reportFields,
+         reportLostAt: reportLostAt,
+         reportHasPhoto: reportHasPhoto,
          firstPublicVisibility: firstPublicVisibility,
          reportPredatesListing: reportPredatesListing,
          answers: answers,
@@ -240,6 +305,8 @@ class _EvidencePacketImpl extends EvidencePacket {
          tierReason: tierReason,
          photoCheck: photoCheck,
          matchNotes: matchNotes,
+         collectBy: collectBy,
+         collectedAt: collectedAt,
        );
 
   /// Returns a shallow copy of this [EvidencePacket]
@@ -254,9 +321,13 @@ class _EvidencePacketImpl extends EvidencePacket {
     DateTime? openedAt,
     String? identity,
     DateTime? reportFiledAt,
+    String? reportText,
+    List<_i3.LossField>? reportFields,
+    Object? reportLostAt = _Undefined,
+    bool? reportHasPhoto,
     Object? firstPublicVisibility = _Undefined,
     bool? reportPredatesListing,
-    List<_i3.GradedAnswer>? answers,
+    List<_i4.GradedAnswer>? answers,
     int? consistent,
     int? required,
     bool? passed,
@@ -265,7 +336,9 @@ class _EvidencePacketImpl extends EvidencePacket {
     int? tier,
     String? tierReason,
     Object? photoCheck = _Undefined,
-    List<_i5.MatchNote>? matchNotes,
+    List<_i6.MatchNote>? matchNotes,
+    Object? collectBy = _Undefined,
+    Object? collectedAt = _Undefined,
   }) {
     return EvidencePacket(
       claimId: claimId ?? this.claimId,
@@ -275,6 +348,13 @@ class _EvidencePacketImpl extends EvidencePacket {
       openedAt: openedAt ?? this.openedAt,
       identity: identity ?? this.identity,
       reportFiledAt: reportFiledAt ?? this.reportFiledAt,
+      reportText: reportText ?? this.reportText,
+      reportFields:
+          reportFields ?? this.reportFields.map((e0) => e0.copyWith()).toList(),
+      reportLostAt: reportLostAt is DateTime?
+          ? reportLostAt
+          : this.reportLostAt,
+      reportHasPhoto: reportHasPhoto ?? this.reportHasPhoto,
       firstPublicVisibility: firstPublicVisibility is DateTime?
           ? firstPublicVisibility
           : this.firstPublicVisibility,
@@ -288,11 +368,13 @@ class _EvidencePacketImpl extends EvidencePacket {
       contentsMatched: contentsMatched ?? this.contentsMatched,
       tier: tier ?? this.tier,
       tierReason: tierReason ?? this.tierReason,
-      photoCheck: photoCheck is _i4.PhotoCheckView?
+      photoCheck: photoCheck is _i5.PhotoCheckView?
           ? photoCheck
           : this.photoCheck?.copyWith(),
       matchNotes:
           matchNotes ?? this.matchNotes.map((e0) => e0.copyWith()).toList(),
+      collectBy: collectBy is DateTime? ? collectBy : this.collectBy,
+      collectedAt: collectedAt is DateTime? ? collectedAt : this.collectedAt,
     );
   }
 }

@@ -11,6 +11,12 @@ fields:
   # about ownership.
   identity: String
   reportFiledAt: DateTime
+  # What the claimant reported losing, in their own words and details, and
+  # whether they added a photo to the report (ClaimPhotos.report).
+  reportText: String
+  reportFields: List<LossField>
+  reportLostAt: DateTime?
+  reportHasPhoto: bool
   firstPublicVisibility: DateTime?
   reportPredatesListing: bool
   answers: List<GradedAnswer>
@@ -29,3 +35,6 @@ fields:
   # What the claimant's loss report said, set against the item's record by
   # word match.
   matchNotes: List<MatchNote>
+  # After a release: the date to collect by, and when it was collected.
+  collectBy: DateTime?
+  collectedAt: DateTime?

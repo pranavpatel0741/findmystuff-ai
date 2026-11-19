@@ -64,7 +64,7 @@ void main() {
       ChallengeView(claimId: 1, questions: questions, unverifiable: false),
     );
     expect(find.text('Have an old photo of it? (optional)'), findsOneWidget);
-    expect(find.textContaining('Only staff see it'), findsOneWidget);
+    expect(find.textContaining('only staff there see it'), findsOneWidget);
     expect(find.text('Send answers'), findsOneWidget);
   });
 
@@ -76,7 +76,7 @@ void main() {
       ChallengeView(claimId: 1, questions: [], unverifiable: true),
     );
     expect(find.text('Have an old photo of it? (optional)'), findsOneWidget);
-    final send = find.widgetWithText(OutlinedButton, 'Send photo to staff');
+    final send = find.widgetWithText(OutlinedButton, 'Send photo to the desk');
     expect(send, findsOneWidget);
     expect(
       tester.widget<OutlinedButton>(send).onPressed,

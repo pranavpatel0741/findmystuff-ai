@@ -22,11 +22,13 @@ abstract class AdminItemView implements _i1.SerializableModel {
   AdminItemView._({
     required this.id,
     required this.category,
+    this.colour,
     required this.status,
     required this.location,
     this.deskId,
     this.heldAt,
     required this.atMyDesk,
+    required this.seesDetails,
     this.bin,
     required this.flags,
     required this.intakeDate,
@@ -43,16 +45,19 @@ abstract class AdminItemView implements _i1.SerializableModel {
     required this.unverifiable,
     required this.dueForDisposal,
     required this.purged,
+    this.handedOverInPerson,
   });
 
   factory AdminItemView({
     required int id,
     required String category,
+    String? colour,
     required _i2.ItemStatus status,
     required String location,
     int? deskId,
     String? heldAt,
     required bool atMyDesk,
+    required bool seesDetails,
     String? bin,
     required List<_i3.IntakeFlag> flags,
     required DateTime intakeDate,
@@ -69,17 +74,20 @@ abstract class AdminItemView implements _i1.SerializableModel {
     required bool unverifiable,
     required bool dueForDisposal,
     required bool purged,
+    String? handedOverInPerson,
   }) = _AdminItemViewImpl;
 
   factory AdminItemView.fromJson(Map<String, dynamic> jsonSerialization) {
     return AdminItemView(
       id: jsonSerialization['id'] as int,
       category: jsonSerialization['category'] as String,
+      colour: jsonSerialization['colour'] as String?,
       status: _i2.ItemStatus.fromJson((jsonSerialization['status'] as String)),
       location: jsonSerialization['location'] as String,
       deskId: jsonSerialization['deskId'] as int?,
       heldAt: jsonSerialization['heldAt'] as String?,
       atMyDesk: jsonSerialization['atMyDesk'] as bool,
+      seesDetails: jsonSerialization['seesDetails'] as bool,
       bin: jsonSerialization['bin'] as String?,
       flags: _i7.Protocol().deserialize<List<_i3.IntakeFlag>>(
         jsonSerialization['flags'],
@@ -118,12 +126,15 @@ abstract class AdminItemView implements _i1.SerializableModel {
       unverifiable: jsonSerialization['unverifiable'] as bool,
       dueForDisposal: jsonSerialization['dueForDisposal'] as bool,
       purged: jsonSerialization['purged'] as bool,
+      handedOverInPerson: jsonSerialization['handedOverInPerson'] as String?,
     );
   }
 
   int id;
 
   String category;
+
+  String? colour;
 
   _i2.ItemStatus status;
 
@@ -134,6 +145,8 @@ abstract class AdminItemView implements _i1.SerializableModel {
   String? heldAt;
 
   bool atMyDesk;
+
+  bool seesDetails;
 
   String? bin;
 
@@ -167,17 +180,21 @@ abstract class AdminItemView implements _i1.SerializableModel {
 
   bool purged;
 
+  String? handedOverInPerson;
+
   /// Returns a shallow copy of this [AdminItemView]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
   AdminItemView copyWith({
     int? id,
     String? category,
+    String? colour,
     _i2.ItemStatus? status,
     String? location,
     int? deskId,
     String? heldAt,
     bool? atMyDesk,
+    bool? seesDetails,
     String? bin,
     List<_i3.IntakeFlag>? flags,
     DateTime? intakeDate,
@@ -194,6 +211,7 @@ abstract class AdminItemView implements _i1.SerializableModel {
     bool? unverifiable,
     bool? dueForDisposal,
     bool? purged,
+    String? handedOverInPerson,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -201,11 +219,13 @@ abstract class AdminItemView implements _i1.SerializableModel {
       '__className__': 'AdminItemView',
       'id': id,
       'category': category,
+      if (colour != null) 'colour': colour,
       'status': status.toJson(),
       'location': location,
       if (deskId != null) 'deskId': deskId,
       if (heldAt != null) 'heldAt': heldAt,
       'atMyDesk': atMyDesk,
+      'seesDetails': seesDetails,
       if (bin != null) 'bin': bin,
       'flags': flags.toJson(valueToJson: (v) => v.toJson()),
       'intakeDate': intakeDate.toJson(),
@@ -223,6 +243,7 @@ abstract class AdminItemView implements _i1.SerializableModel {
       'unverifiable': unverifiable,
       'dueForDisposal': dueForDisposal,
       'purged': purged,
+      if (handedOverInPerson != null) 'handedOverInPerson': handedOverInPerson,
     };
   }
 
@@ -238,11 +259,13 @@ class _AdminItemViewImpl extends AdminItemView {
   _AdminItemViewImpl({
     required int id,
     required String category,
+    String? colour,
     required _i2.ItemStatus status,
     required String location,
     int? deskId,
     String? heldAt,
     required bool atMyDesk,
+    required bool seesDetails,
     String? bin,
     required List<_i3.IntakeFlag> flags,
     required DateTime intakeDate,
@@ -259,14 +282,17 @@ class _AdminItemViewImpl extends AdminItemView {
     required bool unverifiable,
     required bool dueForDisposal,
     required bool purged,
+    String? handedOverInPerson,
   }) : super._(
          id: id,
          category: category,
+         colour: colour,
          status: status,
          location: location,
          deskId: deskId,
          heldAt: heldAt,
          atMyDesk: atMyDesk,
+         seesDetails: seesDetails,
          bin: bin,
          flags: flags,
          intakeDate: intakeDate,
@@ -283,6 +309,7 @@ class _AdminItemViewImpl extends AdminItemView {
          unverifiable: unverifiable,
          dueForDisposal: dueForDisposal,
          purged: purged,
+         handedOverInPerson: handedOverInPerson,
        );
 
   /// Returns a shallow copy of this [AdminItemView]
@@ -292,11 +319,13 @@ class _AdminItemViewImpl extends AdminItemView {
   AdminItemView copyWith({
     int? id,
     String? category,
+    Object? colour = _Undefined,
     _i2.ItemStatus? status,
     String? location,
     Object? deskId = _Undefined,
     Object? heldAt = _Undefined,
     bool? atMyDesk,
+    bool? seesDetails,
     Object? bin = _Undefined,
     List<_i3.IntakeFlag>? flags,
     DateTime? intakeDate,
@@ -313,15 +342,18 @@ class _AdminItemViewImpl extends AdminItemView {
     bool? unverifiable,
     bool? dueForDisposal,
     bool? purged,
+    Object? handedOverInPerson = _Undefined,
   }) {
     return AdminItemView(
       id: id ?? this.id,
       category: category ?? this.category,
+      colour: colour is String? ? colour : this.colour,
       status: status ?? this.status,
       location: location ?? this.location,
       deskId: deskId is int? ? deskId : this.deskId,
       heldAt: heldAt is String? ? heldAt : this.heldAt,
       atMyDesk: atMyDesk ?? this.atMyDesk,
+      seesDetails: seesDetails ?? this.seesDetails,
       bin: bin is String? ? bin : this.bin,
       flags: flags ?? this.flags.map((e0) => e0).toList(),
       intakeDate: intakeDate ?? this.intakeDate,
@@ -349,6 +381,9 @@ class _AdminItemViewImpl extends AdminItemView {
       unverifiable: unverifiable ?? this.unverifiable,
       dueForDisposal: dueForDisposal ?? this.dueForDisposal,
       purged: purged ?? this.purged,
+      handedOverInPerson: handedOverInPerson is String?
+          ? handedOverInPerson
+          : this.handedOverInPerson,
     );
   }
 }

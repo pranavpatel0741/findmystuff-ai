@@ -5,3 +5,10 @@ fields:
   category: String
   status: ClaimStatus
   openedAt: DateTime
+  # Who claimed it, and the desk holding the item, so staff can tell claims
+  # apart at a glance.
+  claimant: String?
+  heldAt: String?
+  # For a released claim: the date to collect by, and when it was.
+  collectBy: DateTime?
+  collectedAt: DateTime?

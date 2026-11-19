@@ -155,7 +155,12 @@ void run(List<String> args) async {
       adminEmailsFrom(pod.getPassword('adminEmails')),
       signOut: _signOutEverywhere,
     );
-    await syncDesks(session, desksFrom(pod.getPassword('desks')));
+    final desks = pod.getPassword('desks');
+    await syncDesks(
+      session,
+      desksFrom(desks),
+      places: deskPlacesFrom(desks),
+    );
   } finally {
     await session.close();
   }

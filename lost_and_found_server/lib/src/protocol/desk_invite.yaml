@@ -1,0 +1,16 @@
+# A desk telling a seeker it may have their item: one their loss report was
+# shown, held at that desk. The seeker learns which item and desk, which
+# their search already showed them, and nothing from the record.
+class: DeskInvite
+serverOnly: true
+table: desk_invite
+fields:
+  reportId: int, relation(parent=loss_report, onDelete=Cascade)
+  itemId: int, relation(parent=items, onDelete=Cascade)
+  deskId: int, relation(parent=desk, onDelete=Restrict)
+  invitedBy: UuidValue
+  invitedAt: DateTime
+indexes:
+  desk_invite_report_item_idx:
+    fields: reportId, itemId
+    unique: true
