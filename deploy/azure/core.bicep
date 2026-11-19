@@ -3,15 +3,14 @@
 //
 // Sized for the lowest cost: PostgreSQL B1ms with 32 GB (free for 12 months
 // on Azure for Students), a Standard registry (free there too), a consumption
-// Container Apps environment, Blob Storage for photos, Static Web Apps Free.
+// Container Apps environment and Blob Storage for photos. Azure for Students
+// allows only a few regions (setup.sh checks); the web app runs as a small
+// container because Static Web Apps is offered in none of them.
 
 @description('Short name every resource starts with.')
 param prefix string = 'findmystuff'
 
 param location string = resourceGroup().location
-
-@description('Static Web Apps runs in a few regions only.')
-param webLocation string = 'eastus2'
 
 @description('The GitHub repository allowed to deploy, as owner/name.')
 param githubRepo string = 'pranavpatel0741/findmystuff-ai'
@@ -137,13 +136,6 @@ resource fromAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024
   properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
 }
 
-resource web 'Microsoft.Web/staticSites@2023-12-01' = {
-  name: '${prefix}-web'
-  location: webLocation
-  sku: { name: 'Free', tier: 'Free' }
-  properties: {}
-}
-
 // The apps sign in as this identity: pull images, read secrets, store photos.
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: '${prefix}-app'
@@ -240,7 +232,5 @@ output vault string = vault.name
 output storageAccount string = storage.name
 output dbHost string = db.properties.fullyQualifiedDomainName
 output dbServer string = db.name
-output web string = web.name
-output webHost string = web.properties.defaultHostname
 output envName string = env.name
 output deployClientId string = deployIdentity.properties.clientId

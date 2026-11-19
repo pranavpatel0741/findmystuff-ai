@@ -3,6 +3,7 @@
 # one replica each that stays up. Takes a few minutes.
 set -euo pipefail
 RG="${AZ_RG:-findmystuff}"
+az account set --subscription "${AZ_SUBSCRIPTION:-Azure for Students}"
 db="$(az postgres flexible-server list -g "$RG" --query '[0].name' -o tsv)"
 az postgres flexible-server start -g "$RG" -n "$db" -o none
 echo "started $db"

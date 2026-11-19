@@ -5,6 +5,7 @@
 //
 // Zero downtime: each app runs one revision at a time, and a new revision
 // takes traffic only once its probes pass; the old one serves until then.
+// The apps: API, Redis, the assistants, the web app, and the migrations job.
 
 param prefix string = 'findmystuff'
 param location string = resourceGroup().location
@@ -32,17 +33,14 @@ resource env 'Microsoft.App/managedEnvironments@2024-03-01' existing = {
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
   name: '${prefix}${unique}'
 }
-resource vault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
-  name: '${prefix}-${take(unique, 8)}'
-}
+// The vault's address from its name: it must be known as the deployment
+// starts.
+var vaultUri = 'https://${prefix}-${take(unique, 8)}${environment().suffixes.keyvaultDns}/'
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
   name: take('${prefix}${unique}', 24)
 }
 resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' existing = {
   name: '${prefix}-db-${take(unique, 6)}'
-}
-resource web 'Microsoft.Web/staticSites@2023-12-01' existing = {
-  name: '${prefix}-web'
 }
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: '${prefix}-app'
@@ -51,9 +49,10 @@ resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-3
 var apiName = '${prefix}-api'
 var agentsName = '${prefix}-agents'
 var redisName = '${prefix}-redis'
+var webName = '${prefix}-web'
 var apiHost = '${apiName}.${env.properties.defaultDomain}'
 var agentsHost = '${agentsName}.${env.properties.defaultDomain}'
-var webUrl = 'https://${web.properties.defaultHostname}'
+var webUrl = 'https://${webName}.${env.properties.defaultDomain}'
 var serverImage = '${registry.properties.loginServer}/server:${tag}'
 
 var registries = [
@@ -81,8 +80,14 @@ var serverSecrets = {
 var secrets = [
   for s in items(serverSecrets): {
     name: s.value
-    keyVaultUrl: '${vault.properties.vaultUri}secrets/${s.value}'
+    keyVaultUrl: '${vaultUri}secrets/${s.value}'
     identity: appIdentity.id
+  }
+]
+var secretEnv = [
+  for s in items(serverSecrets): {
+    name: 'SERVERPOD_PASSWORD_${s.key}'
+    secretRef: s.value
   }
 ]
 var serverEnv = concat(
@@ -101,12 +106,7 @@ var serverEnv = concat(
     { name: 'AZURE_STORAGE_ACCOUNT', value: storage.name }
     { name: 'AZURE_CLIENT_ID', value: appIdentity.properties.clientId }
   ],
-  [
-    for s in items(serverSecrets): {
-      name: 'SERVERPOD_PASSWORD_${s.key}'
-      secretRef: s.value
-    }
-  ]
+  secretEnv
 )
 var small = { cpu: json('0.25'), memory: '0.5Gi' }
 var probes = [
@@ -317,8 +317,49 @@ resource agents 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   }
 }
 
+// The web app: the Flutter build behind nginx, asleep when unused. Its
+// config.json is written at start-up: the API, and no sign-up.
+resource webApp 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
+  name: webName
+  location: location
+  identity: identity
+  properties: {
+    environmentId: env.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        targetPort: 8080
+        transport: 'auto'
+        allowInsecure: false
+      }
+      registries: registries
+    }
+    template: {
+      containers: [
+        {
+          name: 'web'
+          image: '${registry.properties.loginServer}/web:${tag}'
+          resources: small
+          env: [
+            { name: 'API_URL', value: 'https://${apiHost}/' }
+            { name: 'SIGN_UP', value: signUpOpen ? 'true' : 'false' }
+          ]
+          probes: [
+            {
+              type: 'Readiness'
+              httpGet: { path: '/', port: 8080 }
+              periodSeconds: 10
+            }
+          ]
+        }
+      ]
+      scale: { minReplicas: 0, maxReplicas: 1 }
+    }
+  }
+}
+
 output apiUrl string = 'https://${apiHost}/'
 output agentsUrl string = 'https://${agentsHost}'
 output webUrl string = webUrl
-output web string = web.name
 output migrateJob string = migrate.name

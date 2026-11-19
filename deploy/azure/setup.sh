@@ -11,13 +11,14 @@
 # safe: existing secrets are kept, so nobody is signed out.
 #
 # Settings (environment):
-#   AZ_RG (findmystuff)   AZ_LOCATION (eastus)   AZ_WEB_LOCATION (eastus2)
+#   AZ_SUBSCRIPTION (Azure for Students)   AZ_RG (findmystuff)
+#   AZ_LOCATION (northcentralus, one the student offer allows)
 #   EXTRA_STAFF           your own email, made Marino staff in the demo
 set -euo pipefail
 
+SUBSCRIPTION="${AZ_SUBSCRIPTION:-Azure for Students}"
 RG="${AZ_RG:-findmystuff}"
-LOCATION="${AZ_LOCATION:-eastus}"
-WEB_LOCATION="${AZ_WEB_LOCATION:-eastus2}"
+LOCATION="${AZ_LOCATION:-northcentralus}"
 PREFIX=findmystuff
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -28,7 +29,18 @@ az account show >/dev/null 2>&1 || { echo "Sign in first: az login" >&2; exit 1;
 REPO="$(git -C "$ROOT" remote get-url findmystuff 2>/dev/null | sed -E 's#.*github.com[:/]##; s#\.git$##')"
 REPO="${REPO:-pranavpatel0741/findmystuff-ai}"
 
-echo "==> Subscription: $(az account show --query name -o tsv)"
+# Only the subscription meant for this: a university or company one would
+# be billed for real money.
+az account set --subscription "$SUBSCRIPTION"
+sub_id="$(az account show --query id -o tsv)"
+offer="$(az rest --method get --url "https://management.azure.com/subscriptions/$sub_id?api-version=2020-01-01" \
+  --query subscriptionPolicies.quotaId -o tsv)"
+echo "==> Subscription: $(az account show --query name -o tsv) ($offer)"
+if [[ "$offer" != AzureForStudents* && "${ALLOW_ANY_SUBSCRIPTION:-}" != 1 ]]; then
+  echo "    Not an Azure for Students subscription: refusing. Set AZ_SUBSCRIPTION," >&2
+  echo "    or ALLOW_ANY_SUBSCRIPTION=1 if you mean to pay for this one." >&2
+  exit 1
+fi
 allowed="$(az policy assignment list --query "[?contains(displayName, 'region')].parameters.listOfAllowedLocations.value" -o tsv 2>/dev/null || true)"
 if [[ -n "$allowed" ]]; then
   echo "    This subscription allows these regions: $(echo $allowed | tr '\n' ' ')"
@@ -40,7 +52,7 @@ fi
 
 echo "==> Resource providers"
 for p in Microsoft.App Microsoft.OperationalInsights Microsoft.ContainerRegistry \
-  Microsoft.KeyVault Microsoft.DBforPostgreSQL Microsoft.Storage Microsoft.Web \
+  Microsoft.KeyVault Microsoft.DBforPostgreSQL Microsoft.Storage \
   Microsoft.ManagedIdentity; do
   az provider register --namespace "$p" -o none
 done
@@ -65,13 +77,13 @@ fi
 echo "==> Core resources (a few minutes the first time)"
 me="$(az ad signed-in-user show --query id -o tsv)"
 params="$(mktemp)"
-python3 -I - "$db_file" "$me" "$REPO" "$WEB_LOCATION" >"$params" <<'EOF'
+python3 -I - "$db_file" "$me" "$REPO" >"$params" <<'EOF'
 import json, sys
-db, me, repo, web = sys.argv[1:5]
+db, me, repo = sys.argv[1:4]
 print(json.dumps({"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0", "parameters": {
   "dbPassword": {"value": open(db).read().strip()}, "adminObjectId": {"value": me},
-  "githubRepo": {"value": repo}, "webLocation": {"value": web}}}))
+  "githubRepo": {"value": repo}}}))
 EOF
 az deployment group create -g "$RG" -n core -f "$HERE/core.bicep" -p "@$params" -o none
 rm -f "$params"

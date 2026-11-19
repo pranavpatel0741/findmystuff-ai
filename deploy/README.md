@@ -8,7 +8,7 @@ workflow ships it with no downtime.
 
 | Piece | Azure service | Size | About a month |
 |---|---|---|---|
-| Web app (Flutter) | Static Web Apps, Free | 100 GB bandwidth, HTTPS | $0 |
+| Web app (Flutter, behind nginx) | Container App `findmystuff-web` | sleeps when unused | ~$0–1 |
 | API (Serverpod): app calls, live inbox, background jobs | Container App `findmystuff-api` | 0.25 vCPU, 0.5 GiB, 1 replica | ~$14 |
 | Redis: live notices between servers, caches | Container App `findmystuff-redis`, internal only | 0.25 vCPU, 0.5 GiB | ~$6 |
 | Assistants (MCP for staff, A2A for students) | Container App `findmystuff-agents` | sleeps when unused | ~$0–1 |
@@ -57,7 +57,12 @@ schedule is taken under a database lock, so nothing runs twice.
    EXTRA_STAFF=you@northeastern.edu deploy/azure/setup.sh
    ```
    It does the following:
-   - checks the regions your subscription allows;
+   - refuses any subscription that isn't Azure for Students (a university
+     or company one would be billed for real money); set `AZ_SUBSCRIPTION`
+     to pick yours;
+   - checks the regions your subscription allows. Azure for Students allows
+     only a few (here: Norway East, Belgium Central, Canada Central, West US,
+     North Central US). The default is North Central US;
    - creates everything in `deploy/azure/core.bicep`;
    - generates the secrets and stores them in Key Vault, never printing
      them; the Gemini key comes from `lost_and_found_server/config/passwords.yaml`;
@@ -90,9 +95,9 @@ schedule is taken under a database lock, so nothing runs twice.
    startup and readiness checks pass (`GET /` answers 200 only when the
    database is reachable). Until then the old revision serves everyone.
    Open inbox connections move over by reconnecting within seconds.
-5. **Web app.** It builds the web app with the API address and
-   `signUp: false`, and uploads it to Static Web Apps.
-   `staticwebapp.config.json` keeps browsers from caching an old build.
+5. **Web app.** The Flutter build goes into the nginx image, which writes
+   `config.json` at start-up with the API address and `signUp: false`. Its
+   nginx config keeps browsers from caching an old build.
 6. **Smoke test.** It checks the API, the assistants' `/health` and the
    web page.
 

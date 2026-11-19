@@ -1,8 +1,9 @@
 name: Deploy to Azure
 
-# Every merge to main is a release, with no downtime: images are built and
-# pushed, migrations run (additive only), then each app's new revision takes
-# over once its health checks pass; the old one serves until then. Signs in
+# Every merge to main is a release, with no downtime: images (API, assistants,
+# web app) are built and pushed, migrations run (additive only), then each
+# app's new revision takes over once its health checks pass; the old one
+# serves until then. Signs in
 # to Azure with GitHub's OIDC token: no password is stored here. Needs the
 # repository variables deploy/azure/setup.sh sets.
 on:
@@ -41,6 +42,18 @@ jobs:
           az acr login -n "$registry"
           echo "REGISTRY=$(az acr show -n "$registry" --query loginServer -o tsv)" >> "$GITHUB_ENV"
 
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+
+      # The web image writes config.json at start-up: the API and no
+      # sign-up, from the app's settings in apps.bicep.
+      - name: Web app build
+        working-directory: lost_and_found_flutter
+        run: |
+          flutter pub get
+          flutter build web --release --pwa-strategy=none
+
       - name: Images
         run: |
           docker build -t "$REGISTRY/server:$TAG" lost_and_found_server
@@ -50,8 +63,10 @@ jobs:
             exit 1
           fi
           docker build -f findmystuff_agents/Dockerfile -t "$REGISTRY/agents:$TAG" .
+          docker build -t "$REGISTRY/web:$TAG" lost_and_found_flutter
           docker push "$REGISTRY/server:$TAG"
           docker push "$REGISTRY/agents:$TAG"
+          docker push "$REGISTRY/web:$TAG"
 
       - name: Migrations
         run: |
@@ -76,7 +91,7 @@ jobs:
           az deployment group create -g "$RG" -n "apps-$TAG" \
             -f deploy/azure/apps.bicep -p tag="$TAG" \
             --query properties.outputs -o json > outputs.json
-          for key in apiUrl agentsUrl webUrl web; do
+          for key in apiUrl agentsUrl webUrl; do
             echo "$(echo "$key" | tr '[:lower:]' '[:upper:]')=$(jq -r ".${key}.value" outputs.json)" >> "$GITHUB_ENV"
           done
 
@@ -89,34 +104,6 @@ jobs:
           echo "the API did not come up" >&2
           exit 1
 
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.38.5'
-
-      - name: Web app
-        working-directory: lost_and_found_flutter
-        run: |
-          flutter pub get
-          flutter build web --release --pwa-strategy=none
-          # The API to call, and no sign-up: the demo's accounts are made
-          # ahead of time.
-          printf '{"apiUrl": "%s", "signUp": false}\n' "$APIURL" \
-            > build/web/assets/assets/config.json
-
-      - name: Static Web Apps token
-        run: |
-          token="$(az staticwebapp secrets list -n "$WEB" -g "$RG" --query properties.apiKey -o tsv)"
-          echo "::add-mask::$token"
-          echo "SWA_TOKEN=$token" >> "$GITHUB_ENV"
-
-      - uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ env.SWA_TOKEN }}
-          action: upload
-          app_location: lost_and_found_flutter/build/web
-          skip_app_build: true
-          skip_api_build: true
-
       - name: Smoke test
         run: |
           curl -fsS "$APIURL" | head -c 80; echo
@@ -125,7 +112,12 @@ jobs:
             curl -fsS "$AGENTSURL/health" && break
             sleep 5
           done
-          curl -fsS "$WEBURL" -o /dev/null
+          # The web app sleeps when unused too.
+          for i in $(seq 1 24); do
+            curl -fsS "$WEBURL" -o /dev/null && break
+            sleep 5
+          done
+          curl -fsS "$WEBURL/assets/assets/config.json"; echo
           echo "API     $APIURL"
           echo "App     $WEBURL"
           echo "MCP     $AGENTSURL/mcp"

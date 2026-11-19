@@ -4,6 +4,7 @@
 # earlier release runs on today's database; nothing is migrated back.
 set -euo pipefail
 RG="${AZ_RG:-findmystuff}"
+az account set --subscription "${AZ_SUBSCRIPTION:-Azure for Students}"
 TAG="${1:?Usage: rollback.sh <git commit of the release to run>}"
 TAG="$(git rev-parse "$TAG")"
 HERE="$(cd "$(dirname "$0")" && pwd)"

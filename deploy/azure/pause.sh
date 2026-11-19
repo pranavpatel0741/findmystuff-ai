@@ -4,6 +4,7 @@
 # itself after 7 days). deploy/azure/resume.sh brings it back.
 set -euo pipefail
 RG="${AZ_RG:-findmystuff}"
+az account set --subscription "${AZ_SUBSCRIPTION:-Azure for Students}"
 for app in findmystuff-api findmystuff-worker findmystuff-redis; do
   if az containerapp show -g "$RG" -n "$app" -o none 2>/dev/null; then
     az containerapp update -g "$RG" -n "$app" --min-replicas 0 --max-replicas 1 -o none
