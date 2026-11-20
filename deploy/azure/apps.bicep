@@ -138,6 +138,7 @@ resource migrate 'Microsoft.App/jobs@2024-03-01' = {
   identity: identity
   properties: {
     environmentId: env.id
+    workloadProfileName: 'Consumption'
     configuration: {
       triggerType: 'Manual'
       replicaTimeout: 900
@@ -170,6 +171,7 @@ resource redis 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   identity: identity
   properties: {
     environmentId: env.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       ingress: {
@@ -205,6 +207,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   identity: identity
   properties: {
     environmentId: env.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       ingress: {
@@ -251,6 +254,7 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly && s
   identity: identity
   properties: {
     environmentId: env.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       registries: registries
@@ -281,6 +285,7 @@ resource agents 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   identity: identity
   properties: {
     environmentId: env.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       ingress: {
@@ -325,6 +330,7 @@ resource webApp 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   identity: identity
   properties: {
     environmentId: env.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       ingress: {

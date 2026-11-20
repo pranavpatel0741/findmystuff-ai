@@ -2,10 +2,11 @@
 // The apps that change with every release are in apps.bicep.
 //
 // Sized for the lowest cost: PostgreSQL B1ms with 32 GB (free for 12 months
-// on Azure for Students), a Standard registry (free there too), a consumption
-// Container Apps environment and Blob Storage for photos. Azure for Students
-// allows only a few regions (setup.sh checks); the web app runs as a small
-// container because Static Web Apps is offered in none of them.
+// on Azure for Students), a Standard registry (free there too), a Container
+// Apps environment on its Consumption profile and Blob Storage for photos.
+// Azure for Students allows only a few regions (setup.sh checks); the web app
+// runs as a small container because Static Web Apps is offered in none of
+// them.
 
 @description('Short name every resource starts with.')
 param prefix string = 'findmystuff'
@@ -39,10 +40,16 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
+resource env 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: '${prefix}-env'
   location: location
   properties: {
+    // Named outright: with no mode, Azure now makes an express environment,
+    // which runs no jobs (the migrations) and reads no Key Vault secrets.
+    // Only the Consumption profile: billed per second of use, with none of
+    // the hourly charge that dedicated profiles bring.
+    environmentMode: 'WorkloadProfiles'
+    workloadProfiles: [{ name: 'Consumption', workloadProfileType: 'Consumption' }]
     appLogsConfiguration: {
       destination: 'log-analytics'
       logAnalyticsConfiguration: {
@@ -50,8 +57,6 @@ resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
         sharedKey: logs.listKeys().primarySharedKey
       }
     }
-    // A consumption-only environment: billed per second of use, with no
-    // workload profiles (and none of their hourly management charge).
   }
 }
 
