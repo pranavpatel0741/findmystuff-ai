@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../config/theme.dart';
 import '../widgets/footer.dart';
 import '../widgets/landing_shell.dart';
@@ -21,6 +22,7 @@ class _HowItWorksPageState extends State<HowItWorksPage> {
         _buildHeroSection(context, isMobile),
         _buildLostItemsFlow(context, isMobile),
         _buildFoundItemsFlow(context, isMobile),
+        _buildAiLink(context, isMobile),
         const LandingFooter(),
       ],
     );
@@ -181,6 +183,38 @@ class _HowItWorksPageState extends State<HowItWorksPage> {
                 'The owner finds it by searching, proves it\'s theirs, and collects it from the desk. You never have to meet anyone.',
                 Icons.check_circle_outline,
                 AppTheme.accentColor,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAiLink(BuildContext context, bool isMobile) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: AppTheme.spaceMD,
+        right: AppTheme.spaceMD,
+        bottom: isMobile ? AppTheme.space3XL : AppTheme.space3XL * 1.5,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Column(
+            children: [
+              Text(
+                'What does the AI do, and what is it never allowed to do?',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppTheme.spaceMD),
+              ElevatedButton.icon(
+                onPressed: () => context.go('/how-the-ai-works'),
+                icon: const Icon(Icons.auto_awesome_outlined),
+                label: const Text('How the AI works'),
               ),
             ],
           ),

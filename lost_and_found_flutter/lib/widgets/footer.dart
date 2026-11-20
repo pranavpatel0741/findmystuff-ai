@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../config/theme.dart';
 
 /// Shared footer component for landing pages
@@ -34,8 +35,10 @@ class LandingFooter extends StatelessWidget {
               children: [
                 if (isMobile)
                   _buildMobileLayout(context)
+                else if (AppTheme.isDesktop(context))
+                  _buildDesktopLayout(context)
                 else
-                  _buildDesktopLayout(context),
+                  _buildTabletLayout(context),
                 const SizedBox(height: AppTheme.spaceXL),
                 const Divider(color: Colors.white24),
                 const SizedBox(height: AppTheme.spaceLG),
@@ -57,6 +60,26 @@ class LandingFooter extends StatelessWidget {
         _buildQuickLinks(context),
         const SizedBox(height: AppTheme.spaceXL),
         _buildContactInfo(context),
+      ],
+    );
+  }
+
+  /// The brand above, links and contact side by side: three columns are too
+  /// narrow on a tablet for the email address.
+  Widget _buildTabletLayout(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildBrandSection(context),
+        const SizedBox(height: AppTheme.spaceXL),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _buildQuickLinks(context)),
+            const SizedBox(width: AppTheme.space3XL),
+            Expanded(child: _buildContactInfo(context)),
+          ],
+        ),
       ],
     );
   }
@@ -130,10 +153,11 @@ class LandingFooter extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppTheme.spaceMD),
-        _buildFooterLink(context, 'Home'),
-        _buildFooterLink(context, 'About'),
-        _buildFooterLink(context, 'Features'),
-        _buildFooterLink(context, 'How It Works'),
+        _buildFooterLink(context, 'Home', '/'),
+        _buildFooterLink(context, 'About', '/about'),
+        _buildFooterLink(context, 'Features', '/features'),
+        _buildFooterLink(context, 'How It Works', '/how-it-works'),
+        _buildFooterLink(context, 'How the AI Works', '/how-the-ai-works'),
       ],
     );
   }
@@ -159,17 +183,17 @@ class LandingFooter extends StatelessWidget {
         _buildContactItem(
           context,
           Icons.location_on_outlined,
-          'San Francisco, CA',
+          'Boston, MA',
         ),
       ],
     );
   }
 
-  Widget _buildFooterLink(BuildContext context, String label) {
+  Widget _buildFooterLink(BuildContext context, String label, String route) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTheme.spaceSM),
       child: InkWell(
-        onTap: () {},
+        onTap: () => context.go(route),
         child: Text(
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(

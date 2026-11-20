@@ -26,11 +26,14 @@ The design keeps six promises, each enforced in code and checked by tests:
 1. **What identifies an item stays sealed.** Details from the photos are
    kept on the server; an owner only ever sees a blurred photo and the
    category. A test fails if any other field could reach them.
-2. **Search shows, it doesn't filter.** Every item that stands out from
+2. **Search shows, it doesn't hide.** Every item that stands out from
    the rest for a report is shown, newest first, with no scores, so nobody
    can probe what makes an item match. Misremembering a detail lowers an
    item's score but must never hide it: `bin/eval_match.dart` checks that on
-   real embeddings.
+   real embeddings. The one exception is the kind: an item of a different
+   kind from the one the owner named (wallets, for a lost pair of shoes) is
+   left out, and a test over the eval's owner reports checks that no
+   owner's own item is.
 3. **What a claimant writes is never an instruction.** Their answers reach
    the AI only as quoted data, and the grader can only say consistent,
    inconsistent or unclear.
@@ -44,16 +47,52 @@ The design keeps six promises, each enforced in code and checked by tests:
 
 ## How it works
 
-Six agents, each with one job and a list of things it must not do:
+Eight agents, each with one job and a list of things it must not do.
+Four use Gemini (the default models are below; each can be changed in the
+server's settings) and four are rules in code.
 
-| Agent | Job | AI |
-|---|---|---|
-| intake-vision | Reads the finder's photos (and an optional photo of what's inside) into sealed details; flags frames showing personal details | Gemini |
-| blur-view | Makes the only public picture | — |
-| embed | Turns item details and owners' descriptions into search vectors | Gemini embeddings |
-| match | Returns the items that stand out for a report, newest first, no scores | — |
-| challenge | Picks ownership questions from fixed templates | — |
-| grade | Checks one answer against one sealed detail | Gemini |
+| Agent | Job | Never | AI |
+|---|---|---|---|
+| intake-vision | Reads the finder's photos (and an optional photo of what's inside) into sealed details; flags frames showing personal details | Sees anything about a claimant | Gemini 3.8 Flash |
+| embed | Turns item details and owners' descriptions into search vectors | Mixes vectors from different models | Gemini Embedding 2 |
+| intake-check | A second model checks each recorded detail against the photos before it can become a question; damage and writing are checked blind | Writes a summary; what it can't confirm goes to staff | Gemini 3.8 Flash |
+| blur-view | Makes the only public picture: shrunk, blurred, metadata stripped | Lets a sharp photo out | — |
+| match | Returns the items that stand out for a report, of the right kind, newest first | Shows a score | — |
+| challenge | Picks 3 ownership questions from fixed templates; 2 consistent answers pass | Lets a model write the questions | — |
+| grade | Checks one answer against one sealed detail: consistent, inconsistent or unclear | Scores, sums up or decides | Gemini 3.1 Flash-Lite |
+| photo-check | Compares an owner's own old photo with the finder's, one detail at a time | Sees who the claimant is, or changes the tier | Gemini 3.8 Flash |
+
+**Handing in an item.** The desk logs 3–5 photos, a category tap and where
+it was found, and moves on. In the background: intake-vision, embed,
+intake-check (details it can't confirm go back to the desk), blur-view,
+then the item is listed and re-matching flags the open reports it may fit.
+The desk's inbox says how many.
+
+**Finding and claiming.** The owner reports a loss in their own words, with
+the details they remember marked sure or not sure. embed and match return
+blurred photos and which desk holds each. On "This is mine", challenge
+asks 3 questions; grade, photo-check and match notes (word matches, no
+model) turn the answers into evidence with a tier, set by rule:
+
+| Tier | Evidence |
+|---|---|
+| 4 | Possession proven in person |
+| 3 | Named what was inside the closed item |
+| 2 | Passed the challenge |
+| 1 | Reported lost before the item was listed |
+| 0 | Nothing beyond the public view |
+
+Desk staff approve or reject and sign it; the owner gets a pickup code in
+their inbox, and staff check it at the counter. Those two steps are the
+only places an item changes hands, and a person does both.
+
+**Live inbox.** Every notice is saved, then sent through Redis to whichever
+server holds the person's open connection, so it shows within a second
+without a refresh. There is no email in the demo.
+
+The same, with diagrams: in the app at **How the AI Works**
+(`/how-the-ai-works`), and as a single page for reviewers in
+[docs/architecture/findmystuff-architecture.html](docs/architecture/findmystuff-architecture.html).
 
 The AI agents get short, versioned **skills**
 (`lost_and_found_server/skills/<name>/SKILL.md`, open Agent Skills format):
@@ -133,6 +172,7 @@ downtime by the Deploy to Azure workflow (about $20 a month).
 
 ## Status
 
-Built and tested end to end with an offline model. Still to do with live
-Gemini credits: the photo-analysis, grading and matching evals, and a
+Built and tested end to end: the server, app and adapter test suites all
+pass, and the demo runs on Azure with ready-made accounts. Still to do with
+live Gemini credits: the photo-analysis, grading and matching evals, and a
 supervised trial in which real owners and impostors try to claim items.

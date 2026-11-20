@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
+import 'package:lost_and_found_flutter/screens/about_page.dart';
 import 'package:lost_and_found_flutter/screens/admin_claims_page.dart';
 import 'package:lost_and_found_flutter/screens/challenge_page.dart';
+import 'package:lost_and_found_flutter/screens/how_it_works_page.dart';
+import 'package:lost_and_found_flutter/screens/how_the_ai_works_page.dart';
 import 'package:lost_and_found_flutter/screens/search_results_page.dart';
 import 'package:lost_and_found_flutter/widgets/desk_invite_card.dart';
 import 'package:lost_and_found_flutter/widgets/page_bar.dart';
@@ -163,6 +167,79 @@ void main() {
     ),
     null,
   );
+
+  _everySize(
+    'how the AI works',
+    () => const Scaffold(body: SingleChildScrollView(child: HowTheAiWorks())),
+    (tester, size) {
+      double top(String agent) =>
+          tester.getTopLeft(find.byKey(ValueKey('agent-$agent'))).dy;
+      // Four agents a stage: one a row on a phone, two on a tablet held
+      // upright, all four side by side when there is room.
+      expect(top('embed') == top('intake-vision'), !size.startsWith('phone'));
+      expect(
+        top('blur-view') == top('intake-vision'),
+        size == 'tablet landscape' || size == 'desktop',
+        reason: size,
+      );
+    },
+  );
+
+  group('how the AI works is linked', () {
+    // The landing pages animate their background without end, so frames
+    // are pumped by hand instead of waiting for them to settle. Their top
+    // bar and footer can't fit the test font, whose every glyph is a full
+    // em wide, so their layout errors are dropped: these tests check where
+    // the links go, the page's own layout is checked above, and the bar
+    // and footer are checked in a browser.
+    void ignoreChrome(WidgetTester tester) => tester.takeException();
+
+    Future<void> open(WidgetTester tester, Size size, String start) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        initialLocation: start,
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const Text('home')),
+          GoRoute(path: '/about', builder: (_, _) => const AboutPage()),
+          GoRoute(
+            path: '/how-it-works',
+            builder: (_, _) => const HowItWorksPage(),
+          ),
+          GoRoute(
+            path: '/how-the-ai-works',
+            builder: (_, _) => const HowTheAiWorksPage(),
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pump(const Duration(milliseconds: 100));
+      ignoreChrome(tester);
+    }
+
+    Future<void> tap(WidgetTester tester, Finder target) async {
+      // To the middle: at the top it would sit under the fixed top bar.
+      await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(target);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      ignoreChrome(tester);
+    }
+
+    testWidgets('from How It Works', (tester) async {
+      await open(tester, const Size(390, 844), '/how-it-works');
+      await tap(tester, find.text('How the AI works'));
+      expect(find.byType(HowTheAiWorks), findsOneWidget);
+    });
+
+    testWidgets('from the footer', (tester) async {
+      await open(tester, const Size(390, 844), '/about');
+      await tap(tester, find.text('How the AI Works'));
+      expect(find.byType(HowTheAiWorks), findsOneWidget);
+    });
+  });
 
   group('two columns', () {
     Widget pane() => const SingleChildScrollView(
