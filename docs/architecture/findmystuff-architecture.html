@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FindMyStuff AI Architecture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column with full-width figure panels; agents as lost-property tags in a grid. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --lane: #f3f5f8;
+  --ink: #142130;
+  --muted: #55636f;
+  --line: #d3dae1;
+  --line-strong: #8693a0;
+  --human: #e5b400;
+  --human-soft: #fff3c4;
+  --seal: #17788a;
+  --seal-soft: #e3f1f3;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d141b; --surface: #151f29; --lane: #1a2531; --ink: #e2e8ee; --muted: #98a6b3;
+    --line: #2a3846; --line-strong: #5f7080; --human: #e8b923; --human-soft: #3b3112;
+    --seal: #52b5c7; --seal-soft: #11303a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d141b; --surface: #151f29; --lane: #1a2531; --ink: #e2e8ee; --muted: #98a6b3;
+  --line: #2a3846; --line-strong: #5f7080; --human: #e8b923; --human-soft: #3b3112;
+  --seal: #52b5c7; --seal-soft: #11303a; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); }
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 44px 72px;
+  display: flex; flex-direction: column; gap: 56px;
+}
+section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.02; margin: 0; text-wrap: balance; letter-spacing: .005em; }
+h1 { font-size: clamp(2.6rem, 7vw, 4.2rem); }
+h2 { font-size: clamp(1.8rem, 4vw, 2.3rem); }
+h3 { font: 600 .78rem/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+.eyebrow { font: 500 .8rem/1 var(--mono); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.lede { font-size: 1.15rem; max-width: 62ch; }
+header { display: flex; flex-direction: column; gap: 16px; }
+
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 6px 0 0; padding: 0; list-style: none; }
+.roles li { border-top: 2px solid var(--ink); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.roles b { font-family: var(--display); font-size: 1.35rem; font-weight: 600; letter-spacing: .01em; }
+.roles span { color: var(--muted); font-size: .95rem; }
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+figcaption { color: var(--muted); font-size: .92rem; max-width: 80ch; }
+.fig-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.fig-scroll .dg { min-width: 760px; }
+.fig-scroll.wide .dg { min-width: 900px; }
+
+.dg { display: block; width: 100%; height: auto; color: var(--ink); font-family: var(--body); }
+.dg .lane { fill: var(--lane); }
+.dg .node { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.2; }
+.dg .node-strong { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+.dg .node-inner { fill: var(--lane); stroke: var(--line); stroke-width: 1; }
+.dg .human { fill: var(--human-soft); stroke: var(--human); stroke-width: 2.2; }
+.dg .region { fill: none; stroke: var(--line-strong); stroke-width: 1.2; stroke-dasharray: 6 5; }
+.dg .seal-region { fill: var(--seal-soft); stroke: var(--seal); stroke-width: 1.6; stroke-dasharray: 7 5; }
+.dg .edge { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.dg .t { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.dg .t.m { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+.dg .s { fill: var(--muted); font-size: 11px; }
+.dg .el { fill: var(--muted); font-size: 10.5px; font-weight: 500; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.dg .rl { fill: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; }
+.dg .rl.seal { fill: var(--seal); }
+.dg .ai { fill: var(--ink); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sw { width: 22px; height: 14px; border-radius: 3px; background: var(--surface); border: 1.2px solid var(--line-strong); position: relative; flex: none; }
+.sw-ai::after { content: ""; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+.sw-human { background: var(--human-soft); border: 2px solid var(--human); }
+
+.stage { display: flex; flex-direction: column; gap: 12px; }
+.tags { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.tag { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tag::before { content: ""; position: absolute; top: 15px; right: 15px; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--bg); }
+.tag .name { font: 600 1rem/1.2 var(--mono); padding-right: 22px; }
+.tag .model { font: 500 .76rem/1.3 var(--mono); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.tag .model.ai::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); flex: none; }
+.tag .job { font-size: .92rem; }
+.tag .never { margin-top: auto; border-top: 1px dashed var(--line); padding-top: 9px; font-size: .86rem; color: var(--muted); }
+.tag .never b { display: block; font: 600 .68rem/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel h4 { margin: 0; font-family: var(--display); font-size: 1.4rem; font-weight: 600; }
+.panel .proto { font: 500 .78rem/1.3 var(--mono); color: var(--muted); }
+.panel ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; font-size: .92rem; }
+.panel .label { font: 600 .7rem/1.3 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+.ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.ladder li { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line); min-width: 0; }
+.ladder li:first-child { border-top: 0; }
+.ladder .n { font: 700 1.7rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.ladder .d { font-size: .95rem; }
+
+.promises { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px 24px; }
+.promises li { padding-left: 14px; border-left: 2px solid var(--seal); font-size: .94rem; min-width: 0; }
+.promises b { display: block; }
+
+.steps { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; }
+.steps li::marker { font-family: var(--mono); color: var(--muted); }
+
+.asks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; max-width: 76ch; }
+.asks li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.asks b { font-size: 1.02rem; }
+.asks span { color: var(--muted); font-size: .92rem; }
+
+.status { border-top: 1px solid var(--line); padding-top: 18px; color: var(--muted); font-size: .9rem; display: flex; flex-direction: column; gap: 6px; }
+.status b { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">INFO7375 final project · Serverpod, Flutter, Gemini</span>
+  <h1>How FindMyStuff AI works</h1>
+  <p class="lede">FindMyStuff AI is a university lost-and-found. AI does the slow parts: describing what was handed in, finding what might match a report, and asking the owner questions only the owner could answer. A person at the desk makes every decision to hand an item back.</p>
+  <ul class="roles">
+    <li><b>Finder</b><span>Hands the item to any campus desk. Needs no account.</span></li>
+    <li><b>Desk staff</b><span>On a tablet: log items, review claims, sign every release for items their desk holds.</span></li>
+    <li><b>Owner</b><span>On a phone: report what they lost, see blurred photos of items that could be theirs and which desk has each, then prove it is theirs.</span></li>
+  </ul>
+</header>
+
+<section>
+  <h2>The whole system</h2>
+  <figure>
+    <div class="fig-scroll">
+      <svg class="dg" viewBox="0 0 1076 470" role="img" aria-label="System map: students and desk staff use the app, which calls the API; AI assistants reach the API through adapters with the caller's own token; only the API reaches PostgreSQL, Blob Storage, Key Vault and Gemini; Redis carries notices between servers.">
+        <defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+
+        <text class="rl" x="16" y="30">WHO USES IT</text>
+        <rect class="node" x="16" y="44" width="176" height="58" rx="6"/>
+        <text class="t" x="28" y="67">Student</text><text class="s" x="28" y="86">on a phone</text>
+        <rect class="node" x="16" y="124" width="176" height="58" rx="6"/>
+        <text class="t" x="28" y="147">Desk staff</text><text class="s" x="28" y="166">on a tablet at the desk</text>
+        <rect class="node" x="16" y="284" width="176" height="58" rx="6"/>
+        <text class="t" x="28" y="307">Staff AI assistant</text><text class="s" x="28" y="326">Claude, ChatGPT, any MCP</text>
+        <rect class="node" x="16" y="364" width="176" height="58" rx="6"/>
+        <text class="t" x="28" y="387">Campus agent</text><text class="s" x="28" y="406">acts for one student</text>
+
+        <rect class="region" x="236" y="14" width="508" height="440" rx="10"/>
+        <text class="rl" x="252" y="36">AZURE CONTAINER APPS</text>
+
+        <rect class="node" x="260" y="74" width="176" height="74" rx="6"/>
+        <text class="t" x="272" y="98">FindMyStuff app</text>
+        <text class="s" x="272" y="116">Flutter, runs in the</text>
+        <text class="s" x="272" y="132">browser; nginx serves it</text>
+
+        <rect class="node" x="260" y="314" width="176" height="74" rx="6"/>
+        <text class="t" x="272" y="338">Assistant adapters</text>
+        <text class="s" x="272" y="356">MCP and A2A</text>
+        <text class="s" x="272" y="372">hold no data or secrets</text>
+
+        <rect class="node-strong" x="516" y="54" width="208" height="290" rx="8"/>
+        <text class="t" x="530" y="78">API · Serverpod</text>
+        <rect class="node-inner" x="532" y="92" width="176" height="48" rx="5"/>
+        <text class="t" x="544" y="112">8 agents</text><text class="s" x="544" y="129">listed below</text>
+        <rect class="node-inner" x="532" y="150" width="176" height="48" rx="5"/>
+        <text class="t" x="544" y="170">Seal library</text><text class="s" x="544" y="187">only code reading items</text>
+        <rect class="node-inner" x="532" y="208" width="176" height="48" rx="5"/>
+        <text class="t" x="544" y="228">Background jobs</text><text class="s" x="544" y="245">re-matching, retention</text>
+        <rect class="node-inner" x="532" y="266" width="176" height="48" rx="5"/>
+        <text class="t" x="544" y="286">Live inbox</text><text class="s" x="544" y="303">one stream per person</text>
+
+        <rect class="node" x="516" y="372" width="208" height="58" rx="6"/>
+        <text class="t" x="530" y="395">Redis</text><text class="s" x="530" y="414">notices between servers</text>
+
+        <rect class="node" x="820" y="54" width="240" height="58" rx="6"/>
+        <text class="t" x="832" y="77">PostgreSQL</text><text class="s" x="832" y="96">records, sealed details, vectors</text>
+        <rect class="node" x="820" y="134" width="240" height="58" rx="6"/>
+        <text class="t" x="832" y="157">Blob Storage</text><text class="s" x="832" y="176">public: blurred · private: sharp</text>
+        <rect class="node" x="820" y="214" width="240" height="58" rx="6"/>
+        <text class="t" x="832" y="237">Key Vault</text><text class="s" x="832" y="256">secrets, read by the app's identity</text>
+        <rect class="node" x="820" y="294" width="240" height="58" rx="6"/>
+        <text class="t" x="832" y="317">Gemini API · Google</text><text class="s" x="832" y="336">vision, grading, embeddings</text>
+
+        <path class="edge" d="M192,73 L258,99" marker-end="url(#ah1)"/>
+        <path class="edge" d="M192,153 L258,123" marker-end="url(#ah1)"/>
+        <text class="el" x="214" y="116" text-anchor="middle">uses</text>
+        <path class="edge" d="M436,111 L514,111" marker-end="url(#ah1)"/>
+        <text class="el" x="475" y="103" text-anchor="middle">API calls</text>
+        <text class="el" x="475" y="127" text-anchor="middle">+ live inbox</text>
+        <path class="edge" d="M192,313 L258,340" marker-end="url(#ah1)"/>
+        <text class="el" x="222" y="315" text-anchor="middle">MCP</text>
+        <path class="edge" d="M192,393 L258,362" marker-end="url(#ah1)"/>
+        <text class="el" x="222" y="401" text-anchor="middle">A2A</text>
+        <path class="edge" d="M436,351 L514,330" marker-end="url(#ah1)"/>
+        <text class="el" x="476" y="329" text-anchor="middle">caller's token</text>
+        <path class="edge" d="M724,83 L818,83" marker-end="url(#ah1)"/>
+        <text class="el" x="771" y="75" text-anchor="middle">SQL over TLS</text>
+        <path class="edge" d="M724,163 L818,163" marker-end="url(#ah1)"/>
+        <text class="el" x="771" y="155" text-anchor="middle">photos</text>
+        <text class="el" x="771" y="179" text-anchor="middle">no keys</text>
+        <path class="edge" d="M820,243 L726,243" marker-end="url(#ah1)"/>
+        <text class="el" x="773" y="235" text-anchor="middle">secrets</text>
+        <path class="edge" d="M724,323 L818,323" marker-end="url(#ah1)"/>
+        <text class="el" x="771" y="315" text-anchor="middle">photos, answers</text>
+        <text class="el" x="771" y="339" text-anchor="middle">as quoted data</text>
+        <path class="edge" d="M620,346 L620,370" marker-start="url(#ah1)" marker-end="url(#ah1)"/>
+        <text class="el" x="630" y="362">notices</text>
+      </svg>
+    </div>
+    <figcaption>The app and the assistant adapters only talk to the API. Assistants carry their person's own token, so the server applies the same rules as in the app. Only the API reaches the database, the photos and Gemini, and inside it only the seal library reads item records.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>The eight agents</h2>
+  <p>Each agent has one job and a short list of things it must not do. Four use Gemini; four are rules in code. The AI agents get short, versioned skills (one per item category for photo analysis, one per question kind for grading), and every result records which model, prompt and skill produced it.</p>
+
+  <div class="stage">
+    <h3>When a desk logs a found item</h3>
+    <div class="tags">
+      <article class="tag">
+        <div class="name">intake-vision</div>
+        <div class="model ai">Gemini 3.8 Flash</div>
+        <p class="job">Reads the finder's 3–5 photos (and an optional photo of what's inside) into sealed details, with the skill for the tapped category. Flags frames that show personal details.</p>
+        <p class="never"><b>Never</b>receives or returns anything about a claimant.</p>
+      </article>
+      <article class="tag">
+        <div class="name">embed</div>
+        <div class="model ai">Gemini Embedding 2</div>
+        <p class="job">Turns an item's details, and later each owner's description, into search vectors. Text and photos share one vector space.</p>
+        <p class="never"><b>Never</b>mixes vectors from different models; each vector records the model that made it.</p>
+      </article>
+      <article class="tag">
+        <div class="name">intake-check</div>
+        <div class="model ai">Gemini 3.8 Flash</div>
+        <p class="job">A second model checks every recorded detail against the photos before it can become an ownership question. Damage and writing are checked blind: it says what it sees, and code compares.</p>
+        <p class="never"><b>Never</b>writes a summary or reason. What it can't confirm goes to desk staff to check on the item.</p>
+      </article>
+      <article class="tag">
+        <div class="name">blur-view</div>
+        <div class="model">Rule, no AI</div>
+        <p class="job">Makes the only public picture of an item: shrunk, blurred, metadata stripped.</p>
+        <p class="never"><b>Never</b>lets a sharp photo leave the server.</p>
+      </article>
+    </div>
+  </div>
+
+  <div class="stage">
+    <h3>When an owner searches and claims</h3>
+    <div class="tags">
+      <article class="tag">
+        <div class="name">match</div>
+        <div class="model">Rule, no AI</div>
+        <p class="job">Shows every item that stands out from the rest for a report, newest first. Items of a different kind are dropped, so a report for brown shoes doesn't show brown wallets.</p>
+        <p class="never"><b>Never</b>shows a score or how close an item came, so nobody can probe what makes an item match.</p>
+      </article>
+      <article class="tag">
+        <div class="name">challenge</div>
+        <div class="model">Rule, no AI</div>
+        <p class="job">Picks 3 ownership questions from fixed templates, each tied to one sealed detail. Passing takes 2 consistent answers.</p>
+        <p class="never"><b>Never</b>lets a model write the questions.</p>
+      </article>
+      <article class="tag">
+        <div class="name">grade</div>
+        <div class="model ai">Gemini 3.1 Flash-Lite</div>
+        <p class="job">Checks one answer against one sealed detail per call, so the model never forms an overall impression. The claimant's text reaches it only as quoted data.</p>
+        <p class="never"><b>Never</b>gives a score, a summary or a decision. It can only say consistent, inconsistent or unclear.</p>
+      </article>
+      <article class="tag">
+        <div class="name">photo-check</div>
+        <div class="model ai">Gemini 3.8 Flash</div>
+        <p class="job">If the owner adds their own old photo of the item, compares it with the finder's photos one sealed detail at a time.</p>
+        <p class="never"><b>Never</b>sees who the claimant is or changes the evidence tier. It can only say matches, differs or can't tell.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Handing in an item</h2>
+  <ul class="legend" aria-label="Legend">
+    <li><span class="sw sw-ai"></span>Uses Gemini</li>
+    <li><span class="sw"></span>Rule or app step, no AI</li>
+    <li><span class="sw sw-human"></span>A person decides or checks</li>
+  </ul>
+  <figure>
+    <div class="fig-scroll">
+      <svg class="dg" viewBox="0 0 860 290" role="img" aria-label="Hand-in flow: the desk logs an item; in the background intake-vision, embed, intake-check and blur-view run in turn; details the check can't confirm go back to desk staff; re-matching flags open reports and the desk gets an inbox notice.">
+        <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+        <rect class="lane" x="0" y="8" width="860" height="118" rx="8"/>
+        <text class="rl" x="14" y="28">DESK STAFF</text>
+        <rect class="lane" x="0" y="150" width="860" height="132" rx="8"/>
+        <text class="rl" x="14" y="170">SERVER, IN THE BACKGROUND</text>
+
+        <rect class="node" x="24" y="40" width="140" height="72" rx="6"/>
+        <text class="t" x="36" y="62">Log the item</text>
+        <text class="s" x="36" y="80">3–5 photos, category,</text>
+        <text class="s" x="36" y="95">where it was found</text>
+
+        <rect class="human" x="360" y="40" width="140" height="72" rx="6"/>
+        <text class="t" x="372" y="62">Check on the item</text>
+        <text class="s" x="372" y="80">details the check</text>
+        <text class="s" x="372" y="95">couldn't confirm</text>
+
+        <rect class="node" x="696" y="40" width="140" height="72" rx="6"/>
+        <text class="t" x="708" y="62">Inbox notice</text>
+        <text class="s" x="708" y="80">“Item #29 is listed:</text>
+        <text class="s" x="708" y="95">may match 1 report”</text>
+
+        <rect class="node" x="24" y="186" width="140" height="72" rx="6"/>
+        <circle class="ai" cx="152" cy="198" r="4"/>
+        <text class="t m" x="36" y="208">intake-vision</text>
+        <text class="s" x="36" y="226">photos → sealed</text>
+        <text class="s" x="36" y="241">details</text>
+
+        <rect class="node" x="192" y="186" width="140" height="72" rx="6"/>
+        <circle class="ai" cx="320" cy="198" r="4"/>
+        <text class="t m" x="204" y="208">embed</text>
+        <text class="s" x="204" y="226">details → a search</text>
+        <text class="s" x="204" y="241">vector</text>
+
+        <rect class="node" x="360" y="186" width="140" height="72" rx="6"/>
+        <circle class="ai" cx="488" cy="198" r="4"/>
+        <text class="t m" x="372" y="208">intake-check</text>
+        <text class="s" x="372" y="226">checks each detail</text>
+        <text class="s" x="372" y="241">against the photos</text>
+
+        <rect class="node" x="528" y="186" width="140" height="72" rx="6"/>
+        <text class="t m" x="540" y="208">blur-view</text>
+        <text class="s" x="540" y="226">makes the only</text>
+        <text class="s" x="540" y="241">public picture</text>
+
+        <rect class="node" x="696" y="186" width="140" height="72" rx="6"/>
+        <text class="t m" x="708" y="208">re-match</text>
+        <text class="s" x="708" y="226">flags open reports</text>
+        <text class="s" x="708" y="241">it would now show</text>
+
+        <path class="edge" d="M94,112 L94,184" marker-end="url(#ah2)"/>
+        <text class="el" x="102" y="142">the desk doesn't wait</text>
+        <path class="edge" d="M164,222 L190,222" marker-end="url(#ah2)"/>
+        <path class="edge" d="M332,222 L358,222" marker-end="url(#ah2)"/>
+        <path class="edge" d="M500,222 L526,222" marker-end="url(#ah2)"/>
+        <path class="edge" d="M668,222 L694,222" marker-end="url(#ah2)"/>
+        <path class="edge" d="M430,186 L430,114" marker-end="url(#ah2)"/>
+        <text class="el" x="438" y="142">can't confirm</text>
+        <path class="edge" d="M766,186 L766,114" marker-end="url(#ah2)"/>
+        <text class="el" x="774" y="142">notice</text>
+      </svg>
+    </div>
+    <figcaption>The desk logs an item and moves on. In the background, four agents turn the photos into a sealed record, a search vector and one blurred public picture. Details the intake check can't confirm go back to the desk to check on the item itself. Once the item is listed, re-matching flags open reports it may fit, and the desk is told how many.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Finding and claiming</h2>
+  <ul class="legend" aria-label="Legend">
+    <li><span class="sw sw-ai"></span>Uses Gemini</li>
+    <li><span class="sw"></span>Rule or app step, no AI</li>
+    <li><span class="sw sw-human"></span>A person decides or checks</li>
+  </ul>
+  <figure>
+    <div class="fig-scroll wide">
+      <svg class="dg" viewBox="0 0 1150 372" role="img" aria-label="Claim flow across three lanes: the owner reports a loss; embed and match return a list with no scores; the owner says this is mine; challenge sends three questions; grade, photo-check and match notes turn the answers into evidence; desk staff decide and sign; the owner gets a pickup code and staff hand the item over at the counter.">
+        <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+        <rect class="lane" x="0" y="14" width="1150" height="100" rx="8"/>
+        <text class="rl" x="12" y="34">OWNER</text>
+        <rect class="lane" x="0" y="136" width="1150" height="100" rx="8"/>
+        <text class="rl" x="12" y="156">SERVER</text>
+        <rect class="lane" x="0" y="256" width="1150" height="100" rx="8"/>
+        <text class="rl" x="12" y="276">DESK STAFF</text>
+
+        <rect class="node" x="96" y="30" width="116" height="72" rx="6"/>
+        <text class="t" x="106" y="52">Report lost</text>
+        <text class="s" x="106" y="70">own words, fields</text>
+        <text class="s" x="106" y="85">sure or not sure</text>
+
+        <rect class="node" x="222" y="150" width="116" height="72" rx="6"/>
+        <circle class="ai" cx="328" cy="162" r="4"/>
+        <text class="t m" x="232" y="172">embed→match</text>
+        <text class="s" x="232" y="190">right kind only,</text>
+        <text class="s" x="232" y="205">newest first</text>
+
+        <rect class="node" x="348" y="30" width="116" height="72" rx="6"/>
+        <text class="t" x="358" y="52">Results</text>
+        <text class="s" x="358" y="70">blurred photo,</text>
+        <text class="s" x="358" y="85">which desk has it</text>
+
+        <rect class="node" x="474" y="150" width="116" height="72" rx="6"/>
+        <text class="t m" x="484" y="172">challenge</text>
+        <text class="s" x="484" y="190">3 questions from</text>
+        <text class="s" x="484" y="205">fixed templates</text>
+
+        <rect class="node" x="600" y="30" width="116" height="72" rx="6"/>
+        <text class="t" x="610" y="52">Answers</text>
+        <text class="s" x="610" y="70">+ an old photo,</text>
+        <text class="s" x="610" y="85">if they have one</text>
+
+        <rect class="node" x="726" y="150" width="116" height="72" rx="6"/>
+        <circle class="ai" cx="832" cy="162" r="4"/>
+        <text class="t m" x="736" y="172">grade</text>
+        <text class="s" x="736" y="190">photo-check,</text>
+        <text class="s" x="736" y="205">match notes</text>
+
+        <rect class="human" x="852" y="270" width="116" height="72" rx="6"/>
+        <text class="t" x="862" y="292">Staff decide</text>
+        <text class="s" x="862" y="310">approve, reject,</text>
+        <text class="s" x="862" y="325">and sign it</text>
+
+        <rect class="node" x="978" y="30" width="116" height="72" rx="6"/>
+        <text class="t" x="988" y="52">Pickup code</text>
+        <text class="s" x="988" y="70">in their inbox</text>
+
+        <rect class="human" x="978" y="270" width="116" height="72" rx="6"/>
+        <text class="t" x="988" y="292">Hand over</text>
+        <text class="s" x="988" y="310">at the counter,</text>
+        <text class="s" x="988" y="325">code checked</text>
+
+        <path class="edge" d="M154,102 L278,148" marker-end="url(#ah3)"/>
+        <text class="el" x="216" y="129" text-anchor="middle">words + fields</text>
+        <path class="edge" d="M280,150 L404,104" marker-end="url(#ah3)"/>
+        <text class="el" x="342" y="129" text-anchor="middle">a list, no scores</text>
+        <path class="edge" d="M406,102 L530,148" marker-end="url(#ah3)"/>
+        <text class="el" x="468" y="129" text-anchor="middle">“This is mine”</text>
+        <path class="edge" d="M532,150 L656,104" marker-end="url(#ah3)"/>
+        <text class="el" x="594" y="129" text-anchor="middle">3 questions</text>
+        <path class="edge" d="M658,102 L782,148" marker-end="url(#ah3)"/>
+        <text class="el" x="720" y="129" text-anchor="middle">answers</text>
+        <path class="edge" d="M784,222 L908,268" marker-end="url(#ah3)"/>
+        <text class="el" x="846" y="250" text-anchor="middle">evidence, tier 0–4</text>
+        <path class="edge" d="M910,270 L1010,104" marker-end="url(#ah3)"/>
+        <text class="el" x="966" y="190">if approved</text>
+        <path class="edge" d="M1066,102 L1066,268" marker-end="url(#ah3)"/>
+        <text class="el" x="1074" y="190">shows code</text>
+      </svg>
+    </div>
+    <figcaption>Each crossing between lanes is one step. Server steps send back lists and verdicts, never scores. The two yellow steps are the only places an item changes hands, and a person does both. Desk staff also get inbox notices when a claim opens and when its answers are in.</figcaption>
+  </figure>
+
+  <p><b>Match notes</b> set the owner's words against the sealed record field by field: agrees, differs, or not on record. They are word matches with no model, for staff to read; they don't filter, rank or decide anything.</p>
+
+  <h3>Evidence tiers staff see</h3>
+  <ol class="ladder" aria-label="Evidence tiers, highest first">
+    <li><span class="n">4</span><span class="d">Possession proven in person</span></li>
+    <li><span class="n">3</span><span class="d">Named what was inside the closed item</span></li>
+    <li><span class="n">2</span><span class="d">Passed the challenge: 2 of 3 answers consistent (2 of 2 if the item has few features)</span></li>
+    <li><span class="n">1</span><span class="d">Reported lost before the item was listed</span></li>
+    <li><span class="n">0</span><span class="d">Nothing beyond what the public view shows</span></li>
+  </ol>
+  <p>The tier is set by rule. The photo check and match notes never change it, and being signed in proves nothing about ownership, so identity is never a tier. Staff sign every release and give a reason when the evidence is weak. A released item waits 7 days for its owner; unclaimed items are held 90 days.</p>
+</section>
+
+<section>
+  <h2>What stays sealed</h2>
+  <figure>
+    <div class="fig-scroll">
+      <svg class="dg" viewBox="0 0 880 290" role="img" aria-label="The seal: sharp photos, details read from photos and claimants' answers stay on the server. Only three things leave: a blurred photo from blur-view, a result list with no scores from match, and one verdict per answer from grade, which goes to the holding desk.">
+        <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+        <rect class="seal-region" x="16" y="16" width="300" height="258" rx="10"/>
+        <text class="rl seal" x="32" y="40">SEALED · STAYS ON THE SERVER</text>
+        <rect class="node" x="36" y="60" width="260" height="52" rx="6"/>
+        <text class="t" x="48" y="82">Sharp photos</text><text class="s" x="48" y="100">private storage container</text>
+        <rect class="node" x="36" y="130" width="260" height="52" rx="6"/>
+        <text class="t" x="48" y="152">Details read from photos</text><text class="s" x="48" y="170">colour, brand, marks, contents</text>
+        <rect class="node" x="36" y="200" width="260" height="52" rx="6"/>
+        <text class="t" x="48" y="222">A claimant's answers</text><text class="s" x="48" y="240">passed to AI only as quoted data</text>
+
+        <text class="rl" x="580" y="40">WHAT LEAVES IT, AND WHO GETS IT</text>
+        <rect class="node" x="580" y="60" width="284" height="52" rx="6"/>
+        <text class="t" x="592" y="82">Blurred photo</text><text class="s" x="592" y="100">anyone searching</text>
+        <rect class="node" x="580" y="130" width="284" height="52" rx="6"/>
+        <text class="t" x="592" y="152">A result list</text><text class="s" x="592" y="170">the person searching; no scores</text>
+        <rect class="node" x="580" y="200" width="284" height="52" rx="6"/>
+        <text class="t" x="592" y="222">One verdict per answer</text><text class="s" x="592" y="240">staff at the holding desk</text>
+
+        <path class="edge" d="M296,86 L578,86" marker-end="url(#ah4)"/>
+        <text class="el" x="448" y="78" text-anchor="middle">blur-view: shrink, blur, strip metadata</text>
+        <path class="edge" d="M296,156 L578,156" marker-end="url(#ah4)"/>
+        <text class="el" x="448" y="148" text-anchor="middle">match: who stands out, newest first</text>
+        <path class="edge" d="M296,226 L578,226" marker-end="url(#ah4)"/>
+        <text class="el" x="448" y="218" text-anchor="middle">grade: consistent / inconsistent / unclear</text>
+      </svg>
+    </div>
+    <figcaption>The seal library is the only code that reads item records, and a test fails if any other file does. The desk holding an item also sees its sharp photos and each claim's evidence; no other desk does.</figcaption>
+  </figure>
+
+  <h3>The six promises, each enforced in code and checked by tests</h3>
+  <ul class="promises">
+    <li><b>What identifies an item stays sealed.</b>An owner only sees a blurred photo and the category.</li>
+    <li><b>Search shows; it doesn't hide.</b>Misremembering a detail lowers an item's place but must not hide it. The kind check is the one exception, and a test over the eval's owner reports checks that no owner's own item is dropped.</li>
+    <li><b>A claimant's words are never instructions.</b>They reach the AI only as quoted data, and the grader has three possible answers.</li>
+    <li><b>A person approves every release.</b>No score or model output hands an item over.</li>
+    <li><b>Sharp photos never leave the server.</b>The public picture is made on the server.</li>
+    <li><b>Everything is recorded,</b>including searches that found nothing and every change of state.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>AI assistants from outside</h2>
+  <p>People can connect their own AI assistant. The adapters are thin translators: they hold no data and no secrets, every call carries the person's own token, and the server enforces every rule. Tokens are made in the app, last 1, 7 or 30 days, stop after 14 days unused, and can be revoked at once. Every change is audited as the person.</p>
+  <div class="two">
+    <div class="panel">
+      <h4>Staff assistant</h4>
+      <span class="proto">MCP · Claude Desktop, ChatGPT or any MCP client</span>
+      <span class="label">Can</span>
+      <ul><li>Read the queue, items and claims</li><li>Set an item's storage bin</li><li>Retry listing an item</li><li>Close a claim nobody answered</li></ul>
+      <span class="label">Cannot</span>
+      <ul><li>Release, dispose of or export anything</li><li>See who a claimant is</li><li>See sealed details, unless the server setting <code>agentShareSealedDetail</code> is on (it is off by default)</li></ul>
+    </div>
+    <div class="panel">
+      <h4>Campus agent</h4>
+      <span class="proto">A2A v1.0 (and v0.3) · acts for one student</span>
+      <span class="label">Can</span>
+      <ul><li>Search as the student, exactly as the app does</li><li>Search one of their reports again</li><li>List their reports and which have new possible matches</li></ul>
+      <span class="label">Cannot</span>
+      <ul><li>Claim an item or answer ownership questions; that happens only in the app</li><li>See anyone else's reports</li><li>Go past the student's daily report limit</li></ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Live updates and hosting</h2>
+  <p>Each person has an inbox in the app. The server saves every notice, then publishes it through Redis to whichever server holds that person's open connection, so it appears within a second without a refresh. If the connection drops, the app reconnects and checks every minute until it is back. The demo sends no email: its accounts are made ahead of time, and sign-up is closed.</p>
+  <p>It runs on Azure for Students credit in North Central US: the API, Redis, the assistant adapters and the web app as Container Apps, PostgreSQL with 7 days of daily backups, Blob Storage for photos and Key Vault for secrets. That's about $20 a month, or about $1 while paused between demos. No server keeps anything about a person in memory, so the API can run on 2 or 3 servers with a separate worker for background jobs.</p>
+  <h3>Every merge to main is a release, with no downtime</h3>
+  <ol class="steps">
+    <li>GitHub Actions signs in to Azure with a short-lived token; no password is stored.</li>
+    <li>It builds the API, assistant and web images, tagged with the commit.</li>
+    <li>It runs the database migrations. They only ever add, so the running version keeps working.</li>
+    <li>It starts the new version, which gets traffic only after its health checks pass. Until then the old one serves everyone.</li>
+    <li>It smoke-tests the API, the assistants and the web page.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Where I'd like feedback</h2>
+  <ul class="asks">
+    <li><b>Should strong evidence skip the desk?</b><span>A person signs every release, even at tier 3 or 4. Is that human step worth the wait for the owner?</span></li>
+    <li><b>Is the kind check the right exception?</b><span>Search shows every stand-out item, with no scores, except items of a different kind. Is that a fair trade between privacy and useful results?</span></li>
+    <li><b>Is 2 of 3 strict enough?</b><span>Could an impostor who has seen the blurred photo pass the challenge? Should the bar change with the item's value?</span></li>
+    <li><b>Should staff assistants ever see sealed details?</b><span>It is off by default, because the details would then reach the assistant's AI company.</span></li>
+    <li><b>Which evaluations would convince you?</b><span>Planned next: evals of photo analysis, grading and matching against the live model, then a supervised trial in which real owners and impostors try to claim items.</span></li>
+  </ul>
+</section>
+
+<footer class="status">
+  <span><b>Status, November 2026.</b> Built and tested end to end: 1,146 server tests, 61 app tests and 23 assistant-adapter tests pass.</span>
+  <span>Still to do: the live-model evals and the supervised trial.</span>
+</footer>
+
+</div>
+</body>
+</html>

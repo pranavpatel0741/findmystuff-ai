@@ -100,6 +100,8 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
         const SizedBox(width: AppTheme.spaceLG),
         _buildNavLink(context, 'How It Works', '/how-it-works'),
         const SizedBox(width: AppTheme.spaceLG),
+        _buildNavLink(context, 'How the AI Works', '/how-the-ai-works'),
+        const SizedBox(width: AppTheme.spaceLG),
         _buildNavLink(context, 'Desks', '/desks'),
         const SizedBox(width: AppTheme.spaceLG),
       ],
@@ -192,6 +194,12 @@ class MobileNavigationDrawer extends StatelessWidget {
               'How It Works',
               '/how-it-works',
               Icons.help_outline,
+            ),
+            _buildDrawerItem(
+              context,
+              'How the AI Works',
+              '/how-the-ai-works',
+              Icons.auto_awesome_outlined,
             ),
             _buildDrawerItem(
               context,

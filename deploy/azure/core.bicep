@@ -2,10 +2,11 @@
 // The apps that change with every release are in apps.bicep.
 //
 // Sized for the lowest cost: PostgreSQL B1ms with 32 GB (free for 12 months
-// on Azure for Students), a Standard registry (free there too), a consumption
-// Container Apps environment and Blob Storage for photos. Azure for Students
-// allows only a few regions (setup.sh checks); the web app runs as a small
-// container because Static Web Apps is offered in none of them.
+// on Azure for Students), a Standard registry (free there too), a Container
+// Apps environment on its Consumption profile and Blob Storage for photos.
+// Azure for Students allows only a few regions (setup.sh checks); the web app
+// runs as a small container because Static Web Apps is offered in none of
+// them.
 
 @description('Short name every resource starts with.')
 param prefix string = 'findmystuff'
@@ -14,6 +15,9 @@ param location string = resourceGroup().location
 
 @description('The GitHub repository allowed to deploy, as owner/name.')
 param githubRepo string = 'pranavpatel0741/findmystuff-ai'
+
+@description('How GitHub starts the token subject for this repository. Repositories using immutable subjects add ids (repo:owner@id/name@id); setup.sh reads it from GitHub.')
+param githubSubjectPrefix string = 'repo:${githubRepo}'
 
 @description('PostgreSQL administrator password. Kept in Key Vault by setup.sh.')
 @secure()
@@ -36,10 +40,16 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
+resource env 'Microsoft.App/managedEnvironments@2026-07-01' = {
   name: '${prefix}-env'
   location: location
   properties: {
+    // Named outright: with no mode, Azure now makes an express environment,
+    // which runs no jobs (the migrations) and reads no Key Vault secrets.
+    // Only the Consumption profile: billed per second of use, with none of
+    // the hourly charge that dedicated profiles bring.
+    environmentMode: 'WorkloadProfiles'
+    workloadProfiles: [{ name: 'Consumption', workloadProfileType: 'Consumption' }]
     appLogsConfiguration: {
       destination: 'log-analytics'
       logAnalyticsConfiguration: {
@@ -47,8 +57,6 @@ resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
         sharedKey: logs.listKeys().primarySharedKey
       }
     }
-    // A consumption-only environment: billed per second of use, with no
-    // workload profiles (and none of their hourly management charge).
   }
 }
 
@@ -153,7 +161,7 @@ resource githubMain 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedI
   name: 'github-main'
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
-    subject: 'repo:${githubRepo}:ref:refs/heads/main'
+    subject: '${githubSubjectPrefix}:ref:refs/heads/main'
     audiences: ['api://AzureADTokenExchange']
   }
 }

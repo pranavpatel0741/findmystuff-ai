@@ -28,6 +28,10 @@ command -v az >/dev/null || { echo "Install the Azure CLI first: brew install az
 az account show >/dev/null 2>&1 || { echo "Sign in first: az login" >&2; exit 1; }
 REPO="$(git -C "$ROOT" remote get-url findmystuff 2>/dev/null | sed -E 's#.*github.com[:/]##; s#\.git$##')"
 REPO="${REPO:-pranavpatel0741/findmystuff-ai}"
+# The token subject GitHub sends for this repository: newer repositories use
+# immutable ids (repo:owner@id/name@id), so ask GitHub instead of guessing.
+SUBJECT_PREFIX="$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq .sub_claim_prefix 2>/dev/null || true)"
+SUBJECT_PREFIX="${SUBJECT_PREFIX:-repo:$REPO}"
 
 # Only the subscription meant for this: a university or company one would
 # be billed for real money.
@@ -79,13 +83,13 @@ fi
 echo "==> Core resources (a few minutes the first time)"
 me="$(az ad signed-in-user show --query id -o tsv)"
 params="$(mktemp)"
-python3 -I - "$db_file" "$me" "$REPO" >"$params" <<'EOF'
+python3 -I - "$db_file" "$me" "$REPO" "$SUBJECT_PREFIX" >"$params" <<'EOF'
 import json, sys
-db, me, repo = sys.argv[1:4]
+db, me, repo, prefix = sys.argv[1:5]
 print(json.dumps({"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "1.0.0.0", "parameters": {
   "dbPassword": {"value": open(db).read().strip()}, "adminObjectId": {"value": me},
-  "githubRepo": {"value": repo}}}))
+  "githubRepo": {"value": repo}, "githubSubjectPrefix": {"value": prefix}}}))
 EOF
 az deployment group create -g "$RG" -n core -f "$HERE/core.bicep" -p "@$params" -o none
 rm -f "$params"

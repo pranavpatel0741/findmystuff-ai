@@ -5,6 +5,7 @@ import 'screens/about_page.dart';
 import 'screens/desks_page.dart';
 import 'screens/features_page.dart';
 import 'screens/how_it_works_page.dart';
+import 'screens/how_the_ai_works_page.dart';
 import 'screens/app_dashboard_page.dart';
 import 'screens/report_lost_item_page.dart';
 import 'screens/report_found_item_page.dart';
@@ -42,6 +43,10 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/how-it-works',
       builder: (context, state) => const HowItWorksPage(),
+    ),
+    GoRoute(
+      path: '/how-the-ai-works',
+      builder: (context, state) => const HowTheAiWorksPage(),
     ),
     GoRoute(
       path: '/desks',
