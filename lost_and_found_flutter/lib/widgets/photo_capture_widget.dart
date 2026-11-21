@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../config/theme.dart';
+import 'base64_image.dart';
 
 /// Widget for capturing and managing multiple photos
 class PhotoCaptureWidget extends StatefulWidget {
@@ -60,10 +61,12 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
     try {
       final XFile? image = widget.keepOriginal
           ? await _picker.pickImage(source: source)
+          // The browser or phone makes the 1024-pixel copy the server
+          // takes: natively and fast, where doing it in Dart froze the page.
           : await _picker.pickImage(
               source: source,
-              maxWidth: 1920,
-              maxHeight: 1920,
+              maxWidth: 1024,
+              maxHeight: 1024,
               imageQuality: 85,
             );
 
@@ -242,6 +245,10 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                               fit: BoxFit.cover,
                               width: double.infinity,
                               height: double.infinity,
+                              // A phone photo can be 12 megapixels; the
+                              // tile is a few hundred pixels.
+                              cacheWidth: decodeWidth(context, 180),
+                              gaplessPlayback: true,
                             )
                           : Container(
                               color: Colors.grey.shade300,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
+import 'base64_image.dart';
 import '../config/theme.dart';
 
 /// A desk thinks it may have the student's item: the item as their search
@@ -44,6 +45,8 @@ class DeskInviteCard extends StatelessWidget {
                       final url? => Image.network(
                         url,
                         fit: BoxFit.cover,
+                        cacheWidth: decodeWidth(context, 64),
+                        gaplessPlayback: true,
                         errorBuilder: (_, _, _) => const _NoPhoto(),
                       ),
                       null => const _NoPhoto(),

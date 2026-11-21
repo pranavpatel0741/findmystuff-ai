@@ -93,7 +93,7 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                             decoration: BoxDecoration(
                               color: _getStatusColor(
                                 _itemData!['status'],
-                              ).withOpacity(0.1),
+                              ).withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: _getStatusColor(_itemData!['status']),
@@ -117,8 +117,8 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                             ),
                             decoration: BoxDecoration(
                               color: _itemData!['type'] == 'lost'
-                                  ? Colors.red.withOpacity(0.1)
-                                  : Colors.green.withOpacity(0.1),
+                                  ? Colors.red.withValues(alpha: 0.1)
+                                  : Colors.green.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(

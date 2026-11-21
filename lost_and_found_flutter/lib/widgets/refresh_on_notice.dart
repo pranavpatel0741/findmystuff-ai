@@ -22,6 +22,12 @@ mixin RefreshOnNotice<T extends StatefulWidget> on State<T> {
   /// Loads the page's data again.
   void reloadForNotice();
 
+  /// A notice came while another page covered this one: reload when it
+  /// shows again, rather than behind the page someone is using.
+  bool _stale = false;
+
+  bool get _onTop => ModalRoute.of(context)?.isCurrent ?? true;
+
   @override
   void initState() {
     super.initState();
@@ -30,9 +36,25 @@ mixin RefreshOnNotice<T extends StatefulWidget> on State<T> {
       if (notice != null && !wantsNotice(notice)) return;
       _settle?.cancel();
       _settle = Timer(const Duration(milliseconds: 300), () {
-        if (mounted) reloadForNotice();
+        if (!mounted) return;
+        if (_onTop) {
+          reloadForNotice();
+        } else {
+          _stale = true;
+        }
       });
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reading ModalRoute here also brings this back when the page above
+    // closes.
+    if (_stale && _onTop) {
+      _stale = false;
+      reloadForNotice();
+    }
   }
 
   @override

@@ -56,7 +56,7 @@ class _FeaturesPageState extends State<FeaturesPage> {
               Text(
                 'Everything you need to find what\'s lost and return what\'s found',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.white.withOpacity(0.95),
+                  color: Colors.white.withValues(alpha: 0.95),
                   fontWeight: FontWeight.w400,
                 ),
                 textAlign: TextAlign.center,

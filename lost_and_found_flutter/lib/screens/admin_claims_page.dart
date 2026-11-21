@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +8,7 @@ import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import '../config/theme.dart';
 import '../main.dart';
 import '../services/api_service.dart';
+import '../widgets/base64_image.dart';
 import '../widgets/notice_bell.dart';
 import 'inbox_page.dart' show staffNotices;
 import '../widgets/refresh_on_notice.dart';
@@ -18,6 +17,7 @@ import '../utils/dates.dart';
 import '../widgets/agent_access_panel.dart';
 import '../widgets/ai_tag.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// Desk staff's home: what needs attention, claims to decide, and items at
 /// the desk. Every release is signed here by a person (I4). A desk sees its
@@ -159,7 +159,13 @@ class _OverviewTab extends StatefulWidget {
   State<_OverviewTab> createState() => _OverviewTabState();
 }
 
-class _OverviewTabState extends State<_OverviewTab> with RefreshOnNotice {
+class _OverviewTabState extends State<_OverviewTab>
+    with RefreshOnNotice, AutomaticKeepAliveClientMixin {
+  // Kept while another tab shows: switching back doesn't reload it or lose
+  // its place.
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   bool wantsNotice(NoticeView notice) => staffNotices.contains(notice.kind);
 
@@ -225,6 +231,7 @@ class _OverviewTabState extends State<_OverviewTab> with RefreshOnNotice {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return FutureBuilder<AdminOverview>(
       future: _overview,
       builder: (context, snapshot) {
@@ -301,78 +308,81 @@ class _OverviewTabState extends State<_OverviewTab> with RefreshOnNotice {
         ];
         return RefreshIndicator(
           onRefresh: () async => _reload(),
-          child: ListView(
-            padding: AppTheme.pagePadding(
-              context,
-            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space3XL),
-            children: [
-              Text(
-                'Today at your desk',
-                style: text.titleLarge,
-              ),
-              const SizedBox(height: AppTheme.spaceMD),
-              LayoutBuilder(
-                builder: (context, box) {
-                  final columns = box.maxWidth >= 900
-                      ? 5
-                      : box.maxWidth >= 560
-                      ? 3
-                      : 2;
-                  final width =
-                      (box.maxWidth - (columns - 1) * AppTheme.spaceSM) /
-                      columns;
-                  return Wrap(
-                    spacing: AppTheme.spaceSM,
-                    runSpacing: AppTheme.spaceSM,
-                    children: [
-                      for (final c in today)
-                        SizedBox(width: width, child: _CountTile(c)),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppTheme.spaceLG),
-              _HandOverCard(onDone: _reload),
-              const SizedBox(height: AppTheme.spaceLG),
-              const AiNote(
-                title: 'How AI helps at this desk',
-                points: [
-                  'Reads each item’s photos and writes its record: brand, '
-                      'colour, marks and writing.',
-                  'Looks again, up close, at every mark, piece of writing '
-                      'and brand. Anything it can’t confirm waits for you '
-                      'under Confirm details, and is never asked about until '
-                      'you do.',
-                  'Grades each claim’s answers against the record. A '
-                      'suggestion only: you decide every release, and the '
-                      'owner’s pickup code is checked at hand-over.',
-                ],
-              ),
-              const SizedBox(height: AppTheme.spaceLG),
-              Text('Everything else', style: text.titleMedium),
-              for (final (label, count, onTap) in more)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(label),
-                  trailing: Text('$count'),
-                  onTap: onTap,
+          child: SmoothScroll(
+            builder: (context, scroll) => ListView(
+              controller: scroll,
+              padding: AppTheme.pagePadding(
+                context,
+              ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space3XL),
+              children: [
+                Text(
+                  'Today at your desk',
+                  style: text.titleLarge,
                 ),
-              const SizedBox(height: AppTheme.spaceMD),
-              Wrap(
-                spacing: AppTheme.spaceSM,
-                children: [
-                  OutlinedButton(
-                    onPressed: _export,
-                    child: const Text('Export items'),
+                const SizedBox(height: AppTheme.spaceMD),
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final columns = box.maxWidth >= 900
+                        ? 5
+                        : box.maxWidth >= 560
+                        ? 3
+                        : 2;
+                    final width =
+                        (box.maxWidth - (columns - 1) * AppTheme.spaceSM) /
+                        columns;
+                    return Wrap(
+                      spacing: AppTheme.spaceSM,
+                      runSpacing: AppTheme.spaceSM,
+                      children: [
+                        for (final c in today)
+                          SizedBox(width: width, child: _CountTile(c)),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: AppTheme.spaceLG),
+                _HandOverCard(onDone: _reload),
+                const SizedBox(height: AppTheme.spaceLG),
+                const AiNote(
+                  title: 'How AI helps at this desk',
+                  points: [
+                    'Reads each item’s photos and writes its record: brand, '
+                        'colour, marks and writing.',
+                    'Looks again, up close, at every mark, piece of writing '
+                        'and brand. Anything it can’t confirm waits for you '
+                        'under Confirm details, and is never asked about until '
+                        'you do.',
+                    'Grades each claim’s answers against the record. A '
+                        'suggestion only: you decide every release, and the '
+                        'owner’s pickup code is checked at hand-over.',
+                  ],
+                ),
+                const SizedBox(height: AppTheme.spaceLG),
+                Text('Everything else', style: text.titleMedium),
+                for (final (label, count, onTap) in more)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(label),
+                    trailing: Text('$count'),
+                    onTap: onTap,
                   ),
-                  OutlinedButton(
-                    onPressed: _retention,
-                    child: const Text('Run retention now'),
-                  ),
-                ],
-              ),
-            ],
+                const SizedBox(height: AppTheme.spaceMD),
+                Wrap(
+                  spacing: AppTheme.spaceSM,
+                  children: [
+                    OutlinedButton(
+                      onPressed: _export,
+                      child: const Text('Export items'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _retention,
+                      child: const Text('Run retention now'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -614,7 +624,13 @@ class _ClaimsTab extends StatefulWidget {
   State<_ClaimsTab> createState() => _ClaimsTabState();
 }
 
-class _ClaimsTabState extends State<_ClaimsTab> with RefreshOnNotice {
+class _ClaimsTabState extends State<_ClaimsTab>
+    with RefreshOnNotice, AutomaticKeepAliveClientMixin {
+  // Kept while another tab shows: switching back doesn't reload it or lose
+  // its place.
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   bool wantsNotice(NoticeView notice) => notice.claimId != null;
 
@@ -684,6 +700,7 @@ class _ClaimsTabState extends State<_ClaimsTab> with RefreshOnNotice {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return FutureBuilder<List<ClaimQueueEntry>>(
       future: _queue,
       builder: (context, snapshot) {
@@ -730,40 +747,43 @@ class _ClaimsTabState extends State<_ClaimsTab> with RefreshOnNotice {
                     )
                   : RefreshIndicator(
                       onRefresh: () async => _reload(),
-                      child: ListView(
-                        padding: AppTheme.pagePadding(context),
-                        children: [
-                          for (final c in claims)
-                            Card(
-                              child: ListTile(
-                                title: Text(
-                                  '${c.category} · item #${c.itemId} · '
-                                  'claim #${c.claimId}',
+                      child: SmoothScroll(
+                        builder: (context, scroll) => ListView(
+                          controller: scroll,
+                          padding: AppTheme.pagePadding(context),
+                          children: [
+                            for (final c in claims)
+                              Card(
+                                child: ListTile(
+                                  title: Text(
+                                    '${c.category} · item #${c.itemId} · '
+                                    'claim #${c.claimId}',
+                                  ),
+                                  subtitle: Text(
+                                    [
+                                      _claimLabel(
+                                        c.status,
+                                        collectBy: c.collectBy,
+                                        collectedAt: c.collectedAt,
+                                      ),
+                                      ?c.claimant,
+                                      'opened ${shortDate(c.openedAt.toLocal())}',
+                                    ].join(' · '),
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () async {
+                                    await Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            _PacketPage(claimId: c.claimId),
+                                      ),
+                                    );
+                                    _reload();
+                                  },
                                 ),
-                                subtitle: Text(
-                                  [
-                                    _claimLabel(
-                                      c.status,
-                                      collectBy: c.collectBy,
-                                      collectedAt: c.collectedAt,
-                                    ),
-                                    ?c.claimant,
-                                    'opened ${shortDate(c.openedAt.toLocal())}',
-                                  ].join(' · '),
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () async {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          _PacketPage(claimId: c.claimId),
-                                    ),
-                                  );
-                                  _reload();
-                                },
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
             ),
@@ -783,7 +803,13 @@ class _ReportsTab extends StatefulWidget {
   State<_ReportsTab> createState() => _ReportsTabState();
 }
 
-class _ReportsTabState extends State<_ReportsTab> with RefreshOnNotice {
+class _ReportsTabState extends State<_ReportsTab>
+    with RefreshOnNotice, AutomaticKeepAliveClientMixin {
+  // Kept while another tab shows: switching back doesn't reload it or lose
+  // its place.
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   bool wantsNotice(NoticeView notice) =>
       notice.kind == NoticeKind.reportMayMatch ||
@@ -800,6 +826,7 @@ class _ReportsTabState extends State<_ReportsTab> with RefreshOnNotice {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return FutureBuilder<List<ReportView>>(
       future: _reports,
       builder: (context, snapshot) {
@@ -817,37 +844,40 @@ class _ReportsTabState extends State<_ReportsTab> with RefreshOnNotice {
         }
         return RefreshIndicator(
           onRefresh: () async => _reload(),
-          child: ListView(
-            padding: AppTheme.pagePadding(context),
-            children: [
-              for (final r in reports)
-                Card(
-                  child: ListTile(
-                    title: Text(
-                      r.text,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+          child: SmoothScroll(
+            builder: (context, scroll) => ListView(
+              controller: scroll,
+              padding: AppTheme.pagePadding(context),
+              children: [
+                for (final r in reports)
+                  Card(
+                    child: ListTile(
+                      title: Text(
+                        r.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        [
+                          'Filed ${shortDate(r.filedAt)} by ${r.seeker}',
+                          'shown ${r.shown} '
+                              '${r.shown == 1 ? 'item' : 'items'}',
+                          if (r.alerted) 'new possible matches',
+                        ].join(' · '),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => _ReportPage(reportId: r.reportId),
+                          ),
+                        );
+                        _reload();
+                      },
                     ),
-                    subtitle: Text(
-                      [
-                        'Filed ${shortDate(r.filedAt)} by ${r.seeker}',
-                        'shown ${r.shown} '
-                            '${r.shown == 1 ? 'item' : 'items'}',
-                        if (r.alerted) 'new possible matches',
-                      ].join(' · '),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => _ReportPage(reportId: r.reportId),
-                        ),
-                      );
-                      _reload();
-                    },
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -869,6 +899,9 @@ class _ReportPage extends StatefulWidget {
 
 class _ReportPageState extends State<_ReportPage> {
   late Future<ReportMatches> _matches = ApiService().reportMatches(reportId);
+
+  /// The seeker's own photo, fetched once rather than on every rebuild.
+  late final Future<String?> _photo = ApiService().reportPhoto(reportId);
 
   int get reportId => widget.reportId;
 
@@ -927,185 +960,193 @@ class _ReportPageState extends State<_ReportPage> {
             return const Center(child: CircularProgressIndicator());
           }
           final r = data.report;
-          return ListView(
-            padding: AppTheme.pagePadding(
-              context,
-            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
-            children: [
-              TwoPane(
-                start: [
-                  Text('“${r.text}”', style: text.titleMedium),
-                  const SizedBox(height: AppTheme.spaceSM),
-                  Text(
-                    'Filed ${shortDate(r.filedAt)} by ${r.seeker}'
-                    '${r.lostAt == null ? '' : ' · lost ${shortDate(r.lostAt!)}'}',
-                    style: text.bodySmall,
-                  ),
-                  const SizedBox(height: AppTheme.spaceSM),
-                  Wrap(
-                    spacing: AppTheme.spaceSM,
-                    runSpacing: AppTheme.spaceXS,
-                    children: [
-                      for (final f in r.fields)
-                        Chip(
-                          label: Text(
-                            '${_fieldLabels[f.field] ?? f.field.name}: ${f.value}'
-                            '${f.sure ? '' : ' (not sure)'}',
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (r.hasPhoto)
-                    FutureBuilder<String?>(
-                      future: ApiService().reportPhoto(reportId),
-                      builder: (context, snapshot) {
-                        final photo = snapshot.data;
-                        if (photo == null) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.only(top: AppTheme.spaceSM),
-                          child: _PhotoStrip(
-                            photos: [('Their photo', base64Decode(photo))],
-                          ),
-                        );
-                      },
+          return SmoothScroll(
+            builder: (context, scroll) => ListView(
+              controller: scroll,
+              padding: AppTheme.pagePadding(
+                context,
+              ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+              children: [
+                TwoPane(
+                  start: [
+                    Text('“${r.text}”', style: text.titleMedium),
+                    const SizedBox(height: AppTheme.spaceSM),
+                    Text(
+                      'Filed ${shortDate(r.filedAt)} by ${r.seeker}'
+                      '${r.lostAt == null ? '' : ' · lost ${shortDate(r.lostAt!)}'}',
+                      style: text.bodySmall,
                     ),
-                ],
-                end: [
-                  const Divider(height: AppTheme.space2XL),
-                  Text('Items it was shown', style: text.titleMedium),
-                  Text(
-                    'Closest match in the latest search first. Your items are '
-                    'set against your record. Staff only: never tell the seeker '
-                    'what your record says.',
-                    style: text.bodySmall,
-                  ),
-                  const SizedBox(height: AppTheme.spaceSM),
-                  if (data.items.isEmpty) const Text('No items shown yet.'),
-                  for (final m in data.items)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppTheme.spaceMD),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                if (m.blurredImageUrl != null) ...[
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(
-                                      AppTheme.radiusMD,
-                                    ),
-                                    child: Image.network(
-                                      m.blurredImageUrl!,
-                                      width: 64,
-                                      height: 64,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppTheme.spaceMD),
-                                ],
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${m.category} · #${m.itemId}',
-                                        style: text.titleSmall,
-                                      ),
-                                      Text(
-                                        [
-                                          'found at ${m.location}',
-                                          if (m.heldAt != null)
-                                            'at ${m.heldAt}',
-                                          shortDate(m.intakeDate),
-                                          _itemStatusLabel(m.status),
-                                          if (m.claimId != null)
-                                            'claim #${m.claimId}',
-                                        ].join(' · '),
-                                        style: text.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                    const SizedBox(height: AppTheme.spaceSM),
+                    Wrap(
+                      spacing: AppTheme.spaceSM,
+                      runSpacing: AppTheme.spaceXS,
+                      children: [
+                        for (final f in r.fields)
+                          Chip(
+                            label: Text(
+                              '${_fieldLabels[f.field] ?? f.field.name}: ${f.value}'
+                              '${f.sure ? '' : ' (not sure)'}',
                             ),
-                            const SizedBox(height: AppTheme.spaceSM),
-                            if (m.atMyDesk || m.notes.isNotEmpty)
-                              _Comparison(notes: m.notes)
-                            else
-                              Text(
-                                'At ${m.heldAt ?? 'another desk'}: staff there '
-                                'compare it with their record.',
-                                style: text.bodySmall,
-                              ),
-                            if (m.newSinceSearch)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: AppTheme.spaceSM,
-                                ),
-                                child: Text(
-                                  'Listed after their last search. They were '
-                                  'told something may match, not which item.',
-                                  style: text.bodySmall?.copyWith(
-                                    color: AppTheme.infoColor,
-                                  ),
-                                ),
-                              ),
-                            if (m.invitedAt case final asked?)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: AppTheme.spaceSM,
-                                ),
-                                child: Text(
-                                  'You asked them to come in on '
-                                  '${shortDate(asked.toLocal())}.',
-                                  style: text.bodySmall?.copyWith(
-                                    color: AppTheme.successColor,
-                                  ),
-                                ),
-                              ),
-                            Wrap(
-                              spacing: AppTheme.spaceSM,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (m.atMyDesk &&
-                                    m.claimId == null &&
-                                    m.invitedAt == null &&
-                                    m.status == ItemStatus.active)
-                                  FilledButton.tonalIcon(
-                                    onPressed: () => _invite(m, r.seeker),
-                                    icon: const Icon(Icons.campaign_outlined),
-                                    label: const Text('Ask them to come in'),
-                                  ),
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          _ItemPage(itemId: m.itemId),
+                          ),
+                      ],
+                    ),
+                    if (r.hasPhoto)
+                      FutureBuilder<String?>(
+                        future: _photo,
+                        builder: (context, snapshot) {
+                          final photo = snapshot.data;
+                          if (photo == null) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              top: AppTheme.spaceSM,
+                            ),
+                            child: _PhotoStrip(
+                              photos: [('Their photo', photo)],
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                  end: [
+                    const Divider(height: AppTheme.space2XL),
+                    Text('Items it was shown', style: text.titleMedium),
+                    Text(
+                      'Closest match in the latest search first. Your items are '
+                      'set against your record. Staff only: never tell the seeker '
+                      'what your record says.',
+                      style: text.bodySmall,
+                    ),
+                    const SizedBox(height: AppTheme.spaceSM),
+                    if (data.items.isEmpty) const Text('No items shown yet.'),
+                    for (final m in data.items)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppTheme.spaceMD),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  if (m.blurredImageUrl != null) ...[
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(
+                                        AppTheme.radiusMD,
+                                      ),
+                                      child: Image.network(
+                                        m.blurredImageUrl!,
+                                        width: 64,
+                                        height: 64,
+                                        fit: BoxFit.cover,
+                                        cacheWidth: decodeWidth(context, 64),
+                                        gaplessPlayback: true,
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppTheme.spaceMD),
+                                  ],
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${m.category} · #${m.itemId}',
+                                          style: text.titleSmall,
+                                        ),
+                                        Text(
+                                          [
+                                            'found at ${m.location}',
+                                            if (m.heldAt != null)
+                                              'at ${m.heldAt}',
+                                            shortDate(m.intakeDate),
+                                            _itemStatusLabel(m.status),
+                                            if (m.claimId != null)
+                                              'claim #${m.claimId}',
+                                          ].join(' · '),
+                                          style: text.bodySmall,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  child: const Text('Open item'),
+                                ],
+                              ),
+                              const SizedBox(height: AppTheme.spaceSM),
+                              if (m.atMyDesk || m.notes.isNotEmpty)
+                                _Comparison(notes: m.notes)
+                              else
+                                Text(
+                                  'At ${m.heldAt ?? 'another desk'}: staff there '
+                                  'compare it with their record.',
+                                  style: text.bodySmall,
                                 ),
-                                if (m.claimId case final claimId?)
+                              if (m.newSinceSearch)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: AppTheme.spaceSM,
+                                  ),
+                                  child: Text(
+                                    'Listed after their last search. They were '
+                                    'told something may match, not which item.',
+                                    style: text.bodySmall?.copyWith(
+                                      color: AppTheme.infoColor,
+                                    ),
+                                  ),
+                                ),
+                              if (m.invitedAt case final asked?)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: AppTheme.spaceSM,
+                                  ),
+                                  child: Text(
+                                    'You asked them to come in on '
+                                    '${shortDate(asked.toLocal())}.',
+                                    style: text.bodySmall?.copyWith(
+                                      color: AppTheme.successColor,
+                                    ),
+                                  ),
+                                ),
+                              Wrap(
+                                spacing: AppTheme.spaceSM,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (m.atMyDesk &&
+                                      m.claimId == null &&
+                                      m.invitedAt == null &&
+                                      m.status == ItemStatus.active)
+                                    FilledButton.tonalIcon(
+                                      onPressed: () => _invite(m, r.seeker),
+                                      icon: const Icon(Icons.campaign_outlined),
+                                      label: const Text('Ask them to come in'),
+                                    ),
                                   TextButton(
                                     onPressed: () => Navigator.of(context).push(
                                       MaterialPageRoute<void>(
                                         builder: (_) =>
-                                            _PacketPage(claimId: claimId),
+                                            _ItemPage(itemId: m.itemId),
                                       ),
                                     ),
-                                    child: const Text('Open claim'),
+                                    child: const Text('Open item'),
                                   ),
-                              ],
-                            ),
-                          ],
+                                  if (m.claimId case final claimId?)
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  _PacketPage(claimId: claimId),
+                                            ),
+                                          ),
+                                      child: const Text('Open claim'),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -1280,13 +1321,19 @@ class _ClaimedItemState extends State<_ClaimedItem> {
                       builder: (context, photos) {
                         final first = photos.data?.photos.firstOrNull;
                         if (first != null) {
-                          return Image.memory(
-                            base64Decode(first),
+                          return Base64Image(
+                            first,
                             fit: BoxFit.cover,
+                            shownWidth: 88,
                           );
                         }
                         return switch (item.blurredImageUrl) {
-                          final url? => Image.network(url, fit: BoxFit.cover),
+                          final url? => Image.network(
+                            url,
+                            fit: BoxFit.cover,
+                            cacheWidth: decodeWidth(context, 88),
+                            gaplessPlayback: true,
+                          ),
                           null => const ColoredBox(
                             color: AppTheme.backgroundColor,
                             child: Icon(Icons.inventory_2_outlined),
@@ -1371,7 +1418,13 @@ class _ItemsTab extends StatefulWidget {
 /// inventory by words (keys, black wallet, #12) or a photo, the way a desk
 /// looks things up when someone asks. Word matches come first; the AI adds
 /// what the words miss.
-class _ItemsTabState extends State<_ItemsTab> with RefreshOnNotice {
+class _ItemsTabState extends State<_ItemsTab>
+    with RefreshOnNotice, AutomaticKeepAliveClientMixin {
+  // Kept while another tab shows: switching back doesn't reload it or lose
+  // its place.
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   bool wantsNotice(NoticeView notice) => notice.itemId != null;
 
@@ -1445,6 +1498,7 @@ class _ItemsTabState extends State<_ItemsTab> with RefreshOnNotice {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final search = _search;
     return Column(
       children: [
@@ -1530,94 +1584,101 @@ class _ItemsTabState extends State<_ItemsTab> with RefreshOnNotice {
       if (items.isEmpty) {
         return const Center(child: Text('Nothing here'));
       }
-      return ListView(
-        padding: AppTheme.pagePadding(context),
-        children: [
-          for (final item in items)
-            _ItemTile(item: item, onTap: () => _openItem(item.id)),
-        ],
+      // Built as they scroll in: the inventory keeps growing.
+      return SmoothScroll(
+        builder: (context, scroll) => ListView.builder(
+          controller: scroll,
+          padding: AppTheme.pagePadding(context),
+          itemCount: items.length,
+          itemBuilder: (context, i) =>
+              _ItemTile(item: items[i], onTap: () => _openItem(items[i].id)),
+        ),
       );
     },
   );
 
-  Widget _found(Future<InventorySearch> search) =>
-      FutureBuilder<InventorySearch>(
-        future: search,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            final e = snapshot.error;
-            return Center(
-              child: Text(e is ClaimRejected ? e.reason : 'Couldn’t search.'),
-            );
-          }
-          final found = snapshot.data;
-          if (found == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final small = Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: AppTheme.textSecondary);
-          final byWords = [
-            for (final i in found.items)
-              if (!found.byAi.contains(i.id)) i,
-          ];
-          final byAi = [
-            for (final i in found.items)
-              if (found.byAi.contains(i.id)) i,
-          ];
-          Widget tile(AdminItemView item) => _ItemTile(
-            item: item,
-            byAi: found.byAi.contains(item.id),
-            onTap: () => _openItem(item.id),
-          );
-          return ListView(
-            padding: AppTheme.pagePadding(context),
-            children: [
-              Text(
-                'Ask them to describe it before you show them any photo.',
-                style: small,
-              ),
-              if (found.note case final note?) ...[
-                const SizedBox(height: AppTheme.spaceXS),
-                Text(note, style: small),
-              ],
-              const SizedBox(height: AppTheme.spaceSM),
-              if (found.items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(AppTheme.spaceLG),
-                  child: Text(
-                    'Nothing at any desk matches. Try other words or a photo.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              for (final item in byWords) tile(item),
-              // The AI's closest are guesses: folded away when the words
-              // found something.
-              if (byAi.isNotEmpty && byWords.isEmpty) ...[
-                Row(
-                  children: [
-                    const AiTag(),
-                    const SizedBox(width: AppTheme.spaceSM),
-                    Text('Closest by AI: check each one', style: small),
-                  ],
-                ),
-                const SizedBox(height: AppTheme.spaceXS),
-                for (final item in byAi) tile(item),
-              ] else if (byAi.isNotEmpty)
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  leading: const AiTag(),
-                  title: Text('AI suggests ${byAi.length} more'),
-                  subtitle: Text(
-                    'Close to what you searched, not every word',
-                    style: small,
-                  ),
-                  children: [for (final item in byAi) tile(item)],
-                ),
-            ],
-          );
-        },
+  Widget _found(
+    Future<InventorySearch> search,
+  ) => FutureBuilder<InventorySearch>(
+    future: search,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        final e = snapshot.error;
+        return Center(
+          child: Text(e is ClaimRejected ? e.reason : 'Couldn’t search.'),
+        );
+      }
+      final found = snapshot.data;
+      if (found == null) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final small = Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(color: AppTheme.textSecondary);
+      final byWords = [
+        for (final i in found.items)
+          if (!found.byAi.contains(i.id)) i,
+      ];
+      final byAi = [
+        for (final i in found.items)
+          if (found.byAi.contains(i.id)) i,
+      ];
+      Widget tile(AdminItemView item) => _ItemTile(
+        item: item,
+        byAi: found.byAi.contains(item.id),
+        onTap: () => _openItem(item.id),
       );
+      return SmoothScroll(
+        builder: (context, scroll) => ListView(
+          controller: scroll,
+          padding: AppTheme.pagePadding(context),
+          children: [
+            Text(
+              'Ask them to describe it before you show them any photo.',
+              style: small,
+            ),
+            if (found.note case final note?) ...[
+              const SizedBox(height: AppTheme.spaceXS),
+              Text(note, style: small),
+            ],
+            const SizedBox(height: AppTheme.spaceSM),
+            if (found.items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppTheme.spaceLG),
+                child: Text(
+                  'Nothing at any desk matches. Try other words or a photo.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            for (final item in byWords) tile(item),
+            // The AI's closest are guesses: folded away when the words
+            // found something.
+            if (byAi.isNotEmpty && byWords.isEmpty) ...[
+              Row(
+                children: [
+                  const AiTag(),
+                  const SizedBox(width: AppTheme.spaceSM),
+                  Text('Closest by AI: check each one', style: small),
+                ],
+              ),
+              const SizedBox(height: AppTheme.spaceXS),
+              for (final item in byAi) tile(item),
+            ] else if (byAi.isNotEmpty)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                leading: const AiTag(),
+                title: Text('AI suggests ${byAi.length} more'),
+                subtitle: Text(
+                  'Close to what you searched, not every word',
+                  style: small,
+                ),
+                children: [for (final item in byAi) tile(item)],
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// One found item in a list: its public picture, what it is, and where.
@@ -1646,6 +1707,8 @@ class _ItemTile extends StatelessWidget {
               final url? => Image.network(
                 url,
                 fit: BoxFit.cover,
+                cacheWidth: decodeWidth(context, 48),
+                gaplessPlayback: true,
                 errorBuilder: (_, _, _) => none,
               ),
               null => none,
@@ -1769,334 +1832,343 @@ class _ItemPageState extends State<_ItemPage> with RefreshOnNotice {
               item.status == ItemStatus.active;
           // Only the desk holding it can change, move or release it.
           final canChange = item.atMyDesk;
-          return ListView(
-            padding: AppTheme.pagePadding(
-              context,
-            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
-            children: [
-              TwoPane(
-                start: [
-                  if (item.seesDetails && !item.purged)
-                    _StaffPhotos(item: item)
-                  else if (item.blurredImageUrl != null)
-                    AspectRatio(
-                      aspectRatio: 4 / 3,
-                      child: Image.network(
-                        item.blurredImageUrl!,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  const SizedBox(height: AppTheme.spaceMD),
-                  Text(
-                    '${item.category} · ${_itemStatusLabel(item.status)}',
-                    style: text.titleLarge,
-                  ),
-                  Text('Found at ${item.location}'),
-                  Text(
-                    item.heldAt == null
-                        ? 'Not at a desk yet: any desk can take it in.'
-                        : 'At ${item.heldAt}',
-                    style: text.titleSmall,
-                  ),
-                  if (!item.seesDetails)
-                    Text(
-                      'Its photos, record and claims are with the staff at '
-                      '${item.heldAt}.',
-                      style: text.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
-                    )
-                  else if (!canChange)
-                    Text(
-                      'Only staff at ${item.heldAt} can change, move or release '
-                      'it.',
-                      style: text.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  if (item.handedOverInPerson case final handed?) ...[
-                    const SizedBox(height: AppTheme.spaceSM),
-                    Text('Handed over in person', style: text.titleSmall),
-                    Text(handed),
-                  ],
-                  if (item.purged)
-                    const Text('Photos and sealed detail have been deleted.'),
-                  if (item.personalDetailsInFrames.isNotEmpty)
-                    Text(
-                      'Personal details in photo frames '
-                      '${item.personalDetailsInFrames.join(', ')}: never published.',
-                    ),
-                  if (item.blurredImageUrl == null &&
-                      item.status == ItemStatus.active &&
-                      !item.purged)
-                    const Text(
-                      'Listed without a photo: every photo shows personal '
-                      'details.',
-                    ),
-                  if (item.unverifiable)
-                    const Text(
-                      'Too little to ask about: add details from the item below, '
-                      'or check claims in person.',
-                    ),
-                  // Another desk's item: where it is, nothing sealed.
-                  if (item.seesDetails) ...[
-                    const SizedBox(height: AppTheme.spaceMD),
-                    _ItemReports(
-                      key: ValueKey(_item),
-                      itemId: item.id,
-                      listed: item.status != ItemStatus.received,
-                    ),
-                    if (item.analysis != null) ...[
-                      const SizedBox(height: AppTheme.spaceMD),
-                      _AnalysisPanel(analysis: item.analysis!),
-                    ],
-                  ],
-                ],
-                end: [
-                  if (item.seesDetails) ...[
-                    if (item.checks.isNotEmpty || item.analysis != null) ...[
-                      const SizedBox(height: AppTheme.spaceMD),
-                      _ChecksPanel(
-                        checks: item.checks,
-                        canChange: canChange && active && !item.purged,
-                        onDecide: (c, present) => _do(
-                          () => ApiService().decideDetail(
-                            item.id,
-                            c.source,
-                            c.index,
-                            present: present,
-                          ),
-                          present
-                              ? 'Kept for questions'
-                              : 'Removed from questions',
-                        ),
-                        onRecheck: () => _do(
-                          () => ApiService().recheckDetails(item.id),
-                          'Checking again: refresh in a minute',
+          return SmoothScroll(
+            builder: (context, scroll) => ListView(
+              controller: scroll,
+              padding: AppTheme.pagePadding(
+                context,
+              ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+              children: [
+                TwoPane(
+                  start: [
+                    if (item.seesDetails && !item.purged)
+                      _StaffPhotos(item: item)
+                    else if (item.blurredImageUrl != null)
+                      AspectRatio(
+                        aspectRatio: 4 / 3,
+                        child: Image.network(
+                          item.blurredImageUrl!,
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
                         ),
                       ),
-                    ],
                     const SizedBox(height: AppTheme.spaceMD),
                     Text(
-                      'Questions can be built from',
-                      style: text.titleMedium,
+                      '${item.category} · ${_itemStatusLabel(item.status)}',
+                      style: text.titleLarge,
                     ),
-                    for (final f in item.features) Text('• $f'),
-                    if (item.contentsInside.isNotEmpty)
-                      Text('Inside: ${item.contentsInside.join(', ')}'),
-                    if (item.finderNote != null) ...[
-                      const SizedBox(height: AppTheme.spaceMD),
+                    Text('Found at ${item.location}'),
+                    Text(
+                      item.heldAt == null
+                          ? 'Not at a desk yet: any desk can take it in.'
+                          : 'At ${item.heldAt}',
+                      style: text.titleSmall,
+                    ),
+                    if (!item.seesDetails)
                       Text(
-                        'What the finder told the desk',
-                        style: text.titleMedium,
-                      ),
-                      Text(item.finderNote!),
-                    ],
-                    if (item.finderEmail != null)
+                        'Its photos, record and claims are with the staff at '
+                        '${item.heldAt}.',
+                        style: text.bodySmall?.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                      )
+                    else if (!canChange)
                       Text(
-                        'Finder: ${item.finderEmail} (can’t claim it)',
-                        style: text.bodySmall,
-                      ),
-                    const SizedBox(height: AppTheme.spaceMD),
-                    Text('Details added by staff', style: text.titleMedium),
-                    if (item.privateDetails.isEmpty)
-                      Text(
-                        'None yet.',
+                        'Only staff at ${item.heldAt} can change, move or release '
+                        'it.',
                         style: text.bodySmall?.copyWith(
                           color: AppTheme.textSecondary,
                         ),
                       ),
-                    for (final d in item.privateDetails)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(d.detail),
-                        subtitle: Text(
-                          '${_detailKinds[d.kind] ?? d.kind} · ${d.addedBy}',
-                        ),
-                        trailing: active && !item.purged && canChange
-                            ? IconButton(
-                                tooltip: 'Remove',
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => _do(
-                                  () => ApiService().removePrivateDetail(
-                                    item.id,
-                                    d.id,
-                                  ),
-                                  'Detail removed',
-                                ),
-                              )
-                            : null,
-                      ),
-                    if (active && !item.purged && canChange) ...[
+                    if (item.handedOverInPerson case final handed?) ...[
                       const SizedBox(height: AppTheme.spaceSM),
-                      DropdownButtonFormField<String>(
-                        initialValue: _detailKind,
-                        decoration: const InputDecoration(
-                          labelText: 'Which question it answers',
-                        ),
-                        items: [
-                          for (final e in _detailKinds.entries)
-                            DropdownMenuItem(
-                              value: e.key,
-                              child: Text(e.value),
-                            ),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => _detailKind = v ?? 'damage'),
+                      Text('Handed over in person', style: text.titleSmall),
+                      Text(handed),
+                    ],
+                    if (item.purged)
+                      const Text('Photos and sealed detail have been deleted.'),
+                    if (item.personalDetailsInFrames.isNotEmpty)
+                      Text(
+                        'Personal details in photo frames '
+                        '${item.personalDetailsInFrames.join(', ')}: never published.',
                       ),
-                      const SizedBox(height: AppTheme.spaceSM),
-                      TextField(
-                        controller: _detail,
-                        maxLength: 300,
-                        decoration: const InputDecoration(
-                          labelText: 'A detail only the owner would know',
-                          hintText: 'Scratch across the base, left of the logo',
-                          helperText:
-                              'Write what you see on the item itself. Only staff '
-                              'see this.',
-                        ),
+                    if (item.blurredImageUrl == null &&
+                        item.status == ItemStatus.active &&
+                        !item.purged)
+                      const Text(
+                        'Listed without a photo: every photo shows personal '
+                        'details.',
                       ),
-                      const SizedBox(height: AppTheme.spaceSM),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton(
-                          onPressed: () => _do(() async {
-                            await ApiService().addPrivateDetail(
+                    if (item.unverifiable)
+                      const Text(
+                        'Too little to ask about: add details from the item below, '
+                        'or check claims in person.',
+                      ),
+                    // Another desk's item: where it is, nothing sealed.
+                    if (item.seesDetails) ...[
+                      const SizedBox(height: AppTheme.spaceMD),
+                      _ItemReports(
+                        key: ValueKey(_item),
+                        itemId: item.id,
+                        listed: item.status != ItemStatus.received,
+                      ),
+                      if (item.analysis != null) ...[
+                        const SizedBox(height: AppTheme.spaceMD),
+                        _AnalysisPanel(analysis: item.analysis!),
+                      ],
+                    ],
+                  ],
+                  end: [
+                    if (item.seesDetails) ...[
+                      if (item.checks.isNotEmpty || item.analysis != null) ...[
+                        const SizedBox(height: AppTheme.spaceMD),
+                        _ChecksPanel(
+                          checks: item.checks,
+                          canChange: canChange && active && !item.purged,
+                          onDecide: (c, present) => _do(
+                            () => ApiService().decideDetail(
                               item.id,
-                              _detailKind,
-                              _detail.text,
-                            );
-                            _detail.clear();
-                          }, 'Detail added'),
-                          child: const Text('Add detail'),
+                              c.source,
+                              c.index,
+                              present: present,
+                            ),
+                            present
+                                ? 'Kept for questions'
+                                : 'Removed from questions',
+                          ),
+                          onRecheck: () => _do(
+                            () => ApiService().recheckDetails(item.id),
+                            'Checking again: refresh in a minute',
+                          ),
                         ),
+                      ],
+                      const SizedBox(height: AppTheme.spaceMD),
+                      Text(
+                        'Questions can be built from',
+                        style: text.titleMedium,
+                      ),
+                      for (final f in item.features) Text('• $f'),
+                      if (item.contentsInside.isNotEmpty)
+                        Text('Inside: ${item.contentsInside.join(', ')}'),
+                      if (item.finderNote != null) ...[
+                        const SizedBox(height: AppTheme.spaceMD),
+                        Text(
+                          'What the finder told the desk',
+                          style: text.titleMedium,
+                        ),
+                        Text(item.finderNote!),
+                      ],
+                      if (item.finderEmail != null)
+                        Text(
+                          'Finder: ${item.finderEmail} (can’t claim it)',
+                          style: text.bodySmall,
+                        ),
+                      const SizedBox(height: AppTheme.spaceMD),
+                      Text('Details added by staff', style: text.titleMedium),
+                      if (item.privateDetails.isEmpty)
+                        Text(
+                          'None yet.',
+                          style: text.bodySmall?.copyWith(
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      for (final d in item.privateDetails)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(d.detail),
+                          subtitle: Text(
+                            '${_detailKinds[d.kind] ?? d.kind} · ${d.addedBy}',
+                          ),
+                          trailing: active && !item.purged && canChange
+                              ? IconButton(
+                                  tooltip: 'Remove',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => _do(
+                                    () => ApiService().removePrivateDetail(
+                                      item.id,
+                                      d.id,
+                                    ),
+                                    'Detail removed',
+                                  ),
+                                )
+                              : null,
+                        ),
+                      if (active && !item.purged && canChange) ...[
+                        const SizedBox(height: AppTheme.spaceSM),
+                        DropdownButtonFormField<String>(
+                          initialValue: _detailKind,
+                          decoration: const InputDecoration(
+                            labelText: 'Which question it answers',
+                          ),
+                          items: [
+                            for (final e in _detailKinds.entries)
+                              DropdownMenuItem(
+                                value: e.key,
+                                child: Text(e.value),
+                              ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _detailKind = v ?? 'damage'),
+                        ),
+                        const SizedBox(height: AppTheme.spaceSM),
+                        TextField(
+                          controller: _detail,
+                          maxLength: 300,
+                          decoration: const InputDecoration(
+                            labelText: 'A detail only the owner would know',
+                            hintText:
+                                'Scratch across the base, left of the logo',
+                            helperText:
+                                'Write what you see on the item itself. Only staff '
+                                'see this.',
+                          ),
+                        ),
+                        const SizedBox(height: AppTheme.spaceSM),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton(
+                            onPressed: () => _do(() async {
+                              await ApiService().addPrivateDetail(
+                                item.id,
+                                _detailKind,
+                                _detail.text,
+                              );
+                              _detail.clear();
+                            }, 'Detail added'),
+                            child: const Text('Add detail'),
+                          ),
+                        ),
+                      ],
+                    ],
+                    const Divider(height: AppTheme.space2XL),
+                    if (canChange && active)
+                      FutureBuilder<StaffDesks?>(
+                        future: _desks,
+                        builder: (context, snapshot) {
+                          final others = [
+                            for (final d
+                                in snapshot.data?.desks ?? <DeskView>[])
+                              if (d.id != item.deskId) d,
+                          ];
+                          if (others.isEmpty) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppTheme.spaceLG,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: DropdownButtonFormField<int>(
+                                    initialValue: _moveTo,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Move to desk',
+                                    ),
+                                    items: [
+                                      for (final d in others)
+                                        DropdownMenuItem(
+                                          value: d.id,
+                                          child: Text(d.name),
+                                        ),
+                                    ],
+                                    onChanged: (v) =>
+                                        setState(() => _moveTo = v),
+                                  ),
+                                ),
+                                const SizedBox(width: AppTheme.spaceSM),
+                                OutlinedButton(
+                                  onPressed: _moveTo == null
+                                      ? null
+                                      : () => _do(() async {
+                                          await ApiService().moveItem(
+                                            item.id,
+                                            _moveTo!,
+                                          );
+                                          _moveTo = null;
+                                        }, 'Moved'),
+                                  child: const Text('Move'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    if (canChange)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _bin,
+                              decoration: const InputDecoration(
+                                labelText: 'Bin',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppTheme.spaceSM),
+                          OutlinedButton(
+                            onPressed: () => _do(
+                              () => ApiService().setBin(item.id, _bin.text),
+                              'Bin saved',
+                            ),
+                            child: const Text('Save'),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: AppTheme.spaceLG),
+                    if (item.status == ItemStatus.received && canChange)
+                      OutlinedButton(
+                        onPressed: () => _do(
+                          () => ApiService().retryPipeline(item.id),
+                          'Queued to be read and listed again',
+                        ),
+                        child: const Text('Try listing it again'),
+                      ),
+                    if (active && canChange) ...[
+                      const SizedBox(height: AppTheme.spaceLG),
+                      FilledButton.icon(
+                        onPressed: () async {
+                          final done = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute(
+                              builder: (_) => _CounterHandOver(item: item),
+                            ),
+                          );
+                          if (done == true && mounted) {
+                            setState(() {
+                              _item = ApiService().adminItem(widget.itemId);
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.how_to_reg_outlined),
+                        label: const Text('Hand over at the counter'),
+                      ),
+                      Text(
+                        'For someone here in person with no claim in the app.',
+                        style: text.bodySmall,
+                      ),
+                      const SizedBox(height: AppTheme.spaceLG),
+                      TextField(
+                        controller: _note,
+                        decoration: const InputDecoration(
+                          labelText: 'Disposal note (donated, recycled...)',
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spaceSM),
+                      OutlinedButton(
+                        onPressed: () => _do(
+                          () => ApiService().disposeItem(
+                            item.id,
+                            note: _note.text.trim().isEmpty
+                                ? null
+                                : _note.text.trim(),
+                          ),
+                          'Recorded as disposed',
+                        ),
+                        child: const Text('Record as disposed'),
                       ),
                     ],
                   ],
-                  const Divider(height: AppTheme.space2XL),
-                  if (canChange && active)
-                    FutureBuilder<StaffDesks?>(
-                      future: _desks,
-                      builder: (context, snapshot) {
-                        final others = [
-                          for (final d in snapshot.data?.desks ?? <DeskView>[])
-                            if (d.id != item.deskId) d,
-                        ];
-                        if (others.isEmpty) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppTheme.spaceLG,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: DropdownButtonFormField<int>(
-                                  initialValue: _moveTo,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Move to desk',
-                                  ),
-                                  items: [
-                                    for (final d in others)
-                                      DropdownMenuItem(
-                                        value: d.id,
-                                        child: Text(d.name),
-                                      ),
-                                  ],
-                                  onChanged: (v) => setState(() => _moveTo = v),
-                                ),
-                              ),
-                              const SizedBox(width: AppTheme.spaceSM),
-                              OutlinedButton(
-                                onPressed: _moveTo == null
-                                    ? null
-                                    : () => _do(() async {
-                                        await ApiService().moveItem(
-                                          item.id,
-                                          _moveTo!,
-                                        );
-                                        _moveTo = null;
-                                      }, 'Moved'),
-                                child: const Text('Move'),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  if (canChange)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _bin,
-                            decoration: const InputDecoration(labelText: 'Bin'),
-                          ),
-                        ),
-                        const SizedBox(width: AppTheme.spaceSM),
-                        OutlinedButton(
-                          onPressed: () => _do(
-                            () => ApiService().setBin(item.id, _bin.text),
-                            'Bin saved',
-                          ),
-                          child: const Text('Save'),
-                        ),
-                      ],
-                    ),
-                  const SizedBox(height: AppTheme.spaceLG),
-                  if (item.status == ItemStatus.received && canChange)
-                    OutlinedButton(
-                      onPressed: () => _do(
-                        () => ApiService().retryPipeline(item.id),
-                        'Queued to be read and listed again',
-                      ),
-                      child: const Text('Try listing it again'),
-                    ),
-                  if (active && canChange) ...[
-                    const SizedBox(height: AppTheme.spaceLG),
-                    FilledButton.icon(
-                      onPressed: () async {
-                        final done = await Navigator.of(context).push<bool>(
-                          MaterialPageRoute(
-                            builder: (_) => _CounterHandOver(item: item),
-                          ),
-                        );
-                        if (done == true && mounted) {
-                          setState(() {
-                            _item = ApiService().adminItem(widget.itemId);
-                          });
-                        }
-                      },
-                      icon: const Icon(Icons.how_to_reg_outlined),
-                      label: const Text('Hand over at the counter'),
-                    ),
-                    Text(
-                      'For someone here in person with no claim in the app.',
-                      style: text.bodySmall,
-                    ),
-                    const SizedBox(height: AppTheme.spaceLG),
-                    TextField(
-                      controller: _note,
-                      decoration: const InputDecoration(
-                        labelText: 'Disposal note (donated, recycled...)',
-                      ),
-                    ),
-                    const SizedBox(height: AppTheme.spaceSM),
-                    OutlinedButton(
-                      onPressed: () => _do(
-                        () => ApiService().disposeItem(
-                          item.id,
-                          note: _note.text.trim().isEmpty
-                              ? null
-                              : _note.text.trim(),
-                        ),
-                        'Recorded as disposed',
-                      ),
-                      child: const Text('Record as disposed'),
-                    ),
-                  ],
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -2280,98 +2352,101 @@ class _CounterHandOverState extends State<_CounterHandOver> {
     final item = widget.item;
     return Scaffold(
       appBar: PageBar(title: Text('Hand over #${item.id}')),
-      body: ListView(
-        padding: AppTheme.pagePadding(
-          context,
-        ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
-        children: [
-          Text(
-            '${item.category}${item.bin == null ? '' : ' · bin ${item.bin}'}',
-            style: text.titleLarge,
-          ),
-          const SizedBox(height: AppTheme.spaceLG),
-          Text('1. Ask them to describe it', style: text.titleMedium),
-          Text(
-            'Before you show it: what it is, its colour, marks, what is '
-            'inside, where they lost it.',
-            style: text.bodySmall,
-          ),
-          const SizedBox(height: AppTheme.spaceSM),
-          TextField(
-            controller: _described,
-            minLines: 2,
-            maxLines: 5,
-            decoration: const InputDecoration(
-              labelText: 'What they said',
-              border: OutlineInputBorder(),
+      body: SmoothScroll(
+        builder: (context, scroll) => ListView(
+          controller: scroll,
+          padding: AppTheme.pagePadding(
+            context,
+          ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+          children: [
+            Text(
+              '${item.category}${item.bin == null ? '' : ' · bin ${item.bin}'}',
+              style: text.titleLarge,
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: AppTheme.spaceSM),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: _described.text.trim().isEmpty ? null : _compare,
-              child: const Text('Compare with your record'),
+            const SizedBox(height: AppTheme.spaceLG),
+            Text('1. Ask them to describe it', style: text.titleMedium),
+            Text(
+              'Before you show it: what it is, its colour, marks, what is '
+              'inside, where they lost it.',
+              style: text.bodySmall,
             ),
-          ),
-          if (_notes case final notes?)
-            FutureBuilder<List<MatchNote>>(
-              future: notes,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Text('Couldn’t compare it. Check by eye.');
-                }
-                final found = snapshot.data;
-                if (found == null) return const LinearProgressIndicator();
-                return Padding(
-                  padding: const EdgeInsets.only(top: AppTheme.spaceSM),
-                  child: _Comparison(notes: found),
-                );
-              },
+            const SizedBox(height: AppTheme.spaceSM),
+            TextField(
+              controller: _described,
+              minLines: 2,
+              maxLines: 5,
+              decoration: const InputDecoration(
+                labelText: 'What they said',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
             ),
-          const Divider(height: AppTheme.space2XL),
-          Text('2. Check their photo ID', style: text.titleMedium),
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _idChecked,
-            onChanged: (v) => setState(() => _idChecked = v ?? false),
-            title: const Text('I checked their photo ID'),
-            subtitle: const Text(
-              'Student or government ID, with the name they give below.',
+            const SizedBox(height: AppTheme.spaceSM),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: _described.text.trim().isEmpty ? null : _compare,
+                child: const Text('Compare with your record'),
+              ),
             ),
-          ),
-          const Divider(height: AppTheme.space2XL),
-          Text('3. Who is taking it', style: text.titleMedium),
-          const SizedBox(height: AppTheme.spaceSM),
-          TextField(
-            controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'Name on their ID',
-              border: OutlineInputBorder(),
+            if (_notes case final notes?)
+              FutureBuilder<List<MatchNote>>(
+                future: notes,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Text('Couldn’t compare it. Check by eye.');
+                  }
+                  final found = snapshot.data;
+                  if (found == null) return const LinearProgressIndicator();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: AppTheme.spaceSM),
+                    child: _Comparison(notes: found),
+                  );
+                },
+              ),
+            const Divider(height: AppTheme.space2XL),
+            Text('2. Check their photo ID', style: text.titleMedium),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _idChecked,
+              onChanged: (v) => setState(() => _idChecked = v ?? false),
+              title: const Text('I checked their photo ID'),
+              subtitle: const Text(
+                'Student or government ID, with the name they give below.',
+              ),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: AppTheme.spaceSM),
-          TextField(
-            controller: _contact,
-            decoration: const InputDecoration(
-              labelText: 'Email or phone (optional)',
-              border: OutlineInputBorder(),
+            const Divider(height: AppTheme.space2XL),
+            Text('3. Who is taking it', style: text.titleMedium),
+            const SizedBox(height: AppTheme.spaceSM),
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(
+                labelText: 'Name on their ID',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
             ),
-          ),
-          const SizedBox(height: AppTheme.spaceLG),
-          FilledButton(
-            onPressed: _ready && !_busy ? _handOver : null,
-            child: const Text('Hand it over'),
-          ),
-          const SizedBox(height: AppTheme.spaceXS),
-          Text(
-            'You sign for this hand-over. Anyone else’s open claim on it '
-            'ends, and they are told.',
-            style: text.bodySmall,
-          ),
-        ],
+            const SizedBox(height: AppTheme.spaceSM),
+            TextField(
+              controller: _contact,
+              decoration: const InputDecoration(
+                labelText: 'Email or phone (optional)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: AppTheme.spaceLG),
+            FilledButton(
+              onPressed: _ready && !_busy ? _handOver : null,
+              child: const Text('Hand it over'),
+            ),
+            const SizedBox(height: AppTheme.spaceXS),
+            Text(
+              'You sign for this hand-over. Anyone else’s open claim on it '
+              'ends, and they are told.',
+              style: text.bodySmall,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2486,250 +2561,255 @@ class _PacketPageState extends State<_PacketPage> {
               p.status == ClaimStatus.notVerified;
           // Never answered: it can be closed, not released.
           final unanswered = p.status == ClaimStatus.challenged;
-          return ListView(
-            padding: AppTheme.pagePadding(
-              context,
-            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
-            children: [
-              TwoPane(
-                start: [
-                  Text(
-                    '${p.category} · '
-                    '${_claimLabel(p.status, collectBy: p.collectBy, collectedAt: p.collectedAt)}',
-                    style: text.titleLarge,
-                  ),
-                  const SizedBox(height: AppTheme.spaceSM),
-                  _ClaimedItem(itemId: p.itemId),
-                  const SizedBox(height: AppTheme.spaceMD),
-                  Text(
-                    'Their report against your record',
-                    style: text.titleMedium,
-                  ),
-                  const SizedBox(height: AppTheme.spaceXS),
-                  _Comparison(notes: p.matchNotes),
-                  const Divider(height: AppTheme.space2XL),
-                  Text('What they sent', style: text.titleMedium),
-                  Text(
-                    'Their loss report, answers and photos come to the desk '
-                    'holding the item. Only staff here see them.',
-                    style: text.bodySmall,
-                  ),
-                  const SizedBox(height: AppTheme.spaceSM),
-                  _row(
-                    'They reported',
-                    p.reportText.isEmpty ? '(details only)' : p.reportText,
-                  ),
-                  for (final f in p.reportFields)
-                    _row(
-                      _fieldLabels[f.field] ?? f.field.name,
-                      '${f.value}${f.sure ? '' : ' (not sure)'}',
-                    ),
-                  if (p.reportLostAt case final lost?)
-                    _row('Lost on', shortDate(lost.toLocal())),
-                  if (p.reportHasPhoto || p.photoCheck != null)
-                    FutureBuilder<ClaimPhotos?>(
-                      future: _photos,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState != ConnectionState.done) {
-                          return const LinearProgressIndicator();
-                        }
-                        final sent = snapshot.data;
-                        final photos = [
-                          if (sent?.claimant case final c?)
-                            ('Their own photo', base64Decode(c)),
-                          if (sent?.report case final r?)
-                            ('On their report', base64Decode(r)),
-                        ];
-                        return photos.isEmpty
-                            ? const Text(
-                                'Their photo was deleted under retention.',
-                              )
-                            : _PhotoStrip(photos: photos);
-                      },
-                    ),
-                ],
-                end: [
-                  const Divider(height: AppTheme.space2XL),
-                  const Row(
-                    children: [
-                      AiTag(label: 'AI graded'),
-                      SizedBox(width: AppTheme.spaceSM),
-                      Expanded(
-                        child: Text(
-                          'Answers are graded by AI. A suggestion only: you decide.',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppTheme.spaceMD),
-                  _row('Evidence tier', '${p.tier}: ${p.tierReason}'),
-                  _row(
-                    'Challenge',
-                    p.unverifiable
-                        ? 'Not possible: too few features'
-                        : '${p.consistent} of ${p.answers.length} consistent, '
-                              '${p.required} needed: '
-                              '${p.passed ? 'passed' : 'not passed'}',
-                  ),
-                  _row(
-                    'Report timing',
-                    p.reportPredatesListing
-                        ? 'Reported lost before the item was listed'
-                        : 'Reported after the item was listed',
-                  ),
-                  _row('Identity', p.identity),
-                  const Divider(height: AppTheme.space2XL),
-                  for (final a in p.answers)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppTheme.spaceMD),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(a.question, style: text.titleSmall),
-                            const SizedBox(height: AppTheme.spaceSM),
-                            _row('On record (${a.source})', a.sealedDetail),
-                            _row('Claimant said', a.answer),
-                            _row('Graded by AI', a.result.name),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (p.photoCheck case final check?) ...[
-                    const Divider(height: AppTheme.space2XL),
-                    Row(
-                      children: [
-                        Text(
-                          'Their photo against the record',
-                          style: text.titleMedium,
-                        ),
-                        const SizedBox(width: AppTheme.spaceSM),
-                        const AiTag(),
-                      ],
-                    ),
+          return SmoothScroll(
+            builder: (context, scroll) => ListView(
+              controller: scroll,
+              padding: AppTheme.pagePadding(
+                context,
+              ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+              children: [
+                TwoPane(
+                  start: [
                     Text(
-                      'Compared with the record by AI, detail by detail. Not a '
-                      'decision, and not counted in the tier.',
+                      '${p.category} · '
+                      '${_claimLabel(p.status, collectBy: p.collectBy, collectedAt: p.collectedAt)}',
+                      style: text.titleLarge,
+                    ),
+                    const SizedBox(height: AppTheme.spaceSM),
+                    _ClaimedItem(itemId: p.itemId),
+                    const SizedBox(height: AppTheme.spaceMD),
+                    Text(
+                      'Their report against your record',
+                      style: text.titleMedium,
+                    ),
+                    const SizedBox(height: AppTheme.spaceXS),
+                    _Comparison(notes: p.matchNotes),
+                    const Divider(height: AppTheme.space2XL),
+                    Text('What they sent', style: text.titleMedium),
+                    Text(
+                      'Their loss report, answers and photos come to the desk '
+                      'holding the item. Only staff here see them.',
                       style: text.bodySmall,
                     ),
                     const SizedBox(height: AppTheme.spaceSM),
-                    _row('Status', _photoStatus(check)),
-                    _row('Date', check.takenNote),
-                    for (final r in check.rows)
-                      _row(r.detail, switch (r.result) {
-                        PhotoMatch.matches => 'Matches',
-                        PhotoMatch.differs => 'Differs',
-                        PhotoMatch.cantTell => 'Can’t tell',
-                      }),
+                    _row(
+                      'They reported',
+                      p.reportText.isEmpty ? '(details only)' : p.reportText,
+                    ),
+                    for (final f in p.reportFields)
+                      _row(
+                        _fieldLabels[f.field] ?? f.field.name,
+                        '${f.value}${f.sure ? '' : ' (not sure)'}',
+                      ),
+                    if (p.reportLostAt case final lost?)
+                      _row('Lost on', shortDate(lost.toLocal())),
+                    if (p.reportHasPhoto || p.photoCheck != null)
+                      FutureBuilder<ClaimPhotos?>(
+                        future: _photos,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return const LinearProgressIndicator();
+                          }
+                          final sent = snapshot.data;
+                          final photos = [
+                            if (sent?.claimant case final c?)
+                              ('Their own photo', c),
+                            if (sent?.report case final r?)
+                              ('On their report', r),
+                          ];
+                          return photos.isEmpty
+                              ? const Text(
+                                  'Their photo was deleted under retention.',
+                                )
+                              : _PhotoStrip(photos: photos);
+                        },
+                      ),
                   ],
-                  if (decidable) ...[
-                    const SizedBox(height: AppTheme.spaceLG),
-                    CheckboxListTile(
-                      value: _possession,
-                      onChanged: (v) =>
-                          setState(() => _possession = v ?? false),
-                      title: const Text('Proved it in person'),
-                      subtitle: const Text(
-                        'The device unlocked, or the serial matched a receipt',
-                      ),
-                    ),
-                    TextField(
-                      controller: _reason,
-                      decoration: const InputDecoration(
-                        labelText:
-                            'Reason (needed to release on weak evidence)',
-                      ),
-                    ),
-                    const SizedBox(height: AppTheme.spaceLG),
-                    Wrap(
-                      spacing: AppTheme.spaceSM,
-                      runSpacing: AppTheme.spaceSM,
+                  end: [
+                    const Divider(height: AppTheme.space2XL),
+                    const Row(
                       children: [
-                        ElevatedButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _act(
-                                  () => ApiService().releaseClaim(
-                                    widget.claimId,
-                                    possessionProof: _possession,
-                                    reason: _why,
-                                  ),
-                                  'Released',
-                                ),
-                          child: const Text('Release'),
-                        ),
-                        OutlinedButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _act(
-                                  () => ApiService().rejectClaim(
-                                    widget.claimId,
-                                    reason: _why,
-                                  ),
-                                  'Rejected',
-                                ),
-                          child: const Text('Reject'),
+                        AiTag(label: 'AI graded'),
+                        SizedBox(width: AppTheme.spaceSM),
+                        Expanded(
+                          child: Text(
+                            'Answers are graded by AI. A suggestion only: you decide.',
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                  if (unanswered) ...[
-                    const SizedBox(height: AppTheme.spaceLG),
-                    TextField(
-                      controller: _reason,
-                      decoration: const InputDecoration(labelText: 'Reason'),
+                    const SizedBox(height: AppTheme.spaceMD),
+                    _row('Evidence tier', '${p.tier}: ${p.tierReason}'),
+                    _row(
+                      'Challenge',
+                      p.unverifiable
+                          ? 'Not possible: too few features'
+                          : '${p.consistent} of ${p.answers.length} consistent, '
+                                '${p.required} needed: '
+                                '${p.passed ? 'passed' : 'not passed'}',
                     ),
-                    const SizedBox(height: AppTheme.spaceSM),
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _act(
-                              () => ApiService().rejectClaim(
-                                widget.claimId,
-                                reason: _why,
+                    _row(
+                      'Report timing',
+                      p.reportPredatesListing
+                          ? 'Reported lost before the item was listed'
+                          : 'Reported after the item was listed',
+                    ),
+                    _row('Identity', p.identity),
+                    const Divider(height: AppTheme.space2XL),
+                    for (final a in p.answers)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppTheme.spaceMD),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(a.question, style: text.titleSmall),
+                              const SizedBox(height: AppTheme.spaceSM),
+                              _row('On record (${a.source})', a.sealedDetail),
+                              _row('Claimant said', a.answer),
+                              _row('Graded by AI', a.result.name),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (p.photoCheck case final check?) ...[
+                      const Divider(height: AppTheme.space2XL),
+                      Row(
+                        children: [
+                          Text(
+                            'Their photo against the record',
+                            style: text.titleMedium,
+                          ),
+                          const SizedBox(width: AppTheme.spaceSM),
+                          const AiTag(),
+                        ],
+                      ),
+                      Text(
+                        'Compared with the record by AI, detail by detail. Not a '
+                        'decision, and not counted in the tier.',
+                        style: text.bodySmall,
+                      ),
+                      const SizedBox(height: AppTheme.spaceSM),
+                      _row('Status', _photoStatus(check)),
+                      _row('Date', check.takenNote),
+                      for (final r in check.rows)
+                        _row(r.detail, switch (r.result) {
+                          PhotoMatch.matches => 'Matches',
+                          PhotoMatch.differs => 'Differs',
+                          PhotoMatch.cantTell => 'Can’t tell',
+                        }),
+                    ],
+                    if (decidable) ...[
+                      const SizedBox(height: AppTheme.spaceLG),
+                      CheckboxListTile(
+                        value: _possession,
+                        onChanged: (v) =>
+                            setState(() => _possession = v ?? false),
+                        title: const Text('Proved it in person'),
+                        subtitle: const Text(
+                          'The device unlocked, or the serial matched a receipt',
+                        ),
+                      ),
+                      TextField(
+                        controller: _reason,
+                        decoration: const InputDecoration(
+                          labelText:
+                              'Reason (needed to release on weak evidence)',
+                        ),
+                      ),
+                      const SizedBox(height: AppTheme.spaceLG),
+                      Wrap(
+                        spacing: AppTheme.spaceSM,
+                        runSpacing: AppTheme.spaceSM,
+                        children: [
+                          ElevatedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _act(
+                                    () => ApiService().releaseClaim(
+                                      widget.claimId,
+                                      possessionProof: _possession,
+                                      reason: _why,
+                                    ),
+                                    'Released',
+                                  ),
+                            child: const Text('Release'),
+                          ),
+                          OutlinedButton(
+                            onPressed: _busy
+                                ? null
+                                : () => _act(
+                                    () => ApiService().rejectClaim(
+                                      widget.claimId,
+                                      reason: _why,
+                                    ),
+                                    'Rejected',
+                                  ),
+                            child: const Text('Reject'),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (unanswered) ...[
+                      const SizedBox(height: AppTheme.spaceLG),
+                      TextField(
+                        controller: _reason,
+                        decoration: const InputDecoration(labelText: 'Reason'),
+                      ),
+                      const SizedBox(height: AppTheme.spaceSM),
+                      OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _act(
+                                () => ApiService().rejectClaim(
+                                  widget.claimId,
+                                  reason: _why,
+                                ),
+                                'Closed',
                               ),
-                              'Closed',
-                            ),
-                      child: const Text('Close unanswered claim'),
-                    ),
+                        child: const Text('Close unanswered claim'),
+                      ),
+                    ],
+                    if (p.status == ClaimStatus.released &&
+                        p.collectedAt == null &&
+                        (p.collectBy?.isBefore(DateTime.now()) ?? false)) ...[
+                      const SizedBox(height: AppTheme.spaceLG),
+                      Text(
+                        'Not collected by ${shortDate(p.collectBy!.toLocal())}.',
+                        style: text.titleSmall,
+                      ),
+                      const Text(
+                        'Put it back on the shelf: it is listed again, they are '
+                        'told, and they can claim it again.',
+                      ),
+                      const SizedBox(height: AppTheme.spaceSM),
+                      OutlinedButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _act(
+                                () =>
+                                    ApiService().putBackOnShelf(widget.claimId),
+                                'Back on the shelf',
+                              ),
+                        child: const Text('Put it back on the shelf'),
+                      ),
+                    ],
+                    if (p.status == ClaimStatus.notVerified ||
+                        p.status == ClaimStatus.rejected)
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _act(
+                                () => ApiService().allowRetry(widget.claimId),
+                                'They can try once more',
+                              ),
+                        child: const Text('Allow another try, in person'),
+                      ),
                   ],
-                  if (p.status == ClaimStatus.released &&
-                      p.collectedAt == null &&
-                      (p.collectBy?.isBefore(DateTime.now()) ?? false)) ...[
-                    const SizedBox(height: AppTheme.spaceLG),
-                    Text(
-                      'Not collected by ${shortDate(p.collectBy!.toLocal())}.',
-                      style: text.titleSmall,
-                    ),
-                    const Text(
-                      'Put it back on the shelf: it is listed again, they are '
-                      'told, and they can claim it again.',
-                    ),
-                    const SizedBox(height: AppTheme.spaceSM),
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _act(
-                              () => ApiService().putBackOnShelf(widget.claimId),
-                              'Back on the shelf',
-                            ),
-                      child: const Text('Put it back on the shelf'),
-                    ),
-                  ],
-                  if (p.status == ClaimStatus.notVerified ||
-                      p.status == ClaimStatus.rejected)
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _act(
-                              () => ApiService().allowRetry(widget.claimId),
-                              'They can try once more',
-                            ),
-                      child: const Text('Allow another try, in person'),
-                    ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -2998,9 +3078,8 @@ class _StaffPhotosState extends State<_StaffPhotos> {
             const SizedBox(height: AppTheme.spaceXS),
             _PhotoStrip(
               photos: [
-                for (final (i, b) in p.photos.indexed)
-                  ('Photo ${i + 1}', base64Decode(b)),
-                if (p.contents case final c?) ('Inside', base64Decode(c)),
+                for (final (i, b) in p.photos.indexed) ('Photo ${i + 1}', b),
+                if (p.contents case final c?) ('Inside', c),
               ],
             ),
             if (widget.item.blurredImageUrl case final url?) ...[
@@ -3014,6 +3093,8 @@ class _StaffPhotosState extends State<_StaffPhotos> {
                       width: 56,
                       height: 42,
                       fit: BoxFit.cover,
+                      cacheWidth: decodeWidth(context, 56),
+                      gaplessPlayback: true,
                     ),
                   ),
                   const SizedBox(width: AppTheme.spaceSM),
@@ -3037,7 +3118,8 @@ class _StaffPhotosState extends State<_StaffPhotos> {
 class _PhotoStrip extends StatelessWidget {
   const _PhotoStrip({required this.photos});
 
-  final List<(String, Uint8List)> photos;
+  /// Each photo's label, and the photo as base64.
+  final List<(String, String)> photos;
 
   @override
   Widget build(BuildContext context) {
@@ -3058,7 +3140,7 @@ class _PhotoStrip extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
-                      child: InteractiveViewer(child: Image.memory(bytes)),
+                      child: InteractiveViewer(child: Base64Image(bytes)),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(AppTheme.spaceSM),
@@ -3073,7 +3155,12 @@ class _PhotoStrip extends StatelessWidget {
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppTheme.radiusSM),
-                    child: Image.memory(bytes, fit: BoxFit.cover, width: 120),
+                    child: Base64Image(
+                      bytes,
+                      fit: BoxFit.cover,
+                      width: 120,
+                      shownWidth: 120,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),

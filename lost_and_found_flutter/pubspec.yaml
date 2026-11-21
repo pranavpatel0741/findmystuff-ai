@@ -18,8 +18,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: '^3.8.0'
-  flutter: '^3.32.0'
+  sdk: '^3.10.0'
+  flutter: '^3.38.0'
 
 dependencies:
   # The following adds the Cupertino Icons font to your application.
@@ -37,6 +37,7 @@ dependencies:
   image_picker: ^1.1.2
   http: ^1.2.2
   image: ^4.0.17
+  web: ^1.1.1
  
 
 dev_dependencies:
@@ -68,6 +69,8 @@ flutter:
   assets:
     - assets/config.json
     - assets/images/
+    # The app's fonts, so none are fetched from Google at runtime.
+    - assets/google_fonts/
 dependency_overrides:
   flutter_secure_storage: ^10.0.0
 

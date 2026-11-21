@@ -13,6 +13,7 @@ import '../widgets/ai_tag.dart';
 import '../widgets/claim_tracker.dart';
 import '../widgets/desk_card.dart';
 import '../widgets/desk_invite_card.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// A student's home: search every desk, follow each claim to pickup, and
 /// see the reports still being watched. Desk staff have their own home.
@@ -195,85 +196,90 @@ class _AppDashboardPageState extends State<AppDashboardPage>
     final text = Theme.of(context).textTheme;
     return RefreshIndicator(
       onRefresh: () async => setState(_load),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: AppTheme.pagePadding(
-          context,
-        ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space3XL),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Lost something?',
-              style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: AppTheme.spaceXS),
-            Text(
-              'Search every lost-and-found desk on campus at once.',
-              style: text.bodyLarge?.copyWith(color: AppTheme.textSecondary),
-            ),
-            const SizedBox(height: AppTheme.spaceLG),
-            _buildInvites(context),
-            LayoutBuilder(
-              builder: (context, box) {
-                final cards = [
-                  _buildActionCard(
-                    context,
-                    icon: Icons.add_circle,
-                    title: 'Report a lost item',
-                    description:
-                        'Describe it once. We search every desk and keep '
-                        'watching for it.',
-                    color: AppTheme.primaryColor,
-                    onTap: () => context.push('/report-lost'),
-                  ),
-                  _buildActionCard(
-                    context,
-                    icon: Icons.search,
-                    title: 'Quick search',
-                    description: 'A few words, or a photo of one like it',
-                    color: AppTheme.secondaryColor,
-                    onTap: () => context.push('/search'),
-                  ),
-                ];
-                if (box.maxWidth < 640) {
-                  return Column(
+      child: SmoothScroll(
+        builder: (context, scroll) => SingleChildScrollView(
+          controller: scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: AppTheme.pagePadding(
+            context,
+          ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space3XL),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Lost something?',
+                style: text.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: AppTheme.spaceXS),
+              Text(
+                'Search every lost-and-found desk on campus at once.',
+                style: text.bodyLarge?.copyWith(color: AppTheme.textSecondary),
+              ),
+              const SizedBox(height: AppTheme.spaceLG),
+              _buildInvites(context),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final cards = [
+                    _buildActionCard(
+                      context,
+                      icon: Icons.add_circle,
+                      title: 'Report a lost item',
+                      description:
+                          'Describe it once. We search every desk and keep '
+                          'watching for it.',
+                      color: AppTheme.primaryColor,
+                      onTap: () => context.push('/report-lost'),
+                    ),
+                    _buildActionCard(
+                      context,
+                      icon: Icons.search,
+                      title: 'Quick search',
+                      description: 'A few words, or a photo of one like it',
+                      color: AppTheme.secondaryColor,
+                      onTap: () => context.push('/search'),
+                    ),
+                  ];
+                  if (box.maxWidth < 640) {
+                    return Column(
+                      children: [
+                        cards[0],
+                        const SizedBox(height: AppTheme.spaceMD),
+                        cards[1],
+                      ],
+                    );
+                  }
+                  return Row(
                     children: [
-                      cards[0],
-                      const SizedBox(height: AppTheme.spaceMD),
-                      cards[1],
+                      Expanded(child: cards[0]),
+                      const SizedBox(width: AppTheme.spaceLG),
+                      Expanded(child: cards[1]),
                     ],
                   );
-                }
-                return Row(
-                  children: [
-                    Expanded(child: cards[0]),
-                    const SizedBox(width: AppTheme.spaceLG),
-                    Expanded(child: cards[1]),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: AppTheme.space2XL),
-            _buildClaims(context),
-            const SizedBox(height: AppTheme.spaceXL),
-            _buildReports(context),
-            const SizedBox(height: AppTheme.spaceXL),
-            _buildDesks(context),
-            const SizedBox(height: AppTheme.spaceXL),
-            const AiNote(
-              title: 'How AI helps you find it',
-              points: [
-                'Your description is compared with every item at every desk, '
-                    'by meaning, not exact words.',
-                'You see only the items that stand out for your description, '
-                    'with blurred photos and no scores, so nobody can work '
-                    'out an item’s hidden details.',
-                'To claim, you answer questions only the owner would know. AI '
-                    'grades the answers; desk staff make the decision.',
-              ],
-            ),
-          ],
+                },
+              ),
+              const SizedBox(height: AppTheme.space2XL),
+              _buildClaims(context),
+              const SizedBox(height: AppTheme.spaceXL),
+              _buildReports(context),
+              const SizedBox(height: AppTheme.spaceXL),
+              _buildDesks(context),
+              const SizedBox(height: AppTheme.spaceXL),
+              const AiNote(
+                title: 'How AI helps you find it',
+                points: [
+                  'Your description is compared with every item at every desk, '
+                      'by meaning, not exact words.',
+                  'You see only the items that stand out for your description, '
+                      'with blurred photos and no scores, so nobody can work '
+                      'out an item’s hidden details.',
+                  'To claim, you answer questions only the owner would know. AI '
+                      'grades the answers; desk staff make the decision.',
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

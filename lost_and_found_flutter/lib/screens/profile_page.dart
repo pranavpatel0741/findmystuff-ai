@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../main.dart';
 import '../services/google_places_service.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/smooth_scroll.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -236,332 +237,349 @@ class _ProfilePageState extends State<ProfilePage> {
           final initials = _initialsFromName(profile.name);
           final address = _addressLine(profile);
 
-          return SingleChildScrollView(
-            padding: AppTheme.pagePadding(context, maxWidth: 720).copyWith(
-              top: AppTheme.spaceXL,
-              bottom: AppTheme.space2XL,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Avatar Section
-                    Center(
-                      child: Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: 60,
-                            backgroundColor: AppTheme.primaryColor.withOpacity(
-                              0.1,
-                            ),
-                            child: Text(
-                              initials,
-                              style: GoogleFonts.poppins(
-                                fontSize: 40,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppTheme.spaceLG),
-                    if (_isEditing) ...[
-                      TextField(
-                        controller: _nameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Full Name',
-                          prefixIcon: Icon(Icons.person_outline),
-                        ),
-                      ),
-                      const SizedBox(height: AppTheme.spaceMD),
-                      Autocomplete<GooglePlacePrediction>(
-                        optionsBuilder:
-                            (TextEditingValue textEditingValue) async {
-                              return _places.searchPredictions(
-                                textEditingValue.text,
-                              );
-                            },
-                        displayStringForOption:
-                            (GooglePlacePrediction option) =>
-                                option.description,
-                        onSelected: (GooglePlacePrediction selection) async {
-                          _addressCtrl.text = selection.description;
-                          final details = await _places.getDetailsSafe(
-                            selection.placeId,
-                          );
-                          if (!mounted) return;
-                          if (details == null) return;
-                          setState(() {
-                            if (details.city != null) {
-                              _cityCtrl.text = details.city!;
-                            }
-                            if (details.state != null) {
-                              _stateCtrl.text = details.state!;
-                            }
-                            if (details.country != null) {
-                              _countryCtrl.text = details.country!;
-                            }
-                            _addressDetailsFilled = true;
-                          });
-                        },
-                        fieldViewBuilder:
-                            (
-                              context,
-                              textEditingController,
-                              focusNode,
-                              onFieldSubmitted,
-                            ) {
-                              if (_prefillAddressAutocomplete) {
-                                textEditingController.text = _addressCtrl.text;
-                                _prefillAddressAutocomplete = false;
-                              }
-
-                              return TextField(
-                                controller: textEditingController,
-                                focusNode: focusNode,
-                                decoration: const InputDecoration(
-                                  labelText: 'Address (optional)',
-                                  prefixIcon: Icon(Icons.location_on_outlined),
-                                  hintText: 'Start typing your address...',
-                                ),
-                                onChanged: (value) {
-                                  _addressCtrl.text = value;
-                                  if (_addressDetailsFilled) {
-                                    setState(() {
-                                      _addressDetailsFilled = false;
-                                    });
-                                  }
-                                },
-                              );
-                            },
-                        optionsViewBuilder: (context, onSelected, options) {
-                          return Align(
-                            alignment: Alignment.topLeft,
-                            child: Material(
-                              elevation: 4.0,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                width: 420,
-                                constraints: const BoxConstraints(
-                                  maxHeight: 250,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: ListView.builder(
-                                  padding: EdgeInsets.zero,
-                                  shrinkWrap: true,
-                                  itemCount: options.length,
-                                  itemBuilder: (BuildContext context, int i) {
-                                    final option = options.elementAt(i);
-                                    return ListTile(
-                                      leading: const Icon(
-                                        Icons.location_on,
-                                        size: 20,
-                                        color: AppTheme.textSecondary,
-                                      ),
-                                      title: Text(
-                                        option.description,
-                                        style: GoogleFonts.inter(fontSize: 14),
-                                      ),
-                                      onTap: () => onSelected(option),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: AppTheme.spaceMD),
-                      AnimatedCrossFade(
-                        firstChild: Container(
-                          padding: const EdgeInsets.all(AppTheme.spaceMD),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radiusSM,
-                            ),
-                            border: Border.all(
-                              color: AppTheme.primaryColor.withOpacity(0.2),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.check_circle,
-                                color: AppTheme.successColor,
-                              ),
-                              const SizedBox(width: AppTheme.spaceSM),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Location Details',
-                                      style: GoogleFonts.poppins(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12,
-                                        color: AppTheme.textSecondary,
-                                      ),
-                                    ),
-                                    Text(
-                                      '${_cityCtrl.text}, ${_stateCtrl.text}, ${_countryCtrl.text}',
-                                      style: GoogleFonts.inter(
-                                        fontWeight: FontWeight.w500,
-                                        color: AppTheme.darkColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Edit Details',
-                                onPressed: () => setState(
-                                  () => _addressDetailsFilled = false,
-                                ),
-                                icon: const Icon(Icons.edit_outlined, size: 20),
-                                color: AppTheme.primaryColor,
-                              ),
-                            ],
-                          ),
-                        ),
-                        secondChild: Column(
+          return SmoothScroll(
+            builder: (context, scroll) => SingleChildScrollView(
+              controller: scroll,
+              padding: AppTheme.pagePadding(context, maxWidth: 720).copyWith(
+                top: AppTheme.spaceXL,
+                bottom: AppTheme.space2XL,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Avatar Section
+                      Center(
+                        child: Stack(
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: _cityCtrl,
-                                    decoration: const InputDecoration(
-                                      labelText: 'City',
-                                    ),
-                                  ),
+                            CircleAvatar(
+                              radius: 60,
+                              backgroundColor: AppTheme.primaryColor.withValues(
+                                alpha: 0.1,
+                              ),
+                              child: Text(
+                                initials,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryColor,
                                 ),
-                                const SizedBox(width: AppTheme.spaceMD),
-                                Expanded(
-                                  child: TextField(
-                                    controller: _stateCtrl,
-                                    decoration: const InputDecoration(
-                                      labelText: 'State',
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppTheme.spaceMD),
-                            TextField(
-                              controller: _countryCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Country',
                               ),
                             ),
                           ],
                         ),
-                        crossFadeState: _addressDetailsFilled
-                            ? CrossFadeState.showFirst
-                            : CrossFadeState.showSecond,
-                        duration: const Duration(milliseconds: 300),
                       ),
-                      if (_saveError != null) ...[
+                      const SizedBox(height: AppTheme.spaceLG),
+                      if (_isEditing) ...[
+                        TextField(
+                          controller: _nameCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Full Name',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                        ),
                         const SizedBox(height: AppTheme.spaceMD),
-                        Container(
-                          padding: const EdgeInsets.all(AppTheme.spaceMD),
-                          decoration: BoxDecoration(
-                            color: AppTheme.errorColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radiusSM,
+                        Autocomplete<GooglePlacePrediction>(
+                          optionsBuilder:
+                              (TextEditingValue textEditingValue) async {
+                                return _places.searchPredictions(
+                                  textEditingValue.text,
+                                );
+                              },
+                          displayStringForOption:
+                              (GooglePlacePrediction option) =>
+                                  option.description,
+                          onSelected: (GooglePlacePrediction selection) async {
+                            _addressCtrl.text = selection.description;
+                            final details = await _places.getDetailsSafe(
+                              selection.placeId,
+                            );
+                            if (!mounted) return;
+                            if (details == null) return;
+                            setState(() {
+                              if (details.city != null) {
+                                _cityCtrl.text = details.city!;
+                              }
+                              if (details.state != null) {
+                                _stateCtrl.text = details.state!;
+                              }
+                              if (details.country != null) {
+                                _countryCtrl.text = details.country!;
+                              }
+                              _addressDetailsFilled = true;
+                            });
+                          },
+                          fieldViewBuilder:
+                              (
+                                context,
+                                textEditingController,
+                                focusNode,
+                                onFieldSubmitted,
+                              ) {
+                                if (_prefillAddressAutocomplete) {
+                                  textEditingController.text =
+                                      _addressCtrl.text;
+                                  _prefillAddressAutocomplete = false;
+                                }
+
+                                return TextField(
+                                  controller: textEditingController,
+                                  focusNode: focusNode,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Address (optional)',
+                                    prefixIcon: Icon(
+                                      Icons.location_on_outlined,
+                                    ),
+                                    hintText: 'Start typing your address...',
+                                  ),
+                                  onChanged: (value) {
+                                    _addressCtrl.text = value;
+                                    if (_addressDetailsFilled) {
+                                      setState(() {
+                                        _addressDetailsFilled = false;
+                                      });
+                                    }
+                                  },
+                                );
+                              },
+                          optionsViewBuilder: (context, onSelected, options) {
+                            return Align(
+                              alignment: Alignment.topLeft,
+                              child: Material(
+                                elevation: 4.0,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  width: 420,
+                                  constraints: const BoxConstraints(
+                                    maxHeight: 250,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: options.length,
+                                    itemBuilder: (BuildContext context, int i) {
+                                      final option = options.elementAt(i);
+                                      return ListTile(
+                                        leading: const Icon(
+                                          Icons.location_on,
+                                          size: 20,
+                                          color: AppTheme.textSecondary,
+                                        ),
+                                        title: Text(
+                                          option.description,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        onTap: () => onSelected(option),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: AppTheme.spaceMD),
+                        AnimatedCrossFade(
+                          firstChild: Container(
+                            padding: const EdgeInsets.all(AppTheme.spaceMD),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withValues(
+                                alpha: 0.1,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radiusSM,
+                              ),
+                              border: Border.all(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.2,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.check_circle,
+                                  color: AppTheme.successColor,
+                                ),
+                                const SizedBox(width: AppTheme.spaceSM),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Location Details',
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                          color: AppTheme.textSecondary,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${_cityCtrl.text}, ${_stateCtrl.text}, ${_countryCtrl.text}',
+                                        style: GoogleFonts.inter(
+                                          fontWeight: FontWeight.w500,
+                                          color: AppTheme.darkColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Edit Details',
+                                  onPressed: () => setState(
+                                    () => _addressDetailsFilled = false,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 20,
+                                  ),
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ],
                             ),
                           ),
-                          child: Row(
+                          secondChild: Column(
                             children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: AppTheme.errorColor,
-                                size: 20,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _cityCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'City',
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppTheme.spaceMD),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _stateCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'State',
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: AppTheme.spaceSM),
-                              Expanded(
-                                child: Text(
-                                  _saveError!,
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: AppTheme.errorColor),
+                              const SizedBox(height: AppTheme.spaceMD),
+                              TextField(
+                                controller: _countryCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Country',
                                 ),
                               ),
                             ],
                           ),
+                          crossFadeState: _addressDetailsFilled
+                              ? CrossFadeState.showFirst
+                              : CrossFadeState.showSecond,
+                          duration: const Duration(milliseconds: 300),
                         ),
-                      ],
-                      const SizedBox(height: AppTheme.spaceLG),
-                      ElevatedButton(
-                        onPressed: _isSaving ? null : _saveProfile,
-                        child: _isSaving
-                            ? const SizedBox(
-                                height: 18,
-                                width: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                        if (_saveError != null) ...[
+                          const SizedBox(height: AppTheme.spaceMD),
+                          Container(
+                            padding: const EdgeInsets.all(AppTheme.spaceMD),
+                            decoration: BoxDecoration(
+                              color: AppTheme.errorColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radiusSM,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: AppTheme.errorColor,
+                                  size: 20,
                                 ),
-                              )
-                            : const Text('Save Changes'),
-                      ),
-                    ] else ...[
-                      Text(
-                        profile.name,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        address,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppTheme.spaceLG),
-                      OutlinedButton(
-                        onPressed: () => _startEditing(profile),
-                        child: const Text('Edit Profile'),
-                      ),
-                      const SizedBox(height: AppTheme.spaceSM),
-                      TextButton.icon(
-                        onPressed: () => context.go('/assistants'),
-                        icon: const Icon(Icons.smart_toy_outlined),
-                        label: const Text('Campus assistant'),
-                      ),
-                    ],
-                    const SizedBox(height: AppTheme.space2XL),
-
-                    // Stats Cards
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            '0',
-                            'Lost Items',
-                            Colors.red,
+                                const SizedBox(width: AppTheme.spaceSM),
+                                Expanded(
+                                  child: Text(
+                                    _saveError!,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(color: AppTheme.errorColor),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                        ],
+                        const SizedBox(height: AppTheme.spaceLG),
+                        ElevatedButton(
+                          onPressed: _isSaving ? null : _saveProfile,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Save Changes'),
                         ),
-                        const SizedBox(width: AppTheme.spaceMD),
-                        Expanded(
-                          child: _buildStatCard(
-                            context,
-                            '0',
-                            'Found Items',
-                            Colors.green,
-                          ),
+                      ] else ...[
+                        Text(
+                          profile.name,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          address,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(
+                                color: AppTheme.textSecondary,
+                              ),
+                        ),
+                        const SizedBox(height: AppTheme.spaceLG),
+                        OutlinedButton(
+                          onPressed: () => _startEditing(profile),
+                          child: const Text('Edit Profile'),
+                        ),
+                        const SizedBox(height: AppTheme.spaceSM),
+                        TextButton.icon(
+                          onPressed: () => context.go('/assistants'),
+                          icon: const Icon(Icons.smart_toy_outlined),
+                          label: const Text('Campus assistant'),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: AppTheme.spaceXL),
-                  ],
+                      const SizedBox(height: AppTheme.space2XL),
+
+                      // Stats Cards
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatCard(
+                              context,
+                              '0',
+                              'Lost Items',
+                              Colors.red,
+                            ),
+                          ),
+                          const SizedBox(width: AppTheme.spaceMD),
+                          Expanded(
+                            child: _buildStatCard(
+                              context,
+                              '0',
+                              'Found Items',
+                              Colors.green,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTheme.spaceXL),
+                    ],
+                  ),
                 ),
               ),
             ),

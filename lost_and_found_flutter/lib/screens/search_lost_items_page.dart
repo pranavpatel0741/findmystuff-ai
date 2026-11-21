@@ -7,6 +7,7 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// Quick search: a few words, or a photo of one like it. There are no
 /// category, place or date filters on purpose: a misremembered detail
@@ -62,49 +63,52 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const PageBar(title: Text('Search found items')),
-      body: SingleChildScrollView(
-        padding: AppTheme.pagePadding(
-          context,
-          maxWidth: 720,
-        ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _searchController,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _search(),
-                  decoration: const InputDecoration(
-                    hintText: 'Navy backpack with a sticker on the back',
-                    prefixIcon: Icon(Icons.search),
+      body: SmoothScroll(
+        builder: (context, scroll) => SingleChildScrollView(
+          controller: scroll,
+          padding: AppTheme.pagePadding(
+            context,
+            maxWidth: 720,
+          ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _search(),
+                    decoration: const InputDecoration(
+                      hintText: 'Navy backpack with a sticker on the back',
+                      prefixIcon: Icon(Icons.search),
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppTheme.spaceMD),
-                PhotoCaptureWidget(
-                  maxPhotos: 1,
-                  onPhotosChanged: (photos) =>
-                      setState(() => _photo = photos.firstOrNull),
-                ),
-                const SizedBox(height: AppTheme.spaceLG),
-                ElevatedButton(
-                  onPressed: _searching ? null : _search,
-                  child: _searching
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Search'),
-                ),
-                const SizedBox(height: AppTheme.spaceMD),
-                TextButton(
-                  onPressed: () => context.push('/report-lost'),
-                  child: const Text('Describe it in more detail'),
-                ),
-              ],
+                  const SizedBox(height: AppTheme.spaceMD),
+                  PhotoCaptureWidget(
+                    maxPhotos: 1,
+                    onPhotosChanged: (photos) =>
+                        setState(() => _photo = photos.firstOrNull),
+                  ),
+                  const SizedBox(height: AppTheme.spaceLG),
+                  ElevatedButton(
+                    onPressed: _searching ? null : _search,
+                    child: _searching
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Search'),
+                  ),
+                  const SizedBox(height: AppTheme.spaceMD),
+                  TextButton(
+                    onPressed: () => context.push('/report-lost'),
+                    child: const Text('Describe it in more detail'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:lost_and_found_client/lost_and_found_client.dart';
@@ -10,17 +11,26 @@ class ApiService {
   factory ApiService() => _instance;
   ApiService._internal();
 
-  /// Helper: Compress and convert photos to base64
+  /// A photo the picker already made small enough is sent as it is.
+  static const _smallEnough = 600 * 1024;
+
+  /// Photos as base64, at most 1024 pixels on their longest side. The
+  /// picker already shrinks them (natively, and fast); only a photo that
+  /// came back larger is decoded and shrunk here, which runs on the UI
+  /// thread on the web.
   Future<List<String>> _convertPhotosToBase64(List<XFile> photos) async {
     List<String> photoBase64List = [];
     for (var i = 0; i < photos.length; i++) {
-      print('📷 Compressing photo ${i + 1}/${photos.length}...');
       final bytes = await photos[i].readAsBytes();
+      if (bytes.length <= _smallEnough) {
+        photoBase64List.add(base64Encode(bytes));
+        continue;
+      }
 
       // Decode image
       img.Image? image = img.decodeImage(bytes);
       if (image == null) {
-        print('❌ Failed to decode image ${i + 1}');
+        debugPrint('Photo ${i + 1} couldn’t be read.');
         continue;
       }
 
@@ -37,10 +47,6 @@ class ApiService {
       final compressedBytes = img.encodeJpg(image, quality: 85);
       final base64Image = base64Encode(compressedBytes);
       photoBase64List.add(base64Image);
-
-      print(
-        '✅ Photo ${i + 1}: ${(bytes.length / 1024 / 1024).toStringAsFixed(2)} MB → ${(compressedBytes.length / 1024 / 1024).toStringAsFixed(2)} MB',
-      );
     }
     return photoBase64List;
   }

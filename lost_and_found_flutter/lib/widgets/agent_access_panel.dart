@@ -4,6 +4,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import 'smooth_scroll.dart';
 
 /// Connecting an AI assistant: create a token for it (shown once), see the
 /// ones you have, revoke one. [kind] is staff (an MCP assistant for the
@@ -17,7 +18,13 @@ class AgentAccessPanel extends StatefulWidget {
   State<AgentAccessPanel> createState() => _AgentAccessPanelState();
 }
 
-class _AgentAccessPanelState extends State<AgentAccessPanel> {
+class _AgentAccessPanelState extends State<AgentAccessPanel>
+    with AutomaticKeepAliveClientMixin {
+  // Kept while another tab shows: switching back doesn't reload it or lose
+  // its place.
+  @override
+  bool get wantKeepAlive => true;
+
   late Future<List<AgentToken>> _tokens = ApiService().myAgentTokens();
 
   bool get _staff => widget.kind == AgentKind.staff;
@@ -187,6 +194,7 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final text = Theme.of(context).textTheme;
     return FutureBuilder<List<AgentToken>>(
       future: _tokens,
@@ -195,59 +203,62 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
           for (final t in snapshot.data ?? const <AgentToken>[])
             if (t.kind == widget.kind) t,
         ];
-        return ListView(
-          padding: AppTheme.getResponsivePadding(
-            context,
-          ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
-          children: [
-            Text(
-              _staff ? 'AI assistant for staff' : 'Campus assistant',
-              style: text.titleLarge,
-            ),
-            const SizedBox(height: AppTheme.spaceSM),
-            Text(
-              _staff
-                  ? 'Connect an AI assistant (Claude Desktop, ChatGPT and '
-                        'others that speak MCP) to read the queue, items and '
-                        'claims, set bins, retry listing and close unanswered '
-                        'claims. It can never release an item, dispose of '
-                        'one or export data, and every change is recorded '
-                        'as you.'
-                  : 'Let a campus assistant search handed-in items for you. '
-                        'It can only search as you; claiming stays in this '
-                        'app.',
-              style: text.bodyMedium,
-            ),
-            const SizedBox(height: AppTheme.spaceLG),
-            FilledButton.icon(
-              onPressed: _create,
-              icon: const Icon(Icons.add_link),
-              label: const Text('Connect an assistant'),
-            ),
-            const SizedBox(height: AppTheme.spaceLG),
-            if (snapshot.hasError)
-              const Text('Couldn’t load your assistants.')
-            else if (!snapshot.hasData)
-              const Center(child: CircularProgressIndicator())
-            else if (tokens.isEmpty)
-              const Text('No assistants connected.')
-            else
-              for (final t in tokens)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.smart_toy_outlined),
-                    title: Text(t.label),
-                    subtitle: Text(
-                      'Last used ${_date(t.lastUsed)}'
-                      '${t.expiresAt == null ? '' : ' · expires ${_date(t.expiresAt!)}'}',
-                    ),
-                    trailing: TextButton(
-                      onPressed: () => _revoke(t),
-                      child: const Text('Revoke'),
+        return SmoothScroll(
+          builder: (context, scroll) => ListView(
+            controller: scroll,
+            padding: AppTheme.getResponsivePadding(
+              context,
+            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+            children: [
+              Text(
+                _staff ? 'AI assistant for staff' : 'Campus assistant',
+                style: text.titleLarge,
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              Text(
+                _staff
+                    ? 'Connect an AI assistant (Claude Desktop, ChatGPT and '
+                          'others that speak MCP) to read the queue, items and '
+                          'claims, set bins, retry listing and close unanswered '
+                          'claims. It can never release an item, dispose of '
+                          'one or export data, and every change is recorded '
+                          'as you.'
+                    : 'Let a campus assistant search handed-in items for you. '
+                          'It can only search as you; claiming stays in this '
+                          'app.',
+                style: text.bodyMedium,
+              ),
+              const SizedBox(height: AppTheme.spaceLG),
+              FilledButton.icon(
+                onPressed: _create,
+                icon: const Icon(Icons.add_link),
+                label: const Text('Connect an assistant'),
+              ),
+              const SizedBox(height: AppTheme.spaceLG),
+              if (snapshot.hasError)
+                const Text('Couldn’t load your assistants.')
+              else if (!snapshot.hasData)
+                const Center(child: CircularProgressIndicator())
+              else if (tokens.isEmpty)
+                const Text('No assistants connected.')
+              else
+                for (final t in tokens)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.smart_toy_outlined),
+                      title: Text(t.label),
+                      subtitle: Text(
+                        'Last used ${_date(t.lastUsed)}'
+                        '${t.expiresAt == null ? '' : ' · expires ${_date(t.expiresAt!)}'}',
+                      ),
+                      trailing: TextButton(
+                        onPressed: () => _revoke(t),
+                        child: const Text('Revoke'),
+                      ),
                     ),
                   ),
-                ),
-          ],
+            ],
+          ),
         );
       },
     );

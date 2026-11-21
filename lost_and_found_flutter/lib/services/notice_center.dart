@@ -90,14 +90,18 @@ class NoticeCenter extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Asks the server again, and tells pages to reload.
-  Future<void> resync() async {
+  /// Asks the server again, and tells pages to reload. With [always] off
+  /// (the regular polls) pages reload only if the unread count moved, which
+  /// means a notice was missed: reloading every open page every few minutes
+  /// for nothing made lists jump under people's fingers.
+  Future<void> resync({bool always = true}) async {
+    final before = _unread;
     try {
       _setUnread(await _source.unreadCount());
     } catch (_) {
       // Offline: the next poll or reconnect tries again.
     }
-    if (_running) _changes.add(null);
+    if (_running && (always || _unread != before)) _changes.add(null);
   }
 
   Future<List<NoticeView>> latest() => _source.mine();
@@ -105,7 +109,10 @@ class NoticeCenter extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> markRead(List<int> ids) async {
     if (ids.isEmpty) return;
     await _source.markRead(ids);
-    await resync();
+    // Only the count changes: no page needs to reload for it.
+    try {
+      _setUnread(await _source.unreadCount());
+    } catch (_) {}
   }
 
   Future<void> markAllRead() async {
@@ -157,7 +164,7 @@ class NoticeCenter extends ChangeNotifier with WidgetsBindingObserver {
 
   void _schedulePoll(Duration every) {
     _poll?.cancel();
-    _poll = Timer.periodic(every, (_) => resync());
+    _poll = Timer.periodic(every, (_) => resync(always: false));
   }
 
   void _setUnread(int value) {

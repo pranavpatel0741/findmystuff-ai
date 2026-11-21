@@ -99,10 +99,12 @@ class HowTheAiWorks extends StatelessWidget {
                 'result records which model, prompt and skill produced it.',
           ),
           const _StageLabel('When a desk logs a found item'),
-          _AgentGrid(agents: _atIntake),
+          // Each big section on its own layer: the page is several screens
+          // tall, and scrolling then repaints none of it.
+          RepaintBoundary(child: _AgentGrid(agents: _atIntake)),
           const SizedBox(height: AppTheme.spaceLG),
           const _StageLabel('When an owner searches and claims'),
-          _AgentGrid(agents: _atClaim),
+          RepaintBoundary(child: _AgentGrid(agents: _atClaim)),
           const _Gap(),
           const _Heading(
             'Handing in an item',
@@ -115,7 +117,7 @@ class HowTheAiWorks extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: const _Flow(steps: _handIn),
+              child: const RepaintBoundary(child: _Flow(steps: _handIn)),
             ),
           ),
           const _Gap(),
@@ -127,7 +129,7 @@ class HowTheAiWorks extends StatelessWidget {
           const _Legend(),
           const SizedBox(height: AppTheme.spaceMD),
           const TwoPane(
-            start: [_Flow(steps: _claim)],
+            start: [RepaintBoundary(child: _Flow(steps: _claim))],
             end: [
               SizedBox(height: AppTheme.spaceLG),
               _Tiers(),
@@ -142,9 +144,13 @@ class HowTheAiWorks extends StatelessWidget {
                 'sees its sharp photos and each claim\'s evidence; no other '
                 'desk does.',
           ),
-          const TwoPane(start: [_Sealed()], end: [_Leaves()]),
+          const RepaintBoundary(
+            child: TwoPane(start: [_Sealed()], end: [_Leaves()]),
+          ),
           const SizedBox(height: AppTheme.spaceLG),
-          CardGrid(children: [for (final p in _promises) _Promise(p)]),
+          RepaintBoundary(
+            child: CardGrid(children: [for (final p in _promises) _Promise(p)]),
+          ),
           const _Gap(),
           const _Heading(
             'AI assistants from outside',

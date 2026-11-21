@@ -8,6 +8,7 @@ import '../utils/dates.dart';
 import '../widgets/refresh_on_notice.dart';
 import 'admin_claims_page.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// Notices about desk work: they open the staff pages.
 const staffNotices = {
@@ -112,28 +113,31 @@ class _InboxPageState extends State<InboxPage> with RefreshOnNotice {
           }
           return RefreshIndicator(
             onRefresh: () async => reloadForNotice(),
-            child: ListView.separated(
-              padding: AppTheme.pagePadding(context, maxWidth: 720),
-              itemCount: notices.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, i) {
-                final n = notices[i];
-                return ListTile(
-                  leading: Icon(
-                    _icon(n.kind),
-                    color: n.read ? AppTheme.textLight : AppTheme.accentColor,
-                  ),
-                  title: Text(
-                    n.title,
-                    style: n.read
-                        ? null
-                        : const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text('${n.body}\n${shortDate(n.at.toLocal())}'),
-                  isThreeLine: true,
-                  onTap: () => _open(n),
-                );
-              },
+            child: SmoothScroll(
+              builder: (context, scroll) => ListView.separated(
+                controller: scroll,
+                padding: AppTheme.pagePadding(context, maxWidth: 720),
+                itemCount: notices.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, i) {
+                  final n = notices[i];
+                  return ListTile(
+                    leading: Icon(
+                      _icon(n.kind),
+                      color: n.read ? AppTheme.textLight : AppTheme.accentColor,
+                    ),
+                    title: Text(
+                      n.title,
+                      style: n.read
+                          ? null
+                          : const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text('${n.body}\n${shortDate(n.at.toLocal())}'),
+                    isThreeLine: true,
+                    onTap: () => _open(n),
+                  );
+                },
+              ),
             ),
           );
         },

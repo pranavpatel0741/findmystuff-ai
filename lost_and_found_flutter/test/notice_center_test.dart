@@ -176,6 +176,66 @@ void main() {
     await center.stop();
   });
 
+  testWidgets('a page under another reloads once it shows again', (
+    tester,
+  ) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: nav, home: _ItemFive(center)),
+    );
+    await center.start();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('reloads 1'), findsOneWidget);
+
+    nav.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('above')),
+    );
+    await tester.pumpAndSettle();
+    source.live!.add(_notice(1, itemId: 5));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.text('reloads 1', skipOffstage: false),
+      findsOneWidget,
+      reason: 'not behind the page in use',
+    );
+
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('reloads 2'), findsOneWidget);
+    await center.stop();
+  });
+
+  testWidgets('the regular poll reloads pages only when the count moved', (
+    tester,
+  ) async {
+    await tester.pumpWidget(MaterialApp(home: _ItemFive(center)));
+    await center.start();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('reloads 1'), findsOneWidget);
+
+    await tester.pump(const Duration(minutes: 5, milliseconds: 400));
+    expect(find.text('reloads 1'), findsOneWidget, reason: 'nothing missed');
+
+    source.unread = 1;
+    await tester.pump(const Duration(minutes: 5, milliseconds: 400));
+    expect(find.text('reloads 2'), findsOneWidget, reason: 'one was missed');
+    await center.stop();
+  });
+
+  testWidgets('reading a notice reloads no page', (tester) async {
+    source.unread = 1;
+    await tester.pumpWidget(MaterialApp(home: _ItemFive(center)));
+    await center.start();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('reloads 1'), findsOneWidget);
+
+    await center.markRead([1]);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('reloads 1'), findsOneWidget);
+    expect(center.unread, 0);
+    await center.stop();
+  });
+
   testWidgets('opening a notice marks it read', (tester) async {
     source.notices.addAll([_notice(1), _notice(2, read: true)]);
     source.unread = 1;

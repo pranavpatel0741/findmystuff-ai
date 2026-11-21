@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,8 @@ import '../config/theme.dart';
 import '../main.dart';
 import '../services/google_places_service.dart';
 import '../widgets/particle_network_bg.dart';
+import '../widgets/smooth_scroll.dart';
+import '../widgets/surface_card.dart';
 import '../widgets/demo_sign_in_form.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -37,7 +38,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    _scrollController = ScrollController();
+    _scrollController = SmoothScrollController();
     _places = GooglePlacesService(client);
 
     client.auth.authInfoListenable.addListener(_updateSignedInState);
@@ -80,348 +81,326 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
               Center(
                 child: SingleChildScrollView(
+                  controller: _scrollController,
                   padding: const EdgeInsets.all(24),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 480),
-                        padding: const EdgeInsets.all(40),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.75),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.6),
-                            width: 1.5,
+                  child: SurfaceCard(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    padding: const EdgeInsets.all(40),
+                    radius: 20,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Complete Profile',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.darkColor,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 20,
-                              spreadRadius: 5,
-                            ),
-                          ],
                         ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Complete Profile',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.poppins(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.darkColor,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Please provide your details to continue.',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.inter(
-                                fontSize: 15,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 32),
-                            TextField(
-                              controller: _nameCtrl,
-                              decoration: const InputDecoration(
-                                labelText: 'Full Name',
-                                prefixIcon: Icon(Icons.person_outline),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            Autocomplete<GooglePlacePrediction>(
-                              optionsBuilder:
-                                  (TextEditingValue textEditingValue) async {
-                                    return _places.searchPredictions(
-                                      textEditingValue.text,
-                                    );
+                        const SizedBox(height: 8),
+                        Text(
+                          'Please provide your details to continue.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        TextField(
+                          controller: _nameCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Full Name',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Autocomplete<GooglePlacePrediction>(
+                          optionsBuilder:
+                              (TextEditingValue textEditingValue) async {
+                                return _places.searchPredictions(
+                                  textEditingValue.text,
+                                );
+                              },
+                          displayStringForOption:
+                              (GooglePlacePrediction option) =>
+                                  option.description,
+                          onSelected: (GooglePlacePrediction selection) async {
+                            _addressCtrl.text = selection.description;
+                            final details = await _places.getDetailsSafe(
+                              selection.placeId,
+                            );
+                            if (!mounted) return;
+                            if (details == null) return;
+                            setState(() {
+                              if (details.city != null) {
+                                _cityCtrl.text = details.city!;
+                              }
+                              if (details.state != null) {
+                                _stateCtrl.text = details.state!;
+                              }
+                              if (details.country != null) {
+                                _countryCtrl.text = details.country!;
+                              }
+                              _addressDetailsFilled = true;
+                            });
+                          },
+                          fieldViewBuilder:
+                              (
+                                context,
+                                textEditingController,
+                                focusNode,
+                                onFieldSubmitted,
+                              ) {
+                                return TextField(
+                                  controller: textEditingController,
+                                  focusNode: focusNode,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Address',
+                                    prefixIcon: Icon(
+                                      Icons.location_on_outlined,
+                                    ),
+                                    hintText: 'Start typing your address...',
+                                  ),
+                                  onChanged: (value) {
+                                    if (_addressDetailsFilled) {
+                                      setState(() {
+                                        _addressDetailsFilled = false;
+                                      });
+                                    }
                                   },
-                              displayStringForOption:
-                                  (GooglePlacePrediction option) =>
-                                      option.description,
-                              onSelected:
-                                  (GooglePlacePrediction selection) async {
-                                    _addressCtrl.text = selection.description;
-                                    final details = await _places
-                                        .getDetailsSafe(selection.placeId);
-                                    if (!mounted) return;
-                                    if (details == null) return;
-                                    setState(() {
-                                      if (details.city != null) {
-                                        _cityCtrl.text = details.city!;
-                                      }
-                                      if (details.state != null) {
-                                        _stateCtrl.text = details.state!;
-                                      }
-                                      if (details.country != null) {
-                                        _countryCtrl.text = details.country!;
-                                      }
-                                      _addressDetailsFilled = true;
-                                    });
-                                  },
-                              fieldViewBuilder:
-                                  (
-                                    context,
-                                    textEditingController,
-                                    focusNode,
-                                    onFieldSubmitted,
-                                  ) {
-                                    return TextField(
-                                      controller: textEditingController,
-                                      focusNode: focusNode,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Address',
-                                        prefixIcon: Icon(
-                                          Icons.location_on_outlined,
-                                        ),
-                                        hintText:
-                                            'Start typing your address...',
-                                      ),
-                                      onChanged: (value) {
-                                        if (_addressDetailsFilled) {
-                                          setState(() {
-                                            _addressDetailsFilled = false;
-                                          });
-                                        }
-                                      },
-                                    );
-                                  },
-                              optionsViewBuilder:
-                                  (context, onSelected, options) {
-                                    return Align(
-                                      alignment: Alignment.topLeft,
-                                      child: Material(
-                                        elevation: 4.0,
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Container(
-                                          width: 340, // Adjust width as needed
-                                          constraints: const BoxConstraints(
-                                            maxHeight: 250,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                          ),
-                                          child: ListView.builder(
-                                            padding: EdgeInsets.zero,
-                                            shrinkWrap: true,
-                                            itemCount: options.length,
-                                            itemBuilder:
-                                                (
-                                                  BuildContext context,
-                                                  int index,
-                                                ) {
-                                                  final option = options
-                                                      .elementAt(index);
-                                                  return ListTile(
-                                                    leading: const Icon(
-                                                      Icons.location_on,
-                                                      size: 20,
-                                                      color: AppTheme
-                                                          .textSecondary,
-                                                    ),
-                                                    title: Text(
-                                                      option.description,
-                                                      style: GoogleFonts.inter(
-                                                        fontSize: 14,
-                                                      ),
-                                                    ),
-                                                    onTap: () =>
-                                                        onSelected(option),
-                                                  );
-                                                },
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                            ),
-                            const SizedBox(height: 20),
-                            AnimatedCrossFade(
-                              firstChild: Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primaryColor.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppTheme.primaryColor.withOpacity(
-                                      0.2,
+                                );
+                              },
+                          optionsViewBuilder: (context, onSelected, options) {
+                            return Align(
+                              alignment: Alignment.topLeft,
+                              child: Material(
+                                elevation: 4.0,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  width: 340, // Adjust width as needed
+                                  constraints: const BoxConstraints(
+                                    maxHeight: 250,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(
+                                      12,
                                     ),
                                   ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.check_circle,
-                                      color: AppTheme.successColor,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Location Details',
-                                            style: GoogleFonts.poppins(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 12,
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: options.length,
+                                    itemBuilder:
+                                        (
+                                          BuildContext context,
+                                          int index,
+                                        ) {
+                                          final option = options.elementAt(
+                                            index,
+                                          );
+                                          return ListTile(
+                                            leading: const Icon(
+                                              Icons.location_on,
+                                              size: 20,
                                               color: AppTheme.textSecondary,
                                             ),
-                                          ),
-                                          Text(
-                                            '${_cityCtrl.text}, ${_stateCtrl.text}, ${_countryCtrl.text}',
-                                            style: GoogleFonts.inter(
-                                              fontWeight: FontWeight.w500,
-                                              color: AppTheme.darkColor,
+                                            title: Text(
+                                              option.description,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 14,
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.edit_outlined,
-                                        size: 20,
-                                      ),
-                                      color: AppTheme.primaryColor,
-                                      onPressed: () => setState(
-                                        () => _addressDetailsFilled = false,
-                                      ),
-                                      tooltip: 'Edit Details',
-                                    ),
-                                  ],
+                                            onTap: () => onSelected(option),
+                                          );
+                                        },
+                                  ),
                                 ),
                               ),
-                              secondChild: Column(
-                                children: [
-                                  Row(
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 20),
+                        AnimatedCrossFade(
+                          firstChild: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withValues(
+                                alpha: 0.1,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.2,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.check_circle,
+                                  color: AppTheme.successColor,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: TextField(
-                                          controller: _cityCtrl,
-                                          decoration: const InputDecoration(
-                                            labelText: 'City',
-                                          ),
+                                      Text(
+                                        'Location Details',
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                          color: AppTheme.textSecondary,
                                         ),
                                       ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: TextField(
-                                          controller: _stateCtrl,
-                                          decoration: const InputDecoration(
-                                            labelText: 'State',
-                                          ),
+                                      Text(
+                                        '${_cityCtrl.text}, ${_stateCtrl.text}, ${_countryCtrl.text}',
+                                        style: GoogleFonts.inter(
+                                          fontWeight: FontWeight.w500,
+                                          color: AppTheme.darkColor,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 16),
-                                  TextField(
-                                    controller: _countryCtrl,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Country',
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 20,
+                                  ),
+                                  color: AppTheme.primaryColor,
+                                  onPressed: () => setState(
+                                    () => _addressDetailsFilled = false,
+                                  ),
+                                  tooltip: 'Edit Details',
+                                ),
+                              ],
+                            ),
+                          ),
+                          secondChild: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _cityCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'City',
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _stateCtrl,
+                                      decoration: const InputDecoration(
+                                        labelText: 'State',
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
-                              crossFadeState: _addressDetailsFilled
-                                  ? CrossFadeState.showFirst
-                                  : CrossFadeState.showSecond,
-                              duration: 300.ms,
-                            ),
-                            if (_profileError != null) ...[
                               const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.errorColor.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.error_outline,
-                                      color: AppTheme.errorColor,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        _profileError!,
-                                        style: const TextStyle(
-                                          color: AppTheme.errorColor,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                              TextField(
+                                controller: _countryCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Country',
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 32),
-                            ElevatedButton(
-                              onPressed: _savingProfile
-                                  ? null
-                                  : () async {
-                                      setState(() {
-                                        _savingProfile = true;
-                                        _profileError = null;
-                                      });
-                                      try {
-                                        await client.userProfile
-                                            .upsertMyProfile(
-                                              name: _nameCtrl.text.trim(),
-                                              fullAddress: _addressCtrl.text
-                                                  .trim(),
-                                              city: _cityCtrl.text.trim(),
-                                              state: _stateCtrl.text.trim(),
-                                              country: _countryCtrl.text.trim(),
-                                            );
-                                        if (!mounted) return;
-                                        setState(() => _needsProfile = false);
-                                        context.go('/dashboard');
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        setState(
-                                          () => _profileError = e.toString(),
-                                        );
-                                      } finally {
-                                        if (mounted)
-                                          setState(
-                                            () => _savingProfile = false,
-                                          );
-                                      }
-                                    },
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: _savingProfile
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text('Save & Continue'),
-                            ),
-                          ],
+                          ),
+                          crossFadeState: _addressDetailsFilled
+                              ? CrossFadeState.showFirst
+                              : CrossFadeState.showSecond,
+                          duration: 300.ms,
                         ),
-                      ),
+                        if (_profileError != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.errorColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: AppTheme.errorColor,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _profileError!,
+                                    style: const TextStyle(
+                                      color: AppTheme.errorColor,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 32),
+                        ElevatedButton(
+                          onPressed: _savingProfile
+                              ? null
+                              : () async {
+                                  setState(() {
+                                    _savingProfile = true;
+                                    _profileError = null;
+                                  });
+                                  try {
+                                    await client.userProfile.upsertMyProfile(
+                                      name: _nameCtrl.text.trim(),
+                                      fullAddress: _addressCtrl.text.trim(),
+                                      city: _cityCtrl.text.trim(),
+                                      state: _stateCtrl.text.trim(),
+                                      country: _countryCtrl.text.trim(),
+                                    );
+                                    if (!mounted) return;
+                                    setState(() => _needsProfile = false);
+                                    context.go('/dashboard');
+                                  } catch (e) {
+                                    if (!mounted) return;
+                                    setState(
+                                      () => _profileError = e.toString(),
+                                    );
+                                  } finally {
+                                    if (mounted)
+                                      setState(
+                                        () => _savingProfile = false,
+                                      );
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 16,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: _savingProfile
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Save & Continue'),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -494,7 +473,7 @@ class _SignInScreenState extends State<SignInScreen> {
                       borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.primaryColor.withOpacity(0.4),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.4),
                           blurRadius: 40,
                           spreadRadius: -10,
                         ),
@@ -513,134 +492,119 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
 
                   // Frosted Glass Card
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        padding: mobile
-                            ? const EdgeInsets.symmetric(
-                                vertical: AppTheme.spaceXL,
-                              )
-                            : const EdgeInsets.all(40),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(
-                            0.65,
-                          ), // More translucent for frost effect
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.4),
-                            width: 1.5,
+                  SurfaceCard(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    padding: mobile
+                        ? const EdgeInsets.symmetric(
+                            vertical: AppTheme.spaceXL,
+                          )
+                        : const EdgeInsets.all(40),
+                    radius: 20,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: mobile ? AppTheme.spaceLG : 0,
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'Welcome Back',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.darkColor,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Securely sign in to manage your items.',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.inter(
+                                  fontSize: 15,
+                                  color: AppTheme.textSecondary,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Column(
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: mobile ? AppTheme.spaceLG : 0,
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    'Welcome Back',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.darkColor,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Securely sign in to manage your items.',
-                                    textAlign: TextAlign.center,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 15,
-                                      color: AppTheme.textSecondary,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
+                        SizedBox(height: mobile ? AppTheme.spaceMD : 40),
+
+                        // Serverpod Sign In Widget
+                        // Wrapping it to ensure it fits the theme
+                        Theme(
+                          data: Theme.of(context).copyWith(
+                            inputDecorationTheme: InputDecorationTheme(
+                              filled: true,
+                              fillColor: Colors.white.withValues(alpha: 0.8),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
                               ),
                             ),
-                            SizedBox(height: mobile ? AppTheme.spaceMD : 40),
-
-                            // Serverpod Sign In Widget
-                            // Wrapping it to ensure it fits the theme
-                            Theme(
-                              data: Theme.of(context).copyWith(
-                                inputDecorationTheme: InputDecorationTheme(
-                                  filled: true,
-                                  fillColor: Colors.white.withOpacity(0.8),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
+                            elevatedButtonTheme: ElevatedButtonThemeData(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
                                 ),
-                                elevatedButtonTheme: ElevatedButtonThemeData(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.primaryColor,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              child: appConfig.signUp
-                                  ? SignInWidget(
-                                      client: client,
-                                      // Without this a wrong password, an expired
-                                      // code or a lockout fails silently.
-                                      onError: (error) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                          ..hideCurrentSnackBar()
-                                          ..showSnackBar(
-                                            SnackBar(content: Text('$error')),
-                                          );
-                                      },
-                                      onAuthenticated: () async {
-                                        final profile = await client.userProfile
-                                            .getMyProfile();
-                                        if (!mounted) return;
-
-                                        if (profile == null) {
-                                          setState(() => _needsProfile = true);
-                                          return;
-                                        }
-                                      },
-                                    )
-                                  : DemoSignInForm(
-                                      client: client,
-                                      // Without this a wrong password, an expired
-                                      // code or a lockout fails silently.
-                                      onError: (error) {
-                                        if (!mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                          ..hideCurrentSnackBar()
-                                          ..showSnackBar(
-                                            SnackBar(content: Text('$error')),
-                                          );
-                                      },
-                                      onAuthenticated: () async {
-                                        final profile = await client.userProfile
-                                            .getMyProfile();
-                                        if (!mounted) return;
-
-                                        if (profile == null) {
-                                          setState(() => _needsProfile = true);
-                                          return;
-                                        }
-                                      },
-                                    ),
                             ),
-                          ],
+                          ),
+                          child: appConfig.signUp
+                              ? SignInWidget(
+                                  client: client,
+                                  // Without this a wrong password, an expired
+                                  // code or a lockout fails silently.
+                                  onError: (error) {
+                                    if (!mounted) return;
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(content: Text('$error')),
+                                      );
+                                  },
+                                  onAuthenticated: () async {
+                                    final profile = await client.userProfile
+                                        .getMyProfile();
+                                    if (!mounted) return;
+
+                                    if (profile == null) {
+                                      setState(() => _needsProfile = true);
+                                      return;
+                                    }
+                                  },
+                                )
+                              : DemoSignInForm(
+                                  client: client,
+                                  // Without this a wrong password, an expired
+                                  // code or a lockout fails silently.
+                                  onError: (error) {
+                                    if (!mounted) return;
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(content: Text('$error')),
+                                      );
+                                  },
+                                  onAuthenticated: () async {
+                                    final profile = await client.userProfile
+                                        .getMyProfile();
+                                    if (!mounted) return;
+
+                                    if (profile == null) {
+                                      setState(() => _needsProfile = true);
+                                      return;
+                                    }
+                                  },
+                                ),
                         ),
-                      ),
+                      ],
                     ),
                   ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.1, end: 0),
 
@@ -666,11 +630,11 @@ Widget _backHome(BuildContext context) => MouseRegion(
         vertical: 8,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
+        color: Colors.white.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 10,
           ),
         ],
