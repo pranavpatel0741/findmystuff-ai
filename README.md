@@ -123,7 +123,16 @@ enforces every rule. See [findmystuff_agents/README.md](findmystuff_agents/READM
 
 ## Run it locally
 
-You need Docker, Flutter 3.38 (with Dart 3.10) and the Serverpod CLI
+**The whole app in Docker**, from the same images as Azure (database,
+Redis, API, assistants and the web app), with the latest code:
+
+```bash
+deploy/local/up.sh
+```
+
+Then open http://localhost:3080. See [deploy/README.md](deploy/README.md).
+
+**For development**, you need Docker, Flutter 3.38 (with Dart 3.10) and the Serverpod CLI
 (`dart pub global activate serverpod_cli 3.1.1`).
 
 ```bash
@@ -168,7 +177,7 @@ Each run is saved per skill and compared with the last.
 
 [deploy/README.md](deploy/README.md): Azure, set up once by
 `deploy/azure/setup.sh`, then every merge to `main` is released with no
-downtime by the Deploy to Azure workflow (about $20 a month).
+downtime by the Deploy to Azure workflow (about $24 a month).
 
 ## Status
 

@@ -322,7 +322,7 @@ resource agents 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   }
 }
 
-// The web app: the Flutter build behind nginx, asleep when unused. Its
+// The web app: the Flutter build behind nginx, always up while hosted. Its
 // config.json is written at start-up: the API, and no sign-up.
 resource webApp 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   name: webName
@@ -360,7 +360,9 @@ resource webApp 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
           ]
         }
       ]
-      scale: { minReplicas: 0, maxReplicas: 1 }
+      // Always one running while hosted: opened cold it took about 10 s
+      // to wake (about $4 a month more). pause.sh still stops it.
+      scale: { minReplicas: 1, maxReplicas: 1 }
     }
   }
 }

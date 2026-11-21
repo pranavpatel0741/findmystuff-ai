@@ -2,14 +2,44 @@ server {
   listen ${PORT};
   root /usr/share/nginx/html;
 
+  # The standard types, plus the WebAssembly build's module script: with
+  # nosniff, browsers refuse a module served as application/octet-stream.
+  include /etc/nginx/mime.types;
+  types {
+    text/javascript mjs;
+    font/ttf ttf;
+    font/otf otf;
+  }
+
+  # Smaller downloads: the app's JavaScript, WebAssembly and fonts shrink to
+  # about a third.
+  gzip on;
+  gzip_comp_level 6;
+  gzip_min_length 1024;
+  gzip_vary on;
+  gzip_types application/javascript text/javascript application/wasm
+             application/json text/css font/ttf font/otf image/svg+xml
+             application/octet-stream;
+
+  # Cross-origin isolation lets the WebAssembly renderer draw on its own
+  # thread (Chrome, Firefox; Safari draws on one). credentialless rather than
+  # require-corp, so the API's photos and the engine from Google's CDN still
+  # load. Fine while sign-in is email only: Google or Apple sign-in popups
+  # would need same-origin-allow-popups here.
   add_header X-Content-Type-Options nosniff always;
   add_header Referrer-Policy strict-origin-when-cross-origin always;
+  add_header Cross-Origin-Opener-Policy same-origin always;
+  add_header Cross-Origin-Embedder-Policy credentialless always;
 
-  # Files that change with every release are always revalidated, so a
-  # new deploy is picked up on the next load (no stale app).
-  location ~* ^/(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|main\.dart\.js|manifest\.json|assets/assets/config\.json)$ {
+  # Files that change with every release are always revalidated, so a new
+  # deploy is picked up on the next load (no stale app). A location with its
+  # own add_header drops the server's, so they are repeated.
+  location ~* ^/(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|flutter\.js|main\.dart\.(js|mjs|wasm)|version\.json|manifest\.json|assets/(assets/config\.json|AssetManifest[^/]*|FontManifest\.json|fonts/MaterialIcons-Regular\.otf))$ {
     add_header Cache-Control "no-cache" always;
     add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Cross-Origin-Embedder-Policy credentialless always;
     try_files $uri =404;
   }
 

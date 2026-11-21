@@ -33,6 +33,8 @@ doc/api/
 # Azure demo: desks, generated demo passwords (never committed)
 deploy/azure/demo.local.env*
 deploy/azure/demo-accounts.local.md
+# Local Docker stack: its generated secrets
+deploy/local/.env
 
 # Screenshots that must not be published: Objectron photos (local testing
 # only), the unsorted archive, and screenshots showing personal accounts.

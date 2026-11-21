@@ -1,0 +1,98 @@
+# FindMyStuff AI, the whole app on one machine, from the same images as
+# Azure: PostgreSQL (pgvector), Redis, the migrations, the API in production
+# mode, the assistants and the web app behind nginx. Start it with
+# deploy/local/up.sh, which writes the secrets this reads (.env, never
+# committed) and builds the web app first.
+#
+#   App        http://localhost:3080
+#   API        http://localhost:8080
+#   Assistants http://localhost:8095/mcp
+name: findmystuff
+
+x-server: &server
+  image: findmystuff/server:local
+  env_file: [.env]
+  environment: &server-env
+    SERVERPOD_RUN_MODE: production
+    SERVERPOD_LOGGING_MODE: normal
+    SERVERPOD_API_SERVER_PUBLIC_HOST: localhost
+    SERVERPOD_API_SERVER_PUBLIC_PORT: "8080"
+    SERVERPOD_API_SERVER_PUBLIC_SCHEME: http
+    SERVERPOD_DATABASE_HOST: postgres
+    SERVERPOD_DATABASE_PORT: "5432"
+    SERVERPOD_DATABASE_NAME: findmystuff
+    SERVERPOD_DATABASE_USER: findmystuff
+    SERVERPOD_DATABASE_REQUIRE_SSL: "false"
+    SERVERPOD_REDIS_ENABLED: "true"
+    SERVERPOD_REDIS_HOST: redis
+    SERVERPOD_REDIS_PORT: "6379"
+    # Accounts are made ahead of time, as on Azure: no sign-up email.
+    SERVERPOD_PASSWORD_signUpOpen: "false"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: findmystuff
+      POSTGRES_DB: findmystuff
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run deploy/local/up.sh}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U findmystuff -d findmystuff"]
+      interval: 2s
+      retries: 30
+
+  # Live notices between servers, and caches; nothing kept on disk.
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?run deploy/local/up.sh}
+
+  # Runs the migrations, then stops, before the API starts (the migrations
+  # job on Azure).
+  migrate:
+    <<: *server
+    build: ../../lost_and_found_server
+    environment:
+      <<: *server-env
+      SERVERPOD_SERVER_ROLE: maintenance
+      SERVERPOD_APPLY_MIGRATIONS: "true"
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *server
+    environment:
+      <<: *server-env
+      SERVERPOD_SERVER_ROLE: monolith
+    ports: ["8080:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+    restart: unless-stopped
+
+  agents:
+    build:
+      context: ../..
+      dockerfile: findmystuff_agents/Dockerfile
+    environment:
+      FINDMYSTUFF_URL: http://api:8080/
+      FINDMYSTUFF_APP_URL: http://localhost:3080/
+      AGENTS_PUBLIC_URL: http://localhost:8095
+      AGENTS_ALLOWED_ORIGINS: http://localhost:3080
+    ports: ["8095:8095"]
+    depends_on: [api]
+    restart: unless-stopped
+
+  web:
+    build: ../../lost_and_found_flutter
+    environment:
+      API_URL: http://localhost:8080/
+      SIGN_UP: "false"
+    ports: ["3080:8080"]
+    restart: unless-stopped
+
+volumes:
+  db: {}
