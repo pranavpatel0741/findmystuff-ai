@@ -1,0 +1,46 @@
+# Weekly pull requests for outdated packages, GitHub Actions and base
+# images, one per area, so each can be tested and merged on its own. A
+# release is proposed only once it is a week old, so a bad one that is
+# pulled within days never reaches us.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directories:
+      - /lost_and_found_server
+      - /lost_and_found_flutter
+      - /findmystuff_agents
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      dart-packages:
+        patterns: ["*"]
+    ignore:
+      # Serverpod moves by hand: the server, the generated client and the
+      # app take the same version together, with `serverpod generate`.
+      - dependency-name: "serverpod*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories:
+      - /lost_and_found_server
+      - /lost_and_found_flutter
+      - /findmystuff_agents
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      base-images:
+        patterns: ["*"]

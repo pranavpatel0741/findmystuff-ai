@@ -61,6 +61,8 @@ resource env 'Microsoft.App/managedEnvironments@2026-07-01' = {
 }
 
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+  // checkov:skip=CKV_AZURE_139: closing public access needs the Premium tier; there is no admin user and only the deploy identity can push
+  // checkov:skip=CKV_AZURE_166: image quarantine needs the Premium tier; images are built and pushed only by the release workflow
   name: '${prefix}${unique}'
   location: location
   sku: { name: 'Standard' }
@@ -68,6 +70,10 @@ resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
 }
 
 resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
+  // checkov:skip=CKV_AZURE_109: Container Apps on the Consumption plan reach the vault over its public endpoint; access is by role only, for two managed identities
+  // checkov:skip=CKV_AZURE_189: as above: no virtual network on the Consumption plan, and no access policies or keys
+  // checkov:skip=CKV_AZURE_110: purge protection can never be turned off and would block re-creating this demo's vault; soft delete keeps deleted secrets for 7 days
+  // checkov:skip=CKV_AZURE_42: soft delete is on; purge protection is left off, as above
   name: '${prefix}-${take(unique, 8)}'
   location: location
   properties: {
@@ -80,6 +86,9 @@ resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
 }
 
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  // checkov:skip=CKV_AZURE_206: North Central US has no availability zones, and the photos are kept at most 30 days after release; locally redundant fits the student budget
+  // checkov:skip=CKV_AZURE_35: no virtual network on the Consumption plan; shared keys are off, so only identities with a role can read private blobs or write
+  // checkov:skip=CKV_AZURE_43: the name is computed: the prefix and uniqueString, lowercase, at most 24 characters
   name: take('${prefix}${unique}', 24)
   location: location
   sku: { name: 'Standard_LRS' }
@@ -119,6 +128,7 @@ resource blobs 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
 }
 
 resource publicPhotos 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  // checkov:skip=CKV_AZURE_34: public by design: it holds only blurred photos with their metadata stripped; sharp ones are in the private container
   parent: blobs
   name: 'public'
   properties: { publicAccess: 'Blob' }
@@ -184,8 +194,8 @@ var roles = {
   acrPull: '7f951dda-4ed3-4680-a7ca-43fe172d538d'
   acrPush: '8311e382-0749-4cb8-b61a-304f252e45ec'
   blobContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
-  secretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
-  secretsOfficer: 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
+  secretsUser: '4633458b-17de-408a-b874-0445c86b69e6' // gitleaks:allow (Azure's built-in role id)
+  secretsOfficer: 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7' // gitleaks:allow (Azure's built-in role id)
   contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
 }
 

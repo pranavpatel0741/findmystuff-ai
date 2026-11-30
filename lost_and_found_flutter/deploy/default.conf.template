@@ -26,10 +26,18 @@ server {
   # require-corp, so the API's photos and the engine from Google's CDN still
   # load. Fine while sign-in is email only: Google or Apple sign-in popups
   # would need same-origin-allow-popups here.
+  #
+  # No other site may frame the app (clickjacking), and the policy leaves
+  # scripts alone: Flutter's engine compiles WebAssembly and loads from
+  # Google's CDN. The nginx version isn't sent.
+  server_tokens off;
   add_header X-Content-Type-Options nosniff always;
   add_header Referrer-Policy strict-origin-when-cross-origin always;
   add_header Cross-Origin-Opener-Policy same-origin always;
   add_header Cross-Origin-Embedder-Policy credentialless always;
+  add_header Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" always;
+  add_header X-Frame-Options DENY always;
+  add_header Permissions-Policy "geolocation=(), microphone=(), payment=(), usb=()" always;
 
   # Files that change with every release are always revalidated, so a new
   # deploy is picked up on the next load (no stale app). A location with its
@@ -40,6 +48,9 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header Cross-Origin-Opener-Policy same-origin always;
     add_header Cross-Origin-Embedder-Policy credentialless always;
+    add_header Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" always;
+    add_header X-Frame-Options DENY always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), payment=(), usb=()" always;
     try_files $uri =404;
   }
 

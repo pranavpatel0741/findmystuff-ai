@@ -16,7 +16,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Server
         run: docker build -t findmystuff-server lost_and_found_server
@@ -32,7 +34,7 @@ jobs:
       - name: Assistant adapters
         run: docker build -f findmystuff_agents/Dockerfile -t findmystuff-agents .
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.38.5'
 
@@ -42,3 +44,20 @@ jobs:
           flutter pub get
           flutter build web --release --wasm --pwa-strategy=none
           docker build -t findmystuff-web .
+
+      # It starts as nginx's unprivileged user, writes its settings and
+      # serves the app with the security headers.
+      - name: Web app starts
+        run: |
+          docker run -d --name web -p 127.0.0.1:8080:8080 \
+            -e API_URL=https://api.example.edu/ -e SIGN_UP=false findmystuff-web
+          for _ in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/ -o /dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/ -o /dev/null
+          curl -fsS http://127.0.0.1:8080/assets/assets/config.json |
+            grep -q '"apiUrl": "https://api.example.edu/"'
+          curl -fsSI http://127.0.0.1:8080/ | grep -qi '^content-security-policy:'
+          test "$(docker exec web id -u)" = 101
+          docker rm -f web

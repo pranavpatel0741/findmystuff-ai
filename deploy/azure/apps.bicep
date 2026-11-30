@@ -69,7 +69,7 @@ var serverSecrets = {
   redis: 'redis-password'
   serviceSecret: 'service-secret'
   emailSecretHashPepper: 'email-pepper'
-  jwtHmacSha512PrivateKey: 'jwt-private'
+  jwtHmacSha512PrivateKey: 'jwt-private' // checkov:skip=CKV_SECRET_6: a secret's name in Key Vault, not its value
   jwtRefreshTokenHashPepper: 'jwt-pepper'
   serverSideSessionKeyHashPepper: 'session-pepper'
   geminiApiKey: 'gemini-key'
@@ -193,7 +193,7 @@ resource redis 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
           args: [
             'exec redis-server --requirepass "$REDIS_PASSWORD" --save "" --appendonly no --maxmemory 200mb --maxmemory-policy allkeys-lru'
           ]
-          env: [{ name: 'REDIS_PASSWORD', secretRef: 'redis-password' }]
+          env: [{ name: 'REDIS_PASSWORD', secretRef: 'redis-password' }] // checkov:skip=CKV_SECRET_6: a secret's name in Key Vault, not its value
         }
       ]
       scale: { minReplicas: 1, maxReplicas: 1 }

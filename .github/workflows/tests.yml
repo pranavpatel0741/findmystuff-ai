@@ -17,14 +17,16 @@ jobs:
       VERSION: '3.1.1'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.38.5'
 
-      # Throwaway passwords for this run's containers, which the server's
-      # tests read as SERVERPOD_PASSWORD_*.
+      # Throwaway passwords for this run's containers, never printed, which
+      # the server's tests read as SERVERPOD_PASSWORD_*.
       - name: Container passwords
         working-directory: lost_and_found_server
         run: |
@@ -34,8 +36,6 @@ jobs:
            done > .env)
           db="$(sed -n 's/^TEST_DB_PASSWORD=//p' .env)"
           redis="$(sed -n 's/^TEST_REDIS_PASSWORD=//p' .env)"
-          echo "::add-mask::$db"
-          echo "::add-mask::$redis"
           echo "SERVERPOD_PASSWORD_database=$db" >> "$GITHUB_ENV"
           echo "SERVERPOD_PASSWORD_redis=$redis" >> "$GITHUB_ENV"
 
@@ -49,7 +49,7 @@ jobs:
 
       - name: Install Serverpod CLI
         working-directory: lost_and_found_server
-        run: dart pub global activate serverpod_cli $VERSION
+        run: dart pub global activate serverpod_cli "$VERSION"
 
       - name: Run Serverpod generator
         working-directory: lost_and_found_server
