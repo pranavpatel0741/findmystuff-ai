@@ -179,7 +179,6 @@ class LandingFooter extends StatelessWidget {
           Icons.email_outlined,
           'support@lostandfound.com',
         ),
-        _buildContactItem(context, Icons.phone_outlined, '+1 (555) 123-4567'),
         _buildContactItem(
           context,
           Icons.location_on_outlined,

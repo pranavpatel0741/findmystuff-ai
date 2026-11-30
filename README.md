@@ -19,6 +19,15 @@ Desks and their staff are set with the `desks` setting, for example
 `Marino Center front desk = a@uni.edu; Snell Library desk = b@uni.edu`
 (staff also need to be on `adminEmails`).
 
+[Why it can be trusted](#why-it-can-be-trusted) ·
+[How it works](#how-it-works) ·
+[Limits and privacy](#limits-and-privacy) ·
+[Repository](#repository) ·
+[Run it locally](#run-it-locally) ·
+[Tests and evals](#tests-and-evals) ·
+[Deploy](#deploy) ·
+[Status](#status)
+
 ## Why it can be trusted
 
 The design keeps six promises, each enforced in code and checked by tests:
@@ -111,6 +120,40 @@ produced it.
 Both use revocable tokens their owner creates in the app, and the server
 enforces every rule. See [findmystuff_agents/README.md](findmystuff_agents/README.md).
 
+## Limits and privacy
+
+- **The AI can be wrong, so nothing rests on it alone.** In the photo eval,
+  intake-vision again reported a dent on a water bottle that has none. That
+  is the case intake-check is for: it re-reads damage and writing without
+  being told what was recorded, and a detail it can't confirm goes to desk
+  staff before it can become a question. A person signs every release.
+- **A false claim has to get past several checks.** The claimant answers 3
+  questions about details kept only in the sealed record, and needs 2
+  consistent answers. Each account gets one attempt per item, unless the
+  desk allows another. Staff review the evidence and sign the release, and
+  the owner collects with a one-time pickup code at the desk. With open
+  sign-up, one person could make several accounts for more attempts, so
+  the demo makes accounts ahead of time; a campus would sign in with
+  university accounts.
+- **Photos are kept only as long as they're needed.** Sharp photos stay in
+  private storage, and only the desk holding the item sees them. Owners see
+  a shrunk, blurred copy with its metadata stripped. Photos and sealed
+  details are deleted 30 days after a release, while the record of what
+  happened stays. Closed loss reports are purged after 30 days and
+  unclosed ones after 180. Items handed back at the counter without a
+  claim aren't purged yet.
+- **When Gemini is down,** owners are told search isn't available.
+  Answers aren't graded and nothing is recorded, so the claimant sends them
+  again later. Staff inventory search falls back to word matches. A new
+  item's photo analysis is retried, and the item stays unlisted until it
+  succeeds or staff retry it.
+- **The evals are small:** 27 grading cases, 12 owners with 168 reports,
+  and 7 items for photos. That is enough to catch a skill getting worse,
+  not to measure real-world accuracy. Measuring that needs the supervised
+  trial below.
+- **One model provider.** Every AI agent runs on Gemini. Models are
+  settings, but another provider would need its own client.
+
 ## Repository
 
 | Folder | What |
@@ -192,7 +235,12 @@ request. The hosted demo is set up on Azure with ready-made accounts (paused
 between demos), and the whole app also runs in Docker on one machine.
 
 Evals on the real models, saved in `lost_and_found_server/eval/results/`:
-grading passes 27 of 27 cases, including 6 attempts to talk the grader into
-"consistent", and matching shows every owner their own item in 168 of 168
-reports. Still to do: a saved photo-analysis eval run, and a supervised
-trial in which real owners and impostors try to claim items.
+
+| Agent | Result |
+|---|---|
+| grade | 27 of 27 cases, including 6 attempts to talk the grader into "consistent" |
+| match | Every owner's own item shown, in 168 of 168 reports |
+| intake-vision | 7 everyday items with 1–3 photos each (desks take 3–5). It recorded the brand or printed text on 5 of the 7, but only 1–2 distinguishing details per item, short of its target of 3, and it reported a dent that isn't there (see above) |
+
+Still to do: a supervised trial in which real owners and impostors try to
+claim items, and more photos per item for the photo eval.
