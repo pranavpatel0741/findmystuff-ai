@@ -112,6 +112,8 @@ jobs:
             curl -fsS "$AGENTSURL/health" && break
             sleep 5
           done
+          # Fails the release if they never woke.
+          curl -fsS "$AGENTSURL/health"; echo
           # The web app sleeps when unused too.
           for i in $(seq 1 24); do
             curl -fsS "$WEBURL" -o /dev/null && break

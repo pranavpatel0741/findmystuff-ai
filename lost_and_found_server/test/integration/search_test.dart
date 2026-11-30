@@ -11,6 +11,7 @@ import 'package:lost_and_found_server/src/services/loss_search.dart';
 import 'package:lost_and_found_server/src/services/match.dart';
 import 'package:lost_and_found_server/src/services/reembed.dart';
 import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/core.dart' show AuthUsers;
 import 'package:lost_and_found_server/src/services/agent_access.dart';
 import 'package:test/test.dart';
 
@@ -530,4 +531,53 @@ void main() {
       expect((await admin().itemSealed(backpack))!.imageEmbedding, isNotNull);
     });
   });
+
+  // Requests at the same moment, as on a real server: the default rollback
+  // runs every test in one shared transaction, which allows no such thing.
+  withServerpod(
+    'Search, reports sent at once',
+    rollbackDatabase: RollbackDatabase.disabled,
+    (sessionBuilder, endpoints) {
+      const users = AuthUsers();
+
+      test('still stop at the daily cap', () async {
+        final session = sessionBuilder.build();
+        final seeker = (await users.create(session)).id;
+        addTearDown(() async {
+          final reports = await LossReport.db.find(
+            session,
+            where: (t) => t.userId.equals(seeker),
+          );
+          await ResultSet.db.deleteWhere(
+            session,
+            where: (t) => t.reportId.inSet({for (final r in reports) r.id!}),
+          );
+          await LossReport.db.delete(session, reports);
+          await users.delete(session, authUserId: seeker);
+        });
+
+        final asSeeker = sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            seeker.uuid,
+            {AgentAccess.person},
+          ),
+        );
+        final search = LossSearch(HashingEmbedder());
+        final filed = await Future.wait([
+          for (var i = 0; i < LossSearch.maxReportsPerDay + 3; i++)
+            search
+                .file(asSeeker.build(), text: 'navy bag $i', fields: [])
+                .then(
+                  (_) => true,
+                  onError: (Object e) =>
+                      e is LossReportRejected ? false : throw e,
+                ),
+        ]);
+        expect(
+          filed.where((ok) => ok),
+          hasLength(LossSearch.maxReportsPerDay),
+        );
+      });
+    },
+  );
 }

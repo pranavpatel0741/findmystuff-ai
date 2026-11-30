@@ -117,11 +117,17 @@ class Console {
     final items = await _admin.foundItems(
       atDesk: await _deskFilter(allDesks),
     );
-    final sealed = await _admin.sealedFor({for (final i in items) i.id!});
+    // With [allDesks], other desks' items show only where they are and
+    // their public view, as in [item].
+    final seen = {
+      for (final i in items)
+        if (await _admin.seesItem(i)) i.id!,
+    };
+    final sealed = await _admin.sealedFor(seen);
     final desks = await _desks(items);
     final views = [
       for (final i in items)
-        await _view(i, sealed[i.id], now, desks, sees: true),
+        await _view(i, sealed[i.id], now, desks, sees: seen.contains(i.id)),
     ];
     return switch (filter) {
       'received' => [

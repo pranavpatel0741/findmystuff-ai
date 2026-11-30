@@ -70,7 +70,7 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
               imageQuality: 85,
             );
 
-      if (image != null) {
+      if (image != null && mounted) {
         setState(() {
           _photos.add(image);
         });

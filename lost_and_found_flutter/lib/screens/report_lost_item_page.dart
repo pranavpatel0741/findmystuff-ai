@@ -150,7 +150,9 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
                         ),
                         lastDate: DateTime.now(),
                       );
-                      if (date != null) setState(() => _lostAt = date);
+                      if (date != null && mounted) {
+                        setState(() => _lostAt = date);
+                      }
                     },
                   ),
                   const SizedBox(height: AppTheme.spaceMD),

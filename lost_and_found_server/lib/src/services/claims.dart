@@ -304,6 +304,11 @@ class Claims {
         if (desk == null || r.item.deskId == desk) r,
     ];
     if (records.isEmpty) return [];
+    // Who claimed an item stays with the desk that sees it.
+    final seen = {
+      for (final r in records)
+        if (await _admin.seesItem(r.item)) r.claim.id!,
+    };
     final claimants = {
       for (final a in await EmailAccount.db.find(
         _session,
@@ -324,7 +329,9 @@ class Claims {
           category: r.item.category,
           status: r.claim.status,
           openedAt: r.claim.openedAt,
-          claimant: claimants[r.claim.claimantId],
+          claimant: seen.contains(r.claim.id)
+              ? claimants[r.claim.claimantId]
+              : null,
           heldAt: desks[r.item.deskId],
           collectBy: r.claim.collectBy,
           collectedAt: r.claim.collectedAt,

@@ -6,6 +6,15 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../main.dart';
 
+/// [image] at most [longest] pixels on its longest side, keeping its shape;
+/// a smaller one as it is.
+img.Image fitWithin(img.Image image, int longest) {
+  if (image.width <= longest && image.height <= longest) return image;
+  return image.width >= image.height
+      ? img.copyResize(image, width: longest)
+      : img.copyResize(image, height: longest);
+}
+
 class ApiService {
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
@@ -28,23 +37,17 @@ class ApiService {
       }
 
       // Decode image
-      img.Image? image = img.decodeImage(bytes);
+      final image = img.decodeImage(bytes);
       if (image == null) {
         debugPrint('Photo ${i + 1} couldn’t be read.');
         continue;
       }
 
-      // Resize if too large (max 1024px on longest side)
-      if (image.width > 1024 || image.height > 1024) {
-        image = img.copyResize(
-          image,
-          width: image.width > image.height ? 1024 : null,
-          height: image.height > image.width ? 1024 : null,
-        );
-      }
-
-      // Compress to JPEG with 85% quality
-      final compressedBytes = img.encodeJpg(image, quality: 85);
+      // At most 1024 pixels on the longest side, as a JPEG at quality 85.
+      final compressedBytes = img.encodeJpg(
+        fitWithin(image, 1024),
+        quality: 85,
+      );
       final base64Image = base64Encode(compressedBytes);
       photoBase64List.add(base64Image);
     }
@@ -137,11 +140,7 @@ class ApiService {
     if (image == null) {
       throw ClaimRejected(reason: 'That photo couldn’t be read.');
     }
-    final smaller = img.copyResize(
-      image,
-      width: image.width >= image.height ? 2048 : null,
-      height: image.height > image.width ? 2048 : null,
-    )..exif = image.exif;
+    final smaller = fitWithin(image, 2048)..exif = image.exif;
     return base64Encode(img.encodeJpg(smaller, quality: 85));
   }
 

@@ -11,6 +11,7 @@ import '../services/google_places_service.dart';
 import '../widgets/particle_network_bg.dart';
 import '../widgets/smooth_scroll.dart';
 import '../widgets/surface_card.dart';
+import '../utils/sign_in_messages.dart';
 import '../widgets/demo_sign_in_form.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -63,6 +64,17 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() {
       _isSignedIn = client.auth.isAuthenticated;
     });
+  }
+
+  /// After sign-in, asks for the details a new account has not given yet.
+  /// If they can't be read now, sign-in carries on without asking.
+  Future<void> _askForProfileIfMissing() async {
+    try {
+      final profile = await client.userProfile.getMyProfile();
+      if (mounted && profile == null) setState(() => _needsProfile = true);
+    } catch (e) {
+      debugPrint('Reading the profile failed: $e');
+    }
   }
 
   @override
@@ -358,6 +370,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                     _savingProfile = true;
                                     _profileError = null;
                                   });
+                                  final router = GoRouter.of(context);
                                   try {
                                     await client.userProfile.upsertMyProfile(
                                       name: _nameCtrl.text.trim(),
@@ -368,17 +381,19 @@ class _SignInScreenState extends State<SignInScreen> {
                                     );
                                     if (!mounted) return;
                                     setState(() => _needsProfile = false);
-                                    context.go('/dashboard');
+                                    router.go('/dashboard');
                                   } catch (e) {
+                                    debugPrint('Saving the profile failed: $e');
                                     if (!mounted) return;
                                     setState(
-                                      () => _profileError = e.toString(),
+                                      () => _profileError =
+                                          'Couldn’t save your details. '
+                                          'Try again.',
                                     );
                                   } finally {
-                                    if (mounted)
-                                      setState(
-                                        () => _savingProfile = false,
-                                      );
+                                    if (mounted) {
+                                      setState(() => _savingProfile = false);
+                                    }
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
@@ -563,22 +578,16 @@ class _SignInScreenState extends State<SignInScreen> {
                                   // code or a lockout fails silently.
                                   onError: (error) {
                                     if (!mounted) return;
+                                    debugPrint('Sign-in failed: $error');
                                     ScaffoldMessenger.of(context)
                                       ..hideCurrentSnackBar()
                                       ..showSnackBar(
-                                        SnackBar(content: Text('$error')),
+                                        SnackBar(
+                                          content: Text(signInMessage(error)),
+                                        ),
                                       );
                                   },
-                                  onAuthenticated: () async {
-                                    final profile = await client.userProfile
-                                        .getMyProfile();
-                                    if (!mounted) return;
-
-                                    if (profile == null) {
-                                      setState(() => _needsProfile = true);
-                                      return;
-                                    }
-                                  },
+                                  onAuthenticated: _askForProfileIfMissing,
                                 )
                               : DemoSignInForm(
                                   client: client,
@@ -586,22 +595,16 @@ class _SignInScreenState extends State<SignInScreen> {
                                   // code or a lockout fails silently.
                                   onError: (error) {
                                     if (!mounted) return;
+                                    debugPrint('Sign-in failed: $error');
                                     ScaffoldMessenger.of(context)
                                       ..hideCurrentSnackBar()
                                       ..showSnackBar(
-                                        SnackBar(content: Text('$error')),
+                                        SnackBar(
+                                          content: Text(signInMessage(error)),
+                                        ),
                                       );
                                   },
-                                  onAuthenticated: () async {
-                                    final profile = await client.userProfile
-                                        .getMyProfile();
-                                    if (!mounted) return;
-
-                                    if (profile == null) {
-                                      setState(() => _needsProfile = true);
-                                      return;
-                                    }
-                                  },
+                                  onAuthenticated: _askForProfileIfMissing,
                                 ),
                         ),
                       ],

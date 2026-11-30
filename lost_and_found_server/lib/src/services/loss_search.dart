@@ -80,26 +80,35 @@ class LossSearch {
       throw LossReportRejected(reason: 'Keep the description shorter.');
     }
     final claimant = ScopedSession(session, scope: SessionScope.claimant);
-    final today = await claimant.ownLossReportsFiledSince(
-      DateTime.now().toUtc().subtract(const Duration(days: 1)),
-    );
-    if (today >= maxReportsPerDay) {
-      throw LossReportRejected(
-        reason:
-            'You’ve filed the most reports allowed for today. Search again '
-            'from My reports, or ask at a lost-and-found desk.',
-      );
-    }
+    // One report at a time per person, so reports sent at once can't all
+    // be counted before any of them is saved.
+    late final LossReport report;
+    await whileLocked(
+      session,
+      'loss-report ${session.authenticated?.userIdentifier}',
+      () async {
+        final today = await claimant.ownLossReportsFiledSince(
+          DateTime.now().toUtc().subtract(const Duration(days: 1)),
+        );
+        if (today >= maxReportsPerDay) {
+          throw LossReportRejected(
+            reason:
+                'You’ve filed the most reports allowed for today. Search '
+                'again from My reports, or ask at a lost-and-found desk.',
+          );
+        }
 
-    final query = await _query(words, details, photo);
-    final report = await claimant.insertOwnLossReport(
-      text: words,
-      fields: details,
-      lostAt: lostAt,
-      photo: photo,
-      textVector: query.text,
-      imageVector: query.image,
-      embeddingModel: _embedder.model,
+        final query = await _query(words, details, photo);
+        report = await claimant.insertOwnLossReport(
+          text: words,
+          fields: details,
+          lostAt: lostAt,
+          photo: photo,
+          textVector: query.text,
+          imageVector: query.image,
+          embeddingModel: _embedder.model,
+        );
+      },
     );
     return run(session, report);
   }

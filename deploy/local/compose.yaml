@@ -7,6 +7,8 @@
 #   App        http://localhost:3080
 #   API        http://localhost:8080
 #   Assistants http://localhost:8095/mcp
+#
+# Each listens on this machine only, not on the network it is on.
 name: findmystuff
 
 x-server: &server
@@ -67,7 +69,7 @@ services:
     environment:
       <<: *server-env
       SERVERPOD_SERVER_ROLE: monolith
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_started }
@@ -82,7 +84,7 @@ services:
       FINDMYSTUFF_APP_URL: http://localhost:3080/
       AGENTS_PUBLIC_URL: http://localhost:8095
       AGENTS_ALLOWED_ORIGINS: http://localhost:3080
-    ports: ["8095:8095"]
+    ports: ["127.0.0.1:8095:8095"]
     depends_on: [api]
     restart: unless-stopped
 
@@ -91,7 +93,7 @@ services:
     environment:
       API_URL: http://localhost:8080/
       SIGN_UP: "false"
-    ports: ["3080:8080"]
+    ports: ["127.0.0.1:3080:8080"]
     restart: unless-stopped
 
 volumes:

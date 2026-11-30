@@ -8,6 +8,10 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only: these jobs check the code and change nothing.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -27,6 +27,15 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
 
   late Future<List<AgentToken>> _tokens = ApiService().myAgentTokens();
 
+  /// The name field of the connect dialog.
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
   bool get _staff => widget.kind == AgentKind.staff;
 
   void _reload() => setState(() {
@@ -42,9 +51,7 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
       );
 
   Future<void> _create() async {
-    final name = TextEditingController(
-      text: _staff ? 'Claude Desktop' : 'Campus assistant',
-    );
+    _name.text = _staff ? 'Claude Desktop' : 'Campus assistant';
     var days = 7;
     final ok = await showDialog<bool>(
       context: context,
@@ -55,7 +62,7 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: name,
+                controller: _name,
                 maxLength: 40,
                 decoration: const InputDecoration(labelText: 'Name'),
               ),
@@ -88,7 +95,7 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
     try {
       final created = await ApiService().createAgentToken(
         widget.kind,
-        name.text,
+        _name.text,
         days,
       );
       if (!mounted) return;

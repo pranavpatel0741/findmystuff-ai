@@ -201,9 +201,18 @@ class _MyReportsPageState extends State<MyReportsPage>
                     ],
                   ),
                 );
-                if (close == true) {
+                if (close != true) return;
+                try {
                   await ApiService().closeLossReport(report.id!);
                   if (mounted) setState(_load);
+                } catch (_) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Couldn’t close it. Try again.'),
+                      ),
+                    );
+                  }
                 }
               },
         trailing: TextButton(

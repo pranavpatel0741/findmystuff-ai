@@ -248,16 +248,11 @@ class LandingFooter extends StatelessWidget {
                 color: Colors.white60,
               ),
             ),
-            InkWell(
-              onTap: () {
-                // Open Serverpod website
-              },
-              child: Text(
-                'Serverpod',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.accentColor,
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              'Serverpod',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.accentColor,
+                fontWeight: FontWeight.w600,
               ),
             ),
             Text(
@@ -266,16 +261,11 @@ class LandingFooter extends StatelessWidget {
                 color: Colors.white60,
               ),
             ),
-            InkWell(
-              onTap: () {
-                // Open Flutter website
-              },
-              child: Text(
-                'Flutter',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.accentColor,
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              'Flutter',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.accentColor,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

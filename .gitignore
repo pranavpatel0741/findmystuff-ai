@@ -36,6 +36,9 @@ deploy/azure/demo-accounts.local.md
 # Local Docker stack: its generated secrets
 deploy/local/.env
 
+# Claude Code's local notes and launch settings (hold demo settings)
+.claude/
+
 # Screenshots that must not be published: Objectron photos (local testing
 # only), the unsorted archive, and screenshots showing personal accounts.
 docs/screenshots/raw-*/

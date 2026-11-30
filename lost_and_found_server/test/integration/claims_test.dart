@@ -898,7 +898,21 @@ void main() {
             location: 'Snell Library',
           );
           await publish(atSnell);
-          final view = await claims(_owner).open(await reportFor(_owner), item);
+          // A claimant with an email, which staff see only at the desk
+          // holding the item.
+          final session = sessionBuilder.build();
+          final owner = (await const AuthUsers().create(session)).id;
+          await EmailAccount.db.insertRow(
+            session,
+            EmailAccount(
+              authUserId: owner,
+              email: 'navy.backpack@uni.edu',
+              passwordHash: 'unused',
+            ),
+          );
+          final view = await claims(
+            owner.uuid,
+          ).open(await reportFor(owner.uuid), item);
 
           Future<Set<int>> items(String user, {bool all = false}) async => {
             for (final i in await console(user).items('all', allDesks: all))
@@ -907,6 +921,24 @@ void main() {
           expect(await items(_admin), {item});
           expect(await items(_snellStaff), {atSnell});
           expect(await items(_admin, all: true), {item, atSnell});
+
+          // Every desk's items, but another desk's only as any desk sees
+          // them: nothing sealed, so nothing to answer its questions with.
+          final everyDesk = {
+            for (final i in await console(
+              _snellStaff,
+            ).items('all', allDesks: true))
+              i.id: i,
+          };
+          expect(everyDesk[atSnell]?.seesDetails, isTrue);
+          final elsewhere = everyDesk[item]!;
+          expect(elsewhere.seesDetails, isFalse);
+          expect(elsewhere.features, isEmpty);
+          expect(elsewhere.privateDetails, isEmpty);
+          expect(elsewhere.contentsInside, isEmpty);
+          expect(elsewhere.finderNote, isNull);
+          expect(elsewhere.finderEmail, isNull);
+          expect(elsewhere.checks, isEmpty);
 
           Future<Set<int>> queue(String user, {bool all = false}) async => {
             for (final c in await staffClaims(user).queue(allDesks: all))
@@ -918,6 +950,14 @@ void main() {
           expect(entry.itemId, item);
           expect(await queue(_snellStaff), isEmpty);
           expect(await queue(_snellStaff, all: true), {view.claimId});
+          expect(entry.claimant, 'navy.backpack@uni.edu');
+          expect(
+            (await staffClaims(
+              _snellStaff,
+            ).queue(allDesks: true)).single.claimant,
+            isNull,
+            reason: 'who claimed it stays with the desk holding it',
+          );
 
           final desks = await console(_snellStaff).desks();
           expect(desks.mine?.name, snell);

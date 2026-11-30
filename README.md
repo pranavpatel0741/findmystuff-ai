@@ -137,11 +137,16 @@ Then open http://localhost:3080. See [deploy/README.md](deploy/README.md).
 
 ```bash
 cd lost_and_found_server
+# Passwords for the local containers, made once (.env is gitignored)
+for name in DEV_DB DEV_REDIS TEST_DB TEST_REDIS; do
+  echo "${name}_PASSWORD=$(openssl rand -hex 16)"
+done > .env
 docker compose up -d          # Postgres for development (8090) and tests (9090)
 ```
 
-Add your settings to `lost_and_found_server/config/passwords.yaml` under
-`development:` (the file is gitignored): `geminiApiKey`, `adminEmails`
+Put the same passwords in `lost_and_found_server/config/passwords.yaml`
+(also gitignored), as `database` and `redis` under `development:` and
+`test:`. Add your settings there under `development:`: `geminiApiKey`, `adminEmails`
 (staff emails, comma separated) and `serverSideSessionKeyHashPepper` (any
 10+ random characters, for assistant tokens). Then:
 
@@ -182,6 +187,12 @@ downtime by the Deploy to Azure workflow (about $24 a month).
 ## Status
 
 Built and tested end to end: the server, app and adapter test suites all
-pass, and the demo runs on Azure with ready-made accounts. Still to do with
-live Gemini credits: the photo-analysis, grading and matching evals, and a
-supervised trial in which real owners and impostors try to claim items.
+pass, and CI runs every one of them, with the analyzers, on each pull
+request. The hosted demo is set up on Azure with ready-made accounts (paused
+between demos), and the whole app also runs in Docker on one machine.
+
+Evals on the real models, saved in `lost_and_found_server/eval/results/`:
+grading passes 27 of 27 cases, including 6 attempts to talk the grader into
+"consistent", and matching shows every owner their own item in 168 of 168
+reports. Still to do: a saved photo-analysis eval run, and a supervised
+trial in which real owners and impostors try to claim items.

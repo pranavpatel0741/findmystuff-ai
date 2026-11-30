@@ -43,6 +43,9 @@ class AgentsHttpServer {
   /// The largest A2A request body read; anything bigger is refused.
   static const maxA2aBody = 64 * 1024;
 
+  /// The largest MCP request body read; anything bigger is refused.
+  static const maxMcpBody = 256 * 1024;
+
   HttpServer? _server;
 
   /// Sessions of staff assistants on MCP before 2026-07-28, which open with
@@ -52,6 +55,13 @@ class AgentsHttpServer {
 
   /// A session unused for this long is closed; the assistant opens another.
   static const mcpSessionIdle = Duration(minutes: 30);
+
+  /// Sessions kept in all, and per token. The token is checked only when a
+  /// tool runs, so without these anyone could open sessions until the
+  /// server runs out of memory. Past either, the least recently used is
+  /// closed, and its assistant opens another.
+  static const maxMcpSessions = 256;
+  static const maxMcpSessionsPerToken = 4;
 
   /// Binds to [host]:[port]; localhost only by default.
   Future<HttpServer> start({String host = '127.0.0.1', int port = 8095}) async {
@@ -85,6 +95,7 @@ class AgentsHttpServer {
           await request.response.close();
       }
     } catch (e) {
+      stderr.writeln('${request.method} ${request.uri.path} failed: $e');
       try {
         request.response.statusCode = HttpStatus.internalServerError;
         await request.response.close();
@@ -126,6 +137,19 @@ class AgentsHttpServer {
     if (token == null) return;
     await _closeIdle();
 
+    // A message is read here, within the cap, and handed to MCP parsed.
+    Object? message;
+    if (request.method == 'POST') {
+      final bytes = await _body(request, maxMcpBody);
+      if (bytes == null) return;
+      try {
+        message = jsonDecode(utf8.decode(bytes));
+      } on FormatException {
+        request.response.statusCode = HttpStatus.badRequest;
+        return _json(request, _parseError);
+      }
+    }
+
     // A later request in an older client's session.
     final id = request.headers.value('mcp-session-id');
     if (id != null) {
@@ -137,7 +161,7 @@ class AgentsHttpServer {
         return;
       }
       session.used = DateTime.now();
-      await session.transport.handleRequest(request);
+      await session.transport.handleRequest(request, message);
       await request.response.done;
       if (request.method == 'DELETE') {
         _sessions.remove(id);
@@ -156,7 +180,7 @@ class AgentsHttpServer {
         sessionIdGenerator: _newSessionId,
         onsessioninitialized: (sessionId) {
           opened = sessionId;
-          _sessions[sessionId] = _McpSession(token, mcp, transport);
+          _keep(sessionId, _McpSession(token, mcp, transport));
         },
         enableJsonResponse: true,
         // Origin is checked above; the Host header varies behind a proxy.
@@ -165,12 +189,58 @@ class AgentsHttpServer {
     );
     await mcp.connect(transport);
     try {
-      await transport.handleRequest(request);
+      await transport.handleRequest(request, message);
       await request.response.done;
     } finally {
       if (opened == null) await mcp.close();
     }
   }
+
+  /// Keeps [session] as [id], closing the least recently used sessions
+  /// past [maxMcpSessionsPerToken] and [maxMcpSessions].
+  void _keep(String id, _McpSession session) {
+    _sessions[id] = session;
+    bool sameToken(_McpSession s) => s.token == session.token;
+    while (_sessions.values.where(sameToken).length > maxMcpSessionsPerToken) {
+      _closeLeastUsed(sameToken);
+    }
+    while (_sessions.length > maxMcpSessions) {
+      _closeLeastUsed((_) => true);
+    }
+  }
+
+  void _closeLeastUsed(bool Function(_McpSession session) among) {
+    // On a tie, the one opened first.
+    final least = _sessions.entries
+        .where((e) => among(e.value))
+        .reduce((a, b) => b.value.used.isBefore(a.value.used) ? b : a);
+    _sessions.remove(least.key);
+    unawaited(least.value.mcp.close());
+  }
+
+  /// The request body, or null once a refusal has been sent because it is
+  /// bigger than [max].
+  Future<List<int>?> _body(HttpRequest request, int max) async {
+    if (request.contentLength > max) return _tooLarge(request);
+    final bytes = <int>[];
+    await for (final chunk in request) {
+      bytes.addAll(chunk);
+      if (bytes.length > max) return _tooLarge(request);
+    }
+    return bytes;
+  }
+
+  Future<List<int>?> _tooLarge(HttpRequest request) async {
+    request.response.statusCode = HttpStatus.requestEntityTooLarge;
+    await request.response.close();
+    return null;
+  }
+
+  static const _parseError = {
+    'jsonrpc': '2.0',
+    'id': null,
+    'error': {'code': -32700, 'message': 'Parse error'},
+  };
 
   static final _random = Random.secure();
 
@@ -215,24 +285,13 @@ class AgentsHttpServer {
     final token = await _admit(request, 'campus assistant');
     if (token == null) return;
 
-    final bytes = <int>[];
-    await for (final chunk in request) {
-      bytes.addAll(chunk);
-      if (bytes.length > maxA2aBody) {
-        request.response.statusCode = HttpStatus.requestEntityTooLarge;
-        await request.response.close();
-        return;
-      }
-    }
+    final bytes = await _body(request, maxA2aBody);
+    if (bytes == null) return;
     Object? body;
     try {
       body = jsonDecode(utf8.decode(bytes));
     } on FormatException {
-      return _json(request, {
-        'jsonrpc': '2.0',
-        'id': null,
-        'error': {'code': -32700, 'message': 'Parse error'},
-      });
+      return _json(request, _parseError);
     }
     try {
       final answer = await a2a!.handle(

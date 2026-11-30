@@ -113,15 +113,18 @@ class _ProfilePageState extends State<ProfilePage> {
       });
       _reloadProfile();
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _saveError = e.toString();
-      });
+      debugPrint('Saving the profile failed: $e');
+      if (mounted) {
+        setState(() {
+          _saveError = 'Couldn’t save your profile. Try again.';
+        });
+      }
     } finally {
-      if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
   }
 
@@ -191,7 +194,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const SizedBox(height: AppTheme.spaceSM),
                     Text(
-                      '${snapshot.error}',
+                      'Check your connection and try again.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppTheme.textSecondary,
