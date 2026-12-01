@@ -23,6 +23,8 @@ PREFIX=findmystuff
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 umask 077
+# shellcheck source=lib.sh
+source "$HERE/lib.sh"
 
 command -v az >/dev/null || { echo "Install the Azure CLI first: brew install azure-cli" >&2; exit 1; }
 az account show >/dev/null 2>&1 || { echo "Sign in first: az login" >&2; exit 1; }
@@ -47,7 +49,7 @@ if [[ "$offer" != AzureForStudents* && "${ALLOW_ANY_SUBSCRIPTION:-}" != 1 ]]; th
 fi
 allowed="$(az policy assignment list --query "[?contains(displayName, 'region')].parameters.listOfAllowedLocations.value" -o tsv 2>/dev/null || true)"
 if [[ -n "$allowed" ]]; then
-  echo "    This subscription allows these regions: $(echo $allowed | tr '\n' ' ')"
+  echo "    This subscription allows these regions: $(echo "$allowed" | tr '\n' ' ')"
   echo "$allowed" | grep -qw "$LOCATION" || {
     echo "    $LOCATION is not one of them: set AZ_LOCATION to one that is." >&2
     exit 1
@@ -57,7 +59,7 @@ fi
 echo "==> Resource providers"
 for p in Microsoft.App Microsoft.OperationalInsights Microsoft.ContainerRegistry \
   Microsoft.KeyVault Microsoft.DBforPostgreSQL Microsoft.Storage \
-  Microsoft.ManagedIdentity; do
+  Microsoft.ManagedIdentity Microsoft.Network; do
   az provider register --namespace "$p" -o none
 done
 
@@ -99,7 +101,7 @@ registry="$(out registry)"
 
 echo "==> Secrets in Key Vault $vault"
 # Role assignments take a minute to reach Key Vault.
-for i in $(seq 1 30); do
+for _ in $(seq 1 30); do
   az keyvault secret list --vault-name "$vault" -o none 2>/dev/null && break
   sleep 10
 done
@@ -113,6 +115,8 @@ keep_or_new() { # name length
   fi
 }
 put db-password "$db_file"
+# The apps' own database login (db-jobs.bicep makes it).
+keep_or_new db-app-password 32
 keep_or_new redis-password 32
 keep_or_new service-secret 32
 keep_or_new email-pepper 32
@@ -138,9 +142,18 @@ put admin-emails "$local_env.admins"
 put demo-accounts "$local_env.accounts"
 echo "    Demo accounts and passwords: deploy/azure/demo-accounts.local.md"
 
-echo "==> Redis image into $registry"
-az acr import -n "$registry" --source docker.io/library/redis:7-alpine \
+echo "==> Redis and the Postgres client into $registry"
+# Pinned by digest; the tags are what the templates use.
+az acr import -n "$registry" \
+  --source docker.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe \
   --image redis:7-alpine --force -o none
+az acr import -n "$registry" \
+  --source docker.io/library/postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d \
+  --image postgres:16-alpine --force -o none
+
+echo "==> The apps' own database login"
+az deployment group create -g "$RG" -n db-jobs -f "$HERE/db-jobs.bicep" -o none
+run_job "$RG" "$PREFIX-db-setup"
 
 echo "==> GitHub settings for the Deploy to Azure workflow"
 if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then

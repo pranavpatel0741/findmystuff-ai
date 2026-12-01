@@ -13,8 +13,10 @@ for app in findmystuff-web findmystuff-agents findmystuff-api findmystuff-worker
     echo "stopped $app"
   fi
 done
-db="$(az postgres flexible-server list -g "$RG" --query '[0].name' -o tsv)"
-if [[ "$(az postgres flexible-server show -g "$RG" -n "$db" --query state -o tsv)" != Stopped ]]; then
-  az postgres flexible-server stop -g "$RG" -n "$db" -o none
-fi
-echo "stopped $db"
+# Every server: while the demo moves to the private network there are two.
+for db in $(az postgres flexible-server list -g "$RG" --query '[].name' -o tsv); do
+  if [[ "$(az postgres flexible-server show -g "$RG" -n "$db" --query state -o tsv)" != Stopped ]]; then
+    az postgres flexible-server stop -g "$RG" -n "$db" -o none
+  fi
+  echo "stopped $db"
+done

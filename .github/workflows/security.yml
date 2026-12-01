@@ -1,10 +1,10 @@
 name: Security
 
-# What auditing tools look for: secrets anywhere in the history (gitleaks),
-# risky code and configuration (Semgrep) and risky workflow settings
-# (zizmor). Each tool runs from its own image, pinned by digest. Findings
-# that are not real are listed with their reasons in .gitleaksignore and as
-# checkov:skip comments.
+# Security checks on every pull request: secrets anywhere in the history
+# (gitleaks), risky code and configuration (Semgrep) and risky workflow
+# settings (zizmor). Each tool runs from its own image, pinned by digest.
+# Findings that are not real are listed with their reasons in
+# .gitleaksignore and as checkov:skip comments.
 on:
   push:
     branches: [main]

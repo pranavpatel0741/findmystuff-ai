@@ -40,6 +40,8 @@ echo "==> Secrets in deploy/local/.env"
 (umask 077 && touch "$ENV")
 chmod 600 "$ENV"
 keep_or_new DB_PASSWORD 28
+# The API's own login, which can't change tables (deploy/db/app-login.sh).
+keep_or_new DB_APP_PASSWORD 28
 keep_or_new REDIS_PASSWORD 32
 keep_or_new SERVERPOD_PASSWORD_serviceSecret 32
 # Passwords are hashed with this pepper. Take development's, so accounts in
@@ -87,7 +89,7 @@ echo "==> Images"
 if [[ "${1:-}" == "--with-demo-data" ]]; then
   echo "==> Demo data from the local findmystuff_demo database"
   "${COMPOSE[@]}" --env-file "$ENV" up -d --wait postgres
-  "${COMPOSE[@]}" --env-file "$ENV" stop api migrate >/dev/null 2>&1 || true
+  "${COMPOSE[@]}" --env-file "$ENV" stop api migrate db-setup >/dev/null 2>&1 || true
   docker exec lost_and_found_server-postgres-1 \
     pg_dump -U postgres -Fc --no-owner findmystuff_demo |
     "${COMPOSE[@]}" --env-file "$ENV" exec -T postgres \
@@ -100,7 +102,10 @@ for _ in $(seq 1 60); do
   curl -fsS http://localhost:8080/ >/dev/null 2>&1 && break
   sleep 2
 done
-curl -fsS http://localhost:8080/ >/dev/null && echo "    API        http://localhost:8080 (up)" \
-  || { echo "    The API did not come up: docker compose -f deploy/local/compose.yaml logs api" >&2; exit 1; }
+if ! curl -fsS http://localhost:8080/ >/dev/null; then
+  echo "    The API did not come up: docker compose -f deploy/local/compose.yaml logs api" >&2
+  exit 1
+fi
+echo "    API        http://localhost:8080 (up)"
 echo "    App        http://localhost:3080"
 echo "    Assistants http://localhost:8095/mcp"

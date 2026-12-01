@@ -13,14 +13,27 @@ workflow ships it with no downtime.
 | Redis: live notices between servers, caches | Container App `findmystuff-redis`, internal only | 0.25 vCPU, 0.5 GiB | ~$6 |
 | Assistants (MCP for staff, A2A for students) | Container App `findmystuff-agents` | sleeps when unused | ~$0–1 |
 | Database migrations | Container Apps Job `findmystuff-migrate` | runs at each release | ~$0 |
-| Records | PostgreSQL Flexible Server B1ms, 32 GB, TLS only | daily backups, 7 days | $0 for 12 months on Azure for Students, then ~$16 |
+| Records | PostgreSQL Flexible Server B1ms, 32 GB, TLS only, no public address | daily backups, 7 days | $0 for 12 months on Azure for Students, then ~$16 |
+| Private network | Virtual network `findmystuff-vnet`: the apps' subnet and the database's, each with its own rules, and a private DNS zone | | ~$0.50 |
 | Photos | Blob Storage: `public` (blurred, readable by the app with CORS), `private` (sharp) | 7-day soft delete | <$0.50 |
 | Images | Container Registry, Standard | | $0 for 12 months on Azure for Students |
 | Secrets | Key Vault, read by the apps' managed identity | | ~$0 |
 | Logs | Log Analytics, 30 days, 0.15 GB/day cap | | $0 (5 GB/month free) |
 
-That's about **$24 a month**, so roughly 4 months on a $100 credit. The demo
+That's about **$25 a month**, so roughly 4 months on a $100 credit. The demo
 can also be paused between uses (see below) for about $1 a month.
+
+**A private network.** The apps' environment (`findmystuff-vnet-env`) and
+the database share a virtual network:
+- the database has no public address: only the apps' subnet reaches it,
+  on port 5432, and every other connection is refused;
+- the apps keep their public HTTPS addresses; only port 443 comes in from
+  the internet;
+- the apps sign in to the database as `findmystuff_app`, which reads and
+  writes rows but can't create, change or drop tables. Only the
+  migrations job uses the administrator. `deploy/db/app-login.sh` makes the
+  login and checks it can't change tables; the local Docker stack uses the
+  same script, and CI starts that stack to prove the server runs on it.
 
 **No email.** The demo's accounts are made ahead of time
 (`demoAccounts`), and sign-up and password reset are off (`signUpOpen` is
@@ -68,7 +81,9 @@ schedule is taken under a database lock, so nothing runs twice.
      them; the Gemini key comes from `lost_and_found_server/config/passwords.yaml`;
    - writes the demo accounts and their passwords to
      `deploy/azure/demo-accounts.local.md`, which is not committed;
-   - copies the Redis image into the registry;
+   - copies the Redis and Postgres client images into the registry,
+     pinned by digest;
+   - makes the apps' own database login (the `findmystuff-db-setup` job);
    - sets the four GitHub repository variables the workflow signs in with.
 3. Start the first release: **Actions → Deploy to Azure → Run workflow**.
    Or:
@@ -76,6 +91,59 @@ schedule is taken under a database lock, so nothing runs twice.
    gh workflow run deploy-azure.yml
    ```
    The run ends by printing the app, API and MCP addresses.
+
+## Moving the first demo into the private network (once)
+
+The demo set up before 1 December 2026 runs on a public database
+(`findmystuff-db-*`) and environment (`findmystuff-env`). Azure can't move
+either into a network, so the move makes new ones and copies the data.
+Do it once the change that brings the network is on `main`:
+
+```bash
+az login
+```
+```bash
+deploy/azure/move-to-private-network.sh
+```
+
+It runs `setup.sh` (the network, the new environment and database, the
+apps' login), copies the data into the private database, and then, after
+you confirm, deletes the old apps and starts a release that makes them
+again in the new environment. **The web address changes**: the release
+prints the new one. Nothing is deleted without asking.
+
+Then test everything, as below. Only once it all works, delete the old
+environment and database (with their backups; this can't be undone):
+
+```bash
+deploy/azure/move-to-private-network.sh --clean-up
+```
+
+### Testing after the move
+
+The release checks some of this itself: the API, the assistants, the web
+app and its settings answer, and the database refuses connections from the
+internet. Then, by hand, at the new address:
+
+1. **Sign in** with a staff account and a student account from
+   `deploy/azure/demo-accounts.local.md`: the data copied over, and the
+   apps' login reads and writes.
+2. **Search** as a student, with a description and with a photo: listed
+   items show with their blurred photos (Blob Storage and CORS).
+3. **Claim** an item and answer its questions: grading reaches Gemini,
+   and the claim shows in the desk's queue.
+4. **Staff console**: open an item, its sharp photos and checks; log a new
+   found item with 3 photos and watch it get listed (photo analysis and
+   the background jobs).
+5. **Release** the claim and hand it over with the pickup code.
+6. **Assistants**: connect a staff assistant to `/mcp` with a token from
+   the app, and ask for the queue.
+7. **The database is private:** this should fail to connect:
+   ```bash
+   nc -vz -w 5 "$(az postgres flexible-server list -g findmystuff --query "[?network.publicNetworkAccess=='Disabled'].fullyQualifiedDomainName | [0]" -o tsv)" 5432
+   ```
+8. **The app's login can't change tables:** the `findmystuff-db-setup` job's
+   log ends with "can't change tables".
 
 ## Releases, with zero downtime
 

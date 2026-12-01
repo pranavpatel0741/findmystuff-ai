@@ -138,10 +138,9 @@ enforces every rule. See [findmystuff_agents/README.md](findmystuff_agents/READM
 - **Photos are kept only as long as they're needed.** Sharp photos stay in
   private storage, and only the desk holding the item sees them. Owners see
   a shrunk, blurred copy with its metadata stripped. Photos and sealed
-  details are deleted 30 days after a release, while the record of what
-  happened stays. Closed loss reports are purged after 30 days and
-  unclosed ones after 180. Items handed back at the counter without a
-  claim aren't purged yet.
+  details are deleted 30 days after a release or a hand-over at the
+  counter, while the record of what happened stays. Closed loss reports
+  are purged after 30 days and unclosed ones after 180.
 - **When Gemini is down,** owners are told search isn't available.
   Answers aren't graded and nothing is recorded, so the claimant sends them
   again later. Staff inventory search falls back to word matches. A new
@@ -225,7 +224,7 @@ Each run is saved per skill and compared with the last.
 
 [deploy/README.md](deploy/README.md): Azure, set up once by
 `deploy/azure/setup.sh`, then every merge to `main` is released with no
-downtime by the Deploy to Azure workflow (about $24 a month).
+downtime by the Deploy to Azure workflow (about $25 a month).
 
 ## Status
 

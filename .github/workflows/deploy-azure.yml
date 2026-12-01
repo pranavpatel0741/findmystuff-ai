@@ -119,6 +119,14 @@ jobs:
           done
           # Fails the release if they never woke.
           curl -fsS "$AGENTSURL/health"; echo
+          # The database answers no one outside the private network.
+          db="$(az postgres flexible-server list -g "$RG" \
+            --query "[?network.publicNetworkAccess=='Disabled'].fullyQualifiedDomainName | [0]" -o tsv)"
+          [[ -n "$db" ]] || { echo "There is no private database." >&2; exit 1; }
+          if timeout 5 bash -c "exec 3<>/dev/tcp/$db/5432" 2>/dev/null; then
+            echo "The database answers from the internet." >&2
+            exit 1
+          fi
           # The web app sleeps when unused too.
           for _ in $(seq 1 24); do
             curl -fsS "$WEBURL" -o /dev/null && break

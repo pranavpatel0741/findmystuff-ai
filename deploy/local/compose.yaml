@@ -1,6 +1,7 @@
 # FindMyStuff AI, the whole app on one machine, from the same images as
-# Azure: PostgreSQL (pgvector), Redis, the migrations, the API in production
-# mode, the assistants and the web app behind nginx. Start it with
+# Azure: PostgreSQL (pgvector), Redis, the migrations, the apps' own database
+# login, the API in production mode, the assistants and the web app behind
+# nginx. Start it with
 # deploy/local/up.sh, which writes the secrets this reads (.env, never
 # committed) and builds the web app first.
 #
@@ -64,14 +65,32 @@ services:
       postgres: { condition: service_healthy }
     restart: "no"
 
+  # The apps' own login, which reads and writes rows but can't change
+  # tables, as on Azure (deploy/db/app-login.sh). Run after the migrations.
+  db-setup:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    command: ["sh", "/db/app-login.sh"]
+    volumes: ["../db:/db:ro"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: findmystuff
+      PGUSER: findmystuff
+      PGPASSWORD: ${DB_PASSWORD:?run deploy/local/up.sh}
+      APP_PASSWORD: ${DB_APP_PASSWORD:?run deploy/local/up.sh}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
   api:
     <<: *server
     environment:
       <<: *server-env
       SERVERPOD_SERVER_ROLE: monolith
+      SERVERPOD_DATABASE_USER: findmystuff_app
+      SERVERPOD_PASSWORD_database: ${DB_APP_PASSWORD:?run deploy/local/up.sh}
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      db-setup: { condition: service_completed_successfully }
       redis: { condition: service_started }
     restart: unless-stopped
 

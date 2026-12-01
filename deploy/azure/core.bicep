@@ -4,6 +4,8 @@
 // Sized for the lowest cost: PostgreSQL B1ms with 32 GB (free for 12 months
 // on Azure for Students), a Standard registry (free there too), a Container
 // Apps environment on its Consumption profile and Blob Storage for photos.
+// The apps and the database share a private network: the database has no
+// public address, and only the apps can reach it.
 // Azure for Students allows only a few regions (setup.sh checks); the web app
 // runs as a small container because Static Web Apps is offered in none of
 // them.
@@ -27,7 +29,12 @@ param dbPassword string
 param adminObjectId string
 
 var unique = uniqueString(resourceGroup().id)
+// The administrator: only the migrations and the database-setup jobs sign in
+// as it. The apps use findmystuff_app, which can read and write rows but not
+// change tables (db-jobs.bicep makes it).
 var dbUser = 'findmystuff'
+var envName = '${prefix}-vnet-env'
+var dbName = '${prefix}-pg-${take(unique, 6)}'
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: '${prefix}-logs'
@@ -40,10 +47,130 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-resource env 'Microsoft.App/managedEnvironments@2026-07-01' = {
-  name: '${prefix}-env'
+// ---- The private network ----
+
+var addressSpace = '10.20.0.0/16'
+var appsSubnetPrefix = '10.20.0.0/23'
+var dbSubnetPrefix = '10.20.2.0/28'
+
+// Only HTTPS comes in from the internet, to the apps' public endpoints.
+resource appsRules 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
+  name: '${prefix}-apps-nsg'
   location: location
   properties: {
+    securityRules: [
+      {
+        name: 'https-in'
+        properties: {
+          priority: 100
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: 'Internet'
+          sourcePortRange: '*'
+          destinationAddressPrefix: appsSubnetPrefix
+          destinationPortRange: '443'
+        }
+      }
+    ]
+  }
+}
+
+// The database takes connections from the apps' subnet, and nothing else.
+resource dbRules 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
+  name: '${prefix}-db-nsg'
+  location: location
+  properties: {
+    securityRules: [
+      {
+        name: 'postgres-from-apps'
+        properties: {
+          priority: 100
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: appsSubnetPrefix
+          sourcePortRange: '*'
+          destinationAddressPrefix: dbSubnetPrefix
+          destinationPortRange: '5432'
+        }
+      }
+      {
+        name: 'nothing-else-in'
+        properties: {
+          priority: 4000
+          direction: 'Inbound'
+          access: 'Deny'
+          protocol: '*'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
+        }
+      }
+    ]
+  }
+}
+
+resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
+  name: '${prefix}-vnet'
+  location: location
+  properties: {
+    addressSpace: { addressPrefixes: [addressSpace] }
+    subnets: [
+      {
+        name: 'apps'
+        properties: {
+          addressPrefix: appsSubnetPrefix
+          networkSecurityGroup: { id: appsRules.id }
+          delegations: [
+            { name: 'apps', properties: { serviceName: 'Microsoft.App/environments' } }
+          ]
+        }
+      }
+      {
+        name: 'db'
+        properties: {
+          addressPrefix: dbSubnetPrefix
+          networkSecurityGroup: { id: dbRules.id }
+          delegations: [
+            { name: 'db', properties: { serviceName: 'Microsoft.DBforPostgreSQL/flexibleServers' } }
+          ]
+        }
+      }
+    ]
+  }
+}
+
+// The database's name resolves to its private address inside the network.
+resource dbDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
+  name: '${prefix}.private.postgres.database.azure.com'
+  location: 'global'
+}
+
+resource dbDnsLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
+  parent: dbDns
+  name: '${prefix}-vnet'
+  location: 'global'
+  properties: {
+    registrationEnabled: false
+    virtualNetwork: { id: vnet.id }
+  }
+}
+
+// ---- The apps' environment, inside the network ----
+
+// A new environment: Azure can't move an existing one into a network
+// (deploy/azure/move-to-private-network.sh moves the demo over).
+resource env 'Microsoft.App/managedEnvironments@2026-07-01' = {
+  name: envName
+  location: location
+  properties: {
+    vnetConfiguration: {
+      infrastructureSubnetId: '${vnet.id}/subnets/apps'
+      // The apps keep their public HTTPS addresses.
+      internal: false
+    }
     // Named outright: with no mode, Azure now makes an express environment,
     // which runs no jobs (the migrations) and reads no Key Vault secrets.
     // Only the Consumption profile: billed per second of use, with none of
@@ -140,8 +267,11 @@ resource privatePhotos 'Microsoft.Storage/storageAccounts/blobServices/container
   properties: { publicAccess: 'None' }
 }
 
+// In the network from the start (a server can't be moved into one later):
+// no public address and no firewall rules, over TLS.
 resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
-  name: '${prefix}-db-${take(unique, 6)}'
+  // checkov:skip=CKV_AZURE_136: geo-redundant backups cost more, and the demo's data can be re-created; 7 days of local backups are kept
+  name: dbName
   location: location
   sku: { name: 'Standard_B1ms', tier: 'Burstable' }
   properties: {
@@ -151,21 +281,18 @@ resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     storage: { storageSizeGB: 32, autoGrow: 'Disabled' }
     backup: { backupRetentionDays: 7, geoRedundantBackup: 'Disabled' }
     highAvailability: { mode: 'Disabled' }
-    network: { publicNetworkAccess: 'Enabled' }
+    network: {
+      delegatedSubnetResourceId: '${vnet.id}/subnets/db'
+      privateDnsZoneArmResourceId: dbDns.id
+      publicNetworkAccess: 'Disabled'
+    }
   }
+  dependsOn: [dbDnsLink]
 }
 
 resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = {
   parent: db
   name: 'findmystuff'
-}
-
-// Reachable from Azure services only (0.0.0.0 is Azure's rule for that), over
-// TLS, with the password from Key Vault.
-resource fromAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
-  parent: db
-  name: 'AllowAzureServices'
-  properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
 }
 
 // The apps sign in as this identity: pull images, read secrets, store photos.

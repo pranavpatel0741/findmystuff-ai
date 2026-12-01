@@ -61,3 +61,57 @@ jobs:
           curl -fsSI http://127.0.0.1:8080/ | grep -qi '^content-security-policy:'
           test "$(docker exec web id -u)" = 101
           docker rm -f web
+
+  # The server as it runs on Azure, on this runner: the migrations as the
+  # database administrator, then the API on its own login, which can't
+  # change tables. It must start, sign someone in, and log no "permission
+  # denied".
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Secrets for this run
+        working-directory: deploy/local
+        run: |
+          r() { openssl rand -hex "$1"; }
+          db="$(r 16)"
+          redis="$(r 16)"
+          login="$(r 12)"
+          (umask 077
+           {
+             echo "DB_PASSWORD=$db"
+             echo "DB_APP_PASSWORD=$(r 16)"
+             echo "REDIS_PASSWORD=$redis"
+             echo "SERVERPOD_PASSWORD_database=$db"
+             echo "SERVERPOD_PASSWORD_redis=$redis"
+             echo "SERVERPOD_PASSWORD_serviceSecret=$(r 16)"
+             echo "SERVERPOD_PASSWORD_emailSecretHashPepper=$(r 16)"
+             echo "SERVERPOD_PASSWORD_jwtHmacSha512PrivateKey=$(r 32)"
+             echo "SERVERPOD_PASSWORD_jwtRefreshTokenHashPepper=$(r 16)"
+             echo "SERVERPOD_PASSWORD_serverSideSessionKeyHashPepper=$(r 16)"
+             echo "SERVERPOD_PASSWORD_demoAccounts=ci.student@example.edu $login"
+           } > .env)
+          echo "LOGIN=$login" >> "$GITHUB_ENV"
+
+      - name: Start the API and the assistants
+        run: docker compose -f deploy/local/compose.yaml up -d --build --wait api agents
+
+      - name: Sign in, on the API's own login
+        run: |
+          curl -fsS http://127.0.0.1:8080/ -o /dev/null
+          curl -fsS http://127.0.0.1:8095/health
+          curl -fsS -X POST http://127.0.0.1:8080/emailIdp \
+            -H 'Content-Type: application/json' \
+            -d "{\"method\": \"login\", \"email\": \"ci.student@example.edu\", \"password\": \"$LOGIN\"}" \
+            -o /dev/null
+          if docker compose -f deploy/local/compose.yaml logs api | grep -i 'permission denied'; then
+            echo "The API's login lacks a permission it needs." >&2
+            exit 1
+          fi
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f deploy/local/compose.yaml logs --tail 100 migrate db-setup api
