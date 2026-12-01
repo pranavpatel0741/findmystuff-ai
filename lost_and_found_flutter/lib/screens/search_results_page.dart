@@ -9,6 +9,7 @@ import '../widgets/base64_image.dart';
 import '../widgets/ai_tag.dart';
 import '../widgets/responsive.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// Why a seeker sees what they see, shown with every list of results.
@@ -45,9 +46,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       if (mounted) setState(() => _result = result);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t search. Try again.')),
-        );
+        showMessage(context, 'Couldn’t search. Try again.');
       }
     } finally {
       if (mounted) setState(() => _searching = false);
@@ -161,15 +160,11 @@ class _ResultCard extends StatelessWidget {
       if (context.mounted) context.push('/claim', extra: challenge);
     } on ClaimRejected catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        showMessage(context, e.reason);
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t start a claim. Try again.')),
-        );
+        showMessage(context, 'Couldn’t start a claim. Try again.');
       }
     }
   }
@@ -196,6 +191,7 @@ class _ResultCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     cacheWidth: decodeWidth(context, 360),
                     gaplessPlayback: true,
+                    semanticLabel: 'Blurred photo of the found item',
                   ),
           ),
           Padding(

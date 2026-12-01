@@ -119,6 +119,7 @@ class LandingFooter extends StatelessWidget {
               width: logoSize,
               height: logoSize,
               fit: BoxFit.contain,
+              excludeFromSemantics: true,
             ),
             const SizedBox(width: AppTheme.spaceSM),
             Text(

@@ -7,6 +7,7 @@ import '../utils/dates.dart';
 import '../widgets/claim_tracker.dart';
 import '../widgets/refresh_on_notice.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// My Reports: your lost-item reports and your claims.
@@ -33,13 +34,12 @@ class _MyReportsPageState extends State<MyReportsPage>
 
   void _load() {
     _reports = ApiService().myLossReports();
-    _claims =
-        Future.wait([
-          ApiService().myClaims(),
-          ApiService().deskList().catchError((_) => <DeskInfo>[]),
-        ]).then(
-          (r) => (r[0] as List<ClaimView>, r[1] as List<DeskInfo>),
-        );
+    // The Claims tab may not be open yet: a failure waits for it there
+    // instead of going unhandled.
+    _claims = Future.wait([
+      ApiService().myClaims(),
+      ApiService().deskList().catchError((_) => <DeskInfo>[]),
+    ]).then((r) => (r[0] as List<ClaimView>, r[1] as List<DeskInfo>))..ignore();
   }
 
   @override
@@ -207,11 +207,7 @@ class _MyReportsPageState extends State<MyReportsPage>
                   if (mounted) setState(_load);
                 } catch (_) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Couldn’t close it. Try again.'),
-                      ),
-                    );
+                    showMessage(context, 'Couldn’t close it. Try again.');
                   }
                 }
               },
@@ -222,9 +218,7 @@ class _MyReportsPageState extends State<MyReportsPage>
               if (mounted) context.push('/results', extra: result);
             } catch (_) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Couldn’t search. Try again.')),
-                );
+                showMessage(context, 'Couldn’t search. Try again.');
               }
             }
           },
@@ -275,16 +269,12 @@ class _MyReportsPageState extends State<MyReportsPage>
       if (mounted) context.push('/claim', extra: challenge);
     } on ClaimRejected catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        showMessage(context, e.reason);
         setState(_load);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t open the claim. Try again.')),
-        );
+        showMessage(context, 'Couldn’t open the claim. Try again.');
       }
     }
   }

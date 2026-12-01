@@ -7,6 +7,7 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// Desk intake, for staff. Someone brings a found item to the desk; staff
@@ -86,7 +87,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
   Future<void> _submit() async {
     final missing = _missing;
     if (missing != null) {
-      _show(missing);
+      showMessage(context, missing, error: true);
       return;
     }
 
@@ -105,27 +106,25 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
         finderEmail: _emailController.text.trim(),
       );
       if (!mounted) return;
-      _show(
+      showMessage(
+        context,
         'Logged as item #$receipt. It’s listed once the photos are checked.',
-        error: false,
+        color: AppTheme.successColor,
       );
       context.go('/admin');
     } on IntakeRejected catch (e) {
-      _show(e.reason);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      _show('Couldn’t send it. Check your connection and try again.');
+      if (mounted) {
+        showMessage(
+          context,
+          'Couldn’t send it. Check your connection and try again.',
+          error: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
-  }
-
-  void _show(String message, {bool error = true}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? Colors.red : AppTheme.accentColor,
-      ),
-    );
   }
 
   @override

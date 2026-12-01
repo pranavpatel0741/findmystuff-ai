@@ -161,10 +161,12 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
           ),
 
           // 3. Floating Navigation (Hyround Style)
+          // Its targets overhang the pill by 8 above and below: the pill
+          // stays 40 from the bottom.
           Positioned(
             left: 0,
             right: 0,
-            bottom: 40,
+            bottom: 32,
             child: Center(
               child: RepaintBoundary(
                 child: ValueListenableBuilder<int>(
@@ -213,6 +215,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
                   'assets/images/logo.png',
                   width: isMobile ? 120 : 180,
                   height: isMobile ? 120 : 180,
+                  excludeFromSemantics: true,
                 ),
               ).animate().scale(duration: 1.seconds, curve: Curves.easeOutBack),
 
@@ -468,37 +471,88 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
   }
 
   Widget _buildStickyNav(int section) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(4, (index) {
-          final isActive = section == index;
-          return GestureDetector(
-            onTap: () => _scrollToSection(index),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              margin: const EdgeInsets.symmetric(horizontal: 8),
-              width: isActive ? 24 : 12,
-              height: 12,
-              decoration: BoxDecoration(
-                color: isActive ? AppTheme.primaryColor : Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(6),
-              ),
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        // The pill, 32 high; each dot's 48-point target overhangs it.
+        Positioned.fill(
+          top: 8,
+          bottom: 8,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 10,
+                ),
+              ],
             ),
-          );
-        }),
-      ),
+          ),
+        ),
+        // Its own material, so a dot's focus and hover show over the pill.
+        Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < _sectionKeys.length; i++)
+                  _SectionDot(
+                    index: i,
+                    count: _sectionKeys.length,
+                    active: section == i,
+                    onTap: () => _scrollToSection(i),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// One dot of the section nav, in a 48-point target that a keyboard can
+/// focus and a screen reader names.
+class _SectionDot extends StatelessWidget {
+  const _SectionDot({
+    required this.index,
+    required this.count,
+    required this.active,
+    required this.onTap,
+  });
+
+  final int index;
+  final int count;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    selected: active,
+    label: 'Go to section ${index + 1} of $count',
+    child: InkResponse(
+      onTap: onTap,
+      radius: 16,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            width: active ? 24 : 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: active ? AppTheme.primaryColor : Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

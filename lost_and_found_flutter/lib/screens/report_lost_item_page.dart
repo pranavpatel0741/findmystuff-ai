@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../utils/dates.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// Describe what you lost. Your own words, then whatever details you
@@ -62,7 +63,11 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
           ),
     ];
     if (_words.text.trim().isEmpty && fields.isEmpty && _photo == null) {
-      _show('Describe what you lost, or add a photo of one like it');
+      showMessage(
+        context,
+        'Describe what you lost, or add a photo of one like it',
+        error: true,
+      );
       return;
     }
 
@@ -76,17 +81,19 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
       );
       if (mounted) context.push('/results', extra: result);
     } on LossReportRejected catch (e) {
-      _show(e.reason);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      _show('Couldn’t search. Check your connection and try again.');
+      if (mounted) {
+        showMessage(
+          context,
+          'Couldn’t search. Check your connection and try again.',
+          error: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
-
-  void _show(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: Colors.red),
-  );
 
   @override
   Widget build(BuildContext context) {

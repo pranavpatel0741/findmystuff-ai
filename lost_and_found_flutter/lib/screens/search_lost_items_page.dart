@@ -7,6 +7,7 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// Quick search: a few words, or a photo of one like it. There are no
@@ -33,9 +34,7 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
 
   Future<void> _search() async {
     if (_searchController.text.trim().isEmpty && _photo == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Type what you lost, or add a photo')),
-      );
+      showMessage(context, 'Type what you lost, or add a photo');
       return;
     }
     setState(() => _searching = true);
@@ -47,17 +46,19 @@ class _SearchLostItemsPageState extends State<SearchLostItemsPage> {
       );
       if (mounted) context.push('/results', extra: result);
     } on LossReportRejected catch (e) {
-      _show(e.reason);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      _show('Couldn’t search. Check your connection and try again.');
+      if (mounted) {
+        showMessage(
+          context,
+          'Couldn’t search. Check your connection and try again.',
+          error: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _searching = false);
     }
   }
-
-  void _show(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: Colors.red),
-  );
 
   @override
   Widget build(BuildContext context) {

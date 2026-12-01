@@ -21,6 +21,7 @@ class Base64Image extends StatefulWidget {
     this.width,
     this.height,
     this.shownWidth,
+    this.semanticLabel,
   });
 
   final String data;
@@ -31,6 +32,9 @@ class Base64Image extends StatefulWidget {
   /// How wide it appears, when that's much smaller than the photo: it is
   /// then decoded at about that size ([decodeWidth]).
   final double? shownWidth;
+
+  /// What a screen reader says for the photo.
+  final String? semanticLabel;
 
   @override
   State<Base64Image> createState() => _Base64ImageState();
@@ -58,5 +62,6 @@ class _Base64ImageState extends State<Base64Image> {
       null => null,
     },
     gaplessPlayback: true,
+    semanticLabel: widget.semanticLabel,
   );
 }

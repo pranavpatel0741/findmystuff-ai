@@ -47,6 +47,7 @@ class DeskInviteCard extends StatelessWidget {
                         fit: BoxFit.cover,
                         cacheWidth: decodeWidth(context, 64),
                         gaplessPlayback: true,
+                        semanticLabel: 'Blurred photo of the found item',
                         errorBuilder: (_, _, _) => const _NoPhoto(),
                       ),
                       null => const _NoPhoto(),

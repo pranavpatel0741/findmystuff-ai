@@ -7,6 +7,7 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// The claimant's questions. Open-ended, answered once. Afterwards the
@@ -48,7 +49,7 @@ class _ChallengePageState extends State<ChallengePage> {
 
   Future<void> _submit() async {
     if (_answers.any((c) => c.text.trim().isEmpty)) {
-      _show('Answer every question');
+      showMessage(context, 'Answer every question', error: true);
       return;
     }
     setState(() => _sending = true);
@@ -65,9 +66,15 @@ class _ChallengePageState extends State<ChallengePage> {
         });
       }
     } on ClaimRejected catch (e) {
-      _show(e.reason);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      _show('Couldn’t send your answers. Try again.');
+      if (mounted) {
+        showMessage(
+          context,
+          'Couldn’t send your answers. Try again.',
+          error: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -119,10 +126,6 @@ class _ChallengePageState extends State<ChallengePage> {
             setState(() => _ownerPhoto = photos.firstOrNull),
       ),
     ],
-  );
-
-  void _show(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: Colors.red),
   );
 
   @override

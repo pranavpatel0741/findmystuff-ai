@@ -4,6 +4,7 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import 'show_message.dart';
 import 'smooth_scroll.dart';
 
 /// Connecting an AI assistant: create a token for it (shown once), see the
@@ -41,14 +42,6 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
   void _reload() => setState(() {
     _tokens = ApiService().myAgentTokens();
   });
-
-  void _show(String message, {bool error = false}) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: error ? Colors.red : null,
-        ),
-      );
 
   Future<void> _create() async {
     _name.text = _staff ? 'Claude Desktop' : 'Campus assistant';
@@ -102,9 +95,11 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
       _reload();
       await _showOnce(created.token);
     } on AgentNotAllowed catch (e) {
-      if (mounted) _show(e.reason, error: true);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      if (mounted) _show('Couldn’t create it. Try again.', error: true);
+      if (mounted) {
+        showMessage(context, 'Couldn’t create it. Try again.', error: true);
+      }
     }
   }
 
@@ -152,8 +147,12 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
             } catch (_) {
               copied = false;
             }
+            // Through the page: this `context` is the dialog's.
             if (mounted) {
-              _show(copied ? 'Copied' : 'Select the token and copy it');
+              showMessage(
+                this.context,
+                copied ? 'Copied' : 'Select the token and copy it',
+              );
             }
           },
           child: const Text('Copy'),
@@ -189,7 +188,9 @@ class _AgentAccessPanelState extends State<AgentAccessPanel>
       await ApiService().revokeAgentToken(token.id);
       _reload();
     } catch (_) {
-      if (mounted) _show('Couldn’t revoke it. Try again.', error: true);
+      if (mounted) {
+        showMessage(context, 'Couldn’t revoke it. Try again.', error: true);
+      }
     }
   }
 

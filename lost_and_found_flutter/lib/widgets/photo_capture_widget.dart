@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../config/theme.dart';
 import 'base64_image.dart';
+import 'show_message.dart';
 
 /// Widget for capturing and managing multiple photos
 class PhotoCaptureWidget extends StatefulWidget {
@@ -51,9 +52,7 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
   Future<void> _addPhoto(ImageSource source) async {
     if (_photos.length >= widget.maxPhotos) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Maximum ${widget.maxPhotos} photos allowed')),
-        );
+        showMessage(context, 'Maximum ${widget.maxPhotos} photos allowed');
       }
       return;
     }
@@ -79,9 +78,7 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
     } catch (e) {
       debugPrint('Error picking image: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to capture photo')),
-        );
+        showMessage(context, 'Failed to capture photo');
       }
     }
   }
@@ -249,6 +246,10 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                               // tile is a few hundred pixels.
                               cacheWidth: decodeWidth(context, 180),
                               gaplessPlayback: true,
+                              semanticLabel: _photos.length == 1
+                                  ? 'Your photo of the item'
+                                  : 'Your photo ${index + 1} of '
+                                        '${_photos.length}',
                             )
                           : Container(
                               color: Colors.grey.shade300,
@@ -256,26 +257,27 @@ class _PhotoCaptureWidgetState extends State<PhotoCaptureWidget> {
                             ),
                     ),
                   ),
+                  // A 32-point button with a 48-point target around it, so
+                  // a finger can hit it.
                   Positioned(
-                    top: 4,
-                    right: 4,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.close,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                        onPressed: () => _removePhoto(index),
+                    top: 0,
+                    right: 0,
+                    child: IconButton(
+                      tooltip: _photos.length == 1
+                          ? 'Remove the photo'
+                          : 'Remove photo ${index + 1}',
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: () => _removePhoto(index),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.black54,
+                        foregroundColor: Colors.white,
+                        fixedSize: const Size.square(32),
+                        minimumSize: const Size.square(32),
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
-                        ),
+                        // Not the compact density of a desktop, which
+                        // would make the target 40.
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        visualDensity: VisualDensity.standard,
                       ),
                     ),
                   ),

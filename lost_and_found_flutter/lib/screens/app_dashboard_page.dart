@@ -13,6 +13,7 @@ import '../widgets/ai_tag.dart';
 import '../widgets/claim_tracker.dart';
 import '../widgets/desk_card.dart';
 import '../widgets/desk_invite_card.dart';
+import '../widgets/show_message.dart';
 import '../widgets/smooth_scroll.dart';
 
 /// A student's home: search every desk, follow each claim to pickup, and
@@ -64,6 +65,7 @@ class _AppDashboardPageState extends State<AppDashboardPage>
                   'assets/images/logo.png',
                   height: 40,
                   width: 40,
+                  excludeFromSemantics: true,
                 ),
               ),
               const SizedBox(width: AppTheme.spaceSM),
@@ -88,6 +90,7 @@ class _AppDashboardPageState extends State<AppDashboardPage>
           ),
           const SizedBox(width: AppTheme.spaceSM),
           IconButton(
+            tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await client.auth.signOutDevice(); // clears local auth + tokens
@@ -379,16 +382,12 @@ class _AppDashboardPageState extends State<AppDashboardPage>
       if (mounted) context.push('/claim', extra: challenge);
     } on ClaimRejected catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        showMessage(context, e.reason);
         setState(_load);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t open the claim. Try again.')),
-        );
+        showMessage(context, 'Couldn’t open the claim. Try again.');
       }
     }
   }
@@ -422,16 +421,12 @@ class _AppDashboardPageState extends State<AppDashboardPage>
       if (mounted) context.push('/claim', extra: challenge);
     } on ClaimRejected catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        showMessage(context, e.reason);
         setState(_load);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t start a claim. Try again.')),
-        );
+        showMessage(context, 'Couldn’t start a claim. Try again.');
       }
     }
   }

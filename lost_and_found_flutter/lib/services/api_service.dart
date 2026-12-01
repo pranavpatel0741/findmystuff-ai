@@ -17,8 +17,14 @@ img.Image fitWithin(img.Image image, int longest) {
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
-  factory ApiService() => _instance;
+  factory ApiService() => _fake ?? _instance;
   ApiService._internal();
+
+  /// What [ApiService.new] returns in a test, instead of the one that talks
+  /// to the server. Null, as in the app, for the real one.
+  static ApiService? _fake;
+  @visibleForTesting
+  static set fake(ApiService? fake) => _fake = fake;
 
   /// A photo the picker already made small enough is sent as it is.
   static const _smallEnough = 600 * 1024;
