@@ -10,6 +10,10 @@ class UserProfileEndpoint extends Endpoint {
   @override
   Set<Scope> get requiredScopes => {AgentAccess.person};
 
+  /// The longest name, city, state or country, and the longest address.
+  static const maxField = 120;
+  static const maxAddress = 300;
+
   Future<UserProfile?> getMyProfile(Session session) async {
     final userIdentifier = session.authenticated?.userIdentifier;
     if (userIdentifier == null) return null;
@@ -37,6 +41,10 @@ class UserProfileEndpoint extends Endpoint {
   }) async {
     final userIdentifier = session.authenticated?.userIdentifier;
     if (userIdentifier == null) throw Exception('Unauthorized');
+    if ([name, city, state, country].any((f) => f.length > maxField) ||
+        (fullAddress?.length ?? 0) > maxAddress) {
+      throw Exception('Keep each detail shorter.');
+    }
 
     final UuidValue authUserId;
     try {

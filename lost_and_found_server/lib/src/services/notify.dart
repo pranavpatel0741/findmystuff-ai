@@ -54,17 +54,28 @@ Future<void> tellStudent(
     dedupeKey: dedupeKey,
   );
   if (!emailNotices(session)) return;
+  EmailAccount? account;
   try {
-    final account = await EmailAccount.db.findFirstRow(
+    account = await EmailAccount.db.findFirstRow(
       session,
       where: (t) => t.authUserId.equals(userId),
     );
     if (account == null) return;
     await sendMail(session, to: account.email, subject: subject, text: text);
   } catch (e) {
-    session.log('Notice "$subject" not sent: $e', level: LogLevel.warning);
+    session.log(
+      'Notice "$subject" not sent: ${withoutAddress('$e', account?.email)}',
+      level: LogLevel.warning,
+    );
   }
 }
+
+/// [message] with [email] taken out, for logs, which never hold who was
+/// written to: mail errors often repeat the address.
+String withoutAddress(String message, String? email) =>
+    email == null || email.isEmpty
+    ? message
+    : message.replaceAll(email, '<recipient>');
 
 Future<void> _smtp(
   Session session, {

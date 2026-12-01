@@ -64,6 +64,14 @@ enum ThinkingLevel { minimal, low, medium, high }
 /// (`config/passwords.yaml` or `SERVERPOD_PASSWORD_<name>`), so a model
 /// Google retires can be replaced without a code change.
 /// `dart run bin/check_gemini.dart` says whether each one is available.
+/// The Gemini API key from the server's passwords (`geminiApiKey`, or
+/// `GEMINI_API_KEY`), or null when none is set: the AI steps then wait for
+/// one, or say they aren't available.
+String? geminiKeyFrom(Map<String, String> passwords) {
+  final key = passwords['geminiApiKey'] ?? passwords['GEMINI_API_KEY'];
+  return key == null || key.isEmpty ? null : key;
+}
+
 class GeminiModels {
   const GeminiModels({
     this.vision = defaultVision,

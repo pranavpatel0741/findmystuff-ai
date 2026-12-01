@@ -234,8 +234,9 @@ Future<void> purgeItemData(
   );
 }
 
-/// Released items, collected or not, whose release was signed before
-/// [before] and whose data is still held.
+/// Released items, collected or not, whose latest release was signed
+/// before [before] and whose data is still held. An item put back on the
+/// shelf and released again counts from its new release.
 Future<List<Item>> releasedBefore(Session session, DateTime before) async {
   final decisions = await ClaimDecision.db.find(
     session,
@@ -246,11 +247,46 @@ Future<List<Item>> releasedBefore(Session session, DateTime before) async {
     session,
     where: (t) => t.id.inSet(<int>{for (final d in decisions) d.claimId}),
   );
+  final itemIds = <int>{for (final c in claims) c.itemId};
+  final everyClaim = await Claim.db.find(
+    session,
+    where: (t) => t.itemId.inSet(itemIds),
+  );
+  final releasedSince = await ClaimDecision.db.find(
+    session,
+    where: (t) =>
+        t.released.equals(true) &
+        (t.signedAt >= before) &
+        t.claimId.inSet(<int>{for (final c in everyClaim) c.id!}),
+  );
+  final itemOf = {for (final c in everyClaim) c.id!: c.itemId};
+  final again = <int>{for (final d in releasedSince) ?itemOf[d.claimId]};
   return Item.db.find(
     session,
     where: (t) =>
-        t.id.inSet(<int>{for (final c in claims) c.itemId}) &
+        t.id.inSet(itemIds.difference(again)) &
         t.status.inSet({ItemStatus.claimed, ItemStatus.closed}) &
+        t.purgedAt.equals(null),
+  );
+}
+
+/// Items handed to their owner at the counter before [before] whose data is
+/// still held: like a release, their photos and sealed detail are no longer
+/// needed.
+Future<List<Item>> returnedInPersonBefore(
+  Session session,
+  DateTime before,
+) async {
+  final returns = await InPersonReturn.db.find(
+    session,
+    where: (t) => t.at < before,
+  );
+  if (returns.isEmpty) return [];
+  return Item.db.find(
+    session,
+    where: (t) =>
+        t.id.inSet(<int>{for (final r in returns) r.itemId}) &
+        t.status.equals(ItemStatus.closed) &
         t.purgedAt.equals(null),
   );
 }
@@ -435,7 +471,7 @@ SealedSummary _summaryOf(
 extension Console on ScopedSession {
   /// Found items, newest first; only those [atDesk] holds when given.
   Future<List<Item>> foundItems({int? atDesk}) async {
-    _requireAdmin('items');
+    _requireStaff('items');
     return Item.db.find(
       _session,
       where: (t) => atDesk == null
@@ -448,7 +484,7 @@ extension Console on ScopedSession {
 
   /// Desks staff can move items to, by name.
   Future<List<Desk>> activeDesks() async {
-    _requireAdmin('desk');
+    _requireStaff('desk');
     return Desk.db.find(
       _session,
       where: (t) => t.active.equals(true),
@@ -458,7 +494,7 @@ extension Console on ScopedSession {
 
   /// Desk names by id, active or not, for showing where items are.
   Future<Map<int, String>> deskNames(Set<int> ids) async {
-    _requireAdmin('desk');
+    _requireStaff('desk');
     return _deskNames(ids);
   }
 
@@ -466,7 +502,7 @@ extension Console on ScopedSession {
   /// only that desk, only for a listed item the report was shown or that
   /// flagged it when listed. Asking twice keeps the first.
   Future<DeskInvite> inviteToDesk(LossReport report, Item item) async {
-    _requireAdmin('desk_invite');
+    _requireStaff('desk_invite');
     await requireHoldingDesk(item);
     final desk = item.deskId;
     if (desk == null) {
@@ -515,7 +551,7 @@ extension Console on ScopedSession {
 
   /// The newly listed items that flagged each of [reportIds].
   Future<Map<int, Set<int>>> alertsFor(Set<int> reportIds) async {
-    _requireAdmin('report_alert');
+    _requireStaff('report_alert');
     if (reportIds.isEmpty) return {};
     final alerts = <int, Set<int>>{};
     for (final a in await ReportAlert.db.find(
@@ -529,7 +565,7 @@ extension Console on ScopedSession {
 
   /// The loss reports item [itemId] flagged when it was listed, and when.
   Future<Map<int, DateTime>> alertsOf(int itemId) async {
-    _requireAdmin('report_alert');
+    _requireStaff('report_alert');
     return {
       for (final a in await ReportAlert.db.find(
         _session,
@@ -541,7 +577,7 @@ extension Console on ScopedSession {
 
   /// When this desk asked the owner of [reportId] about each item.
   Future<Map<int, DateTime>> invitesFor(int reportId) async {
-    _requireAdmin('desk_invite');
+    _requireStaff('desk_invite');
     return {
       for (final i in await DeskInvite.db.find(
         _session,
@@ -554,7 +590,7 @@ extension Console on ScopedSession {
   /// Sends [item] from the desk holding it to desk [deskId], which then
   /// holds it and alone can release it.
   Future<Item> moveItemToDesk(Item item, int deskId) async {
-    _requireAdmin('items');
+    _requireStaff('items');
     return _session.db.transaction((transaction) async {
       await _lockItem(_session, item.id!, transaction);
       final current = (await Item.db.findById(
@@ -603,7 +639,7 @@ extension Console on ScopedSession {
 
   /// The sealed fields the console shows, by item id.
   Future<Map<int, SealedSummary>> sealedFor(Set<int> itemIds) async {
-    _requireAdmin('item_sealed');
+    _requireStaff('item_sealed');
     if (itemIds.isEmpty) return {};
     final rows = await ItemSealed.db.find(
       _session,
@@ -630,7 +666,7 @@ extension Console on ScopedSession {
     required String detail,
     required String email,
   }) async {
-    _requireAdmin('staff_detail');
+    _requireStaff('staff_detail');
     await requireHoldingDesk(item);
     return _session.db.transaction((transaction) async {
       final saved = await StaffDetail.db.insertRow(
@@ -663,7 +699,7 @@ extension Console on ScopedSession {
 
   /// Removes staff detail [detailId] of [item], if it is there.
   Future<void> removeStaffDetail(Item item, int detailId) async {
-    _requireAdmin('staff_detail');
+    _requireStaff('staff_detail');
     await requireHoldingDesk(item);
     await _session.db.transaction((transaction) async {
       final detail = await StaffDetail.db.findFirstRow(
@@ -693,7 +729,7 @@ extension Console on ScopedSession {
   /// Whether [item] can be checked with questions, after its details
   /// changed.
   Future<void> setUnverifiable(Item item, bool unverifiable) async {
-    _requireAdmin('item_sealed');
+    _requireStaff('item_sealed');
     await ItemSealed.db.updateWhere(
       _session,
       columnValues: (t) => [t.unverifiable(unverifiable)],
@@ -702,12 +738,12 @@ extension Console on ScopedSession {
   }
 
   Future<List<Claim>> allClaims() async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     return Claim.db.find(_session);
   }
 
   Future<List<LossReport>> openLossReports() async {
-    _requireAdmin('loss_report');
+    _requireStaff('loss_report');
     return LossReport.db.find(
       _session,
       where: (t) => t.state.equals(LossReportState.open),
@@ -717,13 +753,13 @@ extension Console on ScopedSession {
   }
 
   Future<LossReport?> lossReport(int reportId) async {
-    _requireAdmin('loss_report');
+    _requireStaff('loss_report');
     return LossReport.db.findById(_session, reportId);
   }
 
   /// What [reportIds] were shown, every search, newest first.
   Future<List<ResultSet>> resultSetsFor(Set<int> reportIds) async {
-    _requireAdmin('result_set');
+    _requireStaff('result_set');
     if (reportIds.isEmpty) return [];
     return ResultSet.db.find(
       _session,
@@ -734,7 +770,7 @@ extension Console on ScopedSession {
   }
 
   Future<List<Item>> foundItemsById(Set<int> itemIds) async {
-    _requireAdmin('items');
+    _requireStaff('items');
     if (itemIds.isEmpty) return [];
     return Item.db.find(
       _session,
@@ -743,7 +779,7 @@ extension Console on ScopedSession {
   }
 
   Future<List<Claim>> claimsFromReport(int reportId) async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     return Claim.db.find(
       _session,
       where: (t) => t.reportId.equals(reportId),
@@ -751,7 +787,7 @@ extension Console on ScopedSession {
   }
 
   Future<Item> setBin(Item item, String? bin) async {
-    _requireAdmin('items');
+    _requireStaff('items');
     await requireHoldingDesk(item);
     final updated = await Item.db.updateById(
       _session,
@@ -781,7 +817,7 @@ extension Console on ScopedSession {
     required bool present,
     required String email,
   }) async {
-    _requireAdmin('item_sealed');
+    _requireStaff('item_sealed');
     await requireHoldingDesk(item);
     await _session.db.transaction((transaction) async {
       final sealed = await ItemSealed.db.findFirstRow(
@@ -830,7 +866,7 @@ extension Console on ScopedSession {
   Future<({List<Uint8List> photos, Uint8List? contents})> staffPhotos(
     Item item,
   ) async {
-    _requireAdmin('item_sealed');
+    _requireStaff('item_sealed');
     await requireDeskView(item);
     return (
       photos: [
@@ -846,7 +882,7 @@ extension Console on ScopedSession {
   /// is; the item is locked so a release cannot slip in between. Returns
   /// the open claims it ended.
   Future<List<Claim>> disposeItem(Item item, {String? note}) async {
-    _requireAdmin('items');
+    _requireStaff('items');
     final ended = <Claim>[];
     await _session.db.transaction((transaction) async {
       await _lockItem(_session, item.id!, transaction);

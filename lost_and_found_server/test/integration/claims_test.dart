@@ -1366,6 +1366,36 @@ void main() {
                 ),
               ),
             );
+
+            // Like a release: the photos and sealed detail go after 30 days.
+            final s = admin().build();
+            expect(
+              (await runRetention(
+                s,
+                now: DateTime.now().add(const Duration(days: 10)),
+              )).itemsPurged,
+              0,
+            );
+            expect(
+              (await runRetention(
+                s,
+                now: DateTime.now().add(const Duration(days: 31)),
+              )).itemsPurged,
+              1,
+            );
+            expect((await Item.db.findById(s, item))!.purgedAt, isNotNull);
+            expect(
+              await AuditLog.db.count(
+                s,
+                where: (t) =>
+                    t.entityId.equals(item) &
+                    t.reason.equals(
+                      'photos and sealed detail deleted: retention after a '
+                      'hand-over at the counter',
+                    ),
+              ),
+              1,
+            );
           },
         );
 

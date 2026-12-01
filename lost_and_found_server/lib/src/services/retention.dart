@@ -20,7 +20,8 @@ const collectWithin = Duration(days: 7);
 /// Owners who haven't collected are reminded this long before their date.
 const remindBefore = Duration(days: 2);
 
-/// After a release, the photos and sealed detail are no longer needed.
+/// After a release, or a hand-over at the counter, the photos and sealed
+/// detail are no longer needed.
 const purgeReleasedAfter = Duration(days: 30);
 
 /// A closed loss report keeps its photo and vectors this long.
@@ -40,9 +41,23 @@ bool dueForDisposal(Item item, DateTime now) =>
 Future<RetentionReport> runRetention(Session session, {DateTime? now}) async {
   final at = (now ?? DateTime.now()).toUtc();
 
-  final items = await releasedBefore(session, at.subtract(purgeReleasedAfter));
-  for (final item in items) {
+  final released = await releasedBefore(
+    session,
+    at.subtract(purgeReleasedAfter),
+  );
+  for (final item in released) {
     await purgeItemData(session, item, reason: 'retention after release');
+  }
+  final handedOver = await returnedInPersonBefore(
+    session,
+    at.subtract(purgeReleasedAfter),
+  );
+  for (final item in handedOver) {
+    await purgeItemData(
+      session,
+      item,
+      reason: 'retention after a hand-over at the counter',
+    );
   }
 
   final reports = await reportsToPurge(
@@ -95,7 +110,7 @@ Future<RetentionReport> runRetention(Session session, {DateTime? now}) async {
   await purgeOldNotices(session);
 
   return RetentionReport(
-    itemsPurged: items.length,
+    itemsPurged: released.length + handedOver.length,
     reportsPurged: reports.length,
     pickupReminders: due.length,
   );

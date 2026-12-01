@@ -2,6 +2,8 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 
+import 'notify.dart' show withoutAddress;
+
 /// Ready-made accounts for a hosted demo, where nobody signs up: the
 /// `demoAccounts` setting, "email password" pairs separated by ";" or new
 /// lines. Which are staff, and at which desk, comes from the adminEmails
@@ -81,8 +83,11 @@ Future<List<String>> syncDemoAccounts(
       });
       created.add(email);
     } catch (e) {
-      // Another server starting at the same moment made it first.
-      session.log('Demo account $email not created: $e');
+      // Another server starting at the same moment made it first. Logged
+      // without the address.
+      session.log(
+        'A demo account was not created: ${withoutAddress('$e', email)}',
+      );
     }
   }
   return created;

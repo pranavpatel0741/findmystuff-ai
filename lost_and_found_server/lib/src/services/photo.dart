@@ -11,6 +11,10 @@ class PhotoProblem implements Exception {
 
 const maxPhotoBytes = 4 * 1024 * 1024;
 
+/// The most pixels a photo may have: a 48-megapixel phone camera fits.
+/// Past it, decoding one could take gigabytes, whatever its file size.
+const maxPhotoPixels = 50 * 1000 * 1000;
+
 /// Decodes one base64 photo and checks it really is a JPEG or PNG.
 Uint8List decodePhoto(String base64Photo) {
   final Uint8List bytes;
@@ -34,7 +38,24 @@ Uint8List decodePhoto(String base64Photo) {
       bytes[2] == 0x4E &&
       bytes[3] == 0x47;
   if (!jpeg && !png) throw PhotoProblem('One of the photos is not an image.');
+  if (_pixels(bytes, jpeg: jpeg) case final pixels?
+      when pixels > maxPhotoPixels) {
+    throw PhotoProblem('One of the photos has too many pixels.');
+  }
   return bytes;
+}
+
+/// Width times height from [bytes]' header, without decoding the image, or
+/// null when the header can't be read: the later steps that decode it
+/// refuse those, and the image library refuses anything over 256 million.
+int? _pixels(Uint8List bytes, {required bool jpeg}) {
+  try {
+    final decoder = jpeg ? img.JpegDecoder() : img.PngDecoder();
+    final info = decoder.startDecode(bytes);
+    return info == null ? null : info.width * info.height;
+  } catch (_) {
+    return null;
+  }
 }
 
 /// When [photo]'s own data (EXIF) says it was taken, or null. Whatever the

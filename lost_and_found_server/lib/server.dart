@@ -14,6 +14,7 @@ import 'src/services/desks.dart';
 import 'src/services/agent_access.dart';
 import 'src/services/agents/skills/skill_registry.dart';
 import 'src/services/intake_check_call.dart';
+import 'src/services/notify.dart' show withoutAddress;
 import 'src/services/intake_vision_call.dart';
 import 'src/services/photo_check_call.dart';
 import 'src/services/reembed.dart';
@@ -198,47 +199,14 @@ void _sendRegistrationCode(
   required UuidValue accountRequestId,
   required String verificationCode,
   required Transaction? transaction,
-}) {
-  final smtp = SmtpEmailService.fromSession(session);
-
-  final isDevelopment = Serverpod.instance.runMode
-      .toString()
-      .toLowerCase()
-      .endsWith('development');
-
-  // In development, always log the code (useful when email isn't configured).
-  if (isDevelopment) {
-    session.log('[EmailIdp] Registration code ($email): $verificationCode');
-  }
-
-  if (smtp == null) {
-    if (isDevelopment) {
-      session.log(
-        '[SMTP] Not configured; no email sent. Set smtpHost/smtpPort/smtpUsername/smtpPassword/smtpFrom (or SMTP_* equivalents) in config/passwords.yaml.',
-      );
-    }
-    return;
-  }
-
-  unawaited(
-    smtp
-        .sendText(
-          to: email,
-          subject: 'Your verification code',
-          text:
-              'Your Lost & Found verification code is: $verificationCode\n\n'
-              'If you did not request this, you can ignore this email.',
-        )
-        .catchError((Object error, StackTrace stackTrace) {
-          // Avoid using Session.log here; the request may have completed.
-          try {
-            stderr.writeln(
-              '[SMTP] Failed to send registration code to $email: $error\n$stackTrace',
-            );
-          } catch (_) {}
-        }),
-  );
-}
+}) => _sendCode(
+  session,
+  email: email,
+  code: verificationCode,
+  what: 'registration code',
+  subject: 'Your verification code',
+  text: 'Your Lost & Found verification code is: $verificationCode',
+);
 
 void _sendPasswordResetCode(
   Session session, {
@@ -246,6 +214,25 @@ void _sendPasswordResetCode(
   required UuidValue passwordResetRequestId,
   required String verificationCode,
   required Transaction? transaction,
+}) => _sendCode(
+  session,
+  email: email,
+  code: verificationCode,
+  what: 'password reset code',
+  subject: 'Password reset code',
+  text: 'Your Lost & Found password reset code is: $verificationCode',
+);
+
+/// Emails a sign-up or reset [code]. In development the code is also
+/// logged, for when no mail server is set up. A failure is logged without
+/// the address: logs never hold who was written to.
+void _sendCode(
+  Session session, {
+  required String email,
+  required String code,
+  required String what,
+  required String subject,
+  required String text,
 }) {
   final smtp = SmtpEmailService.fromSession(session);
 
@@ -255,7 +242,9 @@ void _sendPasswordResetCode(
       .endsWith('development');
 
   if (isDevelopment) {
-    session.log('[EmailIdp] Password reset code ($email): $verificationCode');
+    session.log(
+      '[EmailIdp] ${what[0].toUpperCase()}${what.substring(1)} ($email): $code',
+    );
   }
 
   if (smtp == null) {
@@ -271,15 +260,15 @@ void _sendPasswordResetCode(
     smtp
         .sendText(
           to: email,
-          subject: 'Password reset code',
+          subject: subject,
           text:
-              'Your Lost & Found password reset code is: $verificationCode\n\n'
-              'If you did not request this, you can ignore this email.',
+              '$text\n\nIf you did not request this, you can ignore this email.',
         )
-        .catchError((Object error, StackTrace stackTrace) {
+        .catchError((Object error) {
+          // Avoid using Session.log here; the request may have completed.
           try {
             stderr.writeln(
-              '[SMTP] Failed to send password reset code to $email: $error\n$stackTrace',
+              '[SMTP] Failed to send a $what: ${withoutAddress('$error', email)}',
             );
           } catch (_) {}
         }),

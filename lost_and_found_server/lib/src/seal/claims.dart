@@ -435,7 +435,7 @@ extension ClaimStore on ScopedSession {
   // ---- Admin ----
 
   Future<List<ClaimRecord>> claimQueue() async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     final claims = await Claim.db.find(
       _session,
       orderBy: (t) => t.openedAt,
@@ -445,7 +445,7 @@ extension ClaimStore on ScopedSession {
   }
 
   Future<ClaimRecord?> claimRecord(int claimId) async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     final claim = await Claim.db.findById(_session, claimId);
     return claim == null ? null : _record(claim);
   }
@@ -469,7 +469,7 @@ extension ClaimStore on ScopedSession {
     Set<ClaimStatus>? onlyFrom,
     DateTime? collectBy,
   }) async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     final id = record.claim.id!;
     final to = release ? ClaimStatus.released : ClaimStatus.rejected;
     // [onlyFrom] narrows this further, checked under the lock: closing an
@@ -608,7 +608,7 @@ extension ClaimStore on ScopedSession {
     String? ownerContact,
     required String described,
   }) async {
-    _requireAdmin('in_person_return');
+    _requireStaff('in_person_return');
     return _session.db.transaction((transaction) async {
       await _lockItem(_session, item.id!, transaction);
       final current = (await Item.db.findById(
@@ -692,7 +692,7 @@ extension ClaimStore on ScopedSession {
 
   /// How item [itemId] was handed over at the counter, if it was.
   Future<InPersonReturn?> inPersonReturn(int itemId) async {
-    _requireAdmin('in_person_return');
+    _requireStaff('in_person_return');
     return InPersonReturn.db.findFirstRow(
       _session,
       where: (t) => t.itemId.equals(itemId),
@@ -703,7 +703,7 @@ extension ClaimStore on ScopedSession {
   /// the date to collect by. Only the desk holding it. The claim ends as not
   /// collected, its claimant may claim again, and the item is listed again.
   Future<Claim> putBackOnShelf(ClaimRecord record) async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     return _session.db.transaction((transaction) async {
       await _lockItem(_session, record.claim.itemId, transaction);
       final claim = (await Claim.db.findById(
@@ -774,7 +774,7 @@ extension ClaimStore on ScopedSession {
   /// The released claim whose item waits at a desk for [code], for staff at
   /// the counter. Null when no item waits for it.
   Future<ClaimRecord?> pickupRecord(String code) async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     final claim = await _waitingFor(normalizePickupCode(code));
     return claim == null ? null : _record(claim);
   }
@@ -783,7 +783,7 @@ extension ClaimStore on ScopedSession {
   /// showed it. Only the desk holding the item can. The item is locked, so
   /// it cannot be handed over twice.
   Future<ClaimRecord> handOver(String code) async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     final normalized = normalizePickupCode(code);
     final found = await _waitingFor(normalized);
     if (found == null) throw ClaimRejected(reason: _noPickup);
@@ -846,7 +846,7 @@ extension ClaimStore on ScopedSession {
   Future<({Uint8List? claimant, Uint8List? report})> claimPhotos(
     ClaimRecord record,
   ) async {
-    _requireAdmin('photo_check');
+    _requireStaff('photo_check');
     await requireDeskView(record.item);
     final key = record.photoCheck?.photoKey;
     final data = key == null
@@ -868,7 +868,7 @@ extension ClaimStore on ScopedSession {
   /// person. Only for a claim that could not be verified or was turned
   /// down: a live attempt cannot be given a second one alongside it.
   Future<void> allowRetry(ClaimRecord record) async {
-    _requireAdmin('claims');
+    _requireStaff('claims');
     await requireHoldingDesk(record.item);
     final updated = await Claim.db.updateWhere(
       _session,
@@ -923,10 +923,6 @@ extension ClaimStore on ScopedSession {
       );
       if (taken == 0) return code;
     }
-  }
-
-  void _requireAdmin(String table) {
-    if (scope != SessionScope.admin) throw SealViolation(table);
   }
 
   Future<ClaimRecord> _record(Claim claim) async {

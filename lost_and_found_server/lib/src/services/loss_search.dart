@@ -26,10 +26,8 @@ class LossSearch {
     Session session,
     Future<T> Function(LossSearch search) run,
   ) async {
-    final key =
-        session.passwords['geminiApiKey'] ??
-        session.passwords['GEMINI_API_KEY'];
-    if (key == null || key.isEmpty) {
+    final key = geminiKeyFrom(session.passwords);
+    if (key == null) {
       throw LossReportRejected(reason: 'Search is not available right now.');
     }
     final gemini = GeminiClient(apiKey: key);

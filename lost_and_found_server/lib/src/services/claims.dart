@@ -35,6 +35,9 @@ class Claims {
   /// The longest answer graded; longer ones are turned away unsent.
   static const maxAnswerLength = 500;
 
+  /// The longest reason staff or an assistant may give for a decision.
+  static const maxNoteLength = 500;
+
   /// Opens a claim on [itemId], which must have been shown to the caller's
   /// report [reportId]. One attempt per person per item, unless an admin
   /// allows another.
@@ -116,8 +119,21 @@ class Claims {
 
   /// Grades the caller's answers, one at a time, and applies the pass rule.
   /// The caller learns only "submitted" or "could not be verified", never
-  /// which answers were right.
+  /// which answers were right. Answers sent twice at once take turns, so
+  /// the second is refused before any model is called.
   Future<ClaimView> answer(
+    int claimId,
+    List<String> answers,
+    GradeAgent grader,
+  ) async {
+    late final ClaimView view;
+    await whileLocked(_session, 'claim-answer $claimId', () async {
+      view = await _answer(claimId, answers, grader);
+    });
+    return view;
+  }
+
+  Future<ClaimView> _answer(
     int claimId,
     List<String> answers,
     GradeAgent grader,
@@ -486,6 +502,9 @@ class Claims {
     String? reason,
     Set<ClaimStatus>? onlyFrom,
   }) async {
+    if (reason != null && reason.length > maxNoteLength) {
+      throw ClaimRejected(reason: 'Keep the reason shorter.');
+    }
     final record = await _record(claimId);
     final evidence = _evidence(record);
     final (tier, _) = evidenceTier(

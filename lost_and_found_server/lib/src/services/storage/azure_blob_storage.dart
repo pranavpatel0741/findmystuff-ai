@@ -82,8 +82,15 @@ class AzureBlobStorage extends CloudStorage {
       });
     if (body != null) request.bodyBytes = body;
     await auth.sign(request, account);
-    return http.Response.fromStream(await _http.send(request));
+    // A storage call that hangs must not hold up the background jobs, which
+    // run one at a time.
+    return http.Response.fromStream(
+      await _http.send(request).timeout(requestTimeout),
+    );
   }
+
+  /// The longest a request may wait for Blob Storage to start answering.
+  static const requestTimeout = Duration(seconds: 30);
 
   Never _failed(String what, http.Response r) => throw CloudStorageException(
     '$what failed: ${r.statusCode} ${r.reasonPhrase ?? ''}',
@@ -231,16 +238,18 @@ class ManagedIdentityAuth implements BlobAuth {
         )) {
       return _token!;
     }
-    final r = await _http.get(
-      endpoint.replace(
-        queryParameters: {
-          'resource': 'https://storage.azure.com/',
-          'api-version': '2019-08-01',
-          'client_id': ?clientId,
-        },
-      ),
-      headers: {'X-IDENTITY-HEADER': secret},
-    );
+    final r = await _http
+        .get(
+          endpoint.replace(
+            queryParameters: {
+              'resource': 'https://storage.azure.com/',
+              'api-version': '2019-08-01',
+              'client_id': ?clientId,
+            },
+          ),
+          headers: {'X-IDENTITY-HEADER': secret},
+        )
+        .timeout(const Duration(seconds: 10));
     if (r.statusCode != 200) {
       throw CloudStorageException(
         'No storage token from the managed identity: ${r.statusCode}',
