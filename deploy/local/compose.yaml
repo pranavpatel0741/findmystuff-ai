@@ -44,6 +44,8 @@ services:
       test: ["CMD-SHELL", "pg_isready -U findmystuff -d findmystuff"]
       interval: 2s
       retries: 30
+    # Back with Docker after a restart, as the apps are.
+    restart: unless-stopped
 
   # Live notices between servers, and caches; nothing kept on disk.
   redis:
@@ -51,6 +53,7 @@ services:
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no"]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?run deploy/local/up.sh}
+    restart: unless-stopped
 
   # Runs the migrations, then stops, before the API starts (the migrations
   # job on Azure).
