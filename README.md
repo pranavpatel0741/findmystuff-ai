@@ -398,8 +398,9 @@ reached by keyboard. Every screen is tested through a fake server
   `deploy/azure/move-to-private-network.sh` makes new ones and copies the
   data, asking before it deletes anything
   ([deploy/README.md](deploy/README.md)). Until then the hosted database
-  accepts connections from Azure services only, over TLS, with a password
-  kept in Key Vault.
+  has a public address. Azure's "allow Azure services" rule lets in
+  connections from any service hosted on Azure, not only this project's,
+  and each connection still needs TLS and the password kept in Key Vault.
 
 ## Decisions and trade-offs
 
@@ -611,8 +612,8 @@ fuzzing).
   cost of embeddings on their own.
 - **The database's private network is not applied yet** (see
   [Azure surprises](#8-azure-surprises)). Until it is, the hosted database
-  has a public address that accepts Azure services only, and the apps use
-  the administrator login.
+  has a public address that any service hosted on Azure can reach (with
+  TLS and the password), and the apps use the administrator login.
 - **One model provider.** Every AI agent runs on Gemini. Models are
   settings, but another provider would need its own client.
 
