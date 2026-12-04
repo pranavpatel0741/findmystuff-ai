@@ -13,10 +13,10 @@
 600acbffc2d45d07306b6150230b1bc8e482d0e9:SETUP_AND_TESTING_GUIDE.md:generic-api-key:105
 600acbffc2d45d07306b6150230b1bc8e482d0e9:SETUP_AND_TESTING_GUIDE.md:generic-api-key:106
 
-# .github/workflows/tests.yml: Serverpod's template passwords for CI's throwaway test containers; CI now makes new ones each run
+# .github/workflows/tests.yml: Serverpod's template passwords for CI's throwaway test containers; CI now makes new ones each run, and these work nowhere
 66e9f48550a46271452f67ae85c089b0b8020870:.github/workflows/tests.yml:generic-api-key:14
 66e9f48550a46271452f67ae85c089b0b8020870:.github/workflows/tests.yml:generic-api-key:15
 
-# lost_and_found_server/docker-compose.yaml: Serverpod's template passwords for local containers, listening on 127.0.0.1 only; now read from an ignored .env
+# lost_and_found_server/docker-compose.yaml: Serverpod's template passwords for local containers; replaced on 2026-12-03, so these work nowhere
 66e9f48550a46271452f67ae85c089b0b8020870:lost_and_found_server/docker-compose.yaml:generic-api-key:10
 66e9f48550a46271452f67ae85c089b0b8020870:lost_and_found_server/docker-compose.yaml:generic-api-key:30
