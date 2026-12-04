@@ -10,7 +10,7 @@
 # Secrets come from SERVERPOD_PASSWORD_<name> environment variables; the
 # passwords file is never copied in (.dockerignore).
 
-FROM dart:3.10.4@sha256:e3e80caac67fd6cd94a64e42025a67a747eba5a634055d087c8bd0971b3e12d9 AS build
+FROM dart:3.14.0@sha256:c78970229c8944bd6076caf4e5977ef569ba66750d301a2149f63b41a6725cec AS build
 WORKDIR /app
 COPY . .
 RUN dart pub get && dart compile exe bin/main.dart -o /app/server
