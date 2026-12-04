@@ -48,13 +48,34 @@ Future<void> _emailSignIn(
       transaction: transaction,
     );
 
-/// Creates each of [accounts] that does not exist yet. An existing account
-/// is left as it is, password included, so running it at every start-up
-/// changes nothing. Returns the emails created.
+/// Sets the password of the email sign-in [email]. Tests give their own.
+typedef SetEmailPassword =
+    Future<void> Function(
+      Session session, {
+      required String email,
+      required String password,
+    });
+
+Future<void> _setPassword(
+  Session session, {
+  required String email,
+  required String password,
+}) => AuthServices.getIdentityProvider<EmailIdp>().admin.setPassword(
+  session,
+  email: email,
+  password: password,
+);
+
+/// Makes [accounts] match the setting, which is the truth for a demo's
+/// accounts: each missing one is created, and each existing one gets the
+/// setting's password, so a new password in the accounts sheet replaces an
+/// old one at the next start-up. Accounts not in the setting are never
+/// touched. Returns the emails created.
 Future<List<String>> syncDemoAccounts(
   Session session,
   Map<String, String> accounts, {
   AddEmailSignIn addSignIn = _emailSignIn,
+  SetEmailPassword setPassword = _setPassword,
 }) async {
   if (accounts.isEmpty) return const [];
   final existing = {
@@ -66,7 +87,16 @@ Future<List<String>> syncDemoAccounts(
   };
   final created = <String>[];
   for (final MapEntry(key: email, value: password) in accounts.entries) {
-    if (existing.contains(email)) continue;
+    if (existing.contains(email)) {
+      try {
+        await setPassword(session, email: email, password: password);
+      } catch (e) {
+        session.log(
+          'A demo account\'s password was not set: ${withoutAddress('$e', email)}',
+        );
+      }
+      continue;
+    }
     try {
       await session.db.transaction((transaction) async {
         final user = await const AuthUsers().create(

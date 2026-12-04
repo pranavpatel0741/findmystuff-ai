@@ -40,33 +40,97 @@ void main() {
       );
     }
 
+    Future<void> setPassword(
+      Session session, {
+      required String email,
+      required String password,
+    }) async {
+      final account = (await EmailAccount.db.findFirstRow(
+        session,
+        where: (t) => t.email.equals(email),
+      ))!;
+      await EmailAccount.db.updateRow(
+        session,
+        account.copyWith(passwordHash: 'test:$password'),
+      );
+    }
+
+    Future<String?> hashOf(Session session, String email) async =>
+        (await EmailAccount.db.findFirstRow(
+          session,
+          where: (t) => t.email.equals(email),
+        ))?.passwordHash;
+
     test('missing accounts are made once', () async {
       final session = sessionBuilder.build();
       expect(
-        await syncDemoAccounts(session, {
-          'desk.demo@demo.test': 'A-long-Passw0rd!',
-        }, addSignIn: record),
+        await syncDemoAccounts(
+          session,
+          {'desk.demo@demo.test': 'A-long-Passw0rd!'},
+          addSignIn: record,
+          setPassword: setPassword,
+        ),
         ['desk.demo@demo.test'],
       );
-      // Every start-up runs it again: nothing changes, password included.
+      // Every start-up runs it again: only the new account is made.
       expect(
-        await syncDemoAccounts(session, {
-          'desk.demo@demo.test': 'Another-Passw0rd!',
-          'second@demo.test': 'Second-Passw0rd!',
-        }, addSignIn: record),
+        await syncDemoAccounts(
+          session,
+          {
+            'desk.demo@demo.test': 'A-long-Passw0rd!',
+            'second@demo.test': 'Second-Passw0rd!',
+          },
+          addSignIn: record,
+          setPassword: setPassword,
+        ),
         ['second@demo.test'],
       );
-      final account = await EmailAccount.db.findFirstRow(
-        session,
-        where: (t) => t.email.equals('desk.demo@demo.test'),
-      );
-      expect(account!.passwordHash, 'test:A-long-Passw0rd!');
       expect(
         await EmailAccount.db.count(
           session,
           where: (t) => t.email.equals('desk.demo@demo.test'),
         ),
         1,
+      );
+    });
+
+    test('a new password in the setting replaces the old one', () async {
+      final session = sessionBuilder.build();
+      await syncDemoAccounts(
+        session,
+        {'desk.demo@demo.test': 'A-long-Passw0rd!'},
+        addSignIn: record,
+        setPassword: setPassword,
+      );
+      await syncDemoAccounts(
+        session,
+        {'desk.demo@demo.test': 'Another-Passw0rd!'},
+        addSignIn: record,
+        setPassword: setPassword,
+      );
+      expect(
+        await hashOf(session, 'desk.demo@demo.test'),
+        'test:Another-Passw0rd!',
+      );
+    });
+
+    test('an account not in the setting is left alone', () async {
+      final session = sessionBuilder.build();
+      await syncDemoAccounts(
+        session,
+        {'someone@demo.test': 'Their-Own-Passw0rd!'},
+        addSignIn: record,
+        setPassword: setPassword,
+      );
+      await syncDemoAccounts(
+        session,
+        {'desk.demo@demo.test': 'A-long-Passw0rd!'},
+        addSignIn: record,
+        setPassword: setPassword,
+      );
+      expect(
+        await hashOf(session, 'someone@demo.test'),
+        'test:Their-Own-Passw0rd!',
       );
     });
 
