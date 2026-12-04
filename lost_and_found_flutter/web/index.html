@@ -18,7 +18,7 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="theme-color" content="#F39C12">
   <meta name="description" content="FindMyStuff AI: a smarter way to recover lost items.">
 
   <!-- iOS meta tags & icons -->
@@ -30,14 +30,32 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png" />
 
-  <!-- Material Icons Font -->
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-
   <title>FindMyStuff AI</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Shown while the app starts, instead of a blank screen; removed on the
+       app's first frame. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #F8F9FA; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; }
+    #loading div {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 4px solid rgba(243, 156, 18, 0.2); border-top-color: #F39C12;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #loading div { animation: none; } }
+  </style>
 </head>
 
 <body>
+  <div id="loading" role="progressbar" aria-label="Loading FindMyStuff AI"><div></div></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('loading');
+      if (loading) loading.remove();
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 

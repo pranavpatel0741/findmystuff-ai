@@ -87,10 +87,8 @@ class ReembedCall extends FutureCall<IntakeJob> {
 
   @override
   Future<void> invoke(Session session, IntakeJob? _) async {
-    final key =
-        session.passwords['geminiApiKey'] ??
-        session.passwords['GEMINI_API_KEY'];
-    if (key == null || key.isEmpty) return;
+    final key = geminiKeyFrom(session.passwords);
+    if (key == null) return;
     final gemini = GeminiClient(apiKey: key);
     try {
       final model = GeminiModels.from(session.passwords).embedding;

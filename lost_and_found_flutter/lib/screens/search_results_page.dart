@@ -5,9 +5,12 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../utils/dates.dart';
+import '../widgets/base64_image.dart';
 import '../widgets/ai_tag.dart';
 import '../widgets/responsive.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// Why a seeker sees what they see, shown with every list of results.
 const _why = [
@@ -43,9 +46,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       if (mounted) setState(() => _result = result);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t search. Try again.')),
-        );
+        showMessage(context, 'Couldn’t search. Try again.');
       }
     } finally {
       if (mounted) setState(() => _searching = false);
@@ -109,28 +110,31 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 ),
               ),
             )
-          : ListView(
-              padding: AppTheme.pagePadding(context).copyWith(
-                top: AppTheme.spaceLG,
-                bottom: AppTheme.space2XL,
+          : SmoothScroll(
+              builder: (context, scroll) => ListView(
+                controller: scroll,
+                padding: AppTheme.pagePadding(context).copyWith(
+                  top: AppTheme.spaceLG,
+                  bottom: AppTheme.space2XL,
+                ),
+                children: [
+                  const AiNote(
+                    title: 'Why these results?',
+                    points: _why,
+                  ),
+                  const SizedBox(height: AppTheme.spaceLG),
+                  CardGrid(
+                    children: [
+                      for (final item in items)
+                        _ResultCard(
+                          item: item,
+                          reportId: _result.reportId,
+                          yours: _result.yourClaims?.contains(item.id) ?? false,
+                        ),
+                    ],
+                  ),
+                ],
               ),
-              children: [
-                const AiNote(
-                  title: 'Why these results?',
-                  points: _why,
-                ),
-                const SizedBox(height: AppTheme.spaceLG),
-                CardGrid(
-                  children: [
-                    for (final item in items)
-                      _ResultCard(
-                        item: item,
-                        reportId: _result.reportId,
-                        yours: _result.yourClaims?.contains(item.id) ?? false,
-                      ),
-                  ],
-                ),
-              ],
             ),
     );
   }
@@ -156,15 +160,11 @@ class _ResultCard extends StatelessWidget {
       if (context.mounted) context.push('/claim', extra: challenge);
     } on ClaimRejected catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.reason)));
+        showMessage(context, e.reason);
       }
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t start a claim. Try again.')),
-        );
+        showMessage(context, 'Couldn’t start a claim. Try again.');
       }
     }
   }
@@ -186,7 +186,13 @@ class _ResultCard extends StatelessWidget {
                     color: AppTheme.surfaceColor,
                     child: const Icon(Icons.image_outlined, size: 48),
                   )
-                : Image.network(item.imageUrl!, fit: BoxFit.cover),
+                : Image.network(
+                    item.imageUrl!,
+                    fit: BoxFit.cover,
+                    cacheWidth: decodeWidth(context, 360),
+                    gaplessPlayback: true,
+                    semanticLabel: 'Blurred photo of the found item',
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.all(AppTheme.spaceMD),

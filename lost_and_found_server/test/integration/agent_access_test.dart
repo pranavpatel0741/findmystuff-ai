@@ -45,6 +45,9 @@ class _Json implements JsonModel {
   }) async => reply;
 }
 
+/// Any 10 or more characters; tests only.
+const _testPepper = 'test-pepper-0123456789'; // gitleaks:allow
+
 final _vision = _Json({
   'category': ['backpack'],
   'colours': [
@@ -193,7 +196,7 @@ void main() {
       student = (await users.create(s)).id;
       AgentTokens.sessions = ServerSideSessions(
         config: ServerSideSessionsConfig(
-          sessionKeyHashPepper: 'test-pepper-0123456789',
+          sessionKeyHashPepper: _testPepper,
         ),
       );
     });

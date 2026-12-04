@@ -1,0 +1,33 @@
+{
+  "agent": "intake-vision",
+  "model": "gemini-3.8-flash",
+  "prompt": "intake-vision/5",
+  "at": "2026-11-30T17:03:55.309831Z",
+  "skills": {
+    "intake-vision-general@2": {
+      "passed": 0,
+      "total": 1
+    },
+    "intake-vision-electronics@2": {
+      "passed": 0,
+      "total": 3
+    },
+    "intake-vision-bags@2": {
+      "passed": 0,
+      "total": 1
+    },
+    "intake-vision-wallets-cards@2": {
+      "passed": 0,
+      "total": 1
+    },
+    "intake-vision-jewelry@2": {
+      "passed": 0,
+      "total": 1
+    }
+  },
+  "settings": "medium photos, low thinking",
+  "calls": 7,
+  "promptTokens": 12670,
+  "outputTokens": 2054,
+  "thoughtTokens": 0
+}

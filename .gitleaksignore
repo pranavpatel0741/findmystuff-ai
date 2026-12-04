@@ -1,0 +1,22 @@
+# Findings gitleaks reports in this repository's history that are not
+# live secrets. Each line is a fingerprint (commit:file:rule:line).
+
+# deploy/azure/core.bicep: Azure's built-in role ids (Key Vault Secrets User and Officer), not secrets
+5858396894afe7ce13823d08edf5e7a0e5fa6d76:deploy/azure/core.bicep:generic-api-key:173
+5858396894afe7ce13823d08edf5e7a0e5fa6d76:deploy/azure/core.bicep:generic-api-key:174
+
+# lost_and_found_server/test/integration/agent_access_test.dart: a test-only pepper
+93e220e4ca7528bb43cce11df47b7a04b8c01d28:lost_and_found_server/test/integration/agent_access_test.dart:generic-api-key:180
+
+# SETUP_AND_TESTING_GUIDE.md: development peppers in a 2025 setup guide, since deleted; those values are not used anywhere
+600acbffc2d45d07306b6150230b1bc8e482d0e9:SETUP_AND_TESTING_GUIDE.md:generic-api-key:104
+600acbffc2d45d07306b6150230b1bc8e482d0e9:SETUP_AND_TESTING_GUIDE.md:generic-api-key:105
+600acbffc2d45d07306b6150230b1bc8e482d0e9:SETUP_AND_TESTING_GUIDE.md:generic-api-key:106
+
+# .github/workflows/tests.yml: Serverpod's template passwords for CI's throwaway test containers; CI now makes new ones each run, and these work nowhere
+66e9f48550a46271452f67ae85c089b0b8020870:.github/workflows/tests.yml:generic-api-key:14
+66e9f48550a46271452f67ae85c089b0b8020870:.github/workflows/tests.yml:generic-api-key:15
+
+# lost_and_found_server/docker-compose.yaml: Serverpod's template passwords for local containers; replaced on 2026-12-03, so these work nowhere
+66e9f48550a46271452f67ae85c089b0b8020870:lost_and_found_server/docker-compose.yaml:generic-api-key:10
+66e9f48550a46271452f67ae85c089b0b8020870:lost_and_found_server/docker-compose.yaml:generic-api-key:30

@@ -15,7 +15,7 @@ class LandingFooter extends StatelessWidget {
         color: AppTheme.textPrimary,
         border: Border(
           top: BorderSide(
-            color: Colors.white.withOpacity(0.1),
+            color: Colors.white.withValues(alpha: 0.1),
             width: 1,
           ),
         ),
@@ -119,6 +119,7 @@ class LandingFooter extends StatelessWidget {
               width: logoSize,
               height: logoSize,
               fit: BoxFit.contain,
+              excludeFromSemantics: true,
             ),
             const SizedBox(width: AppTheme.spaceSM),
             Text(
@@ -179,7 +180,6 @@ class LandingFooter extends StatelessWidget {
           Icons.email_outlined,
           'support@lostandfound.com',
         ),
-        _buildContactItem(context, Icons.phone_outlined, '+1 (555) 123-4567'),
         _buildContactItem(
           context,
           Icons.location_on_outlined,
@@ -248,16 +248,11 @@ class LandingFooter extends StatelessWidget {
                 color: Colors.white60,
               ),
             ),
-            InkWell(
-              onTap: () {
-                // Open Serverpod website
-              },
-              child: Text(
-                'Serverpod',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.accentColor,
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              'Serverpod',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.accentColor,
+                fontWeight: FontWeight.w600,
               ),
             ),
             Text(
@@ -266,16 +261,11 @@ class LandingFooter extends StatelessWidget {
                 color: Colors.white60,
               ),
             ),
-            InkWell(
-              onTap: () {
-                // Open Flutter website
-              },
-              child: Text(
-                'Flutter',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.accentColor,
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              'Flutter',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.accentColor,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

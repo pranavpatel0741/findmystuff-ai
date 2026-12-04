@@ -18,10 +18,10 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.95),
+        color: Colors.white.withValues(alpha: 0.95),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -48,6 +48,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
                 // Mobile/Tablet Menu Button
                 if (showMobileMenu)
                   IconButton(
+                    tooltip: 'Open menu',
                     icon: const Icon(Icons.menu),
                     onPressed: () {
                       Scaffold.of(context).openDrawer();
@@ -73,6 +74,7 @@ class _LandingNavigationBarState extends State<LandingNavigationBar> {
               'assets/images/logo.png',
               width: 50,
               height: 50,
+              excludeFromSemantics: true,
             ),
           ),
           const SizedBox(width: AppTheme.spaceSM),
@@ -167,6 +169,7 @@ class MobileNavigationDrawer extends StatelessWidget {
                       'assets/images/logo.png',
                       width: 60,
                       height: 60,
+                      excludeFromSemantics: true,
                     ),
                   ),
                   const SizedBox(width: AppTheme.spaceMD),

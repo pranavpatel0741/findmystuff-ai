@@ -7,7 +7,7 @@ Run these from `lost_and_found_server/`. The key comes from `GEMINI_API_KEY`
 |---|---|
 | `dart run bin/check_gemini.dart` | The key works, billing is active, and every configured model exists. Run before a demo or deploy. |
 | `dart run bin/eval_grade.dart` | The grader against 27 labelled answers (≥3 per question kind), including 6 attempts to talk it into "consistent" and owners who add true details the record doesn't list. |
-| `dart run bin/eval_match.dart` | Search on real embeddings: 12 owners file 144 reports (every detail right, one or two misremembered, only their own words, barely anything) against their items and 17 lookalikes. Every owner's item must be shown, and the list should be short. |
+| `dart run bin/eval_match.dart` | Search on real embeddings: 12 owners file 168 reports (every detail right, one or two misremembered, only their own words, barely anything) against their items and 17 lookalikes. Every owner's item must be shown, and the list should be short. |
 | `dart run bin/eval_intake_vision.dart <photos> <out>` | Photo analysis on real items: at least 3 distinguishing details each, plus blurred images for the human blur test. |
 
 `eval_grade`, `eval_intake_vision` and `eval_match` save a report per run in

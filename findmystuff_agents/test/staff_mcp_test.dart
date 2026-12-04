@@ -287,6 +287,68 @@ void main() {
         expect(unknown, HttpStatus.notFound);
       },
     );
+
+    test('a token keeps a few sessions; the least recently used is closed '
+        'for a new one', () async {
+      Future<String> open() async {
+        final (_, _, session) = await post({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'initialize',
+          'params': {
+            'protocolVersion': '2025-06-18',
+            'capabilities': <String, dynamic>{},
+            'clientInfo': {'name': 'older-assistant', 'version': '1.0'},
+          },
+        }, token: 'one-token');
+        await post(
+          {'jsonrpc': '2.0', 'method': 'notifications/initialized'},
+          token: 'one-token',
+          session: session,
+        );
+        return session!;
+      }
+
+      Future<int> list(String session) async {
+        final (status, _, _) = await post(
+          {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'},
+          token: 'one-token',
+          session: session,
+        );
+        return status;
+      }
+
+      final sessions = [
+        for (var i = 0; i < AgentsHttpServer.maxMcpSessionsPerToken; i++)
+          await open(),
+      ];
+      // The first is used again, so the second is the least recently used.
+      expect(await list(sessions.first), HttpStatus.ok);
+      final newest = await open();
+      expect(await list(sessions[1]), HttpStatus.notFound);
+      for (final s in [sessions.first, ...sessions.skip(2), newest]) {
+        expect(await list(s), HttpStatus.ok);
+      }
+    });
+  });
+
+  test('bad JSON is a parse error; huge bodies are refused', () async {
+    Future<HttpClientResponse> send(String body) async {
+      final request = await HttpClient().postUrl(url);
+      request.headers
+        ..contentType = ContentType.json
+        ..set('Accept', 'application/json, text/event-stream')
+        ..set('Authorization', 'Bearer staff-token-1');
+      request.write(body);
+      return request.close();
+    }
+
+    final bad = await send('{not json');
+    expect(bad.statusCode, HttpStatus.badRequest);
+    expect(jsonDecode(await utf8.decodeStream(bad))['error']['code'], -32700);
+    final huge = await send('x' * (AgentsHttpServer.maxMcpBody + 10));
+    expect(huge.statusCode, HttpStatus.requestEntityTooLarge);
+    expect(tokensSeen, isEmpty);
   });
 
   test('no token: 401 with a bearer challenge, and nothing runs', () async {

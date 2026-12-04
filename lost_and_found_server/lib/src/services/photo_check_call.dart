@@ -23,10 +23,8 @@ class PhotoCheckCall extends FutureCall<PhotoCheckJob> {
   @override
   Future<void> invoke(Session session, PhotoCheckJob? job) async {
     if (job == null) return;
-    final key =
-        session.passwords['geminiApiKey'] ??
-        session.passwords['GEMINI_API_KEY'];
-    if (key == null || key.isEmpty) {
+    final key = geminiKeyFrom(session.passwords);
+    if (key == null) {
       session.log(
         'Photo check skipped for claim ${job.claimId}: no Gemini key',
         level: LogLevel.warning,

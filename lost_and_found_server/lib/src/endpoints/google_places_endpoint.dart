@@ -3,7 +3,10 @@ import 'package:http/http.dart' as http;
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../services/agent_access.dart';
+import '../services/rate_limit.dart';
 
+/// Address suggestions for the profile form, through the server so the
+/// Maps key never reaches the browser.
 class GooglePlacesEndpoint extends Endpoint {
   // Signed-in people only: each call spends the Maps API key.
   @override
@@ -13,19 +16,36 @@ class GooglePlacesEndpoint extends Endpoint {
   @override
   Set<Scope> get requiredScopes => {AgentAccess.person};
 
-  // You should store this in your passwords.yaml or environment variables
-  // For now, we will read it from the session or config, but let's assume
-  // it's passed or stored in server config.
-  // Ideally: session.serverpod.getPassword('googleMapsApiKey')
+  /// Lookups per person: plenty for typing an address, not for a loop.
+  static final limit = RateLimit(30, const Duration(minutes: 1));
+
+  static const maxInputLength = 200;
+  static const timeout = Duration(seconds: 10);
+
+  /// The Maps key, once the caller is within [limit]. Google's own error
+  /// text is logged, never sent back.
+  static String _key(Session session) {
+    final apiKey = session.serverpod.getPassword('googleMapsApiKey');
+    if (apiKey == null) {
+      throw Exception('Address search isn’t set up on this server.');
+    }
+    if (!limit.allow(session.authenticated!.userIdentifier)) {
+      throw Exception('Too many address lookups. Try again in a minute.');
+    }
+    return apiKey;
+  }
+
+  static Never _failed(Session session, String what, String detail) {
+    session.log('Google Places $what failed: $detail', level: LogLevel.warning);
+    throw Exception('Address search isn’t available right now.');
+  }
 
   Future<List<GooglePlacePrediction>> search(
     Session session,
     String input,
   ) async {
-    final apiKey = session.serverpod.getPassword('googleMapsApiKey');
-    if (apiKey == null) {
-      throw Exception('Google Maps API key not configured on server');
-    }
+    if (input.trim().isEmpty || input.length > maxInputLength) return [];
+    final apiKey = _key(session);
 
     final url = Uri.https(
       'maps.googleapis.com',
@@ -33,22 +53,19 @@ class GooglePlacesEndpoint extends Endpoint {
       {
         'input': input,
         'key': apiKey,
-        // Add other parameters like 'types', 'components' if needed
       },
     );
 
-    final response = await http.get(url);
+    final response = await http.get(url).timeout(timeout);
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to fetch places: ${response.body}');
+      _failed(session, 'search', 'HTTP ${response.statusCode}');
     }
 
     final data = jsonDecode(response.body);
 
     if (data['status'] != 'OK' && data['status'] != 'ZERO_RESULTS') {
-      throw Exception(
-        'Google Places API Error: ${data['status']} - ${data['error_message']}',
-      );
+      _failed(session, 'search', '${data['status']} ${data['error_message']}');
     }
 
     final predictions = (data['predictions'] as List).map((p) {
@@ -62,10 +79,10 @@ class GooglePlacesEndpoint extends Endpoint {
   }
 
   Future<GooglePlaceDetails> getDetails(Session session, String placeId) async {
-    final apiKey = session.serverpod.getPassword('googleMapsApiKey');
-    if (apiKey == null) {
-      throw Exception('Google Maps API key not configured on server');
+    if (placeId.isEmpty || placeId.length > maxInputLength) {
+      throw Exception('That place isn’t known.');
     }
+    final apiKey = _key(session);
 
     final url = Uri.https(
       'maps.googleapis.com',
@@ -77,18 +94,16 @@ class GooglePlacesEndpoint extends Endpoint {
       },
     );
 
-    final response = await http.get(url);
+    final response = await http.get(url).timeout(timeout);
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to fetch place details: ${response.body}');
+      _failed(session, 'details', 'HTTP ${response.statusCode}');
     }
 
     final data = jsonDecode(response.body);
 
     if (data['status'] != 'OK') {
-      throw Exception(
-        'Google Places API Error: ${data['status']} - ${data['error_message']}',
-      );
+      _failed(session, 'details', '${data['status']} ${data['error_message']}');
     }
 
     final result = data['result'];
@@ -109,7 +124,7 @@ class GooglePlacesEndpoint extends Endpoint {
       }
     }
 
-    // Fallback for city if locality is missing (e.g. some places use postal_town or sublocality)
+    // Some places have no locality: a postal town or sublocality instead.
     if (city == null) {
       for (var c in components) {
         final types = (c['types'] as List).cast<String>();

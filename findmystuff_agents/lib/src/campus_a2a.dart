@@ -173,7 +173,8 @@ class CampusA2a {
         return _error(id, -32601, 'Method not found: $method');
     }
 
-    final message = (body['params'] as Map?)?['message'];
+    final params = body['params'];
+    final message = params is Map ? params['message'] : null;
     final parts = message is Map ? message['parts'] : null;
     if (parts is! List || parts.isEmpty) {
       return _error(id, -32602, 'Send a message with at least one part.');
@@ -201,7 +202,9 @@ class CampusA2a {
 
     final reply = _Reply(
       version: version,
-      contextId: message is Map ? message['contextId'] as String? : null,
+      contextId: message is Map && message['contextId'] is String
+          ? message['contextId'] as String
+          : null,
     );
     try {
       final Map<String, dynamic> answer;

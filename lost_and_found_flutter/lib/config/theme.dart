@@ -82,18 +82,18 @@ class AppTheme {
 
   /// Check if current screen is mobile
   static bool isMobile(BuildContext context) {
-    return MediaQuery.of(context).size.width < breakpointMobile;
+    return MediaQuery.sizeOf(context).width < breakpointMobile;
   }
 
   /// Check if current screen is tablet
   static bool isTablet(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
+    final width = MediaQuery.sizeOf(context).width;
     return width >= breakpointMobile && width < breakpointDesktop;
   }
 
   /// Check if current screen is desktop
   static bool isDesktop(BuildContext context) {
-    return MediaQuery.of(context).size.width >= breakpointDesktop;
+    return MediaQuery.sizeOf(context).width >= breakpointDesktop;
   }
 
   /// Get responsive padding based on screen size
@@ -139,6 +139,14 @@ class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
+      // One page transition everywhere: the fade-forwards Material uses
+      // now, light enough to stay smooth on a phone's browser.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryColor,
         primary: primaryColor,
@@ -208,11 +216,11 @@ class AppTheme {
         fillColor: surfaceColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMD),
-          borderSide: BorderSide(color: textLight.withOpacity(0.3)),
+          borderSide: BorderSide(color: textLight.withValues(alpha: 0.3)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMD),
-          borderSide: BorderSide(color: textLight.withOpacity(0.3)),
+          borderSide: BorderSide(color: textLight.withValues(alpha: 0.3)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusMD),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
 import '../config/theme.dart';
 import '../widgets/footer.dart';
 import '../widgets/landing_shell.dart';
+import '../widgets/surface_card.dart';
 
 /// About page
 class AboutPage extends StatefulWidget {
@@ -57,7 +57,7 @@ class _AboutPageState extends State<AboutPage> {
               Text(
                 'Helping communities reunite people with their belongings',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.white.withOpacity(0.95),
+                  color: Colors.white.withValues(alpha: 0.95),
                   fontWeight: FontWeight.w400,
                 ),
                 textAlign: TextAlign.center,
@@ -93,36 +93,15 @@ class _AboutPageState extends State<AboutPage> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppTheme.spaceXL),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                  child: Container(
-                    padding: const EdgeInsets.all(AppTheme.space2XL),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.72),
-                      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-                      border: Border.all(
-                        color: AppTheme.textLight.withOpacity(0.25),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      'We believe that losing something important shouldn\'t be a permanent loss. Our mission is to create a connected community where finding and returning lost items is simple, efficient, and rewarding. Through technology and community collaboration, we\'re making the world a little bit smaller and a lot more helpful.',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        height: 1.8,
-                        color: AppTheme.textPrimary,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+              SurfaceCard(
+                padding: const EdgeInsets.all(AppTheme.space2XL),
+                child: Text(
+                  'We believe that losing something important shouldn\'t be a permanent loss. Our mission is to create a connected community where finding and returning lost items is simple, efficient, and rewarding. Through technology and community collaboration, we\'re making the world a little bit smaller and a lot more helpful.',
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    height: 1.8,
+                    color: AppTheme.textPrimary,
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ],

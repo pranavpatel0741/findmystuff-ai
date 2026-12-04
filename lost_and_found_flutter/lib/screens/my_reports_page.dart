@@ -7,6 +7,8 @@ import '../utils/dates.dart';
 import '../widgets/claim_tracker.dart';
 import '../widgets/refresh_on_notice.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// My Reports: your lost-item reports and your claims.
 class MyReportsPage extends StatefulWidget {
@@ -18,21 +20,40 @@ class MyReportsPage extends StatefulWidget {
 
 class _MyReportsPageState extends State<MyReportsPage>
     with SingleTickerProviderStateMixin, RefreshOnNotice {
-  // The page fetches as it builds: a rebuild is a reload.
   @override
-  void reloadForNotice() => setState(() {});
+  void reloadForNotice() => setState(_load);
 
   late TabController _tabController;
+  final _reportsScroll = SmoothScrollController();
+  final _claimsScroll = SmoothScrollController();
+
+  // Loaded here, not as the page builds: a rebuild no longer refetches, and
+  // a reload keeps the lists on screen until the new ones arrive.
+  late Future<List<LossReport>> _reports;
+  late Future<(List<ClaimView>, List<DeskInfo>)> _claims;
+
+  void _load() {
+    _reports = ApiService().myLossReports();
+    // The Claims tab may not be open yet: a failure waits for it there
+    // instead of going unhandled.
+    _claims = Future.wait([
+      ApiService().myClaims(),
+      ApiService().deskList().catchError((_) => <DeskInfo>[]),
+    ]).then((r) => (r[0] as List<ClaimView>, r[1] as List<DeskInfo>))..ignore();
+  }
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _load();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _reportsScroll.dispose();
+    _claimsScroll.dispose();
     super.dispose();
   }
 
@@ -50,17 +71,15 @@ class _MyReportsPageState extends State<MyReportsPage>
         ),
       ),
       body: FutureBuilder<List<LossReport>>(
-        future: ApiService().myLossReports(),
+        future: _reports,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
           if (snapshot.hasError) {
             return const Center(child: Text('Couldn’t load your reports.'));
           }
-
-          final lossReports = snapshot.data ?? const <LossReport>[];
+          final lossReports = snapshot.data;
+          if (lossReports == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
           return TabBarView(
             controller: _tabController,
             children: [
@@ -73,6 +92,7 @@ class _MyReportsPageState extends State<MyReportsPage>
                       onAction: () => context.push('/report-lost'),
                     )
                   : ListView(
+                      controller: _reportsScroll,
                       padding: AppTheme.pagePadding(context, maxWidth: 900),
                       children: [
                         for (final r in lossReports) _buildLossReportCard(r),
@@ -181,9 +201,14 @@ class _MyReportsPageState extends State<MyReportsPage>
                     ],
                   ),
                 );
-                if (close == true) {
+                if (close != true) return;
+                try {
                   await ApiService().closeLossReport(report.id!);
-                  if (mounted) setState(() {});
+                  if (mounted) setState(_load);
+                } catch (_) {
+                  if (mounted) {
+                    showMessage(context, 'Couldn’t close it. Try again.');
+                  }
                 }
               },
         trailing: TextButton(
@@ -193,9 +218,7 @@ class _MyReportsPageState extends State<MyReportsPage>
               if (mounted) context.push('/results', extra: result);
             } catch (_) {
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Couldn’t search. Try again.')),
-                );
+                showMessage(context, 'Couldn’t search. Try again.');
               }
             }
           },
@@ -208,10 +231,7 @@ class _MyReportsPageState extends State<MyReportsPage>
   /// Your claims, each with where it stands: never which answers were
   /// right.
   Widget _buildClaimsList() => FutureBuilder<(List<ClaimView>, List<DeskInfo>)>(
-    future: Future.wait([
-      ApiService().myClaims(),
-      ApiService().deskList().catchError((_) => <DeskInfo>[]),
-    ]).then((r) => (r[0] as List<ClaimView>, r[1] as List<DeskInfo>)),
+    future: _claims,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return const Center(child: Text('Couldn’t load your claims.'));
@@ -225,6 +245,7 @@ class _MyReportsPageState extends State<MyReportsPage>
         return const Center(child: Text('You haven’t claimed anything yet'));
       }
       return ListView(
+        controller: _claimsScroll,
         padding: AppTheme.pagePadding(
           context,
           maxWidth: 900,
@@ -248,16 +269,12 @@ class _MyReportsPageState extends State<MyReportsPage>
       if (mounted) context.push('/claim', extra: challenge);
     } on ClaimRejected catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.reason)));
-        setState(() {});
+        showMessage(context, e.reason);
+        setState(_load);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t open the claim. Try again.')),
-        );
+        showMessage(context, 'Couldn’t open the claim. Try again.');
       }
     }
   }

@@ -4,6 +4,8 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import 'show_message.dart';
+import 'smooth_scroll.dart';
 
 /// Connecting an AI assistant: create a token for it (shown once), see the
 /// ones you have, revoke one. [kind] is staff (an MCP assistant for the
@@ -17,8 +19,23 @@ class AgentAccessPanel extends StatefulWidget {
   State<AgentAccessPanel> createState() => _AgentAccessPanelState();
 }
 
-class _AgentAccessPanelState extends State<AgentAccessPanel> {
+class _AgentAccessPanelState extends State<AgentAccessPanel>
+    with AutomaticKeepAliveClientMixin {
+  // Kept while another tab shows: switching back doesn't reload it or lose
+  // its place.
+  @override
+  bool get wantKeepAlive => true;
+
   late Future<List<AgentToken>> _tokens = ApiService().myAgentTokens();
+
+  /// The name field of the connect dialog.
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
   bool get _staff => widget.kind == AgentKind.staff;
 
@@ -26,18 +43,8 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
     _tokens = ApiService().myAgentTokens();
   });
 
-  void _show(String message, {bool error = false}) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: error ? Colors.red : null,
-        ),
-      );
-
   Future<void> _create() async {
-    final name = TextEditingController(
-      text: _staff ? 'Claude Desktop' : 'Campus assistant',
-    );
+    _name.text = _staff ? 'Claude Desktop' : 'Campus assistant';
     var days = 7;
     final ok = await showDialog<bool>(
       context: context,
@@ -48,7 +55,7 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: name,
+                controller: _name,
                 maxLength: 40,
                 decoration: const InputDecoration(labelText: 'Name'),
               ),
@@ -81,16 +88,18 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
     try {
       final created = await ApiService().createAgentToken(
         widget.kind,
-        name.text,
+        _name.text,
         days,
       );
       if (!mounted) return;
       _reload();
       await _showOnce(created.token);
     } on AgentNotAllowed catch (e) {
-      if (mounted) _show(e.reason, error: true);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      if (mounted) _show('Couldn’t create it. Try again.', error: true);
+      if (mounted) {
+        showMessage(context, 'Couldn’t create it. Try again.', error: true);
+      }
     }
   }
 
@@ -138,8 +147,12 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
             } catch (_) {
               copied = false;
             }
+            // Through the page: this `context` is the dialog's.
             if (mounted) {
-              _show(copied ? 'Copied' : 'Select the token and copy it');
+              showMessage(
+                this.context,
+                copied ? 'Copied' : 'Select the token and copy it',
+              );
             }
           },
           child: const Text('Copy'),
@@ -175,7 +188,9 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
       await ApiService().revokeAgentToken(token.id);
       _reload();
     } catch (_) {
-      if (mounted) _show('Couldn’t revoke it. Try again.', error: true);
+      if (mounted) {
+        showMessage(context, 'Couldn’t revoke it. Try again.', error: true);
+      }
     }
   }
 
@@ -187,6 +202,7 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final text = Theme.of(context).textTheme;
     return FutureBuilder<List<AgentToken>>(
       future: _tokens,
@@ -195,59 +211,62 @@ class _AgentAccessPanelState extends State<AgentAccessPanel> {
           for (final t in snapshot.data ?? const <AgentToken>[])
             if (t.kind == widget.kind) t,
         ];
-        return ListView(
-          padding: AppTheme.getResponsivePadding(
-            context,
-          ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
-          children: [
-            Text(
-              _staff ? 'AI assistant for staff' : 'Campus assistant',
-              style: text.titleLarge,
-            ),
-            const SizedBox(height: AppTheme.spaceSM),
-            Text(
-              _staff
-                  ? 'Connect an AI assistant (Claude Desktop, ChatGPT and '
-                        'others that speak MCP) to read the queue, items and '
-                        'claims, set bins, retry listing and close unanswered '
-                        'claims. It can never release an item, dispose of '
-                        'one or export data, and every change is recorded '
-                        'as you.'
-                  : 'Let a campus assistant search handed-in items for you. '
-                        'It can only search as you; claiming stays in this '
-                        'app.',
-              style: text.bodyMedium,
-            ),
-            const SizedBox(height: AppTheme.spaceLG),
-            FilledButton.icon(
-              onPressed: _create,
-              icon: const Icon(Icons.add_link),
-              label: const Text('Connect an assistant'),
-            ),
-            const SizedBox(height: AppTheme.spaceLG),
-            if (snapshot.hasError)
-              const Text('Couldn’t load your assistants.')
-            else if (!snapshot.hasData)
-              const Center(child: CircularProgressIndicator())
-            else if (tokens.isEmpty)
-              const Text('No assistants connected.')
-            else
-              for (final t in tokens)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.smart_toy_outlined),
-                    title: Text(t.label),
-                    subtitle: Text(
-                      'Last used ${_date(t.lastUsed)}'
-                      '${t.expiresAt == null ? '' : ' · expires ${_date(t.expiresAt!)}'}',
-                    ),
-                    trailing: TextButton(
-                      onPressed: () => _revoke(t),
-                      child: const Text('Revoke'),
+        return SmoothScroll(
+          builder: (context, scroll) => ListView(
+            controller: scroll,
+            padding: AppTheme.getResponsivePadding(
+              context,
+            ).copyWith(top: AppTheme.spaceLG, bottom: AppTheme.space2XL),
+            children: [
+              Text(
+                _staff ? 'AI assistant for staff' : 'Campus assistant',
+                style: text.titleLarge,
+              ),
+              const SizedBox(height: AppTheme.spaceSM),
+              Text(
+                _staff
+                    ? 'Connect an AI assistant (Claude Desktop, ChatGPT and '
+                          'others that speak MCP) to read the queue, items and '
+                          'claims, set bins, retry listing and close unanswered '
+                          'claims. It can never release an item, dispose of '
+                          'one or export data, and every change is recorded '
+                          'as you.'
+                    : 'Let a campus assistant search handed-in items for you. '
+                          'It can only search as you; claiming stays in this '
+                          'app.',
+                style: text.bodyMedium,
+              ),
+              const SizedBox(height: AppTheme.spaceLG),
+              FilledButton.icon(
+                onPressed: _create,
+                icon: const Icon(Icons.add_link),
+                label: const Text('Connect an assistant'),
+              ),
+              const SizedBox(height: AppTheme.spaceLG),
+              if (snapshot.hasError)
+                const Text('Couldn’t load your assistants.')
+              else if (!snapshot.hasData)
+                const Center(child: CircularProgressIndicator())
+              else if (tokens.isEmpty)
+                const Text('No assistants connected.')
+              else
+                for (final t in tokens)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.smart_toy_outlined),
+                      title: Text(t.label),
+                      subtitle: Text(
+                        'Last used ${_date(t.lastUsed)}'
+                        '${t.expiresAt == null ? '' : ' · expires ${_date(t.expiresAt!)}'}',
+                      ),
+                      trailing: TextButton(
+                        onPressed: () => _revoke(t),
+                        child: const Text('Revoke'),
+                      ),
                     ),
                   ),
-                ),
-          ],
+            ],
+          ),
         );
       },
     );

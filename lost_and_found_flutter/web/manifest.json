@@ -3,10 +3,9 @@
     "short_name": "FindMyStuff",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#F8F9FA",
+    "theme_color": "#F39C12",
     "description": "A smarter way to recover lost items.",
-    "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {

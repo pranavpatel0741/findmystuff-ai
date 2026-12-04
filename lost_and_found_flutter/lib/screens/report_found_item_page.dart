@@ -7,6 +7,8 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// Desk intake, for staff. Someone brings a found item to the desk; staff
 /// photograph it, tap its category and flags, and type where it was found
@@ -85,7 +87,7 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
   Future<void> _submit() async {
     final missing = _missing;
     if (missing != null) {
-      _show(missing);
+      showMessage(context, missing, error: true);
       return;
     }
 
@@ -104,27 +106,25 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
         finderEmail: _emailController.text.trim(),
       );
       if (!mounted) return;
-      _show(
+      showMessage(
+        context,
         'Logged as item #$receipt. It’s listed once the photos are checked.',
-        error: false,
+        color: AppTheme.successColor,
       );
       context.go('/admin');
     } on IntakeRejected catch (e) {
-      _show(e.reason);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      _show('Couldn’t send it. Check your connection and try again.');
+      if (mounted) {
+        showMessage(
+          context,
+          'Couldn’t send it. Check your connection and try again.',
+          error: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
-  }
-
-  void _show(String message, {bool error = true}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? Colors.red : AppTheme.accentColor,
-      ),
-    );
   }
 
   @override
@@ -132,178 +132,186 @@ class _ReportFoundItemPageState extends State<ReportFoundItemPage> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: const PageBar(title: Text('Log a found item'), parent: '/admin'),
-      body: SingleChildScrollView(
-        padding: AppTheme.pagePadding(context, maxWidth: 720).copyWith(
-          top: AppTheme.spaceXL,
-          bottom: AppTheme.space2XL,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FutureBuilder<String?>(
-                  future: _desk,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const SizedBox.shrink();
-                    }
-                    final desk = snapshot.data;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppTheme.spaceMD),
-                      child: Text(
-                        desk == null
-                            ? 'You’re not at a desk yet: ask an admin to add '
-                                  'you to one before logging items.'
-                            : 'Logging at $desk',
-                        style: text.titleSmall?.copyWith(
-                          color: desk == null
-                              ? Colors.red
-                              : AppTheme.textSecondary,
+      body: SmoothScroll(
+        builder: (context, scroll) => SingleChildScrollView(
+          controller: scroll,
+          padding: AppTheme.pagePadding(context, maxWidth: 720).copyWith(
+            top: AppTheme.spaceXL,
+            bottom: AppTheme.space2XL,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FutureBuilder<String?>(
+                    future: _desk,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const SizedBox.shrink();
+                      }
+                      final desk = snapshot.data;
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppTheme.spaceMD,
                         ),
-                      ),
-                    );
-                  },
-                ),
-                Text(
-                  'Photograph it from a few sides',
-                  style: text.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                        child: Text(
+                          desk == null
+                              ? 'You’re not at a desk yet: ask an admin to add '
+                                    'you to one before logging items.'
+                              : 'Logging at $desk',
+                          style: text.titleSmall?.copyWith(
+                            color: desk == null
+                                ? Colors.red
+                                : AppTheme.textSecondary,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                ),
-                const SizedBox(height: AppTheme.spaceXS),
-                Text(
-                  '${ReportFoundItemPage.minPhotos} to '
-                  '${ReportFoundItemPage.maxPhotos} photos: a close-up of any '
-                  'sticker, mark or damage, and one where no name, address or '
-                  'ID card can be read.',
-                  style: text.bodyMedium?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppTheme.spaceMD),
-                PhotoCaptureWidget(
-                  maxPhotos: ReportFoundItemPage.maxPhotos,
-                  onPhotosChanged: (photos) => setState(() => _photos = photos),
-                ),
-                const SizedBox(height: AppTheme.spaceXL),
-
-                Text('What is it?', style: text.titleMedium),
-                const SizedBox(height: AppTheme.spaceSM),
-                Wrap(
-                  spacing: AppTheme.spaceSM,
-                  runSpacing: AppTheme.spaceSM,
-                  children: [
-                    for (final category in _categories)
-                      ChoiceChip(
-                        label: Text(category),
-                        selected: _category == category,
-                        onSelected: (_) => setState(() => _category = category),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppTheme.spaceXL),
-
-                Text('Anything to know?', style: text.titleMedium),
-                const SizedBox(height: AppTheme.spaceSM),
-                Wrap(
-                  spacing: AppTheme.spaceSM,
-                  runSpacing: AppTheme.spaceSM,
-                  children: [
-                    for (final entry in _flagLabels.entries)
-                      FilterChip(
-                        label: Text(entry.value),
-                        selected: _flags.contains(entry.key),
-                        onSelected: (on) => setState(() {
-                          on ? _flags.add(entry.key) : _flags.remove(entry.key);
-                        }),
-                      ),
-                  ],
-                ),
-                if (_flags.contains(IntakeFlag.closedWithContents)) ...[
-                  const SizedBox(height: AppTheme.spaceLG),
-                  Text('Photo of what’s inside', style: text.titleMedium),
                   Text(
-                    'Only staff ever see it. It lets the owner prove the '
-                    'item is theirs.',
-                    style: text.bodySmall?.copyWith(
+                    'Photograph it from a few sides',
+                    style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spaceXS),
+                  Text(
+                    '${ReportFoundItemPage.minPhotos} to '
+                    '${ReportFoundItemPage.maxPhotos} photos: a close-up of any '
+                    'sticker, mark or damage, and one where no name, address or '
+                    'ID card can be read.',
+                    style: text.bodyMedium?.copyWith(
                       color: AppTheme.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: AppTheme.spaceSM),
+                  const SizedBox(height: AppTheme.spaceMD),
                   PhotoCaptureWidget(
-                    maxPhotos: 1,
+                    maxPhotos: ReportFoundItemPage.maxPhotos,
                     onPhotosChanged: (photos) =>
-                        setState(() => _contentsPhoto = photos.firstOrNull),
+                        setState(() => _photos = photos),
                   ),
-                ],
-                const SizedBox(height: AppTheme.spaceXL),
+                  const SizedBox(height: AppTheme.spaceXL),
 
-                TextField(
-                  controller: _noteController,
-                  maxLength: ReportFoundItemPage.maxNoteLength,
-                  minLines: 2,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'What the finder told you (optional)',
-                    hintText:
-                        'Front zip pocket has a bus pass; strap clip is broken',
-                    helperText:
-                        'Only staff see this. It becomes questions only the '
-                        'owner can answer.',
-                    alignLabelWithHint: true,
+                  Text('What is it?', style: text.titleMedium),
+                  const SizedBox(height: AppTheme.spaceSM),
+                  Wrap(
+                    spacing: AppTheme.spaceSM,
+                    runSpacing: AppTheme.spaceSM,
+                    children: [
+                      for (final category in _categories)
+                        ChoiceChip(
+                          label: Text(category),
+                          selected: _category == category,
+                          onSelected: (_) =>
+                              setState(() => _category = category),
+                        ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: AppTheme.spaceLG),
+                  const SizedBox(height: AppTheme.spaceXL),
 
-                TextField(
-                  controller: _locationController,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    labelText: 'Where was it found?',
-                    hintText: 'Snell Library, 2nd floor',
-                    prefixIcon: Icon(Icons.location_on_outlined),
+                  Text('Anything to know?', style: text.titleMedium),
+                  const SizedBox(height: AppTheme.spaceSM),
+                  Wrap(
+                    spacing: AppTheme.spaceSM,
+                    runSpacing: AppTheme.spaceSM,
+                    children: [
+                      for (final entry in _flagLabels.entries)
+                        FilterChip(
+                          label: Text(entry.value),
+                          selected: _flags.contains(entry.key),
+                          onSelected: (on) => setState(() {
+                            on
+                                ? _flags.add(entry.key)
+                                : _flags.remove(entry.key);
+                          }),
+                        ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: AppTheme.spaceLG),
+                  if (_flags.contains(IntakeFlag.closedWithContents)) ...[
+                    const SizedBox(height: AppTheme.spaceLG),
+                    Text('Photo of what’s inside', style: text.titleMedium),
+                    Text(
+                      'Only staff ever see it. It lets the owner prove the '
+                      'item is theirs.',
+                      style: text.bodySmall?.copyWith(
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: AppTheme.spaceSM),
+                    PhotoCaptureWidget(
+                      maxPhotos: 1,
+                      onPhotosChanged: (photos) =>
+                          setState(() => _contentsPhoto = photos.firstOrNull),
+                    ),
+                  ],
+                  const SizedBox(height: AppTheme.spaceXL),
 
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Finder’s email (optional)',
-                    helperText:
-                        'Only staff see this. Someone who has seen the item '
-                        'can’t then claim it.',
-                    prefixIcon: Icon(Icons.alternate_email),
-                  ),
-                ),
-                const SizedBox(height: AppTheme.space2XL),
-
-                ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppTheme.spaceLG,
+                  TextField(
+                    controller: _noteController,
+                    maxLength: ReportFoundItemPage.maxNoteLength,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'What the finder told you (optional)',
+                      hintText:
+                          'Front zip pocket has a bus pass; strap clip is broken',
+                      helperText:
+                          'Only staff see this. It becomes questions only the '
+                          'owner can answer.',
+                      alignLabelWithHint: true,
                     ),
                   ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
+                  const SizedBox(height: AppTheme.spaceLG),
+
+                  TextField(
+                    controller: _locationController,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Where was it found?',
+                      hintText: 'Snell Library, 2nd floor',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spaceLG),
+
+                  TextField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(
+                      labelText: 'Finder’s email (optional)',
+                      helperText:
+                          'Only staff see this. Someone who has seen the item '
+                          'can’t then claim it.',
+                      prefixIcon: Icon(Icons.alternate_email),
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.space2XL),
+
+                  ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppTheme.spaceLG,
+                      ),
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
-                          ),
-                        )
-                      : const Text('Log item'),
-                ),
-              ],
+                          )
+                        : const Text('Log item'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

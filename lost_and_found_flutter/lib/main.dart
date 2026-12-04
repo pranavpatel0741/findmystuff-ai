@@ -1,6 +1,7 @@
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:serverpod_flutter/serverpod_flutter.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
@@ -25,6 +26,24 @@ late final AppConfig appConfig;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // The fonts ship with the app (assets/google_fonts) and load with the
+  // settings, before the first frame, so text never swaps font after a page
+  // appears.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  final fonts = GoogleFonts.pendingFonts([
+    for (final weight in [
+      FontWeight.w400,
+      FontWeight.w500,
+      FontWeight.w600,
+      FontWeight.w700,
+    ]) ...[
+      GoogleFonts.poppins(fontWeight: weight),
+      GoogleFonts.inter(fontWeight: weight),
+    ],
+    GoogleFonts.montserrat(fontWeight: FontWeight.w700),
+    GoogleFonts.montserrat(fontWeight: FontWeight.w900),
+  ]);
 
   // When you are running the app on a physical device, you need to set the
   // server URL to the IP address of your computer. You can find the IP
@@ -71,6 +90,7 @@ void main() async {
     );
   });
 
+  await fonts;
   runApp(const MyHomePage(title: 'FindMyStuff AI'));
 }
 

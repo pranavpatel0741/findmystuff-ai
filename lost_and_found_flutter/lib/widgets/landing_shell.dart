@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/theme.dart';
 import 'navigation_bar.dart';
 import 'particle_network_bg.dart';
+import 'smooth_scroll.dart';
 
 typedef LandingShellChildrenBuilder =
     List<Widget> Function(
@@ -12,7 +13,7 @@ typedef LandingShellChildrenBuilder =
     );
 
 /// Reusable marketing/landing shell:
-/// - Particle background bound to a shared ScrollController
+/// - Particle background bound to a shared, gliding ScrollController
 /// - Top navigation bar + mobile drawer
 /// - Scrollable column content with a consistent top spacer
 class LandingShell extends StatefulWidget {
@@ -32,7 +33,7 @@ class LandingShell extends StatefulWidget {
 }
 
 class _LandingShellState extends State<LandingShell> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = SmoothScrollController();
 
   @override
   void dispose() {
@@ -59,7 +60,14 @@ class _LandingShellState extends State<LandingShell> {
             child: Column(
               children: [
                 SizedBox(height: widget.topSpacerHeight),
-                ...widget.childrenBuilder(context, _scrollController, isMobile),
+                // Each section on its own layer: scrolling moves layers
+                // instead of repainting the page.
+                for (final section in widget.childrenBuilder(
+                  context,
+                  _scrollController,
+                  isMobile,
+                ))
+                  RepaintBoundary(child: section),
               ],
             ),
           ),
@@ -67,7 +75,7 @@ class _LandingShellState extends State<LandingShell> {
             top: 0,
             left: 0,
             right: 0,
-            child: LandingNavigationBar(),
+            child: RepaintBoundary(child: LandingNavigationBar()),
           ),
         ],
       ),

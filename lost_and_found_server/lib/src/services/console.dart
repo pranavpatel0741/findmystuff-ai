@@ -10,6 +10,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart'
 import '../generated/protocol.dart';
 import '../seal/seal.dart';
 import 'challenge.dart';
+import 'claims.dart' show Claims;
 import 'detail_checks.dart';
 import 'intake_check_call.dart';
 import 'agents/gemini_client.dart';
@@ -117,11 +118,17 @@ class Console {
     final items = await _admin.foundItems(
       atDesk: await _deskFilter(allDesks),
     );
-    final sealed = await _admin.sealedFor({for (final i in items) i.id!});
+    // With [allDesks], other desks' items show only where they are and
+    // their public view, as in [item].
+    final seen = {
+      for (final i in items)
+        if (await _admin.seesItem(i)) i.id!,
+    };
+    final sealed = await _admin.sealedFor(seen);
     final desks = await _desks(items);
     final views = [
       for (final i in items)
-        await _view(i, sealed[i.id], now, desks, sees: true),
+        await _view(i, sealed[i.id], now, desks, sees: seen.contains(i.id)),
     ];
     return switch (filter) {
       'received' => [
@@ -283,8 +290,14 @@ class Console {
     mine: (await _admin.myDesk())?.id,
   );
 
+  /// The longest bin label, a shelf code like "M-12".
+  static const maxBinLength = 40;
+
   Future<AdminItemView> setBin(int itemId, String? bin) async {
     final trimmed = bin?.trim();
+    if (trimmed != null && trimmed.length > maxBinLength) {
+      throw ClaimRejected(reason: 'Keep the bin label shorter.');
+    }
     await _admin.setBin(
       await _found(itemId),
       trimmed == null || trimmed.isEmpty ? null : trimmed,
@@ -316,6 +329,9 @@ class Console {
   }
 
   Future<void> dispose(int itemId, {String? note}) async {
+    if (note != null && note.length > Claims.maxNoteLength) {
+      throw ClaimRejected(reason: 'Keep the note shorter.');
+    }
     final item = await _found(itemId);
     final ended = await _admin.disposeItem(item, note: note);
     final desk = await deskOf(_session, item.deskId);

@@ -82,7 +82,8 @@ void main() {
       'lib/screens/admin_claims_page.dart': 1,
     };
     final files = [
-      ...Directory('lib/screens').listSync().whereType<File>(),
+      // The staff console's parts too, in lib/screens/admin_claims.
+      ...Directory('lib/screens').listSync(recursive: true).whereType<File>(),
       File('lib/routes.dart'),
     ];
     for (final f in files) {

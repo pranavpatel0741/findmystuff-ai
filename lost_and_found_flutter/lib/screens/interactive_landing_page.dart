@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'dart:ui';
 import '../config/theme.dart';
 import '../widgets/particle_network_bg.dart';
 import '../widgets/navigation_bar.dart';
 import '../widgets/footer.dart';
+import '../widgets/smooth_scroll.dart';
+import '../widgets/surface_card.dart';
 
 class InteractiveLandingPage extends StatefulWidget {
   const InteractiveLandingPage({super.key});
@@ -16,8 +17,11 @@ class InteractiveLandingPage extends StatefulWidget {
 }
 
 class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
-  final ScrollController _scrollController = ScrollController();
-  int _currentSection = 0;
+  final ScrollController _scrollController = SmoothScrollController();
+
+  /// The section on screen. Only the dot nav and the pulse listen, so a
+  /// change of section doesn't rebuild the page.
+  final _section = ValueNotifier<int>(0);
 
   final GlobalKey _scrollViewKey = GlobalKey();
   final List<GlobalKey> _sectionKeys = List.generate(4, (_) => GlobalKey());
@@ -46,7 +50,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
     final scrollViewRenderObject = scrollViewCtx.findRenderObject();
     if (scrollViewRenderObject == null) return;
 
-    final viewportHeight = MediaQuery.of(context).size.height;
+    final viewportHeight = MediaQuery.sizeOf(context).height;
     final probeY = _scrollController.offset + viewportHeight * 0.33;
 
     final positions = <double>[];
@@ -83,15 +87,12 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
       }
     }
 
-    if (nextSection != _currentSection) {
-      setState(() {
-        _currentSection = nextSection;
-      });
-    }
+    _section.value = nextSection;
   }
 
   @override
   void dispose() {
+    _section.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -109,7 +110,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
     }
 
     // Fallback (should be rare, e.g., during first frame).
-    final height = MediaQuery.of(context).size.height;
+    final height = MediaQuery.sizeOf(context).height;
     _scrollController.animateTo(
       height * index,
       duration: const Duration(milliseconds: 1000),
@@ -119,7 +120,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    final size = MediaQuery.sizeOf(context);
     if (_lastLayoutSize != size) {
       _lastLayoutSize = size;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -142,28 +143,37 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             controller: _scrollController,
             child: Column(
               children: [
-                KeyedSubtree(key: _sectionKeys[0], child: _buildHeroSection()),
-                KeyedSubtree(key: _sectionKeys[1], child: _buildStorySection()),
-                KeyedSubtree(
-                  key: _sectionKeys[2],
-                  child: _buildFeaturesSection(),
-                ),
-                KeyedSubtree(
-                  key: _sectionKeys[3],
-                  child: _buildFinalSection(),
-                ),
-                const LandingFooter(),
+                // Each section on its own layer: scrolling moves layers
+                // instead of repainting the page.
+                for (final (i, section) in [
+                  _buildHeroSection,
+                  _buildStorySection,
+                  _buildFeaturesSection,
+                  _buildFinalSection,
+                ].indexed)
+                  KeyedSubtree(
+                    key: _sectionKeys[i],
+                    child: RepaintBoundary(child: section()),
+                  ),
+                const RepaintBoundary(child: LandingFooter()),
               ],
             ),
           ),
 
           // 3. Floating Navigation (Hyround Style)
+          // Its targets overhang the pill by 8 above and below: the pill
+          // stays 40 from the bottom.
           Positioned(
             left: 0,
             right: 0,
-            bottom: 40,
+            bottom: 32,
             child: Center(
-              child: _buildStickyNav(),
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _section,
+                  builder: (context, section, _) => _buildStickyNav(section),
+                ),
+              ),
             ),
           ),
 
@@ -172,7 +182,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             top: 0,
             left: 0,
             right: 0,
-            child: LandingNavigationBar(),
+            child: RepaintBoundary(child: LandingNavigationBar()),
           ),
         ],
       ),
@@ -183,7 +193,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
     final isMobile = AppTheme.isMobile(context);
 
     return SizedBox(
-      height: MediaQuery.of(context).size.height,
+      height: MediaQuery.sizeOf(context).height,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -195,9 +205,9 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
                 padding: EdgeInsets.all(isMobile ? 20 : 30),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.1),
+                  color: Colors.white.withValues(alpha: 0.1),
                   border: Border.all(
-                    color: AppTheme.primaryColor.withOpacity(0.3),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.3),
                     width: 1,
                   ),
                 ),
@@ -205,6 +215,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
                   'assets/images/logo.png',
                   width: isMobile ? 120 : 180,
                   height: isMobile ? 120 : 180,
+                  excludeFromSemantics: true,
                 ),
               ).animate().scale(duration: 1.seconds, curve: Curves.easeOutBack),
 
@@ -240,44 +251,56 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
 
               const SizedBox(height: 60),
 
-              // Pulsing "Enter" Button
-              InkWell(
-                    onTap: () => _scrollToSection(1),
-                    borderRadius: BorderRadius.circular(50),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 40,
-                        vertical: 15,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(50),
-                        border: Border.all(
-                          color: AppTheme.primaryColor,
-                          width: 2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.primaryColor.withOpacity(0.2),
-                            blurRadius: 20,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: Text(
-                        'DISCOVER',
-                        style: TextStyle(
-                          color: AppTheme.primaryColor,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                    ),
-                  )
-                  .animate(
-                    onPlay: (controller) => controller.repeat(reverse: true),
-                  )
-                  .scaleXY(begin: 1, end: 1.05, duration: 1.seconds),
+              // Pulsing "Enter" Button, on its own layer, and only while
+              // the hero is on screen.
+              RepaintBoundary(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _section,
+                  builder: (context, section, child) =>
+                      TickerMode(enabled: section == 0, child: child!),
+                  child:
+                      InkWell(
+                            onTap: () => _scrollToSection(1),
+                            borderRadius: BorderRadius.circular(50),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 40,
+                                vertical: 15,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(50),
+                                border: Border.all(
+                                  color: AppTheme.primaryColor,
+                                  width: 2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppTheme.primaryColor.withValues(
+                                      alpha: 0.2,
+                                    ),
+                                    blurRadius: 20,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                'DISCOVER',
+                                style: TextStyle(
+                                  color: AppTheme.primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
+                            ),
+                          )
+                          .animate(
+                            onPlay: (controller) =>
+                                controller.repeat(reverse: true),
+                          )
+                          .scaleXY(begin: 1, end: 1.05, duration: 1.seconds),
+                ),
+              ),
             ],
           ),
         ),
@@ -304,7 +327,7 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             height: 1.1,
             color: AppTheme.darkColor,
           ),
-        ).animate().fadeIn().slideX(begin: -0.2),
+        ),
 
         const SizedBox(height: 30),
 
@@ -316,12 +339,12 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
             height: 1.6,
             color: AppTheme.textSecondary,
           ),
-        ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.2),
+        ),
       ],
     );
 
     return Container(
-      height: MediaQuery.of(context).size.height,
+      height: MediaQuery.sizeOf(context).height,
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 40),
       child: Center(
         child: isMobile
@@ -337,12 +360,19 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
   }
 
   Widget _buildFeaturesSection() {
+    // At least a screen tall, and taller when the cards need it: a fixed
+    // height made the grid scroll inside the page on phones.
     return Container(
-      height: MediaQuery.of(context).size.height,
-      padding: AppTheme.getResponsivePadding(context),
+      constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height),
+      alignment: Alignment.center,
+      padding: AppTheme.getResponsivePadding(context).add(
+        const EdgeInsets.symmetric(vertical: 100),
+      ),
       child: Center(
         child: GridView.count(
           shrinkWrap: true,
+          primary: false,
+          physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: AppTheme.getResponsiveGridCount(context),
           crossAxisSpacing: 30,
           mainAxisSpacing: 30,
@@ -369,58 +399,36 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
   }
 
   Widget _buildGlassCard(String title, String desc, IconData icon) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.all(AppTheme.spaceXL),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.72),
-            borderRadius: BorderRadius.circular(AppTheme.radiusLG),
-            border: Border.all(
-              color: AppTheme.textLight.withOpacity(0.25),
-              width: 1.5,
+    return SurfaceCard(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 48, color: AppTheme.accentColor),
+          const SizedBox(height: AppTheme.spaceLG),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
-              ),
-            ],
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 48, color: AppTheme.accentColor),
-              const SizedBox(height: AppTheme.spaceLG),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: AppTheme.spaceSM),
-              Text(
-                desc,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textSecondary,
-                  height: 1.6,
-                ),
-              ),
-            ],
+          const SizedBox(height: AppTheme.spaceSM),
+          Text(
+            desc,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppTheme.textSecondary,
+              height: 1.6,
+            ),
           ),
-        ),
+        ],
       ),
-    ).animate().fadeIn().scale();
+    );
   }
 
   Widget _buildFinalSection() {
     return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.8,
+      height: MediaQuery.sizeOf(context).height * 0.8,
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -455,45 +463,96 @@ class _InteractiveLandingPageState extends State<InteractiveLandingPage> {
                   letterSpacing: 2,
                 ),
               ),
-            ).animate().scale(delay: 500.ms),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStickyNav() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(4, (index) {
-          final isActive = _currentSection == index;
-          return GestureDetector(
-            onTap: () => _scrollToSection(index),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              margin: const EdgeInsets.symmetric(horizontal: 8),
-              width: isActive ? 24 : 12,
-              height: 12,
-              decoration: BoxDecoration(
-                color: isActive ? AppTheme.primaryColor : Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(6),
-              ),
+  Widget _buildStickyNav(int section) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        // The pill, 32 high; each dot's 48-point target overhangs it.
+        Positioned.fill(
+          top: 8,
+          bottom: 8,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 10,
+                ),
+              ],
             ),
-          );
-        }),
-      ),
+          ),
+        ),
+        // Its own material, so a dot's focus and hover show over the pill.
+        Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < _sectionKeys.length; i++)
+                  _SectionDot(
+                    index: i,
+                    count: _sectionKeys.length,
+                    active: section == i,
+                    onTap: () => _scrollToSection(i),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+/// One dot of the section nav, in a 48-point target that a keyboard can
+/// focus and a screen reader names.
+class _SectionDot extends StatelessWidget {
+  const _SectionDot({
+    required this.index,
+    required this.count,
+    required this.active,
+    required this.onTap,
+  });
+
+  final int index;
+  final int count;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    selected: active,
+    label: 'Go to section ${index + 1} of $count',
+    child: InkResponse(
+      onTap: onTap,
+      radius: 16,
+      child: SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            width: active ? 24 : 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: active ? AppTheme.primaryColor : Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

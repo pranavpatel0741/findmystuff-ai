@@ -17,10 +17,8 @@ class IntakeCheckCall extends FutureCall<IntakeJob> {
   @override
   Future<void> invoke(Session session, IntakeJob? job) async {
     if (job == null) return;
-    final key =
-        session.passwords['geminiApiKey'] ??
-        session.passwords['GEMINI_API_KEY'];
-    if (key == null || key.isEmpty) {
+    final key = geminiKeyFrom(session.passwords);
+    if (key == null) {
       session.log(
         'Intake check skipped for item ${job.itemId}: no Gemini key',
         level: LogLevel.warning,

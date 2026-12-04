@@ -27,10 +27,8 @@ class ClaimEndpoint extends Endpoint {
     int claimId,
     List<String> answers,
   ) async {
-    final key =
-        session.passwords['geminiApiKey'] ??
-        session.passwords['GEMINI_API_KEY'];
-    if (key == null || key.isEmpty) {
+    final key = geminiKeyFrom(session.passwords);
+    if (key == null) {
       throw ClaimRejected(reason: 'Claims can’t be checked right now.');
     }
     final gemini = GeminiClient(apiKey: key);

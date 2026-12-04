@@ -193,6 +193,16 @@ void main() {
       ]);
     });
 
+    test('a context id that is not text is left out, not a crash', () async {
+      final body = send([
+        {'text': 'navy North Face backpack, lost near Snell'},
+      ]);
+      ((body['params'] as Map)['message'] as Map)['contextId'] = 42;
+      final message = (await v1(body))['result']['message'] as Map;
+      expect(message['role'], 'ROLE_AGENT');
+      expect(message['contextId'], isNot(42));
+    });
+
     test('a reportId searches that report again', () async {
       await v1(
         send([
@@ -308,6 +318,16 @@ void main() {
         -32601,
       );
       expect(await code(send([])), -32602, reason: 'no parts');
+      expect(
+        await code({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'SendMessage',
+          'params': ['not', 'an', 'object'],
+        }),
+        -32602,
+        reason: 'params that are not an object',
+      );
       expect(
         await code(
           send([

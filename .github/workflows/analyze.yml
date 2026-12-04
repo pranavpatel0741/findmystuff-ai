@@ -6,14 +6,20 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only: these jobs check the code and change nothing.
+permissions:
+  contents: read
+
 jobs:
   analyze:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
         with:
           sdk: 3.10.4
 
@@ -28,3 +34,12 @@ jobs:
       - name: Analyze the MCP/A2A adapters
         working-directory: findmystuff_agents
         run: dart pub get && dart analyze --fatal-infos
+
+      # The app needs Flutter, which brings the same Dart.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.38.5'
+
+      - name: Analyze the app
+        working-directory: lost_and_found_flutter
+        run: flutter pub get && flutter analyze --fatal-infos

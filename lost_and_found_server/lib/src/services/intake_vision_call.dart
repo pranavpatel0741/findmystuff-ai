@@ -30,10 +30,8 @@ class IntakeVisionCall extends FutureCall<IntakeJob> {
   @override
   Future<void> invoke(Session session, IntakeJob? job) async {
     if (job == null) return;
-    final key =
-        session.passwords['geminiApiKey'] ??
-        session.passwords['GEMINI_API_KEY'];
-    if (key == null || key.isEmpty) {
+    final key = geminiKeyFrom(session.passwords);
+    if (key == null) {
       // Kept for later: the call is stored, so it runs once the server
       // restarts with a key. Staff see the item under Not listed yet.
       await _retry(session, job, 'no Gemini key');

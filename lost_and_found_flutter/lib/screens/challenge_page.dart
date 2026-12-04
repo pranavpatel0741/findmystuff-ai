@@ -7,6 +7,8 @@ import '../config/theme.dart';
 import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// The claimant's questions. Open-ended, answered once. Afterwards the
 /// claimant learns only "submitted" or "could not be verified", never which
@@ -47,7 +49,7 @@ class _ChallengePageState extends State<ChallengePage> {
 
   Future<void> _submit() async {
     if (_answers.any((c) => c.text.trim().isEmpty)) {
-      _show('Answer every question');
+      showMessage(context, 'Answer every question', error: true);
       return;
     }
     setState(() => _sending = true);
@@ -64,9 +66,15 @@ class _ChallengePageState extends State<ChallengePage> {
         });
       }
     } on ClaimRejected catch (e) {
-      _show(e.reason);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      _show('Couldn’t send your answers. Try again.');
+      if (mounted) {
+        showMessage(
+          context,
+          'Couldn’t send your answers. Try again.',
+          error: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -120,10 +128,6 @@ class _ChallengePageState extends State<ChallengePage> {
     ],
   );
 
-  void _show(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: Colors.red),
-  );
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -133,94 +137,97 @@ class _ChallengePageState extends State<ChallengePage> {
         title: Text('Prove it’s yours'),
         parent: '/my-reports',
       ),
-      body: SingleChildScrollView(
-        padding: AppTheme.pagePadding(
-          context,
-          maxWidth: 720,
-        ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space2XL),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
-            child: outcome != null || widget.challenge.unverifiable
-                ? Column(
-                    children: [
-                      Icon(
-                        outcome?.status == ClaimStatus.notVerified
-                            ? Icons.help_outline
-                            : Icons.hourglass_top,
-                        size: 64,
-                        color: AppTheme.textSecondary,
-                      ),
-                      const SizedBox(height: AppTheme.spaceMD),
-                      Text(
-                        outcome?.message ??
-                            'This item can’t be checked with questions. '
-                                'Staff will look at your claim and get back '
-                                'to you.',
-                        style: text.titleMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_photoNote case final note?) ...[
+      body: SmoothScroll(
+        builder: (context, scroll) => SingleChildScrollView(
+          controller: scroll,
+          padding: AppTheme.pagePadding(
+            context,
+            maxWidth: 720,
+          ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space2XL),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 700),
+              child: outcome != null || widget.challenge.unverifiable
+                  ? Column(
+                      children: [
+                        Icon(
+                          outcome?.status == ClaimStatus.notVerified
+                              ? Icons.help_outline
+                              : Icons.hourglass_top,
+                          size: 64,
+                          color: AppTheme.textSecondary,
+                        ),
                         const SizedBox(height: AppTheme.spaceMD),
-                        Text(note, textAlign: TextAlign.center),
-                      ],
-                      // Nothing to answer: the photo can still go to staff.
-                      if (outcome == null && _photoNote != _photoSent) ...[
-                        const SizedBox(height: AppTheme.spaceLG),
-                        _photoSection(text),
-                        const SizedBox(height: AppTheme.spaceSM),
-                        OutlinedButton(
-                          onPressed: _sending || _ownerPhoto == null
-                              ? null
-                              : _sendPhotoOnly,
-                          child: const Text('Send photo to the desk'),
+                        Text(
+                          outcome?.message ??
+                              'This item can’t be checked with questions. '
+                                  'Staff will look at your claim and get back '
+                                  'to you.',
+                          style: text.titleMedium,
+                          textAlign: TextAlign.center,
                         ),
-                      ],
-                      const SizedBox(height: AppTheme.spaceLG),
-                      ElevatedButton(
-                        onPressed: () => context.go('/my-reports'),
-                        child: const Text('Go to My reports'),
-                      ),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Answer from memory. You get one try, so take your '
-                        'time.',
-                        style: text.bodyLarge,
-                      ),
-                      const SizedBox(height: AppTheme.spaceLG),
-                      for (final (i, question)
-                          in widget.challenge.questions.indexed) ...[
-                        Text(question, style: text.titleMedium),
-                        const SizedBox(height: AppTheme.spaceSM),
-                        TextField(
-                          controller: _answers[i],
-                          maxLines: 3,
-                          decoration: const InputDecoration(
-                            hintText: 'In your own words',
+                        if (_photoNote case final note?) ...[
+                          const SizedBox(height: AppTheme.spaceMD),
+                          Text(note, textAlign: TextAlign.center),
+                        ],
+                        // Nothing to answer: the photo can still go to staff.
+                        if (outcome == null && _photoNote != _photoSent) ...[
+                          const SizedBox(height: AppTheme.spaceLG),
+                          _photoSection(text),
+                          const SizedBox(height: AppTheme.spaceSM),
+                          OutlinedButton(
+                            onPressed: _sending || _ownerPhoto == null
+                                ? null
+                                : _sendPhotoOnly,
+                            child: const Text('Send photo to the desk'),
                           ),
+                        ],
+                        const SizedBox(height: AppTheme.spaceLG),
+                        ElevatedButton(
+                          onPressed: () => context.go('/my-reports'),
+                          child: const Text('Go to My reports'),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Answer from memory. You get one try, so take your '
+                          'time.',
+                          style: text.bodyLarge,
                         ),
                         const SizedBox(height: AppTheme.spaceLG),
+                        for (final (i, question)
+                            in widget.challenge.questions.indexed) ...[
+                          Text(question, style: text.titleMedium),
+                          const SizedBox(height: AppTheme.spaceSM),
+                          TextField(
+                            controller: _answers[i],
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              hintText: 'In your own words',
+                            ),
+                          ),
+                          const SizedBox(height: AppTheme.spaceLG),
+                        ],
+                        _photoSection(text),
+                        const SizedBox(height: AppTheme.spaceLG),
+                        ElevatedButton(
+                          onPressed: _sending ? null : _submit,
+                          child: _sending
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Send answers'),
+                        ),
                       ],
-                      _photoSection(text),
-                      const SizedBox(height: AppTheme.spaceLG),
-                      ElevatedButton(
-                        onPressed: _sending ? null : _submit,
-                        child: _sending
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Send answers'),
-                      ),
-                    ],
-                  ),
+                    ),
+            ),
           ),
         ),
       ),

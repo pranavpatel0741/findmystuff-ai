@@ -1,46 +1,61 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import '../main.dart';
 
+/// [image] at most [longest] pixels on its longest side, keeping its shape;
+/// a smaller one as it is.
+img.Image fitWithin(img.Image image, int longest) {
+  if (image.width <= longest && image.height <= longest) return image;
+  return image.width >= image.height
+      ? img.copyResize(image, width: longest)
+      : img.copyResize(image, height: longest);
+}
+
 class ApiService {
   static final ApiService _instance = ApiService._internal();
-  factory ApiService() => _instance;
+  factory ApiService() => _fake ?? _instance;
   ApiService._internal();
 
-  /// Helper: Compress and convert photos to base64
+  /// What [ApiService.new] returns in a test, instead of the one that talks
+  /// to the server. Null, as in the app, for the real one.
+  static ApiService? _fake;
+  @visibleForTesting
+  static set fake(ApiService? fake) => _fake = fake;
+
+  /// A photo the picker already made small enough is sent as it is.
+  static const _smallEnough = 600 * 1024;
+
+  /// Photos as base64, at most 1024 pixels on their longest side. The
+  /// picker already shrinks them (natively, and fast); only a photo that
+  /// came back larger is decoded and shrunk here, which runs on the UI
+  /// thread on the web.
   Future<List<String>> _convertPhotosToBase64(List<XFile> photos) async {
     List<String> photoBase64List = [];
     for (var i = 0; i < photos.length; i++) {
-      print('📷 Compressing photo ${i + 1}/${photos.length}...');
       final bytes = await photos[i].readAsBytes();
-
-      // Decode image
-      img.Image? image = img.decodeImage(bytes);
-      if (image == null) {
-        print('❌ Failed to decode image ${i + 1}');
+      if (bytes.length <= _smallEnough) {
+        photoBase64List.add(base64Encode(bytes));
         continue;
       }
 
-      // Resize if too large (max 1024px on longest side)
-      if (image.width > 1024 || image.height > 1024) {
-        image = img.copyResize(
-          image,
-          width: image.width > image.height ? 1024 : null,
-          height: image.height > image.width ? 1024 : null,
-        );
+      // Decode image
+      final image = img.decodeImage(bytes);
+      if (image == null) {
+        debugPrint('Photo ${i + 1} couldn’t be read.');
+        continue;
       }
 
-      // Compress to JPEG with 85% quality
-      final compressedBytes = img.encodeJpg(image, quality: 85);
+      // At most 1024 pixels on the longest side, as a JPEG at quality 85.
+      final compressedBytes = img.encodeJpg(
+        fitWithin(image, 1024),
+        quality: 85,
+      );
       final base64Image = base64Encode(compressedBytes);
       photoBase64List.add(base64Image);
-
-      print(
-        '✅ Photo ${i + 1}: ${(bytes.length / 1024 / 1024).toStringAsFixed(2)} MB → ${(compressedBytes.length / 1024 / 1024).toStringAsFixed(2)} MB',
-      );
     }
     return photoBase64List;
   }
@@ -131,11 +146,7 @@ class ApiService {
     if (image == null) {
       throw ClaimRejected(reason: 'That photo couldn’t be read.');
     }
-    final smaller = img.copyResize(
-      image,
-      width: image.width >= image.height ? 2048 : null,
-      height: image.height > image.width ? 2048 : null,
-    )..exif = image.exif;
+    final smaller = fitWithin(image, 2048)..exif = image.exif;
     return base64Encode(img.encodeJpg(smaller, quality: 85));
   }
 

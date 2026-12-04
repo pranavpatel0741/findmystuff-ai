@@ -27,8 +27,9 @@ param signUpOpen bool = false
 var unique = uniqueString(resourceGroup().id)
 var scaledOut = apiReplicas > 1
 
+// Inside the private network (core.bicep).
 resource env 'Microsoft.App/managedEnvironments@2024-03-01' existing = {
-  name: '${prefix}-env'
+  name: '${prefix}-vnet-env'
 }
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
   name: '${prefix}${unique}'
@@ -40,7 +41,7 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
   name: take('${prefix}${unique}', 24)
 }
 resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' existing = {
-  name: '${prefix}-db-${take(unique, 6)}'
+  name: '${prefix}-pg-${take(unique, 6)}'
 }
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: '${prefix}-app'
@@ -64,12 +65,16 @@ var identity = {
 }
 
 // Each Key Vault secret the server reads, by its Serverpod password name.
+// The apps sign in to the database with their own login, which can read
+// and write rows but not change tables; only the migrations job has the
+// administrator's password.
+var appLogin = { user: 'findmystuff_app', secret: 'db-app-password' } // checkov:skip=CKV_SECRET_6: a secret's name in Key Vault, not its value
+var adminLogin = { user: 'findmystuff', secret: 'db-password' } // checkov:skip=CKV_SECRET_6: a secret's name in Key Vault, not its value
 var serverSecrets = {
-  database: 'db-password'
   redis: 'redis-password'
   serviceSecret: 'service-secret'
   emailSecretHashPepper: 'email-pepper'
-  jwtHmacSha512PrivateKey: 'jwt-private'
+  jwtHmacSha512PrivateKey: 'jwt-private' // checkov:skip=CKV_SECRET_6: a secret's name in Key Vault, not its value
   jwtRefreshTokenHashPepper: 'jwt-pepper'
   serverSideSessionKeyHashPepper: 'session-pepper'
   geminiApiKey: 'gemini-key'
@@ -77,18 +82,32 @@ var serverSecrets = {
   desks: 'desks'
   demoAccounts: 'demo-accounts'
 }
-var secrets = [
+var sharedSecrets = [
   for s in items(serverSecrets): {
     name: s.value
     keyVaultUrl: '${vaultUri}secrets/${s.value}'
     identity: appIdentity.id
   }
 ]
+var secrets = concat(sharedSecrets, [
+  { name: appLogin.secret, keyVaultUrl: '${vaultUri}secrets/${appLogin.secret}', identity: appIdentity.id }
+])
+var adminSecrets = concat(sharedSecrets, [
+  { name: adminLogin.secret, keyVaultUrl: '${vaultUri}secrets/${adminLogin.secret}', identity: appIdentity.id }
+])
 var secretEnv = [
   for s in items(serverSecrets): {
     name: 'SERVERPOD_PASSWORD_${s.key}'
     secretRef: s.value
   }
+]
+var appDbEnv = [
+  { name: 'SERVERPOD_DATABASE_USER', value: appLogin.user }
+  { name: 'SERVERPOD_PASSWORD_database', secretRef: appLogin.secret }
+]
+var adminDbEnv = [
+  { name: 'SERVERPOD_DATABASE_USER', value: adminLogin.user }
+  { name: 'SERVERPOD_PASSWORD_database', secretRef: adminLogin.secret }
 ]
 var serverEnv = concat(
   [
@@ -97,7 +116,6 @@ var serverEnv = concat(
     { name: 'SERVERPOD_API_SERVER_PUBLIC_HOST', value: apiHost }
     { name: 'SERVERPOD_DATABASE_HOST', value: db.properties.fullyQualifiedDomainName }
     { name: 'SERVERPOD_DATABASE_NAME', value: 'findmystuff' }
-    { name: 'SERVERPOD_DATABASE_USER', value: 'findmystuff' }
     { name: 'SERVERPOD_DATABASE_REQUIRE_SSL', value: 'true' }
     { name: 'SERVERPOD_REDIS_ENABLED', value: 'true' }
     { name: 'SERVERPOD_REDIS_HOST', value: redisName }
@@ -145,7 +163,7 @@ resource migrate 'Microsoft.App/jobs@2024-03-01' = {
       replicaRetryLimit: 0
       manualTriggerConfig: { parallelism: 1, replicaCompletionCount: 1 }
       registries: registries
-      secrets: secrets
+      secrets: adminSecrets
     }
     template: {
       containers: [
@@ -153,7 +171,7 @@ resource migrate 'Microsoft.App/jobs@2024-03-01' = {
           name: 'migrate'
           image: serverImage
           resources: small
-          env: concat(serverEnv, [
+          env: concat(serverEnv, adminDbEnv, [
             { name: 'SERVERPOD_SERVER_ROLE', value: 'maintenance' }
             { name: 'SERVERPOD_APPLY_MIGRATIONS', value: 'true' }
           ])
@@ -193,7 +211,7 @@ resource redis 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
           args: [
             'exec redis-server --requirepass "$REDIS_PASSWORD" --save "" --appendonly no --maxmemory 200mb --maxmemory-policy allkeys-lru'
           ]
-          env: [{ name: 'REDIS_PASSWORD', secretRef: 'redis-password' }]
+          env: [{ name: 'REDIS_PASSWORD', secretRef: 'redis-password' }] // checkov:skip=CKV_SECRET_6: a secret's name in Key Vault, not its value
         }
       ]
       scale: { minReplicas: 1, maxReplicas: 1 }
@@ -225,7 +243,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
           name: 'api'
           image: serverImage
           resources: small
-          env: concat(serverEnv, [
+          env: concat(serverEnv, appDbEnv, [
             {
               name: 'SERVERPOD_SERVER_ROLE'
               value: scaledOut ? 'serverless' : 'monolith'
@@ -266,7 +284,7 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly && s
           name: 'worker'
           image: serverImage
           resources: small
-          env: concat(serverEnv, [
+          env: concat(serverEnv, appDbEnv, [
             { name: 'SERVERPOD_SERVER_ROLE', value: 'monolith' }
           ])
           probes: probes
@@ -322,7 +340,7 @@ resource agents 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   }
 }
 
-// The web app: the Flutter build behind nginx, asleep when unused. Its
+// The web app: the Flutter build behind nginx, always up while hosted. Its
 // config.json is written at start-up: the API, and no sign-up.
 resource webApp 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
   name: webName
@@ -360,7 +378,9 @@ resource webApp 'Microsoft.App/containerApps@2024-03-01' = if (!migrateOnly) {
           ]
         }
       ]
-      scale: { minReplicas: 0, maxReplicas: 1 }
+      // Always one running while hosted: opened cold it took about 10 s
+      // to wake (about $4 a month more). pause.sh still stops it.
+      scale: { minReplicas: 1, maxReplicas: 1 }
     }
   }
 }

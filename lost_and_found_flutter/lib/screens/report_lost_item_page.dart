@@ -8,6 +8,8 @@ import '../services/api_service.dart';
 import '../widgets/photo_capture_widget.dart';
 import '../utils/dates.dart';
 import '../widgets/page_bar.dart';
+import '../widgets/show_message.dart';
+import '../widgets/smooth_scroll.dart';
 
 /// Describe what you lost. Your own words, then whatever details you
 /// remember, each marked sure or not sure. A detail you're not sure of
@@ -61,7 +63,11 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
           ),
     ];
     if (_words.text.trim().isEmpty && fields.isEmpty && _photo == null) {
-      _show('Describe what you lost, or add a photo of one like it');
+      showMessage(
+        context,
+        'Describe what you lost, or add a photo of one like it',
+        error: true,
+      );
       return;
     }
 
@@ -75,114 +81,121 @@ class _ReportLostItemPageState extends State<ReportLostItemPage> {
       );
       if (mounted) context.push('/results', extra: result);
     } on LossReportRejected catch (e) {
-      _show(e.reason);
+      if (mounted) showMessage(context, e.reason, error: true);
     } catch (_) {
-      _show('Couldn’t search. Check your connection and try again.');
+      if (mounted) {
+        showMessage(
+          context,
+          'Couldn’t search. Check your connection and try again.',
+          error: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
-
-  void _show(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message), backgroundColor: Colors.red),
-  );
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: const PageBar(title: Text('Report a lost item')),
-      body: SingleChildScrollView(
-        padding: AppTheme.pagePadding(
-          context,
-          maxWidth: 720,
-        ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space2XL),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 800),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'What did you lose?',
-                  style: text.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: AppTheme.spaceMD),
-                TextField(
-                  controller: _words,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'In your own words',
-                    hintText: 'My blue backpack, left it after a lecture',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: AppTheme.spaceXL),
-                Text('Details you remember', style: text.titleMedium),
-                Text(
-                  'Turn off “Sure” for anything you’re guessing at.',
-                  style: text.bodySmall?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppTheme.spaceSM),
-                for (final type in LossFieldType.values) _field(type),
-                const SizedBox(height: AppTheme.spaceLG),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(
-                    _lostAt == null
-                        ? 'When did you lose it? (optional)'
-                        : 'Lost on ${shortDate(_lostAt!)}',
-                  ),
-                  onTap: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime.now(),
-                      firstDate: DateTime.now().subtract(
-                        const Duration(days: 365),
-                      ),
-                      lastDate: DateTime.now(),
-                    );
-                    if (date != null) setState(() => _lostAt = date);
-                  },
-                ),
-                const SizedBox(height: AppTheme.spaceMD),
-                Text(
-                  'A photo of one like it (optional)',
-                  style: text.titleMedium,
-                ),
-                const SizedBox(height: AppTheme.spaceSM),
-                PhotoCaptureWidget(
-                  maxPhotos: 1,
-                  onPhotosChanged: (photos) =>
-                      setState(() => _photo = photos.firstOrNull),
-                ),
-                const SizedBox(height: AppTheme.space2XL),
-                ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppTheme.spaceLG,
+      body: SmoothScroll(
+        builder: (context, scroll) => SingleChildScrollView(
+          controller: scroll,
+          padding: AppTheme.pagePadding(
+            context,
+            maxWidth: 720,
+          ).copyWith(top: AppTheme.spaceXL, bottom: AppTheme.space2XL),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'What did you lose?',
+                    style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
+                  const SizedBox(height: AppTheme.spaceMD),
+                  TextField(
+                    controller: _words,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'In your own words',
+                      hintText: 'My blue backpack, left it after a lecture',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spaceXL),
+                  Text('Details you remember', style: text.titleMedium),
+                  Text(
+                    'Turn off “Sure” for anything you’re guessing at.',
+                    style: text.bodySmall?.copyWith(
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppTheme.spaceSM),
+                  for (final type in LossFieldType.values) _field(type),
+                  const SizedBox(height: AppTheme.spaceLG),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.calendar_today_outlined),
+                    title: Text(
+                      _lostAt == null
+                          ? 'When did you lose it? (optional)'
+                          : 'Lost on ${shortDate(_lostAt!)}',
+                    ),
+                    onTap: () async {
+                      final date = await showDatePicker(
+                        context: context,
+                        initialDate: DateTime.now(),
+                        firstDate: DateTime.now().subtract(
+                          const Duration(days: 365),
+                        ),
+                        lastDate: DateTime.now(),
+                      );
+                      if (date != null && mounted) {
+                        setState(() => _lostAt = date);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppTheme.spaceMD),
+                  Text(
+                    'A photo of one like it (optional)',
+                    style: text.titleMedium,
+                  ),
+                  const SizedBox(height: AppTheme.spaceSM),
+                  PhotoCaptureWidget(
+                    maxPhotos: 1,
+                    onPhotosChanged: (photos) =>
+                        setState(() => _photo = photos.firstOrNull),
+                  ),
+                  const SizedBox(height: AppTheme.space2XL),
+                  ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppTheme.spaceLG,
+                      ),
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
-                          ),
-                        )
-                      : const Text('Search'),
-                ),
-              ],
+                          )
+                        : const Text('Search'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

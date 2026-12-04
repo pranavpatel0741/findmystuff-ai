@@ -15,3 +15,7 @@ Demo items #12 to #26 use Objectron photos (C-UDA-1.0), licensed for local
 testing only. Screenshots marked `OBJECTRON`, and any raw one showing those
 items, must not be published. The others show only test accounts and the
 user's own photos.
+
+Screenshots marked `SYNTHETIC` show a made-up test item (a drawn picture,
+not a real photo). They stay out of the repository, the README and the
+presentation; use a screenshot of a real item instead.

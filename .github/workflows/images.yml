@@ -8,11 +8,17 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only: these jobs check the code and change nothing.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Server
         run: docker build -t findmystuff-server lost_and_found_server
@@ -28,7 +34,7 @@ jobs:
       - name: Assistant adapters
         run: docker build -f findmystuff_agents/Dockerfile -t findmystuff-agents .
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.38.5'
 
@@ -36,5 +42,76 @@ jobs:
         working-directory: lost_and_found_flutter
         run: |
           flutter pub get
-          flutter build web --release --pwa-strategy=none
+          flutter build web --release --wasm --pwa-strategy=none
           docker build -t findmystuff-web .
+
+      # It starts as nginx's unprivileged user, writes its settings and
+      # serves the app with the security headers.
+      - name: Web app starts
+        run: |
+          docker run -d --name web -p 127.0.0.1:8080:8080 \
+            -e API_URL=https://api.example.edu/ -e SIGN_UP=false findmystuff-web
+          for _ in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/ -o /dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/ -o /dev/null
+          curl -fsS http://127.0.0.1:8080/assets/assets/config.json |
+            grep -q '"apiUrl": "https://api.example.edu/"'
+          curl -fsSI http://127.0.0.1:8080/ | grep -qi '^content-security-policy:'
+          test "$(docker exec web id -u)" = 101
+          docker rm -f web
+
+  # The server as it runs on Azure, on this runner: the migrations as the
+  # database administrator, then the API on its own login, which can't
+  # change tables. It must start, sign someone in, and log no "permission
+  # denied".
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Secrets for this run
+        working-directory: deploy/local
+        run: |
+          r() { openssl rand -hex "$1"; }
+          db="$(r 16)"
+          redis="$(r 16)"
+          login="$(r 12)"
+          (umask 077
+           {
+             echo "DB_PASSWORD=$db"
+             echo "DB_APP_PASSWORD=$(r 16)"
+             echo "REDIS_PASSWORD=$redis"
+             echo "SERVERPOD_PASSWORD_database=$db"
+             echo "SERVERPOD_PASSWORD_redis=$redis"
+             echo "SERVERPOD_PASSWORD_serviceSecret=$(r 16)"
+             echo "SERVERPOD_PASSWORD_emailSecretHashPepper=$(r 16)"
+             echo "SERVERPOD_PASSWORD_jwtHmacSha512PrivateKey=$(r 32)"
+             echo "SERVERPOD_PASSWORD_jwtRefreshTokenHashPepper=$(r 16)"
+             echo "SERVERPOD_PASSWORD_serverSideSessionKeyHashPepper=$(r 16)"
+             echo "SERVERPOD_PASSWORD_demoAccounts=ci.student@example.edu $login"
+           } > .env)
+          echo "LOGIN=$login" >> "$GITHUB_ENV"
+
+      - name: Start the API and the assistants
+        run: docker compose -f deploy/local/compose.yaml up -d --build --wait api agents
+
+      - name: Sign in, on the API's own login
+        run: |
+          curl -fsS http://127.0.0.1:8080/ -o /dev/null
+          curl -fsS http://127.0.0.1:8095/health
+          curl -fsS -X POST http://127.0.0.1:8080/emailIdp \
+            -H 'Content-Type: application/json' \
+            -d "{\"method\": \"login\", \"email\": \"ci.student@example.edu\", \"password\": \"$LOGIN\"}" \
+            -o /dev/null
+          if docker compose -f deploy/local/compose.yaml logs api | grep -i 'permission denied'; then
+            echo "The API's login lacks a permission it needs." >&2
+            exit 1
+          fi
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f deploy/local/compose.yaml logs --tail 100 migrate db-setup api

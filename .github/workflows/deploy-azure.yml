@@ -12,7 +12,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
 
 concurrency:
@@ -24,13 +23,19 @@ jobs:
     if: vars.AZURE_CLIENT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # GitHub's OIDC token, to sign in to Azure.
+    permissions:
+      id-token: write
+      contents: read
     env:
       RG: ${{ vars.AZURE_RESOURCE_GROUP }}
       TAG: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: azure/login@v2
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -42,7 +47,7 @@ jobs:
           az acr login -n "$registry"
           echo "REGISTRY=$(az acr show -n "$registry" --query loginServer -o tsv)" >> "$GITHUB_ENV"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.38.5'
 
@@ -52,7 +57,7 @@ jobs:
         working-directory: lost_and_found_flutter
         run: |
           flutter pub get
-          flutter build web --release --pwa-strategy=none
+          flutter build web --release --wasm --pwa-strategy=none
 
       - name: Images
         run: |
@@ -73,7 +78,7 @@ jobs:
           az deployment group create -g "$RG" -n "migrate-$TAG" \
             -f deploy/azure/apps.bicep -p tag="$TAG" migrateOnly=true -o none
           run="$(az containerapp job start -g "$RG" -n findmystuff-migrate --query name -o tsv)"
-          for i in $(seq 1 90); do
+          for _ in $(seq 1 90); do
             status="$(az containerapp job execution show -g "$RG" -n findmystuff-migrate \
               --job-execution-name "$run" --query properties.status -o tsv)"
             echo "migrations: $status"
@@ -97,7 +102,7 @@ jobs:
 
       - name: The new revision serves
         run: |
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             curl -fsS "$APIURL" >/dev/null && exit 0
             sleep 5
           done
@@ -108,12 +113,22 @@ jobs:
         run: |
           curl -fsS "$APIURL" | head -c 80; echo
           # The assistants sleep when unused: the first call wakes them.
-          for i in $(seq 1 24); do
+          for _ in $(seq 1 24); do
             curl -fsS "$AGENTSURL/health" && break
             sleep 5
           done
+          # Fails the release if they never woke.
+          curl -fsS "$AGENTSURL/health"; echo
+          # The database answers no one outside the private network.
+          db="$(az postgres flexible-server list -g "$RG" \
+            --query "[?network.publicNetworkAccess=='Disabled'].fullyQualifiedDomainName | [0]" -o tsv)"
+          [[ -n "$db" ]] || { echo "There is no private database." >&2; exit 1; }
+          if timeout 5 bash -c "exec 3<>/dev/tcp/$db/5432" 2>/dev/null; then
+            echo "The database answers from the internet." >&2
+            exit 1
+          fi
           # The web app sleeps when unused too.
-          for i in $(seq 1 24); do
+          for _ in $(seq 1 24); do
             curl -fsS "$WEBURL" -o /dev/null && break
             sleep 5
           done
