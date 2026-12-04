@@ -706,5 +706,7 @@ Still to do: a supervised trial in which real owners and impostors try to
 claim items, more photos per item for the photo eval, and moving the
 hosted demo onto the database's private network.
 
-The project's presentation, 15 slides with speaker notes, is
+The project's presentation, 20 slides with speaker notes, is
 [docs/presentation/FindMyStuff-AI.pptx](docs/presentation/FindMyStuff-AI.pptx).
+Its last six are the demo script and a walkthrough of the same flow, from
+[docs/walkthrough/](docs/walkthrough/README.md).
