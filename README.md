@@ -8,6 +8,7 @@ makes the decision to hand an item over.
 Final project for INFO7375. Server in Dart (Serverpod), app in Flutter
 (web, iOS, Android), AI on Google Gemini, hosted on Azure.
 
+[Walkthrough with screenshots](docs/walkthrough/README.md) ·
 [The problem](#the-problem) ·
 [What's different](#whats-different) ·
 [How it works](#how-it-works) ·
