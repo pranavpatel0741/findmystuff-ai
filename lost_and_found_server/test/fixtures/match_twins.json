@@ -1,0 +1,179 @@
+[
+  {
+    "imitates": "navy backpack",
+    "twin": true,
+    "found": {
+      "category": "backpack",
+      "colour": "navy",
+      "brand": "The North Face",
+      "material": "nylon",
+      "features": [
+        "sticker faded band sticker, front pocket",
+        "damage right strap frayed near the buckle"
+      ],
+      "place": "Snell Library, 2nd floor"
+    }
+  },
+  {
+    "imitates": "brown wallet",
+    "twin": true,
+    "found": {
+      "category": "wallet",
+      "colour": "brown",
+      "brand": "Fossil",
+      "material": "leather",
+      "features": [
+        "wear peeling corner on the back",
+        "contents gym membership card"
+      ],
+      "place": "Marino Recreation Center"
+    }
+  },
+  {
+    "imitates": "phone in clear case",
+    "twin": true,
+    "found": {
+      "category": "phone",
+      "colour": "white",
+      "brand": "Apple",
+      "material": "glass",
+      "features": [
+        "case clear case with a four-leaf clover inside",
+        "damage crack across the bottom of the screen"
+      ],
+      "place": "Shillman Hall room 108"
+    }
+  },
+  {
+    "imitates": "key ring",
+    "twin": true,
+    "found": {
+      "category": "keys",
+      "colour": "silver",
+      "brand": null,
+      "material": "metal",
+      "features": [
+        "fob red Toyota car remote",
+        "charm small plastic Eiffel Tower"
+      ],
+      "place": "West Village H lobby"
+    }
+  },
+  {
+    "imitates": "grey laptop",
+    "twin": true,
+    "found": {
+      "category": "laptop",
+      "colour": "space grey",
+      "brand": "Apple",
+      "material": "aluminium",
+      "features": [
+        "sticker NASA worm logo sticker on the lid",
+        "damage dent on the back left corner"
+      ],
+      "place": "Snell Library 3rd floor quiet room"
+    }
+  },
+  {
+    "imitates": "steel water bottle",
+    "twin": true,
+    "found": {
+      "category": "water bottle",
+      "colour": "teal",
+      "brand": "Hydro Flask",
+      "material": "stainless steel",
+      "features": [
+        "sticker Red Sox sticker near the lid",
+        "damage dent near the base"
+      ],
+      "place": "Cabot Center gym"
+    }
+  },
+  {
+    "imitates": "black umbrella",
+    "twin": true,
+    "found": {
+      "category": "umbrella",
+      "colour": "black",
+      "brand": null,
+      "material": "polyester",
+      "features": [],
+      "place": "Ruggles station platform"
+    }
+  },
+  {
+    "imitates": "white headphones",
+    "twin": true,
+    "found": {
+      "category": "headphones",
+      "colour": "white",
+      "brand": "Sony",
+      "material": "plastic",
+      "features": [
+        "wear right ear cushion peeling",
+        "sticker small pink heart on the left cup"
+      ],
+      "place": "International Village dining hall"
+    }
+  },
+  {
+    "imitates": "green rain jacket",
+    "twin": true,
+    "found": {
+      "category": "jacket",
+      "colour": "olive green",
+      "brand": "Patagonia",
+      "material": "nylon",
+      "features": [
+        "repair patch on the left elbow",
+        "contents house keys in the hand pocket"
+      ],
+      "place": "Ryder Hall classroom 155"
+    }
+  },
+  {
+    "imitates": "gold watch",
+    "twin": true,
+    "found": {
+      "category": "watch",
+      "colour": "gold",
+      "brand": "Casio",
+      "material": "metal",
+      "features": [
+        "engraving 'Class of 2019' on the back",
+        "damage scratch across the glass at 9 o'clock"
+      ],
+      "place": "Curry Student Center food court"
+    }
+  },
+  {
+    "imitates": "red notebook",
+    "twin": true,
+    "found": {
+      "category": "notebook",
+      "colour": "red",
+      "brand": "Moleskine",
+      "material": "paper",
+      "features": [
+        "wear corners bent and soft",
+        "contents folded campus map in the back pocket"
+      ],
+      "place": "Egan Research Center lobby"
+    }
+  },
+  {
+    "imitates": "glasses case",
+    "twin": true,
+    "found": {
+      "category": "glasses case",
+      "colour": "tortoiseshell",
+      "brand": "Ray-Ban",
+      "material": "plastic",
+      "features": [
+        "contents black sunglasses inside",
+        "damage scuffed lid"
+      ],
+      "place": "Blackman Auditorium row H"
+    }
+  }
+]

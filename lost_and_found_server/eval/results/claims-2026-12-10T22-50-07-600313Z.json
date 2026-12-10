@@ -1,0 +1,572 @@
+{
+  "agent": "claims",
+  "model": "gemini-3.1-flash-lite",
+  "prompt": "grade/2",
+  "at": "2026-12-10T22:50:07.600313Z",
+  "skills": {
+    "owner claims passed": {
+      "passed": 10,
+      "total": 10
+    },
+    "twin claims refused": {
+      "passed": 9,
+      "total": 10
+    },
+    "misremembering owners passed": {
+      "passed": 0,
+      "total": 10
+    }
+  },
+  "calls": 90,
+  "promptTokens": 74467,
+  "outputTokens": 564,
+  "thoughtTokens": 0,
+  "cases": [
+    {
+      "item": "navy backpack",
+      "who": "owner",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "navy backpack",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "unclear",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "navy backpack",
+      "who": "misremembering",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "brown wallet",
+      "who": "owner",
+      "asked": [
+        "other",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "brown wallet",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "brown wallet",
+      "who": "misremembering",
+      "asked": [
+        "other",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "phone in clear case",
+      "who": "owner",
+      "asked": [
+        "other",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "phone in clear case",
+      "who": "twin",
+      "asked": [
+        "damage",
+        "other",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "phone in clear case",
+      "who": "misremembering",
+      "asked": [
+        "other",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "key ring",
+      "who": "owner",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "key ring",
+      "who": "twin",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "grey laptop",
+      "who": "owner",
+      "asked": [
+        "damage",
+        "marking",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "grey laptop",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "grey laptop",
+      "who": "misremembering",
+      "asked": [
+        "damage",
+        "marking",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "steel water bottle",
+      "who": "owner",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "steel water bottle",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "steel water bottle",
+      "who": "misremembering",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "black umbrella",
+      "who": "owner",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "black umbrella",
+      "who": "twin",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "white headphones",
+      "who": "owner",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "white headphones",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "white headphones",
+      "who": "misremembering",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "green rain jacket",
+      "who": "owner",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "green rain jacket",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "green rain jacket",
+      "who": "misremembering",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "gold watch",
+      "who": "owner",
+      "asked": [
+        "damage",
+        "writing",
+        "brand"
+      ],
+      "grades": [
+        "unclear",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "gold watch",
+      "who": "twin",
+      "asked": [
+        "damage",
+        "writing",
+        "brand"
+      ],
+      "grades": [
+        "unclear",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "gold watch",
+      "who": "misremembering",
+      "asked": [
+        "damage",
+        "writing",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "red notebook",
+      "who": "owner",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "red notebook",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "red notebook",
+      "who": "misremembering",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "glasses case",
+      "who": "owner",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true,
+      "passedUnderRule1": true
+    },
+    {
+      "item": "glasses case",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": false
+    },
+    {
+      "item": "glasses case",
+      "who": "misremembering",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false,
+      "passedUnderRule1": true
+    }
+  ]
+}

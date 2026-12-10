@@ -14,6 +14,7 @@ doc/api/
 
 # dotenv environment variables file
 .env*
+!.env.example
 
 # Avoid committing generated Javascript files:
 *.dart.js
@@ -45,3 +46,8 @@ docs/screenshots/raw-*/
 docs/screenshots/**/*OBJECTRON*
 docs/screenshots/**/*SYNTHETIC*
 docs/screenshots/**/user-reported-*
+
+# The photo comparison's photos stay on the machine that took them; the
+# manifest keeps each one's sha256, so a replay needs only the recording.
+lost_and_found_server/eval/photos/**/desk/
+lost_and_found_server/eval/photos/**/owner/

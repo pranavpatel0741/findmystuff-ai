@@ -1,0 +1,472 @@
+{
+  "about": "Desk side: 18 listed items from the local demo's database, each with the record and place the app stored and its first stored photo (16 Objectron objects, C-UDA-1.0, local testing only, and the project owner's own bottle and wallet). Owner side: Objectron owner photos are other frames of the same capture as the desk photos (another angle, same place and light); the bottle and wallet owner photos are other shots from the same session. Owners' words were written by Claude from the owner photos before reading the desk records, in varied styles. Twins here are the closest same-kind pairs, not the same model. Never handed in: 5 Objectron objects not at the desk and 5 of the project owner's own items. Photos are gitignored; sha256 lets a replay run without them.",
+  "items": [
+    {
+      "id": "item #7 teal bottle",
+      "tap": "Other",
+      "place": "Marino Center, 2nd floor weight room",
+      "attributes": "{\"category\":[\"water bottle\"],\"colours\":[{\"name\":\"teal\",\"confidence\":0.95},{\"name\":\"black\",\"confidence\":0.95}],\"brand\":{\"value\":\"RAYMYLO\",\"confidence\":0.9,\"visible_where\":\"bottom front\",\"visibility\":\"clear\"},\"material\":\"metal\",\"condition\":{\"wear\":\"moderate\",\"notes\":\"Visible dent on upper shoulder of bottle.\"},\"distinguishing\":[{\"kind\":\"attachment\",\"feature\":\"paracord handle\",\"detail\":\"Braided teal and black paracord handle with a buckle and small compass attached to neck\",\"confidence\":0.9,\"frame\":2,\"visibility\":\"clear\"},{\"kind\":\"damage\",\"feature\":\"dent\",\"detail\":\"Noticeable dent on the upper front shoulder above the logo\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"RAYMYLO\",\"where\":\"bottom front of bottle\"}],\"contents_visible\":[],\"uncertain\":[],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"about 750 ml to 1 litre\"}",
+      "photo": "desk/item-7.jpg",
+      "sha256": "3aaf17557a939724e88bc2cf9fc91a12594d1151e9c4891726f19ccb67760db2"
+    },
+    {
+      "id": "item #8 brown wallet",
+      "tap": "Wallet/Purse",
+      "place": "Snell Library, 1st floor by the printers",
+      "attributes": "{\"category\":[\"wallet\"],\"colours\":[{\"name\":\"brown\",\"confidence\":0.95}],\"brand\":{\"value\":\"Puma\",\"confidence\":0.9,\"visible_where\":\"metallic leaping cat logo on front corner and embossed text inside\",\"visibility\":\"clear\"},\"material\":\"leather\",\"condition\":{\"wear\":\"light\",\"notes\":\"slight creasing and wear on corners\"},\"distinguishing\":[{\"kind\":\"attachment\",\"feature\":\"metal logo\",\"detail\":\"silver metallic cat emblem mounted on lower left front\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"},{\"kind\":\"other\",\"feature\":\"contrast stitching\",\"detail\":\"white contrast stitching along the edges and vertical divider stripe\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"GENUINE LEATHER\",\"where\":\"embossed inside upper flap\"},{\"text\":\"FARE\",\"where\":\"on blue transit card inside lower pocket\"},{\"text\":\"ard\",\"where\":\"on blue transit card inside lower pocket\"}],\"contents_visible\":[\"white Apple card / insert\",\"multiple plastic cards in upper slots\",\"blue transit or fare card in lower slot\",\"white card in lower slot\"],\"uncertain\":[],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"standard bi-fold wallet\"}",
+      "photo": "desk/item-8.jpg",
+      "sha256": "edf08db614b8f481ba87fbb2998f31bb5b05c7fa6e40fe89a464346811de2d6d"
+    },
+    {
+      "id": "item #12 grey laptop",
+      "tap": "Electronics",
+      "place": "Snell Library, 2nd floor study tables",
+      "attributes": "{\"category\":[\"laptop\"],\"colours\":[{\"name\":\"grey\",\"confidence\":0.95}],\"brand\":{\"value\":\"ASUS\",\"confidence\":0.9,\"visible_where\":\"center of the lid\",\"visibility\":\"clear\"},\"material\":\"metal or plastic\",\"condition\":{\"wear\":\"light\",\"notes\":\"Closed lid shown; no obvious cracks or major dents visible.\"},\"distinguishing\":[{\"kind\":\"marking\",\"feature\":\"sticker\",\"detail\":\"red Beats 'b' logo sticker on the left side of the lid\",\"confidence\":0.9,\"frame\":1,\"visibility\":\"clear\"},{\"kind\":\"marking\",\"feature\":\"sticker\",\"detail\":\"white Apple logo sticker on the top right side of the lid\",\"confidence\":0.9,\"frame\":1,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"ASUS\",\"where\":\"center of the lid\"}],\"contents_visible\":[],\"uncertain\":[\"screen and keyboard condition: laptop is closed in all frames\",\"underside not shown\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"approximately 14 to 15 inch laptop\"}",
+      "photo": "desk/item-12.jpg",
+      "sha256": "2a15fd0ab15e9773b1dd02c0982b0880bfb63cd938af539852fc849e61fbb840"
+    },
+    {
+      "id": "item #13 black laptop",
+      "tap": "Electronics",
+      "place": "Curry Student Center food court",
+      "attributes": "{\"category\":[\"laptop\"],\"colours\":[{\"name\":\"black\",\"confidence\":0.95}],\"brand\":{\"value\":\"Compaq\",\"confidence\":0.9,\"visible_where\":\"center of lid\",\"visibility\":\"clear\"},\"material\":\"plastic\",\"condition\":{\"wear\":\"light\",\"notes\":\"\"},\"distinguishing\":[{\"kind\":\"marking\",\"feature\":\"stickers\",\"detail\":\"factory specification / OS stickers on the palm rest area\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"}],\"text_visible\":[],\"contents_visible\":[],\"uncertain\":[\"internal screen condition\",\"underside labels\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"standard laptop size\"}",
+      "photo": "desk/item-13.jpg",
+      "sha256": "bee9edd612ca644513892df403299afc6865727c5ed5868d6d2c0515ea72db54"
+    },
+    {
+      "id": "item #14 silver laptop",
+      "tap": "Electronics",
+      "place": "Snell Library, quiet floor",
+      "attributes": "{\"category\":[\"laptop\"],\"colours\":[{\"name\":\"silver\",\"confidence\":0.95}],\"brand\":{\"value\":\"Dell\",\"confidence\":0.9,\"visible_where\":\"centre of lid\",\"visibility\":\"clear\"},\"material\":\"metal\",\"condition\":{\"wear\":\"light\",\"notes\":\"No obvious scratches or damage visible on the exterior lid and side.\"},\"distinguishing\":[],\"text_visible\":[{\"text\":\"DELL\",\"where\":\"centre of top lid\"}],\"contents_visible\":[],\"uncertain\":[\"keyboard, screen, and underside could not be inspected because the laptop is closed\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"13 to 14 inch laptop\"}",
+      "photo": "desk/item-14.jpg",
+      "twin_of": "item #12 grey laptop",
+      "sha256": "e2e26288bbac4799ce140ad31fae1e73ec19153ef8f08bfaec0ee98642398906"
+    },
+    {
+      "id": "item #15 Canon camera",
+      "tap": "Electronics",
+      "place": "Curry Student Center, table near the info desk",
+      "attributes": "{\"category\":[\"digital camera\",\"DSLR camera\"],\"colours\":[{\"name\":\"black\",\"confidence\":0.98}],\"brand\":{\"value\":\"Canon\",\"confidence\":0.9,\"visible_where\":\"front of camera body above lens\",\"visibility\":\"clear\"},\"material\":\"plastic\",\"condition\":{\"wear\":\"light\",\"notes\":\"Display or store unit attached to security cable/mount.\"},\"distinguishing\":[],\"text_visible\":[{\"text\":\"Canon\",\"where\":\"above the lens mount\"},{\"text\":\"EFS 18-55mm\",\"where\":\"on the lens barrel\"},{\"text\":\"EOS\",\"where\":\"front right body\"},{\"text\":\"REBEL T7\",\"where\":\"under EOS marking on front body\"}],\"contents_visible\":[],\"uncertain\":[\"back screen condition and display details not visible\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"about 13 x 10 x 8 cm (excluding lens)\"}",
+      "photo": "desk/item-15.jpg",
+      "sha256": "ab941d27cf19d0d4c2d3e7073abc820f3aa3756e7f33705a6c9274f23d1a3a0d"
+    },
+    {
+      "id": "item #16 Nikon camera",
+      "tap": "Electronics",
+      "place": "Marino Center lobby bench",
+      "attributes": "{\"category\":[\"camera\",\"DSLR camera\"],\"colours\":[{\"name\":\"black\",\"confidence\":0.98},{\"name\":\"red\",\"confidence\":0.8}],\"brand\":{\"value\":\"Nikon\",\"confidence\":0.9,\"visible_where\":\"front prism housing\",\"visibility\":\"clear\"},\"material\":\"plastic\",\"condition\":{\"wear\":\"light\",\"notes\":\"Display store model attached to security tether.\"},\"distinguishing\":[{\"kind\":\"attachment\",\"feature\":\"security tether clamp\",\"detail\":\"black security clamp/bracket fitted around the zoom ring of the lens\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"Nikon\",\"where\":\"above the lens mount\"},{\"text\":\"D7500\",\"where\":\"front right body panel\"}],\"contents_visible\":[],\"uncertain\":[\"back screen and controls not visible\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"medium DSLR body with attached zoom lens\"}",
+      "photo": "desk/item-16.jpg",
+      "twin_of": "item #15 Canon camera",
+      "sha256": "6befbd0aab630c13f4985fd55a7e1e2396584e7473a5eb4bd0f15de2d224763f"
+    },
+    {
+      "id": "item #17 silver cup",
+      "tap": "Other",
+      "place": "Marino gym, by the water fountain",
+      "attributes": "{\"category\":[\"cup\",\"tumbler\",\"vase\"],\"colours\":[{\"name\":\"silver\",\"confidence\":0.95}],\"material\":\"metal\",\"condition\":{\"wear\":\"moderate\",\"notes\":\"Surface scuffs and slight discoloration around the base and interior bottom.\"},\"distinguishing\":[{\"kind\":\"other\",\"feature\":\"shape\",\"detail\":\"flared upper cup section sitting on a rounded bulbous base\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"}],\"text_visible\":[],\"contents_visible\":[],\"uncertain\":[\"exact function/category (could be a metal tumbler, jigger, cup, or small vase)\",\"underside of base not visible for markings\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"about 12-15 cm tall\"}",
+      "photo": "desk/item-17.jpg",
+      "sha256": "cf659ba00a6a9553e66135de7798447150b1334c7583ad41ad33a18ada5e5956"
+    },
+    {
+      "id": "item #18 black latte mug",
+      "tap": "Other",
+      "place": "Curry Student Center lounge",
+      "attributes": "{\"category\":[\"mug\",\"cup\"],\"colours\":[{\"name\":\"black\",\"confidence\":0.95}],\"material\":\"ceramic\",\"condition\":{\"wear\":\"light\",\"notes\":\"\"},\"distinguishing\":[],\"text_visible\":[{\"text\":\"latte\",\"where\":\"outer side of mug\"}],\"contents_visible\":[],\"uncertain\":[\"bottom underside not visible for maker marks\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"wide rim, about 400-500 ml\"}",
+      "photo": "desk/item-18.jpg",
+      "sha256": "f139d14389488ae757e0588d3eb6fe98343f752c036ebc3bbddadbe31bee000e"
+    },
+    {
+      "id": "item #19 bronze tumbler",
+      "tap": "Other",
+      "place": "Curry Student Center study room",
+      "attributes": "{\"category\":[\"tumbler\",\"cup\"],\"colours\":[{\"name\":\"bronze\",\"confidence\":0.7},{\"name\":\"gold\",\"confidence\":0.6},{\"name\":\"silver\",\"confidence\":0.8}],\"material\":\"stainless steel\",\"condition\":{\"wear\":\"light\",\"notes\":\"Light scuffing or handling marks\"},\"distinguishing\":[],\"text_visible\":[],\"contents_visible\":[],\"uncertain\":[\"underside / base not visible for brand or labels\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"about 10 cm tall\"}",
+      "photo": "desk/item-19.jpg",
+      "twin_of": "item #17 silver cup",
+      "sha256": "34027a7130c629e3fb7c3d09265a75751493669d45e827de02db04251764e5bb"
+    },
+    {
+      "id": "item #20 grey mug",
+      "tap": "Other",
+      "place": "Snell Library cafe tables",
+      "attributes": "{\"category\":[\"mug\",\"coffee mug\"],\"colours\":[{\"name\":\"grey\",\"confidence\":0.95}],\"material\":\"ceramic\",\"condition\":{\"wear\":\"light\",\"notes\":\"\"},\"distinguishing\":[{\"kind\":\"other\",\"feature\":\"interior base colour\",\"detail\":\"interior bottom/base is white/light-coloured while the rest of the cup is grey\",\"confidence\":0.9,\"frame\":2,\"visibility\":\"clear\"}],\"text_visible\":[],\"contents_visible\":[],\"uncertain\":[\"bottom underside not shown, brand unknown\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"standard coffee mug, around 350 ml\"}",
+      "photo": "desk/item-20.jpg",
+      "twin_of": "item #18 black latte mug",
+      "sha256": "9f0f8c88d3aadba318dbeb3a4ebe4a0c054826b0c6b9750086275153d86856db"
+    },
+    {
+      "id": "item #21 navy sneakers",
+      "tap": "Clothing",
+      "place": "Marino gym, locker room",
+      "attributes": "{\"category\":[\"sneakers\",\"athletic shoes\"],\"colours\":[{\"name\":\"navy blue\",\"confidence\":0.95},{\"name\":\"white\",\"confidence\":0.9}],\"brand\":{\"value\":\"Olympikus\",\"confidence\":0.9,\"visible_where\":\"insole, outer side logo, and tongue\",\"visibility\":\"clear\"},\"material\":\"mesh fabric upper with synthetic overlays and foam/rubber sole\",\"condition\":{\"wear\":\"new\",\"notes\":\"Retail tags/attachments still affixed.\"},\"distinguishing\":[{\"kind\":\"attachment\",\"feature\":\"plastic retail security tether/tag\",\"detail\":\"black plastic loop connecting the shoes together at the laces\",\"confidence\":0.9,\"frame\":1,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"BREED\",\"where\":\"printed on the lateral side near eyelets\"},{\"text\":\"OLYMPIKUS\",\"where\":\"on the insole and shoe tongue tag\"}],\"contents_visible\":[],\"uncertain\":[\"exact shoe size\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"adult pair\"}",
+      "photo": "desk/item-21.jpg",
+      "sha256": "76d01cca2f17e383003a7b95fb272ec5b4cb2d07fc77f7c20b1e4facaa7e6bdd"
+    },
+    {
+      "id": "item #22 red sneaker",
+      "tap": "Clothing",
+      "place": "Marino gym, basketball court",
+      "attributes": "{\"category\":[\"shoe\",\"running shoe\"],\"colours\":[{\"name\":\"red\",\"confidence\":0.95},{\"name\":\"black\",\"confidence\":0.9},{\"name\":\"white\",\"confidence\":0.85}],\"brand\":{\"value\":\"umbro\",\"confidence\":0.9,\"visible_where\":\"insole and outer heel\",\"visibility\":\"clear\"},\"material\":\"synthetic mesh and rubber\",\"condition\":{\"wear\":\"light\",\"notes\":\"\"},\"distinguishing\":[],\"text_visible\":[{\"text\":\"umbro\",\"where\":\"inner sole/insole\"},{\"text\":\"BREATHABLE EXTRA BOUNCE\",\"where\":\"inner sole/insole\"},{\"text\":\"umbro\",\"where\":\"heel counter / outer heel\"}],\"contents_visible\":[],\"uncertain\":[\"shoe size not checked\",\"whether a matching shoe exists\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"adult shoe\"}",
+      "photo": "desk/item-22.jpg",
+      "sha256": "a559174161ccb360b709b9b35877eb7fb03cc472af879fffa1bf91ed39443ede"
+    },
+    {
+      "id": "item #23 grey knit shoes",
+      "tap": "Clothing",
+      "place": "Curry Student Center, chair by the windows",
+      "attributes": "{\"category\":[\"shoes\",\"sneakers\"],\"colours\":[{\"name\":\"grey\",\"confidence\":0.95},{\"name\":\"white\",\"confidence\":0.9},{\"name\":\"brown\",\"confidence\":0.85}],\"brand\":{\"value\":\"easybuy\",\"confidence\":0.9,\"visible_where\":\"inner footbed/insole\",\"visibility\":\"clear\"},\"material\":\"canvas upper with rubber sole\",\"condition\":{\"wear\":\"new\",\"notes\":\"Shoes appear unworn and are still attached together by a white plastic retail tag fastener.\"},\"distinguishing\":[{\"kind\":\"attachment\",\"feature\":\"retail tag loop\",\"detail\":\"white plastic fastener looping through both shoes holding them together\",\"confidence\":0.9,\"frame\":1,\"visibility\":\"clear\"},{\"kind\":\"marking\",\"feature\":\"heel patch\",\"detail\":\"brown leather-look patch on lower heel counter of both shoes\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"},{\"kind\":\"marking\",\"feature\":\"lining pattern\",\"detail\":\"black and white striped collar lining inside both shoes\",\"confidence\":0.9,\"frame\":1,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"easybuy\",\"where\":\"insole of both shoes\"},{\"text\":\"8\",\"where\":\"insole of both shoes next to brand name\"}],\"contents_visible\":[],\"uncertain\":[],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"size 8\"}",
+      "photo": "desk/item-23.jpg",
+      "twin_of": "item #21 navy sneakers",
+      "sha256": "39ab6c4ce9147b1ae15b87b04b4498c6dea60e781aa9fb15baaa601e6618e5b8"
+    },
+    {
+      "id": "item #25 Little Bets book",
+      "tap": "Other",
+      "place": "Snell Library, 1st floor couches",
+      "attributes": "{\"category\":[\"book\"],\"colours\":[{\"name\":\"red\",\"confidence\":0.95},{\"name\":\"yellow\",\"confidence\":0.9},{\"name\":\"white\",\"confidence\":0.8}],\"material\":\"paper\",\"condition\":{\"wear\":\"light\",\"notes\":\"\"},\"distinguishing\":[],\"text_visible\":[{\"text\":\"PETER SIMS\",\"where\":\"front cover, top\"},{\"text\":\"LITTLE BETS\",\"where\":\"front cover, main title\"},{\"text\":\"How breakthrough ideas emerge from small discoveries\",\"where\":\"front cover, subtitle\"},{\"text\":\"'A powerful and practical book' Daniel H. Pink\",\"where\":\"front cover, lower section\"}],\"contents_visible\":[],\"uncertain\":[\"inside pages and inside covers not visible\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"standard paperback\"}",
+      "photo": "desk/item-25.jpg",
+      "sha256": "e3ebb5f014f2270143e5b1a0b7a2ff3f093c033d1e59573797d4f512e98fdb6a"
+    },
+    {
+      "id": "item #26 Onfray book",
+      "tap": "Other",
+      "place": "Snell Library returns shelf",
+      "attributes": "{\"category\":[\"book\"],\"colours\":[{\"name\":\"white\",\"confidence\":0.95},{\"name\":\"red\",\"confidence\":0.9}],\"material\":\"paper\",\"condition\":{\"wear\":\"new\",\"notes\":\"\"},\"distinguishing\":[],\"text_visible\":[{\"text\":\"MICHEL ONFRAY Théorie de la dictature\",\"where\":\"front cover\"},{\"text\":\"Robert Laffont\",\"where\":\"bottom left of front cover\"}],\"contents_visible\":[],\"uncertain\":[\"inside cover or page markings not shown\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"about 20 cm long\"}",
+      "photo": "desk/item-26.jpg",
+      "sha256": "a35a1e4efc80c01435c2ee0557ac16cd027ecf0c4869fe7cb4ea9996fc19f191"
+    },
+    {
+      "id": "item #31 brown loafer",
+      "tap": "Clothing",
+      "place": "Marino Center, outside the squash courts",
+      "attributes": "{\"category\":[\"shoe\",\"slip-on shoe\",\"loafer\"],\"colours\":[{\"name\":\"brown\",\"confidence\":0.95}],\"brand\":{\"value\":\"Skechers\",\"confidence\":0.9,\"visible_where\":\"inner sole\",\"visibility\":\"clear\"},\"material\":\"leather upper with fabric lining and rubber sole\",\"condition\":{\"wear\":\"heavy\",\"notes\":\"Scuffing, creasing, and significant fraying/tearing around the opening collar.\"},\"distinguishing\":[{\"kind\":\"damage\",\"feature\":\"torn collar\",\"detail\":\"frayed and torn fabric lining around the shoe opening collar\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"},{\"kind\":\"other\",\"feature\":\"single shoe\",\"detail\":\"only one shoe shown\",\"confidence\":0.9,\"frame\":0,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"RELAXED STEP\",\"where\":\"inner sole footbed\"},{\"text\":\"SKECHERS\",\"where\":\"inner sole near the heel\"}],\"contents_visible\":[],\"uncertain\":[],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"men's single shoe\"}",
+      "photo": "desk/item-31.jpg",
+      "sha256": "130d039cc837ff68782427c80e2f36ecf580644130f4e9c6c46391ca0382db20"
+    },
+    {
+      "id": "item #32 Wimpy Kid book",
+      "tap": "Other",
+      "place": "Curry Student Center, 2nd floor lounge",
+      "attributes": "{\"category\":[\"book\",\"paperback book\"],\"colours\":[{\"name\":\"red\",\"confidence\":0.95},{\"name\":\"white\",\"confidence\":0.9}],\"material\":\"paper\",\"condition\":{\"wear\":\"moderate\",\"notes\":\"Creasing and edge wear along the bottom right corner and edges of the front cover.\"},\"distinguishing\":[{\"kind\":\"damage\",\"feature\":\"corner wear\",\"detail\":\"heavy wear and peeling on the bottom right corner of the front cover\",\"confidence\":0.9,\"frame\":1,\"visibility\":\"clear\"}],\"text_visible\":[{\"text\":\"DIARY of a Wimpy Kid\",\"where\":\"front cover top\"},{\"text\":\"a novel in cartoons\",\"where\":\"front cover middle\"},{\"text\":\"INTERNATIONAL BESTSELLER\",\"where\":\"front cover lower middle\"},{\"text\":\"Jeff Kinney\",\"where\":\"front cover bottom\"}],\"contents_visible\":[],\"uncertain\":[\"inside cover handwriting or marks (book closed)\"],\"pii_detected\":false,\"pii_frames\":[],\"finder_reported\":[],\"size_estimate\":\"standard paperback, about 20 cm tall\"}",
+      "photo": "desk/item-32.jpg",
+      "twin_of": "item #25 Little Bets book",
+      "sha256": "204d4d6b7a878e05694c1436dd8325988b7155edf7f84b2add5f180899247abd"
+    }
+  ],
+  "reports": [
+    {
+      "id": "Little Bets owner",
+      "owner_of": "item #25 Little Bets book",
+      "photo": "owner/book_little_bets.jpg",
+      "style": "full",
+      "words": "Red paperback, Little Bets by Peter Sims, with a paper crane on the cover",
+      "details": {
+        "category": "book",
+        "colour": "red",
+        "marks": "paper crane on the cover"
+      },
+      "sha256": "c4c2cba55dd1d986e3d24d245eb9a7416076332a971d5498a81c275136d7591c"
+    },
+    {
+      "id": "Onfray book owner",
+      "owner_of": "item #26 Onfray book",
+      "photo": "owner/book_onfray_red.jpg",
+      "style": "short phrase",
+      "words": "white book with a red fist on the cover",
+      "sha256": "4ada3ebdd0603b9e7a6adb3495b14a962056064c11fdc5a5f26d08d9c614c856"
+    },
+    {
+      "id": "Wimpy Kid owner",
+      "owner_of": "item #32 Wimpy Kid book",
+      "photo": "owner/book_wimpy_kid.jpg",
+      "style": "full",
+      "words": "Diary of a Wimpy Kid, red cover",
+      "details": {
+        "category": "book",
+        "colour": "red",
+        "marks": "Diary of a Wimpy Kid on the cover"
+      },
+      "sha256": "7ac147a05d271758f7323f152171cd65e997b0754e188ce76bcde0563df43185"
+    },
+    {
+      "id": "Canon owner",
+      "owner_of": "item #15 Canon camera",
+      "photo": "owner/camera_canon.jpg",
+      "style": "full",
+      "words": "Black Canon DSLR camera with the kit lens on it",
+      "details": {
+        "category": "camera",
+        "colour": "black",
+        "brand": "Canon"
+      },
+      "sha256": "8cac8c4ebfc6b51b28c816bde54bb73a44341aa6aa0f88006b57649424f07003"
+    },
+    {
+      "id": "Nikon owner",
+      "owner_of": "item #16 Nikon camera",
+      "photo": "owner/camera_nikon.jpg",
+      "style": "short phrase",
+      "words": "black Nikon camera with a big zoom lens",
+      "sha256": "97543aa20a641010faa4fcccc7753efbb635749ad6bc3d6c671f525b4c14f439"
+    },
+    {
+      "id": "bronze tumbler owner",
+      "owner_of": "item #19 bronze tumbler",
+      "photo": "owner/cup_bronze_tumbler.jpg",
+      "style": "vague",
+      "words": "",
+      "details": {
+        "category": "cup",
+        "colour": "gold"
+      },
+      "sha256": "2fad197df54368b1ad2b9742f2427c5d1bc6b8157d029917e7b8b628c670dfa6"
+    },
+    {
+      "id": "silver cup owner",
+      "owner_of": "item #17 silver cup",
+      "photo": "owner/cup_silver_metal.jpg",
+      "style": "short phrase",
+      "words": "silver metal cup",
+      "sha256": "e32681cad934a7fdd17ddc3335206494f01e4cf38fe3c5eab9a1e03a42f5bc83"
+    },
+    {
+      "id": "black laptop owner",
+      "owner_of": "item #13 black laptop",
+      "photo": "owner/laptop_black.jpg",
+      "style": "one detail not sure",
+      "words": "black laptop",
+      "details": {
+        "category": "laptop",
+        "colour": "black",
+        "brand": "Dell"
+      },
+      "not_sure": [
+        "brand"
+      ],
+      "sha256": "838c6050a5fa4e215b9200feae6a91c01d3cd06ca2bc2d796c64e391198f689b"
+    },
+    {
+      "id": "grey laptop owner",
+      "owner_of": "item #12 grey laptop",
+      "photo": "owner/laptop_grey_stickers.jpg",
+      "style": "full",
+      "words": "Grey laptop with a red circle sticker and an Apple sticker on the lid",
+      "details": {
+        "category": "laptop",
+        "colour": "grey",
+        "marks": "red sticker and an Apple sticker on the lid"
+      },
+      "sha256": "3c83cd8ef486b9afb47b01dc4920272d2a081f8c9e8b052dcdfbfb200ee43808"
+    },
+    {
+      "id": "silver laptop owner",
+      "owner_of": "item #14 silver laptop",
+      "photo": "owner/laptop_silver_dell.jpg",
+      "style": "short phrase",
+      "words": "silver Dell laptop",
+      "sha256": "57b07ee384fb0b75f928308d573313ba283299fa563481418bcd4e1dbdc1dbb7"
+    },
+    {
+      "id": "latte mug owner",
+      "owner_of": "item #18 black latte mug",
+      "photo": "owner/mug_black_latte.jpg",
+      "style": "full",
+      "words": "Black mug that says latte on the side",
+      "details": {
+        "category": "mug",
+        "colour": "black",
+        "marks": "the word latte"
+      },
+      "sha256": "cefcabd376bdf5b678288dd95969fc06d38a2781b131d51ad8a1ef946aa12209"
+    },
+    {
+      "id": "grey mug owner",
+      "owner_of": "item #20 grey mug",
+      "photo": "owner/mug_grey.jpg",
+      "style": "vague",
+      "words": "",
+      "details": {
+        "category": "mug",
+        "colour": "grey"
+      },
+      "sha256": "bc7c7a9bcd58c48819257b8af51429e8a261769931cee9907682ab9b2e53890d"
+    },
+    {
+      "id": "loafer owner",
+      "owner_of": "item #31 brown loafer",
+      "photo": "owner/shoe_brown_leather.jpg",
+      "style": "one detail wrong (material)",
+      "words": "Brown loafer, I lost one shoe",
+      "details": {
+        "category": "shoe",
+        "colour": "tan",
+        "material": "suede"
+      },
+      "sha256": "5ab3ba00f1e63029424464dc56c6c5e9adf7e03e28a10df97f203099fe75a73f"
+    },
+    {
+      "id": "grey knit shoes owner",
+      "owner_of": "item #23 grey knit shoes",
+      "photo": "owner/shoes_grey_canvas.jpg",
+      "style": "short phrase",
+      "words": "grey knit sneakers",
+      "sha256": "63eb7a1e3d0e4672562442274d3360586b036e98671fb0b8a62485e35f486677"
+    },
+    {
+      "id": "red sneaker owner",
+      "owner_of": "item #22 red sneaker",
+      "photo": "owner/sneaker_red_umbro.jpg",
+      "style": "full",
+      "words": "Red and black Umbro running shoe",
+      "details": {
+        "category": "sneaker",
+        "colour": "red",
+        "brand": "Umbro"
+      },
+      "sha256": "3cb68c4b098f48ce1c6fbc7492ed94ee73ea5340a0b78ba8117d3e95f3a06cf5"
+    },
+    {
+      "id": "navy sneakers owner",
+      "owner_of": "item #21 navy sneakers",
+      "photo": "owner/sneakers_navy.jpg",
+      "style": "one detail wrong (colour)",
+      "words": "",
+      "details": {
+        "category": "sneakers",
+        "colour": "black",
+        "marks": "white soles"
+      },
+      "sha256": "6a55728d4c5e48c0dc52af6cd3dea5b0c00a910dce147892e7168d1c1a4f04dc"
+    },
+    {
+      "id": "teal bottle owner",
+      "owner_of": "item #7 teal bottle",
+      "photo": "owner/own-teal-bottle.jpg",
+      "style": "full",
+      "words": "Teal and navy metal water bottle with a braided paracord handle",
+      "details": {
+        "category": "water bottle",
+        "colour": "teal",
+        "marks": "paracord handle with a compass",
+        "place": "Marino gym"
+      },
+      "sha256": "f5755af115ee2fb58fe16cfee19dae7d8bfc27b68ec7893da6f4d7ddbfcb90c5"
+    },
+    {
+      "id": "brown wallet owner",
+      "owner_of": "item #8 brown wallet",
+      "photo": "owner/own-brown-wallet.jpg",
+      "style": "short phrase",
+      "words": "brown leather wallet",
+      "sha256": "7f3962b32735d2b4877b00a5665fe12eb5691a50652928754de4ff2571641efc"
+    },
+    {
+      "id": "teal book, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-teal-book.jpg",
+      "style": "never handed in",
+      "words": "blue paperback book",
+      "details": {
+        "category": "book",
+        "colour": "blue"
+      },
+      "sha256": "d0acab6e2dc175eea2b0026fccf47909d0b617f5c5de53aa0a07f271cd388759"
+    },
+    {
+      "id": "small bottle, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-small-bottle.jpg",
+      "style": "never handed in",
+      "words": "small plastic bottle with a grey cap",
+      "details": {
+        "category": "bottle"
+      },
+      "sha256": "eaf113927e668a3d75a6c66ca743f621380b6b1d1cb6de7da11110a8c9a5c437"
+    },
+    {
+      "id": "Nikon in a store display, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-nikon-display.jpg",
+      "style": "never handed in",
+      "words": "black Nikon camera",
+      "sha256": "831e0c0efeed526d79f013a52b28542b6431bca29cc3ed30148471f0f6485af4"
+    },
+    {
+      "id": "red compact camera, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-red-compact-camera.jpg",
+      "style": "never handed in",
+      "words": "small red digital camera",
+      "details": {
+        "category": "camera",
+        "colour": "red"
+      },
+      "sha256": "701cf05c8ebda2953f055860614bdfcecbf39d42cedc7ca11ef619e53d013bb1"
+    },
+    {
+      "id": "store laptop, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-store-laptop.jpg",
+      "style": "never handed in",
+      "words": "black laptop",
+      "sha256": "c2fcf836041b12fc9b79fc5444a3433f2e942d8c557353ee2c265d62d094a27b"
+    },
+    {
+      "id": "power bank, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-power-bank.jpg",
+      "style": "never handed in",
+      "words": "blue Ambrane power bank",
+      "details": {
+        "category": "power bank",
+        "colour": "blue",
+        "brand": "Ambrane"
+      },
+      "sha256": "2b3c879c2001a7317cf7bba225266493192defd5e2a25a32aff03a23d6540497"
+    },
+    {
+      "id": "folio, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-folio.jpg",
+      "style": "never handed in",
+      "words": "navy and green leather laptop sleeve",
+      "details": {
+        "category": "laptop sleeve",
+        "colour": "navy"
+      },
+      "sha256": "54a877044e755512bba18e99f96cbca3ee57e52e0a0767441ccec9135feeffe8"
+    },
+    {
+      "id": "Apple Watch, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-apple-watch.jpg",
+      "style": "never handed in",
+      "words": "black Apple Watch",
+      "details": {
+        "category": "watch",
+        "colour": "black",
+        "brand": "Apple"
+      },
+      "sha256": "73c8f1edb30ae5a4946894e3a6e4ad2f98b1073339d5623ae1b9927011bc8492"
+    },
+    {
+      "id": "silver watch, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-silver-watch.jpg",
+      "style": "never handed in",
+      "words": "silver chronograph watch with a metal band",
+      "sha256": "6bd5cfe603c73423f00d47ed24cc55d13ade26eb3898b3e13cb79c6b8f74756a"
+    },
+    {
+      "id": "AirPods, never handed in",
+      "owner_of": null,
+      "photo": "owner/never-airpods.jpg",
+      "style": "never handed in",
+      "words": "white AirPods Pro case",
+      "details": {
+        "category": "earbuds",
+        "brand": "Apple"
+      },
+      "sha256": "485276b96631735969ef4b5eadf4b9ba8f89ef971150e90942f1d768a8d6cc80"
+    }
+  ]
+}

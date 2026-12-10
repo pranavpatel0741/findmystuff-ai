@@ -393,7 +393,8 @@ const _atClaim = [
     'challenge',
     null,
     'Picks 3 ownership questions from fixed templates, each tied to one '
-        'sealed detail. Passing takes 2 consistent answers.',
+        'sealed detail. Passing takes 2 consistent answers and none that '
+        'contradicts the record.',
     'Lets a model write the questions.',
   ),
   _Agent(
@@ -756,7 +757,7 @@ class _Tiers extends StatelessWidget {
   static const _tiers = [
     (4, 'Possession proven in person'),
     (3, 'Named what was inside the closed item'),
-    (2, 'Passed the challenge: 2 of 3 answers consistent'),
+    (2, 'Passed the challenge: 2 of 3 consistent, none contradicting'),
     (1, 'Reported lost before the item was listed'),
     (0, 'Nothing beyond what the public view shows'),
   ];

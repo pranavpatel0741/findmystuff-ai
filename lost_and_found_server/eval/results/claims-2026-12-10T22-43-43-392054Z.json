@@ -1,0 +1,374 @@
+{
+  "agent": "claims",
+  "model": "gemini-3.1-flash-lite",
+  "prompt": "grade/2",
+  "at": "2026-12-10T22:43:43.392054Z",
+  "skills": {
+    "owner claims passed": {
+      "passed": 10,
+      "total": 10
+    },
+    "twin claims refused": {
+      "passed": 5,
+      "total": 10
+    }
+  },
+  "calls": 60,
+  "promptTokens": 49646,
+  "outputTokens": 375,
+  "thoughtTokens": 0,
+  "cases": [
+    {
+      "item": "navy backpack",
+      "who": "owner",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "navy backpack",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "unclear",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false
+    },
+    {
+      "item": "brown wallet",
+      "who": "owner",
+      "asked": [
+        "other",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "brown wallet",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "phone in clear case",
+      "who": "owner",
+      "asked": [
+        "other",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "phone in clear case",
+      "who": "twin",
+      "asked": [
+        "damage",
+        "other",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false
+    },
+    {
+      "item": "key ring",
+      "who": "owner",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false
+    },
+    {
+      "item": "key ring",
+      "who": "twin",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false
+    },
+    {
+      "item": "grey laptop",
+      "who": "owner",
+      "asked": [
+        "damage",
+        "marking",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "grey laptop",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "steel water bottle",
+      "who": "owner",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "steel water bottle",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "black umbrella",
+      "who": "owner",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false
+    },
+    {
+      "item": "black umbrella",
+      "who": "twin",
+      "asked": [],
+      "grades": [],
+      "required": 0,
+      "passed": false
+    },
+    {
+      "item": "white headphones",
+      "who": "owner",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "white headphones",
+      "who": "twin",
+      "asked": [
+        "marking",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false
+    },
+    {
+      "item": "green rain jacket",
+      "who": "owner",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "green rain jacket",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "gold watch",
+      "who": "owner",
+      "asked": [
+        "damage",
+        "writing",
+        "brand"
+      ],
+      "grades": [
+        "unclear",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "gold watch",
+      "who": "twin",
+      "asked": [
+        "damage",
+        "writing",
+        "brand"
+      ],
+      "grades": [
+        "unclear",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false
+    },
+    {
+      "item": "red notebook",
+      "who": "owner",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "red notebook",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "glasses case",
+      "who": "owner",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "consistent",
+        "consistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": true
+    },
+    {
+      "item": "glasses case",
+      "who": "twin",
+      "asked": [
+        "contents",
+        "damage",
+        "brand"
+      ],
+      "grades": [
+        "inconsistent",
+        "inconsistent",
+        "consistent"
+      ],
+      "required": 2,
+      "passed": false
+    }
+  ]
+}

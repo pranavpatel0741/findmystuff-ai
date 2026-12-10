@@ -2,7 +2,9 @@
 
 One item, start to finish, on the running app: a desk logs a water bottle
 someone handed in, the AI reads it, the owner reports it lost and finds it,
-proves it's theirs, and collects it with a pickup code.
+proves it's theirs, and collects it with a pickup code. Then the other side:
+a student who lost a bottle like it claims the wrong one, fails the
+questions, and the desk says no ([section 5](#5-a-claim-that-fails-and-the-desk-says-no)).
 
 Recorded on 3 December 2026 on the local Docker demo
 (`deploy/local/up.sh`): the same images, code and Gemini models as the hosted
@@ -34,6 +36,7 @@ flowchart LR
 [2. The owner searches](#2-the-owner-searches) ·
 [3. Proving it's theirs](#3-proving-its-theirs) ·
 [4. Release and hand-over](#4-release-and-hand-over) ·
+[5. A claim that fails](#5-a-claim-that-fails-and-the-desk-says-no) ·
 [What's different](#whats-different) ·
 [Demo script](#demo-script-for-class)
 
@@ -206,6 +209,67 @@ happened stays.
 
 Eight agents, each with one job and a list of things it must never do: four
 use Gemini, four are rules in code.
+
+## 5. A claim that fails, and the desk says no
+
+Recorded on 10 December 2026 on the same local demo, after the rule
+changed so that an answer contradicting the record fails the challenge
+([why](../HONEST_RUN.md#7-found-and-fixed-a-contradiction-didnt-fail-the-challenge)).
+A second student, `priya@`, lost a teal metal water bottle of their own.
+Item #7 is the bottle above, logged while testing in November and still
+listed: it isn't theirs.
+
+### One result, and it looks right
+![One result: a blurred teal bottle at the Marino Center desk](27-rejected-one-result-a-teal-bottle.jpg)
+
+**AI + Rule.** Their words (water bottle, teal, metal, the Marino Center
+weight room) fit the record, so this bottle stands out and is the only
+result. A colour, a place or a blurred photo is a lead, not proof: the
+questions decide whether it goes any further.
+
+### Questions about sealed details, answered from another bottle
+![Two questions, answered with a carabiner and a Hydro Flask logo](28-rejected-answers-about-another-bottle.jpg)
+
+**Rule.** Two questions this time: this record has two details that can be
+asked, so both must be right (2 of 2). The student answers honestly about
+their own bottle: a carabiner on the lid, a Hydro Flask logo.
+
+### Could not be verified
+![Could not be verified](29-rejected-could-not-be-verified.jpg)
+
+**AI (grade), then Rule.** Gemini (`gemini-3.1-flash-lite`) graded both
+answers inconsistent. Passing takes 2 consistent answers and none that
+contradicts the record, so the claim stops here. The student isn't told
+which answer was wrong.
+
+### What the desk sees
+![Claim #15: 4 same and 1 to check, evidence tier 0, challenge 0 of 2](30-rejected-desk-sees-0-of-2.jpg)
+
+- **Rule (match notes):** 4 same, and 1 to check: the Red Sox sticker they
+  named isn't in the record.
+- **Rule (evidence tier):** 0, nothing beyond what the public view shows.
+- **Challenge:** 0 of 2 consistent, 2 needed: not passed.
+
+![Each answer next to the sealed detail it contradicts](31-rejected-each-answer-contradicts.jpg)
+
+Each answer next to the detail it was checked against: a carabiner against
+a braided teal and black paracord handle with a compass, a Hydro Flask logo
+against RAYMYLO.
+
+### The desk says no, with a reason
+![Reject, with a reason](32-rejected-desk-gives-a-reason.jpg)
+
+**Person.** Staff could still release from here, with a reason, or allow
+another try in person. Here they reject it: "Both answers contradict the
+record, and the sticker they named isn't on the bottle." The decision is
+stored with who signed it, the reason, and evidence tier 0. The bottle
+stays listed for its owner.
+
+![The student's claim: Could not be verified](33-rejected-student-sees-the-same-words.jpg)
+
+**Rule.** The student reads "Could not be verified" either way: a failed
+challenge and a desk's no read the same, so nothing tells a guesser which
+answers were close.
 
 ## What's different
 

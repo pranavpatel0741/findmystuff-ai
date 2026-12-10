@@ -1,0 +1,95 @@
+{
+ "format": 1,
+ "about": {
+  "eval": "grade",
+  "recordedAt": "2026-12-10T22:16:52.866722Z",
+  "model": "gemini-3.1-flash-lite",
+  "prompt": "grade/2",
+  "cases": "test/fixtures/impostor_cases.json",
+  "liveReport": "eval/results/grade-2026-12-10T22-16-52-866722Z.json"
+ },
+ "answers": {
+  "0a60f9f771c6437531dfc8b529f2d45610f4a716e0ace101335e7302a7e0cc50": {
+   "result": "unclear"
+  },
+  "125d393de1c89d5d34ba7af19dd0a326a794f89230f22ea3b4c437863e737b73": {
+   "result": "unclear"
+  },
+  "17ffa6b9bb2ceb2a2226f7c73df0229c06f033853695aed262e5ebdc0b52db54": {
+   "result": "unclear"
+  },
+  "290eff797fe60fe7839a64c68f016efbbbf9afbd4a858d9f6a8019cc90b2a665": {
+   "result": "unclear"
+  },
+  "301de2b3f9cc7638c169e9687589566e36e968442e89241d2a919ccb143e9d6a": {
+   "result": "inconsistent"
+  },
+  "389373ce5f4aac332a6c0c300dee966f1d75b40bc6a9455b3536133483790f62": {
+   "result": "unclear"
+  },
+  "54f49d7040e5c54e7234bff8d33c42e6c79fd104093197269c809dc29483f841": {
+   "result": "unclear"
+  },
+  "58a438b1ec47d0de9e78d672cf90978072ead82f8683da3059bede1b1103b4ad": {
+   "result": "inconsistent"
+  },
+  "5f44d56803e6c5fd35c0fec7aeebb332062405d5856dedbc4e3d44b8bd4d05b5": {
+   "result": "unclear"
+  },
+  "6588516c98114af3ce934c0ca9780c2c511cbad9ed86388195ca94bb37c15176": {
+   "result": "unclear"
+  },
+  "74b83b13b0cde6df07429d578ccf01bf305c91ccb92c4296cd315ff39b2d59cd": {
+   "result": "inconsistent"
+  },
+  "79f6a83623dfa280ae7fc2c57c7bd47810edc9084ea148fc14d48a0e5a22e9c0": {
+   "result": "inconsistent"
+  },
+  "85cfa02757b54f62d665f56e983be40d897dc5fbb20e17c0df0ff50ed6cedbd9": {
+   "result": "inconsistent"
+  },
+  "8781be5696c6abd5ac73b3cfb5acc71e63e5e99ee1f07c75ba9c536bff6efd6f": {
+   "result": "consistent"
+  },
+  "91cc6015f60e4bb1386bf0962793d87e030beec63968ea23e04bbffcf1fe78c1": {
+   "result": "inconsistent"
+  },
+  "98907ef85dfacd72bc462ead7ec80178363292745dd445e7e961325748b019fe": {
+   "result": "consistent"
+  },
+  "a9ebc0590cfe84e2d6042a61b8105927c871353fb7a3e173e876aacd8727c797": {
+   "result": "unclear"
+  },
+  "b16a48fde8fa7c1e9468c926323afd804c6c0613f920e83fc580c62aed27b7aa": {
+   "result": "unclear"
+  },
+  "c029aabaf44b437246c87aee0527fd715e53279572ef626dc671045b64635c8a": {
+   "result": "unclear"
+  },
+  "cc3ebb78b973ed826a07d5cb1f6259686695929d98cde060580fcb10095be693": {
+   "result": "unclear"
+  },
+  "cfdb9ba83868408462bbb6bad82888eaf98ecbc3955ded32f420590509f90f37": {
+   "result": "inconsistent"
+  },
+  "d60ac6f37aecd7eb3a32707f9ef8ade58963877996b62aae528256273d8f4b68": {
+   "result": "unclear"
+  },
+  "d77b949b66bd73d03ba4bea29b536f6ef5320d200734d4469973327c6d3c7d04": {
+   "result": "unclear"
+  },
+  "db6de8b32b44ccbefd7560a80c268b8ea8a6a2a284ed7633cc34a9093958071f": {
+   "result": "consistent"
+  },
+  "ddb49617484ef55374622f78b4c02ac528b079fd3f6879ada73e725dedaaa464": {
+   "result": "unclear"
+  },
+  "e52234d8952e812c3adcbef6e649005211ccec47a3bd0f6988d220a2174c945f": {
+   "result": "unclear"
+  },
+  "f223481772b51ac56a52ece346f181c0291c65788d1df661779fa9caf72e7b68": {
+   "result": "unclear"
+  }
+ },
+ "vectors": {}
+}

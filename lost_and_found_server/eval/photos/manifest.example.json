@@ -1,0 +1,44 @@
+{
+  "about": "Copy to manifest.json and replace with your own items and photos; see README.md. Paths are relative to this file. Leave sha256 out: a --record run writes it.",
+  "items": [
+    {
+      "id": "teal bottle",
+      "photo": "desk/teal-bottle.jpg",
+      "found": {"category": "water bottle", "colour": "teal", "brand": "RAYMYLO", "material": "metal", "features": ["handle braided teal and black paracord handle", "charm small compass on the handle"], "place": "Marino Center, 2nd floor"}
+    },
+    {
+      "id": "teal bottle twin",
+      "photo": "desk/teal-bottle-twin.jpg",
+      "twin_of": "teal bottle",
+      "found": {"category": "water bottle", "colour": "teal", "brand": "RAYMYLO", "material": "metal", "features": ["clip black carabiner on the lid"], "place": "Snell Library"}
+    },
+    {
+      "id": "black backpack",
+      "photo": "desk/black-backpack.jpg",
+      "found": {"category": "backpack", "colour": "black", "brand": "JanSport", "material": "nylon", "features": ["damage zip pull missing on the front pocket"], "place": "Curry Student Center"}
+    }
+  ],
+  "reports": [
+    {
+      "id": "teal bottle owner",
+      "owner_of": "teal bottle",
+      "photo": "owner/teal-bottle.jpg",
+      "words": "My teal metal water bottle with a paracord handle",
+      "details": {"category": "water bottle", "colour": "teal", "brand": "RAYMYLO", "place": "Marino gym"},
+      "not_sure": ["brand"]
+    },
+    {
+      "id": "black backpack owner",
+      "owner_of": "black backpack",
+      "photo": "owner/black-backpack.jpg",
+      "words": "black JanSport backpack, front zip pull is gone"
+    },
+    {
+      "id": "grey umbrella, never handed in",
+      "owner_of": null,
+      "photo": "owner/grey-umbrella.jpg",
+      "words": "grey folding umbrella",
+      "details": {"category": "umbrella", "colour": "grey"}
+    }
+  ]
+}

@@ -23,10 +23,20 @@ import 'dart:math' as math;
 /// with bin/eval_match.dart run against real embeddings: every owner's item
 /// must stay in their results.
 ///
-/// relative/3: relative/2 and the kind check. relative/2: one standard
-/// deviation, floor 0.35. relative/1 (0.5, 0.45) showed short phrases
-/// nothing at all, and five or more items for a sentence or for "asdf".
-const matchRule = 'relative/3';
+/// relative/4: relative/3, and an item of the kind the seeker named also
+/// shows if it stands out among the items of that kind ([cutoffOf]).
+/// relative/3 set the cut-off by every item, so items of another kind could
+/// lift it over every item of the right one: on real photos
+/// (bin/eval_photo_match.dart), an owner sure of "sneakers" who
+/// misremembered the colour saw nothing at all: the cut-off sat just above
+/// the closest shoe, and the one item over it, a laptop, was dropped by kind. A cut-off set by the named
+/// kind alone fixed that but lost a misremembering owner among near-alike
+/// laptops (their scores bunch, so it sits near the top); taking the lower
+/// of the two never shows less than relative/3. relative/3: relative/2 and
+/// the kind check. relative/2: one standard deviation, floor 0.35.
+/// relative/1 (0.5, 0.45) showed short phrases nothing at all, and five or
+/// more items for a sentence or for "asdf".
+const matchRule = 'relative/4';
 
 /// Never shown below this, whatever the other scores. Below the lowest
 /// owner's score seen for a short phrase (0.42), so it rarely decides.
@@ -113,21 +123,23 @@ bool differentKind(MatchQuery query, MatchCandidate item) =>
     item.kinds.isNotEmpty &&
     query.kinds.intersection(item.kinds).isEmpty;
 
-/// The [candidates] at or above [cutoffFor] their scores and not of a
-/// [differentKind], newest intake first. The cut-off is set by every
-/// candidate's score, so the kind check never moves it. [relative] and
-/// [floor] are there for the eval to try other cut-offs.
+/// The [candidates] not of a [differentKind] and at or above [cutoffOf]
+/// their scores, newest intake first. [relative], [floor] and
+/// [everyItemSetsCutoff] are there for the eval to try other cut-offs.
 MatchResult match(
   MatchQuery query,
   List<MatchCandidate> candidates, {
   double relative = relativeCutoff,
   double floor = relevanceFloor,
+  bool everyItemSetsCutoff = false,
 }) {
   final scored = [for (final c in candidates) (c, relevance(query, c))];
-  final cutoff = cutoffFor(
-    [for (final (_, s) in scored) s],
+  final cutoff = cutoffOf(
+    query,
+    scored,
     relative: relative,
     floor: floor,
+    everyItemSetsCutoff: everyItemSetsCutoff,
   );
   final over = [
     for (final e in scored)
@@ -162,7 +174,41 @@ bool wouldShow(
 ) =>
     !differentKind(query, item) &&
     relevance(query, item) >=
-        cutoffFor([for (final c in pool) relevance(query, c)]);
+        cutoffOf(query, [for (final c in pool) (c, relevance(query, c))]);
+
+/// The score an item must reach to be shown for [query], given every
+/// candidate's score: the lower of [cutoffFor] all of them and of the ones
+/// the seeker could be shown (not of a [differentKind]). Items of another
+/// kind are never shown, so they can no longer crowd out the kind the
+/// seeker named: its closest item always shows (above the floor), and
+/// nothing relative/3 showed is lost. With no kind named, both are the same.
+/// [everyItemSetsCutoff] gives relative/3's cut-off, from every score, so
+/// the evals can show what the change did on the same scores.
+double cutoffOf(
+  MatchQuery query,
+  List<(MatchCandidate, double)> scored, {
+  double relative = relativeCutoff,
+  double floor = relevanceFloor,
+  bool everyItemSetsCutoff = false,
+}) {
+  final all = cutoffFor(
+    [for (final (_, s) in scored) s],
+    relative: relative,
+    floor: floor,
+  );
+  if (everyItemSetsCutoff) return all;
+  return math.min(
+    all,
+    cutoffFor(
+      [
+        for (final (c, s) in scored)
+          if (!differentKind(query, c)) s,
+      ],
+      relative: relative,
+      floor: floor,
+    ),
+  );
+}
 
 /// The score an item needs among [scores] to be shown: [relative] standard
 /// deviations above their mean, never below [floor] and never above the

@@ -1,0 +1,1227 @@
+{
+  "agent": "match",
+  "model": "gemini-embedding-2",
+  "prompt": "relative/3",
+  "at": "2026-12-10T21:53:41.824952Z",
+  "skills": {
+    "all details right": {
+      "passed": 12,
+      "total": 12
+    },
+    "one detail wrong": {
+      "passed": 72,
+      "total": 72
+    },
+    "two wrong: colour and marks": {
+      "passed": 12,
+      "total": 12
+    },
+    "two wrong: brand and place": {
+      "passed": 12,
+      "total": 12
+    },
+    "wrong colour, marked not sure": {
+      "passed": 12,
+      "total": 12
+    },
+    "own words only": {
+      "passed": 12,
+      "total": 12
+    },
+    "short phrase": {
+      "passed": 12,
+      "total": 12
+    },
+    "few words": {
+      "passed": 12,
+      "total": 12
+    },
+    "vague: category and colour": {
+      "passed": 12,
+      "total": 12
+    }
+  },
+  "settings": "relative 1.0, floor 0.35, pool 29",
+  "calls": 0,
+  "promptTokens": 0,
+  "outputTokens": 0,
+  "thoughtTokens": 0,
+  "cases": [
+    {
+      "pair": "navy backpack",
+      "set": "all details right",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "navy backpack",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "navy backpack",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "own words only",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "navy backpack",
+      "set": "few words",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "navy backpack",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "all details right",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "brown wallet",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 1
+    },
+    {
+      "pair": "brown wallet",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "brown wallet",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "brown wallet",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 1
+    },
+    {
+      "pair": "brown wallet",
+      "set": "own words only",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "few words",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "brown wallet",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "all details right",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 1
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 1
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 4,
+      "lookalikes": 2
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 1
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 1
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 4,
+      "lookalikes": 2
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 5,
+      "lookalikes": 2
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 4,
+      "lookalikes": 2
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "own words only",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 1
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "few words",
+      "kept": true,
+      "shown": 5,
+      "lookalikes": 1
+    },
+    {
+      "pair": "phone in clear case",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 4,
+      "lookalikes": 1
+    },
+    {
+      "pair": "key ring",
+      "set": "all details right",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "own words only",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "key ring",
+      "set": "few words",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "key ring",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "all details right",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "own words only",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "few words",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "grey laptop",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "all details right",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "own words only",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "few words",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "steel water bottle",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "black umbrella",
+      "set": "all details right",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 4,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "own words only",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "few words",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "black umbrella",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "all details right",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "white headphones",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 2
+    },
+    {
+      "pair": "white headphones",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "own words only",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "white headphones",
+      "set": "few words",
+      "kept": true,
+      "shown": 4,
+      "lookalikes": 2
+    },
+    {
+      "pair": "white headphones",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 4,
+      "lookalikes": 2
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "all details right",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "own words only",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "few words",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 0
+    },
+    {
+      "pair": "green rain jacket",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 3,
+      "lookalikes": 0
+    },
+    {
+      "pair": "gold watch",
+      "set": "all details right",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "gold watch",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "gold watch",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "gold watch",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "gold watch",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "gold watch",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "gold watch",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "gold watch",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "gold watch",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "gold watch",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "gold watch",
+      "set": "own words only",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "gold watch",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "gold watch",
+      "set": "few words",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "gold watch",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 2,
+      "lookalikes": 1
+    },
+    {
+      "pair": "red notebook",
+      "set": "all details right",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "own words only",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "few words",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "red notebook",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "all details right",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "one detail wrong",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "two wrong: colour and marks",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "two wrong: brand and place",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "wrong colour, marked not sure",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "own words only",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "short phrase",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "few words",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    },
+    {
+      "pair": "glasses case",
+      "set": "vague: category and colour",
+      "kept": true,
+      "shown": 1,
+      "lookalikes": 0
+    }
+  ]
+}

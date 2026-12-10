@@ -342,12 +342,20 @@ ChallengeSelection selectChallenge(
   return ChallengeSelection(available.take(3).toList(), 2);
 }
 
-/// The pass rule, applied in code after grading: unclear is not consistent.
+/// The pass rule, applied in code after grading: unclear is not consistent,
+/// and an answer that contradicts the record fails the challenge however
+/// many others agree. Without that, someone whose own item was never handed
+/// in passed on its near-identical twin in 5 of 10 claims, each time on the
+/// shared brand and one vague answer, and 4 of the 5 had contradicted the
+/// record on another question (bin/eval_claims.dart). A real owner who
+/// misremembers goes to staff as "could not be verified", not refused.
 bool challengePassed(List<GradeResult> results, int required) =>
     required > 0 &&
+    !results.contains(GradeResult.inconsistent) &&
     results.where((r) => r == GradeResult.consistent).length >= required;
 
-/// The evidence tier, by rule (spec §6). Identity is never a tier.
+/// The evidence tier, by rule (docs/DECISIONS.md, D-10). Identity is never
+/// a tier.
 (int, String) evidenceTier({
   required bool passed,
   required int asked,

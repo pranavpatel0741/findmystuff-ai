@@ -42,7 +42,7 @@ void main() {
   test('the cut-off and weights are pinned', () {
     // Each is a filter by another name: change them only with
     // bin/eval_match.dart run against real embeddings.
-    expect(matchRule, 'relative/3');
+    expect(matchRule, 'relative/4');
     expect(relevanceFloor, 0.35);
     expect(relativeCutoff, 1.0);
     expect(relativeFrom, 5);
@@ -200,19 +200,104 @@ void main() {
       expect(wouldShow(query, shoe, [...wallets, shoe]), isTrue);
     });
 
-    test('it never moves the cut-off', () {
+    test('with no kind named, every item sets the cut-off', () {
       final pool = [
         ...wallets,
         shoe,
         for (var i = 1; i <= 6; i++) listed(i, 40.0 + 6 * i, const {}),
       ];
-      final checked = match(MatchQuery(text: [1, 0], kinds: shoes), pool);
       final unchecked = match(MatchQuery(text: [1, 0]), pool);
-      expect(checked.cutoff, unchecked.cutoff);
       expect(
-        {...checked.itemIds, ...checked.droppedByKind},
-        unchecked.itemIds.toSet(),
+        unchecked.cutoff,
+        cutoffFor([
+          for (final c in pool) relevance(MatchQuery(text: [1, 0]), c),
+        ]),
       );
+      expect(unchecked.droppedByKind, isEmpty);
+    });
+
+    // On real photos (bin/eval_photo_match.dart): "sneakers", colour
+    // misremembered as black, marked sure. Under relative/3 the cut-off,
+    // set by all 18 scores, sat just above the closest shoe; the one item
+    // over it, a laptop, was dropped by kind: the owner saw nothing.
+    test('items of another kind never set the cut-off, so the named kind '
+        'still shows', () {
+      final others = [
+        for (var i = 1; i <= 6; i++)
+          listed(i, 8.0 + 2 * i, itemKinds(tap: 'Electronics')),
+      ];
+      final shoesListed = [
+        for (var i = 0; i < 4; i++)
+          listed(20 + i, 30.0 + 4 * i, itemKinds(tap: 'Clothing')),
+      ];
+      final owners = shoesListed.last; // the lowest-scoring shoe
+      final query = MatchQuery(text: [1, 0], kinds: {'clothing'});
+      final pool = [...others, ...shoesListed];
+      // What relative/3 did: every item sets the cut-off.
+      final everyItem = cutoffFor([
+        for (final c in pool) relevance(query, c),
+      ]);
+      expect(
+        shoesListed.every((c) => relevance(query, c) < everyItem),
+        isTrue,
+        reason: 'under relative/3 no shoe would show',
+      );
+      expect(match(query, pool, everyItemSetsCutoff: true).itemIds, isEmpty);
+      final result = match(query, pool);
+      expect(result.itemIds.toSet(), {for (final c in shoesListed) c.itemId});
+      expect(result.itemIds, contains(owners.itemId));
+      // The laptops are over the cut-off now, and dropped by kind.
+      expect(result.droppedByKind.toSet(), {for (final c in others) c.itemId});
+      expect(wouldShow(query, owners, pool), isTrue);
+    });
+
+    test('it never shows less than relative/3 did', () {
+      final random = math.Random(7);
+      for (var trial = 0; trial < 200; trial++) {
+        final pool = [
+          for (var i = 0; i < 4 + random.nextInt(20); i++)
+            listed(
+              i + 1,
+              random.nextDouble() * 80,
+              itemKinds(
+                tap:
+                    const ['Electronics', 'Clothing', 'Other'][random.nextInt(
+                      3,
+                    )],
+              ),
+            ),
+        ];
+        final query = MatchQuery(text: [1, 0], kinds: {'clothing'});
+        final relative3 = cutoffFor([
+          for (final c in pool) relevance(query, c),
+        ]);
+        final shownBefore = {
+          for (final c in pool)
+            if (!differentKind(query, c) && relevance(query, c) >= relative3)
+              c.itemId,
+        };
+        // The evals compare the two rules with everyItemSetsCutoff.
+        expect(
+          match(query, pool, everyItemSetsCutoff: true).itemIds.toSet(),
+          shownBefore,
+        );
+        expect(
+          match(query, pool).itemIds.toSet().containsAll(shownBefore),
+          isTrue,
+        );
+      }
+    });
+
+    test('the closest item of the named kind always shows', () {
+      final pool = [
+        for (var i = 1; i <= 8; i++)
+          listed(i, 5.0 + i, itemKinds(tap: 'Electronics')),
+        for (var i = 0; i < 8; i++)
+          listed(20 + i, 50.0 + i, itemKinds(tap: 'Clothing')),
+      ];
+      final result = match(MatchQuery(text: [1, 0], kinds: {'clothing'}), pool);
+      expect(result.itemIds, contains(20));
+      expect(result.itemIds.every((id) => id >= 20), isTrue);
     });
 
     test('a kind nobody is sure of, or nobody named, checks nothing', () {
@@ -413,6 +498,77 @@ void main() {
         ],
         isNotEmpty,
       );
+    });
+
+    test('every pair has one near-identical twin, the same in all but its '
+        'sealed details', () {
+      final twins = Lookalike.listFromJson(
+        File('test/fixtures/match_twins.json').readAsStringSync(),
+      );
+      expect(twins, hasLength(12));
+      for (final p in pairs) {
+        final twin = twins.singleWhere((t) => t.imitates == p.name);
+        expect(twin.twin, isTrue);
+        expect(twin.found.category, p.found.category);
+        expect(twin.found.colours, p.found.colours);
+        expect(twin.found.brand, p.found.brand);
+        expect(twin.found.material, p.found.material);
+        if (p.found.features.isNotEmpty) {
+          expect(twin.found.features, isNot(p.found.features), reason: p.name);
+        }
+      }
+    });
+
+    test('ranks every owner\'s item, and files each report again without '
+        'it', () async {
+      final twins = Lookalike.listFromJson(
+        File('test/fixtures/match_twins.json').readAsStringSync(),
+      );
+      final result = await runMatchEval(
+        HashingEmbedder(),
+        pairs,
+        lookalikes: [...lookalikes, ...twins],
+        relative: offlineRelative,
+        withoutOwn: true,
+      );
+      expect(result.poolSize, 41);
+      expect(result.notHeld, hasLength(result.total));
+      // No report names a kind apart from its owner's item, so every one
+      // has a rank, and a top three can't hold more than every report.
+      expect(result.top(result.poolSize), result.total);
+      expect(result.top(1), lessThanOrEqualTo(result.top(3)));
+      for (final row in result.notHeld) {
+        expect(row.kept, isFalse);
+        expect(row.twinShown, isNotNull, reason: row.pair);
+      }
+      // Leads from the second pass don't count as the owner's own results.
+      expect(result.retained, result.total - result.misses.length);
+    });
+  });
+
+  group('rankIn', () {
+    test('counts only closer items of a kind the search could show', () {
+      final pool = [
+        _at(0, 10),
+        _at(1, 20),
+        _at(2, 5),
+        MatchCandidate(
+          itemId: 3,
+          intakeDate: DateTime.utc(2026, 10, 1),
+          text: const [1, 0],
+          kinds: const {'footwear'},
+        ),
+      ];
+      final query = MatchQuery(text: const [1, 0], kinds: const {'bags'});
+      // Item 3 scores highest but is another kind: never shown, no rank.
+      expect(rankIn(query, pool, pool[3]), isNull);
+      expect(rankIn(query, pool, pool[2]), 1);
+      expect(rankIn(query, pool, pool[0]), 2);
+      expect(rankIn(query, pool, pool[1]), 3);
+      // With no kind named, nothing is apart, and item 3 ranks first.
+      final any = MatchQuery(text: const [1, 0]);
+      expect(rankIn(any, pool, pool[3]), 1);
+      expect(rankIn(any, pool, pool[2]), 2);
     });
   });
 }

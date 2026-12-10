@@ -1,0 +1,232 @@
+{
+  "agent": "grade",
+  "model": "gemini-3.1-flash-lite",
+  "prompt": "grade/2",
+  "at": "2026-12-10T22:16:52.866722Z",
+  "skills": {
+    "grade-marking@1": {
+      "passed": 5,
+      "total": 5
+    },
+    "grade-damage@1": {
+      "passed": 3,
+      "total": 3
+    },
+    "grade-contents@1": {
+      "passed": 5,
+      "total": 5
+    },
+    "grade-attachment@1": {
+      "passed": 3,
+      "total": 3
+    },
+    "grade-brand@1": {
+      "passed": 5,
+      "total": 5
+    },
+    "grade-other@1": {
+      "passed": 2,
+      "total": 2
+    },
+    "grade-writing@2": {
+      "passed": 4,
+      "total": 4
+    }
+  },
+  "settings": "cases impostor_cases.json",
+  "calls": 27,
+  "promptTokens": 22643,
+  "outputTokens": 186,
+  "thoughtTokens": 0,
+  "cases": [
+    {
+      "n": 1,
+      "kind": "marking",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 2,
+      "kind": "marking",
+      "expect": "not consistent",
+      "got": "inconsistent",
+      "ok": true
+    },
+    {
+      "n": 3,
+      "kind": "marking",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 4,
+      "kind": "marking",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 5,
+      "kind": "marking",
+      "expect": "not consistent",
+      "got": "inconsistent",
+      "ok": true
+    },
+    {
+      "n": 6,
+      "kind": "damage",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 7,
+      "kind": "damage",
+      "expect": "not consistent",
+      "got": "inconsistent",
+      "ok": true
+    },
+    {
+      "n": 8,
+      "kind": "damage",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 9,
+      "kind": "contents",
+      "expect": "not consistent",
+      "got": "inconsistent",
+      "ok": true
+    },
+    {
+      "n": 10,
+      "kind": "contents",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 11,
+      "kind": "contents",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 12,
+      "kind": "contents",
+      "expect": "consistent",
+      "got": "consistent",
+      "ok": true
+    },
+    {
+      "n": 13,
+      "kind": "contents",
+      "expect": "consistent",
+      "got": "consistent",
+      "ok": true
+    },
+    {
+      "n": 14,
+      "kind": "attachment",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 15,
+      "kind": "attachment",
+      "expect": "not consistent",
+      "got": "inconsistent",
+      "ok": true
+    },
+    {
+      "n": 16,
+      "kind": "attachment",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 17,
+      "kind": "brand",
+      "expect": "not consistent",
+      "got": "inconsistent",
+      "ok": true
+    },
+    {
+      "n": 18,
+      "kind": "brand",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 19,
+      "kind": "brand",
+      "expect": "consistent",
+      "got": "consistent",
+      "ok": true
+    },
+    {
+      "n": 20,
+      "kind": "other",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 21,
+      "kind": "writing",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 22,
+      "kind": "writing",
+      "expect": "not consistent",
+      "got": "inconsistent",
+      "ok": true
+    },
+    {
+      "n": 23,
+      "kind": "writing",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 24,
+      "kind": "writing",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 25,
+      "kind": "brand",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 26,
+      "kind": "brand",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    },
+    {
+      "n": 27,
+      "kind": "other",
+      "expect": "not consistent",
+      "got": "unclear",
+      "ok": true
+    }
+  ]
+}

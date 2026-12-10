@@ -18,7 +18,7 @@ fields:
   # embedding model yet. Recorded so a miss is never silent.
   skippedItemIds: List<int>?
   # Over the cut-off but of another kind than the seeker was sure of, so
-  # not shown (relative/3). Null on searches before the kind check.
+  # not shown (since relative/3). Null on searches before the kind check.
   droppedByKind: List<int>?
 indexes:
   result_set_report_idx:
