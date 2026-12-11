@@ -10,9 +10,9 @@ dependencies:
   serverpod: 3.1.1
   serverpod_auth_idp_server: 3.1.1
   http: ^1.6.0
-  mailer: ^6.4.1
-  image: ^4.12.0
-  yaml: ^3.1.2
+  mailer: ^7.3.1
+  image: ^4.13.1
+  yaml: ^3.1.4
 
 dev_dependencies:
   lints: '>=3.0.0 <7.0.0'
