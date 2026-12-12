@@ -272,6 +272,12 @@ Azure paused; renewed every demo password from one sheet.
 What Claude or another person contributed: Claude ran the walkthrough
 end to end and took the 26 screenshots (PR #22).
 
+What I understand now / still do not understand: a demo needs its own
+data. What is fine for testing on my own machine (Objectron frames,
+passwords in a terminal) isn't fine on a screen in class or in the
+repository. (This line was added on 12 December, after the second
+Frictional review found it missing.)
+
 Evidence, commit, and next step: PRs #21, #22.
 
 ## Dated entry

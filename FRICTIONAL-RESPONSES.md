@@ -66,3 +66,32 @@ cut-off for the kind the owner named), is
 | `PREDICTIONS.md` | 4 predictions written on 10 December before the runs, each with a numeric confidence; outcomes added after |
 | `VERIFICATION.md` | The first check (10 December) and the recheck (12 December) |
 | `CONTRIBUTIONS.md` | Filled: sources and licences, what I did, what Claude did (with its model), suggestions accepted, changed or rejected |
+
+## Recheck: the second Frictional review, 12 December 2026
+
+Frictional 0.2.0 in student mode, on a fresh clone of
+`contrib/pranavp-validation` at `b77b17b`, with the deadline
+`2026-12-20T23:59:00-05:00` (report in `~/frictional-report-2/`, outside
+the repository, like the first). Like the first, it was a static audit
+without `--run`; the container run was done by hand
+([VERIFICATION.md](VERIFICATION.md)).
+
+| Check | First review (`56f3ed2`) | Second review (`b77b17b`) |
+|---|---|---|
+| Next steps | 2 P1, 1 P2 | 0 P1, 2 P2 |
+| process-log, log-rubric-rows, log-commit-consistency | No evidence | Reported |
+| prediction-log, verification-notes, contributions-log | No evidence | Reported |
+| install-test, run-check | Blocked (no run spec) | No evidence (the spec is found; no `--run` in this audit) |
+| The ten project checks (purpose to documentation) | 5 reported, 5 need a reader | The same |
+
+The two P2 items it listed, and what was done:
+
+| Item | Response | Status |
+|---|---|---|
+| "Learning and uncertainty" missing in 1 of 12 entries (the 4 December entry) | Added to that entry, marked as added on 12 December after this review | Addressed after the run |
+| The after-run sections of 2 predictions (3 and 4) were empty | Filled: prediction 3 held partly (that row was 11 of 12), prediction 4 held (no P1 items) | Addressed after the run |
+
+Both were fixed after the review ran. A third run on the working folder
+with those two fixes (20:00 UTC, `~/frictional-report-3/`, outside the
+repository) listed no next steps: every rubric row 12 of 12, and outcomes
+for all 4 predictions.

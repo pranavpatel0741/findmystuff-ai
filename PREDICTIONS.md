@@ -30,9 +30,9 @@ Question: In the rerun of the Frictional review, how many of FRICTIONAL.md's 5 r
 Expected result: 5 of 5
 Confidence and reason: 80%
 ## After the run — append, do not rewrite above
-Actual output and evidence path:
-Difference from prediction:
-Prediction held:
+Actual output and evidence path: (added 2026-12-12) Frictional 0.2.0, student mode, on a clone of commit `b77b17b`, deadline 2026-12-20T23:59-05:00 (report in `~/frictional-report-2/`, outside the repository). log-rubric-rows is Reported: 12 entries; Attempts 12/12, Friction and response 12/12, Human and AI contributions 12/12, Learning and uncertainty 11/12, Traceable process 12/12.
+Difference from prediction: every row has entries, but one entry (4 December) had no "Learning and uncertainty" line, so that row is 11 of 12, not complete. The line was added after the run; a third run on the working folder then showed 12 of 12 (`~/frictional-report-3/`).
+Prediction held: partly
 
 ## Before the run
 Date: 2026-12-10
@@ -40,6 +40,6 @@ Question: Will the rerun's fix list still contain any P1 item?
 Expected result: no P1 items
 Confidence and reason: 80%
 ## After the run — append, do not rewrite above
-Actual output and evidence path:
-Difference from prediction:
-Prediction held:
+Actual output and evidence path: (added 2026-12-12) No P1 items. The same run's next steps are two P2 items: the missing "Learning and uncertainty" line, and the after-run sections of predictions 3 and 4 (this one), both filled after the run. The first review's two P1 items (no run spec, no FRICTIONAL.md) are gone; every course-file check moved from "no evidence" to "Reported".
+Difference from prediction: none on P1. The fix list wasn't empty, which the prediction didn't claim.
+Prediction held: yes
