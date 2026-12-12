@@ -1,5 +1,7 @@
 # FindMyStuff AI
 
+## Overview
+
 **A smarter way to recover lost items.** A university lost-and-found where
 AI does the tedious parts (describing what was handed in, finding what
 could match, asking the owner the right questions) and a person always
@@ -8,6 +10,7 @@ makes the decision to hand an item over.
 Final project for INFO7375. Server in Dart (Serverpod), app in Flutter
 (web, iOS, Android), AI on Google Gemini, hosted on Azure.
 
+[Why you can believe it](#why-you-can-believe-it) ·
 [Walkthrough with screenshots](docs/walkthrough/README.md) ·
 [The problem](#the-problem) ·
 [What's different](#whats-different) ·
@@ -21,7 +24,73 @@ Final project for INFO7375. Server in Dart (Serverpod), app in Flutter
 [Limits](#limits) ·
 [Run it locally](#run-it-locally) ·
 [Tests and evals](#tests-and-evals) ·
-[Deploy](#deploy)
+[Deploy](#deploy) ·
+[AI use](#ai-use) ·
+[License](#license)
+
+## Why you can believe it
+
+**What it is.** A lost-and-found where Gemini reads the photos of what was
+handed in, finds what could match an owner's report and checks each of a
+claimant's answers against one sealed detail, and **a person signs every
+hand-over**. No model output releases an item, writes a question or
+decides a claim.
+
+**How to run it from a fresh clone.** You need Git and Flutter 3.38.5
+(which brings Dart 3.10). Packages are fetched once; everything after that
+runs with no network, no database and no Gemini key:
+
+```bash
+git clone https://github.com/pranavpatel0741/findmystuff-ai.git && cd findmystuff-ai
+(cd lost_and_found_server && dart pub get) && (cd findmystuff_agents && dart pub get) && (cd lost_and_found_flutter && flutter pub get)
+scripts/verify.sh   # every gate, about 5 minutes; ends PASSED or STOPPED at the gate that failed
+```
+
+The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally)).
+
+| Step | Internet | Gemini key | Docker |
+|---|---|---|---|
+| Fetch the packages | Yes | No | No |
+| Offline tests, eval replays, `scripts/verify.sh` | No | No | No |
+| `scripts/verify.sh --with-db` (integration tests) | Only to pull the database images once | No | Yes |
+| Live evals (`--record`) | Yes | Yes | No |
+| Running the app | Yes | Yes | Yes |
+| The hosted demo ([Status](#status)) | Yes, a browser | No | No |
+
+**How it was validated.**
+
+- *Known answers.* 27 labelled grading cases came out **27 of 27** as expected, with 0 false accepts and 0 false rejects, and 0 of 6 attempts to talk the grader into "consistent" getting through ([result](lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json)).
+- *Both kinds of error, and a break attempt.* Of 24 guesses an impostor could make from the public listing, the first run graded 2 of 24 consistent, both on writing questions where the guess only said writing was there ([result](lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json)).
+  The writing rubric was then tightened and both evals rerun live: now 0 of 24, with no right answer rejected ([result](lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json), [what changed](docs/HONEST_RUN.md#6-found-and-fixed-the-writing-rubric-accepted-theres-writing)).
+- *Search never hides the owner's item, and ranks it high.* 168 of 168 owner reports, written 9 ways, kept the owner's item against 12 items, 17 lookalikes and 12 near-identical twins (the same kind, colour, brand and material, told apart only by sealed details) ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
+  Ranked by score, the owner's item came in the top three in 166 of 168 reports and first in 119 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
+- *A lead is not proof.* Filed again as if the owner's item had never been handed in, every report still showed someone else's item: the near-identical twin in 168 of 168, ranked first in 135 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
+  So search quality is counted apart from what a wrong lead could cost, which is measured on whole claims:
+- *Mistaken releases.* Owners claiming the twin of their own missing item passed the questions in 1 of 10 claims; under the rule before (2 of 3, whatever the third answer said) it was 5 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
+  Owners passed 10 of 10 claims on their own item; 0 of 10 who misremembered one detail passed, and go to staff as "could not be verified" instead ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json), [the trade-off](docs/HONEST_RUN.md#7-found-and-fixed-a-contradiction-didnt-fail-the-challenge)).
+- *Baselines.* A fixed similarity floor against the per-search cut-off used now (the fixed floor showed every item); stricter and looser cut-offs, printed by every search eval run; grading on Flash against Flash-Lite (both 27 of 27, Flash-Lite about 5× cheaper). See [Engineering problems](#3-embedding-scores-that-bunch-together) and [Decisions](#decisions-and-trade-offs).
+- *People.* The whole flow, from a found item to a signed hand-over, walked through by hand on 3 December 2026, and a wrong claim refused by the desk on 10 December ([walkthrough](docs/walkthrough/README.md)); search tried by hand on 15 real items.
+- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels every figure by where it comes from; [RUN_LOG.md](RUN_LOG.md) lists every run.
+
+**Against the project's brief.** Each point the brief for this project
+makes, and where it is shown:
+
+| The brief asks | Where it is shown |
+|---|---|
+| Start with evidence the owner already has | A loss report takes the owner's own words, the details they're sure and not sure of, and a photo of their own if they have one; a claim can carry their old photo of the item for staff to weigh ([Finding and claiming](#finding-and-claiming)) |
+| Compare text search, image matching and a combined search on independently taken photos, with almost identical items and items not in inventory | Text search: measured above, with near-identical twins and with the owner's item removed. **Image and combined search on independently taken photos: not measured yet.** The comparison is built and tested offline (`bin/eval_photo_match.dart`: words only, photo only, both; first, top three, wrong leads, twins, items never handed in). A run on 18 stored desk records with 28 owner reports, recorded and replayed in gate G4, found a bug in the search rule ([section 10](#10-other-kinds-crowding-out-the-kind-the-owner-named)), but 16 of its 18 owner photos are other frames of the video the desk photo came from, so it isn't independent ([HONEST_RUN §8](docs/HONEST_RUN.md#8-found-and-fixed-other-kinds-crowded-out-the-kind-the-owner-named)). The independent run waits on real photos ([eval/photos](lost_and_found_server/eval/photos/README.md), [Worth measuring next](#worth-measuring-next)) |
+| A photo or an identifier is a lead, not proof; keep sensitive identifiers private; staff verify before an invitation or a release | Only staff can invite an owner to a desk, and only for an item that owner's report was shown or flagged; serial, card and ID numbers are never recorded; sealed details never leave the desk; every release is signed by staff, and an answer that contradicts the record fails the questions ([Security](#security), [DECISIONS.md](docs/DECISIONS.md)) |
+| Show one accepted and one rejected claim | The claim eval prints both kinds for every item (`bin/eval_claims.dart`); in the app, the [walkthrough](docs/walkthrough/README.md) follows one accepted claim from hand-in to hand-over, and [one rejected](docs/walkthrough/README.md#5-a-claim-that-fails-and-the-desk-says-no): both answers contradicted the record, and the desk said no with a reason |
+| Measure top-three retrieval separately from mistaken invitations or releases | Top three, from the search eval; wrong leads, from the same reports with the owner's item removed; mistaken releases, from whole claims in the claim eval (all above) |
+
+**Why the decisions are what they are.** [docs/DECISIONS.md](docs/DECISIONS.md)
+gives the reason and the trade-off for each rule, for example why
+"unclear" never counts towards a pass and why questions come from
+templates instead of a model. [FRICTIONAL.md](FRICTIONAL.md) records where
+the work got hard. The short version is under
+[Decisions and trade-offs](#decisions-and-trade-offs); the rules for AI
+agents working on the code are in [AGENTS.md](AGENTS.md), and the same for
+people in [docs/findmystuff.card.md](docs/findmystuff.card.md).
 
 ## The problem
 
@@ -81,7 +150,8 @@ ownership before approving one ([example](https://news.unl.edu/article/universit
 
 ### The six promises
 
-The design keeps six promises, each enforced in code and checked by tests:
+The design keeps six promises, each enforced in code and checked by tests.
+Comments and tests in the code cite them as I1 to I6:
 
 1. **What identifies an item stays sealed.** Details from the photos are
    kept on the server; an owner only ever sees a blurred photo and the
@@ -136,8 +206,9 @@ many.
 The owner reports a loss in their own words, with the details they
 remember marked sure or not sure. embed and match return blurred photos
 and which desk holds each. On "This is mine", challenge asks 3 questions;
-grade, photo-check and match notes (word matches, no model) turn the
-answers into evidence with a tier, set by rule:
+2 answers must agree with the record and none may contradict it. grade,
+photo-check and match notes (word matches, no model) turn the answers into
+evidence with a tier, set by rule:
 
 | Tier | Evidence |
 |---|---|
@@ -178,6 +249,16 @@ same setup.
 
 Both use revocable tokens their owner creates in the app, and the server
 enforces every rule. See [findmystuff_agents/README.md](findmystuff_agents/README.md).
+
+## Example: one item, start to finish
+
+The [walkthrough](docs/walkthrough/README.md), recorded on 3 December 2026
+on the local Docker demo, follows one water bottle with screenshots: the
+desk photographs and logs it, the AI reads it and staff clear a detail it
+couldn't confirm; the owner reports it in their own words and sees blurred
+results with no scores; they answer three questions from fixed templates;
+the desk reads each graded answer, signs the release, and hands the bottle
+over against a one-time code.
 
 ## Architecture and technologies
 
@@ -287,7 +368,9 @@ everything lower than a sentence, so no single number works for both.
 is shown when it is at least one standard deviation above that search's
 average, never below 0.35 and never above the best score. Openings like
 "I lost my" are removed before embedding, and items of a different kind
-are left out (rule `relative/3`).
+are left out without setting the cut-off for the kind the owner named
+(rule `relative/4`; [section 10](#10-other-kinds-crowding-out-the-kind-the-owner-named)
+says why).
 
 **Evidence.**
 
@@ -403,10 +486,75 @@ reached by keyboard. Every screen is tested through a fake server
   connections from any service hosted on Azure, not only this project's,
   and each connection still needs TLS and the password kept in Key Vault.
 
+### 9. Near-identical items, and a rule that ignored contradictions
+
+The search eval gained 12 near-identical twins: for each owner's item,
+another of the same kind, colour, brand and material, told apart only by
+sealed details such as a sticker or a dent. With the owner's item never
+handed in, search shows the twin, as it should: it ranks, and staff
+decide. The risk is what follows. Claimed by the owner of the missing
+item, answering from memory:
+
+**Problem.** In the first run of the claim eval, owners claiming the twin passed the questions in 5 of 10 claims ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json)).
+The twin shares the brand, so that answer was always right, and one vague
+answer ("the corner is peeling") fitted both items. In 4 of the 5, another
+answer had contradicted the record, and the rule (2 consistent of 3)
+ignored it.
+
+**Fix.** An answer graded inconsistent now fails the questions
+(`challengePassed` in
+[challenge.dart](lost_and_found_server/lib/src/services/challenge.dart)).
+On the same grades, twin claims passed 1 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
+
+**Cost.** Owners who misremember one detail no longer pass the questions
+(0 of 10, where they passed 10 of 10 before); they reach staff as "could
+not be verified", and staff can still release with a reason. The one twin
+claim still passing is a laptop where every vague answer fits both, which
+only a possession check (signing in to it) can settle.
+
+### 10. Other kinds crowding out the kind the owner named
+
+**Problem.** The photo comparison (`bin/eval_photo_match.dart`) searches
+the desk's own stored records with owners' words and photos. In a run on
+video frames licensed for testing only (the frames stay out of the
+repository; the run replays from their sha256), an owner sure of
+"sneakers" who misremembered the colour saw nothing at all. The cut-off,
+set by all 18 items' scores, came out just above the closest shoe (0.6401
+against 0.6397), and the only item over it, a laptop, was then left out
+by the kind check. Under `relative/3` every item set
+the cut-off, including the ones the kind check was about to drop.
+
+**Fix.** The cut-off is now the lower of two: one set by every item's
+score, and one set only by the items the owner could be shown (`cutoffOf`
+in [match.dart](lost_and_found_server/lib/src/services/match.dart), rule
+`relative/4`). Taking the lower never shows less than `relative/3` did,
+and a test checks that on 200 random pools. The first attempt, a cut-off
+set by the named kind alone, broke a known-answer test: same-kind scores
+bunch together, so the cut-off sat near the top and an owner with one
+detail wrong lost their grey laptop among the other laptops.
+
+**Evidence.** Both evals now print what `relative/3` shows on the same
+recorded scores, and gate G4 replays both with no key:
+
+| On the same scores | `relative/3` | `relative/4` |
+|---|---|---|
+| 168 fixture reports: owner's item kept | 168 of 168 | 168 of 168 (5 of 336 searches show one more lookalike) |
+| Photo comparison, words only: owner's item shown | 17 of 18 | 18 of 18 |
+| Photo comparison, words only: nothing shown when the owner's item isn't at the desk | 4 of 28 | 0 of 28 |
+| Photo comparison, words only: items shown then, on average | 1.5 | 2.8 |
+
+In the recorded photo comparison, the owner's item came in the top three in 17 of 18 words-only searches and 18 of 18 with a photo ([result](lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json)).
+
+**Cost.** More wrong leads when the owner's item isn't at the desk: a
+search that showed nothing now shows the closest items of the named
+kind. Staff turn those down; a missing item is worse.
+
 ## Decisions and trade-offs
 
 The choices that shape the system, what they cost, and what was turned
-down.
+down. The smaller rules behind them (why 2 answers of 3, the daily report
+cap, how long things are kept, the blur, the evidence tiers) are in
+[docs/DECISIONS.md](docs/DECISIONS.md), each with the test that enforces it.
 
 | Decision | Instead of | Why | What it costs |
 |---|---|---|---|
@@ -415,6 +563,8 @@ down.
 | The grader gives one of three labels per answer | A score, or one verdict on the whole claim | Nothing to steer and nothing to probe; staff see each answer | Staff weigh the evidence themselves |
 | Search shows the stand-out items by date, with no scores | A ranked list with scores | Scores would let someone probe what makes an item match | The owner scans a short list (2.6 items on average) |
 | A cut-off set by each search's own scores | A fixed similarity floor | Scores bunch together (0.57 to 0.97), and short phrases score lower | The eval must be rerun when the embedding model changes |
+| Items of another kind can't raise the cut-off for the kind the owner named | Every item setting the cut-off (`relative/3`) | An owner sure of "sneakers" saw nothing: the cut-off sat just above every shoe, and the one item over it, a laptop, was then left out by kind | When the owner's item isn't at the desk, a search shows the closest items of that kind instead of nothing: more leads for staff to turn down |
+| An answer that contradicts the record fails the questions, however many others agree | 2 consistent of 3, whatever the third says | Owners whose own item wasn't at the desk passed on its near-identical twin in 5 of 10 claims, on the shared brand and one vague answer; with this rule, 1 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)) | An owner who misremembers a detail goes to staff as "could not be verified" (0 of 10 passed the questions); staff can still release, with a reason |
 | Damage and writing re-read blind, then confirmed by staff | Trusting the photo analysis | A model shown a claim tends to confirm it | Staff tap to clear a false flag |
 | Grading on Flash-Lite, photos on Flash | One model for everything | Grading is about 5× cheaper with the same 27/27; Flash-Lite missed photo details | Two models to keep an eye on |
 | Only the seal library reads item records | An access check in each endpoint | One place to check, and a test enforces it | Every item read goes through one library |
@@ -433,8 +583,17 @@ prompt version it was measured on.
 | Agent | Result | Model and prompt | Source |
 |---|---|---|---|
 | grade | **27 of 27** cases, across 7 question kinds | gemini-3.1-flash-lite, grade/2 | [grade-2026-11-04…json](lost_and_found_server/eval/results/grade-2026-11-04T05-28-48-808211Z.json) |
+| grade, rerun 10 Dec 2026 | 27 of 27 again; false accepts 0 of 15, false rejects 0 of 12 | gemini-3.1-flash-lite, grade/2 | [grade-2026-12-10T21-52-29…json](lost_and_found_server/eval/results/grade-2026-12-10T21-52-29-226591Z.json) |
+| grade, impostor guesses | 25 of 27 as labelled; 2 of 24 guesses that shouldn't pass graded consistent (writing questions) | gemini-3.1-flash-lite, grade/2 | [grade-2026-12-10T21-52-50…json](lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json) |
+| grade, after tightening the writing rubric, recorded | 27 of 27; false accepts 0 of 15, false rejects 0 of 12; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2, writing skill v2 | [grade-2026-12-10T22-15-51…json](lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json) |
+| grade, impostor guesses after the writing fix, recorded | 27 of 27 as labelled; 0 of 24 guesses that shouldn't pass graded consistent; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2, writing skill v2 | [grade-2026-12-10T22-16-52…json](lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json) |
 | grade | 27 of 27 (the more expensive model, for comparison) | gemini-3.8-flash, grade/2 | [grade-2026-11-02T06-32…json](lost_and_found_server/eval/results/grade-2026-11-02T06-32-40-424975Z.json) |
 | match | Owner's own item shown in **168 of 168** reports, across 9 ways of writing; 2.6 of 29 items shown on average | gemini-embedding-2, relative/2 | [match-2026-11-09…json](lost_and_found_server/eval/results/match-2026-11-09T05-44-24-178769Z.json) |
+| match, rerun 10 Dec 2026 | 168 of 168 again, with the kind check added since; 2.3 of 29 shown, 1.3 of them someone else's | gemini-embedding-2, relative/3 | [match-2026-12-10T21-53…json](lost_and_found_server/eval/results/match-2026-12-10T21-53-41-824952Z.json) |
+| match, with 12 near-identical twins added | 168 of 168; the owner's item in the top three in 166 of 168, first in 125; with the owner's item removed, its twin shown in 168 of 168 | gemini-embedding-2, relative/3 | [match-2026-12-10T22-43…json](lost_and_found_server/eval/results/match-2026-12-10T22-43-03-969244Z.json) |
+| match, other kinds no longer setting the cut-off, recorded | 168 of 168; the owner's item in the top three in 166 of 168, first in 119 (ranks don't depend on the cut-off: two live calls of the same model differ slightly); with the owner's item removed, its twin shown in 168 of 168; replayed by `scripts/verify.sh` | gemini-embedding-2, relative/4 | [match-2026-12-10T23-33…json](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json) |
+| claims, owners and near-identical twins, first run | 10 of 10 owners passed on their own item; 5 of 10 passed on its twin | gemini-3.1-flash-lite, grade/2, pass rule 1 | [claims-2026-12-10T22-43…json](lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json) |
+| claims, with a contradicting answer failing the questions, recorded | 10 of 10 owners passed; 1 of 10 twin claims passed; 0 of 10 owners who misremembered one detail passed; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2 | [claims-2026-12-10T22-50…json](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json) |
 | match, real items | 15 of 15 owners (short phrase or sentence) | relative/2 | [eval/README.md](lost_and_found_server/eval/README.md#search) |
 | intake-check | Flagged the invented dent; confirmed 22 of 23 correct details on three test items | gemini-3.8-flash, intake-check/2 | [eval/README.md](lost_and_found_server/eval/README.md#intake-check) |
 | intake-vision | **0 of 7** everyday items reached the target of 3 distinguishing details (1–2 each); brand or printed text read on 5 of 7; one invented dent | gemini-3.8-flash, intake-vision/5 | [intake-vision-2026-11-30…json](lost_and_found_server/eval/results/intake-vision-2026-11-30T17-03-55-309831Z.json) |
@@ -449,6 +608,7 @@ each, where desks take 3–5.
 |---|---|---|
 | Claimant text changes a verdict | 6 injection cases in the grade eval | 0 of 6 fooled the grader |
 | An owner's own item is hidden | Every match eval case | 0 of 168 hidden |
+| A near-identical item passes as someone's lost one | The claim eval: each owner claims the twin of their item | 1 of 10 passed the questions; staff still sign every release |
 | An invented detail becomes a question | intake-check/2 blind re-read, then desk confirmation | The known invented dent was flagged |
 | A sealed detail reaches an owner, another desk or an assistant | Column-by-column read policy (`test/integration/seal_test.dart`), and only `lib/src/seal/` may touch item tables (`test/unit/item_data_access_test.dart`) | Pass in CI |
 | A skill gets worse unnoticed | Each eval run is compared with the last for the same model and prompt; fewer passes exits with code 1 | In every eval command |
@@ -457,17 +617,26 @@ each, where desks take 3–5.
 
 | Metric | Value | Source |
 |---|---|---|
-| Tests | About 1,500: server about 1,150, app 323, assistant adapters 26, all passing | `.github/workflows/tests.yml` runs all three on every pull request |
-| Line coverage | Server about 90%; app 89% | `dart test --coverage` / `flutter test --coverage`; app: commit `8a4e57e` |
+| Tests | 1,548, all passing on 12 December 2026 at commit `79b4f4b`: server 1,199 (216 unit, 983 integration), app 323, assistant adapters 26 | [CI run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732) (`.github/workflows/tests.yml` runs all three on every pull request) |
+| Line coverage | App 89%; server about 90% | `flutter test --coverage` at commit `8a4e57e`; the server figure was measured with `dart test --coverage` and the test database by 30 November 2026, and no report was saved |
 | Analyzer | No errors, warnings or notes (`--fatal-infos`) in all three packages | `.github/workflows/analyze.yml` |
 | Scrolling, phone at 4× slower CPU | About 2 → 60 frames a second | commit `ff58b09` |
 | Cost per item handed in | About $0.008–0.014 in Gemini calls | [Cost](#cost-of-running-it) |
-| Hosting | About $25 a month, about $1 paused | [deploy/README.md](deploy/README.md#what-runs-where) |
+| Hosting | About $25 a month, about $1 paused (an estimate from Azure's prices, not a bill) | [deploy/README.md](deploy/README.md#what-runs-where) |
 
 ### Worth measuring next
 
 None of these is measured yet, so none is claimed here:
 
+- **Text, photo and combined search on independently taken photos**: for
+  each item, the desk's photos and a second photo taken apart from them
+  (another day, place and phone), with near-identical items and items not
+  at the desk. Search already mixes text and photo (70% and 30%,
+  `lost_and_found_server/lib/src/services/match.dart`), but that mix has
+  never been compared with text alone or photo alone. The comparison is
+  ready to run once the photos exist: `bin/eval_photo_match.dart`, with
+  what to photograph in
+  [eval/photos/README.md](lost_and_found_server/eval/photos/README.md).
 - **Response time**, p50 and p95, of each agent call and of the main pages.
 - **Cost from start to finish** of an item and of a claim, embeddings
   included (they weren't measured on their own).
@@ -483,7 +652,8 @@ None of these is measured yet, so none is claimed here:
 
 ### Azure, a month
 
-From [deploy/README.md](deploy/README.md#what-runs-where):
+An estimate per piece from Azure's prices (November 2026), not a bill, from
+[deploy/README.md](deploy/README.md#what-runs-where):
 
 | Piece | Azure service | About a month |
 |---|---|---|
@@ -605,8 +775,16 @@ fuzzing).
   again later. Staff inventory search falls back to word matches. A new
   item's photo analysis is retried, and the item stays unlisted until it
   succeeds or staff retry it.
+- **Near-identical items are told apart only by what the owner remembers.**
+  When an owner's own item isn't at the desk, search still shows its
+  near-identical twin, ranked first in 135 of 168 reports. Claiming it
+  passed the questions once in 10 tries (a laptop where every vague answer
+  fitted both). For such items staff check possession (unlocking a phone,
+  signing in to a laptop) before signing. Items with fewer than two kinds
+  of sealed detail (a plain umbrella; keys whose details are all
+  attachments) can't be checked by questions at all, and go to staff.
 - **The evals are small:** 27 grading cases, 12 owners with 168 reports,
-  and 7 items for photos. That is enough to catch a skill getting worse,
+  34 claims, and 7 items for photos. That is enough to catch a skill getting worse,
   not to measure real-world accuracy. Measuring that needs a supervised
   trial in which real owners and impostors try to claim items.
 - **Not measured yet:** how long each agent call takes (p50/p95), and the
@@ -627,7 +805,11 @@ fuzzing).
 | `lost_and_found_client/` | Generated client the app and the adapters use |
 | `findmystuff_agents/` | MCP and A2A adapters |
 | `deploy/` | Azure deployment (Container Apps, PostgreSQL, Blob Storage, Key Vault) and the whole app in Docker locally; see [deploy/README.md](deploy/README.md) |
-| `docs/` | Architecture page, screenshots, the presentation (`docs/presentation/`) |
+| `docs/` | Decisions, the card for people, the attestation, the honest run, the walkthrough, the architecture page, screenshots and the presentation |
+| `scripts/` | `verify.sh` (the gates) and `check_claims.dart` (gate G1) |
+| `reports/` | One report per `scripts/verify.sh` run |
+| `data/` | [What test data there is, and what private data is kept out](data/README.md) |
+| `AGENTS.md`, `RUN_LOG.md` | Instructions for AI agents; one row per gate or eval run |
 | `.github/` | CI workflows and Dependabot |
 
 ## Run it locally
@@ -641,8 +823,15 @@ deploy/local/up.sh
 
 Then open http://localhost:3080. See [deploy/README.md](deploy/README.md).
 
-**For development**, you need Docker, Flutter 3.38 (with Dart 3.10) and the Serverpod CLI
-(`dart pub global activate serverpod_cli 3.1.1`).
+### Requirements
+
+- The whole app: Docker.
+- Development: Docker, Flutter 3.38 (with Dart 3.10) and the Serverpod CLI
+  (`dart pub global activate serverpod_cli 3.1.1`).
+- Reading photos and searching need a Gemini API key with billing. The
+  offline tests below need no key.
+
+**For development:**
 
 ```bash
 cd lost_and_found_server
@@ -653,7 +842,10 @@ done > .env
 docker compose up -d          # Postgres for development (8090) and tests (9090)
 ```
 
-Put the same passwords in `lost_and_found_server/config/passwords.yaml`
+The names are listed, with empty values, in
+`lost_and_found_server/.env.example` and
+`lost_and_found_server/config/passwords.example.yaml`. Put the same
+passwords in `lost_and_found_server/config/passwords.yaml`
 (also gitignored), as `database` and `redis` under `development:` and
 `test:`. Add your settings there under `development:`: `geminiApiKey`, `adminEmails`
 (staff emails, comma separated) and `serverSideSessionKeyHashPepper` (any
@@ -676,17 +868,81 @@ and, for assistants, `cd findmystuff_agents && dart run bin/agents_server.dart`
 
 ## Tests and evals
 
+Get the packages once (this step needs the internet):
+
 ```bash
-cd lost_and_found_server && dart test     # needs the test database (docker compose)
-cd findmystuff_agents && dart test
-cd lost_and_found_flutter && flutter test
+cd lost_and_found_server && dart pub get
+cd findmystuff_agents && dart pub get
+cd lost_and_found_flutter && flutter pub get
 ```
 
+These tests then need no network, database or Gemini key:
+
+```bash
+cd lost_and_found_server && dart test test/unit
+cd findmystuff_agents && dart test
+cd lost_and_found_flutter && flutter test --no-pub
+```
+
+`--no-pub` stops `flutter test` from fetching packages again, which fails
+offline. Expected: 216, 26 and 323 tests pass (`scripts/verify.sh` stops
+if the counts differ from this line).
+
+The evals replay the answers and embeddings Gemini gave in a recorded live
+run, also with no network or key:
+
+```bash
+cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json
+cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json
+cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json
+cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json
+cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json
+```
+
+The last one replays the photo comparison from each photo's sha256, so it
+runs without the photos, which are not in the repository.
+
+Each exits 1 if any case comes out differently from the live run it was
+recorded in, or if a prompt, rubric, case or model has changed since
+(that request is then not in the recording, and the replay says so).
+
+All of the checks, as gates that stop at the first failure (privacy,
+stated figures, analyzers and formatting, offline tests, replays), with a
+report in `reports/` and a row in [RUN_LOG.md](RUN_LOG.md):
+
+```bash
+scripts/verify.sh
+```
+
+`scripts/verify.sh --quick` runs the privacy and figures gates, the
+server's unit tests and the replays; `--with-db` adds the integration
+tests below. [AGENTS.md](AGENTS.md) says what each gate checks and what to
+do when one fails.
+
+The server's integration tests (sealed store, claims, pickup code and the
+rest) need the test database and Redis from `docker compose up -d`, with
+their passwords under `test:` in `config/passwords.yaml` (see
+[Run it locally](#run-it-locally)). Without them the run stops while
+loading those files, so name the folder above rather than using
+`-x integration`. Every test, unit and integration:
+
+```bash
+cd lost_and_found_server && dart test
+```
+
+[frictional-run.json](frictional-run.json) lists the package, offline
+test, replay and gate commands above, each with its line here, so they can
+be run in a clean container. It has no run or serve command: the app needs Docker
+Compose (PostgreSQL, Redis) and a Gemini key, which that container doesn't
+have; [Run it locally](#run-it-locally) starts it.
+
 Agent evals against the real model (grading, matching, photo analysis)
-are in `lost_and_found_server/bin/`; see
+are in `lost_and_found_server/bin/` and need `GEMINI_API_KEY`; see
 [lost_and_found_server/eval/README.md](lost_and_found_server/eval/README.md).
-Each run is saved per skill in `lost_and_found_server/eval/results/` and
-compared with the last.
+Each live run is saved per skill in `lost_and_found_server/eval/results/`
+and compared with the last; `--record <file>` also keeps Gemini's answers
+for `--replay`. The photo eval has no recording: its photos are not
+published.
 
 ## Deploy
 
@@ -696,9 +952,13 @@ downtime by the Deploy to Azure workflow (about $25 a month).
 
 ## Status
 
-Built and tested end to end: the server, app and adapter test suites all
-pass, and CI runs every one of them, with the analyzers and the security
-scan, on each pull request. The hosted demo is set up on Azure with
+Built and tested: the server, app and adapter test suites all pass
+([CI run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732),
+12 December 2026), and CI runs every one of them, with the analyzers and
+the security scan, on each pull request. The whole flow, from a found item
+to a signed hand-over, was walked through by hand on the local Docker demo
+on 3 December 2026 ([walkthrough](docs/walkthrough/README.md)); there is no
+automated end-to-end test of the app in a browser. The hosted demo is set up on Azure with
 ready-made accounts (paused between demos), and the whole app also runs in
 Docker on one machine.
 
@@ -708,3 +968,20 @@ hosted demo onto the database's private network.
 
 The project's presentation, 15 slides with speaker notes, is
 [docs/presentation/FindMyStuff-AI.pptx](docs/presentation/FindMyStuff-AI.pptx).
+A short case study is [docs/portfolio/case-study.md](docs/portfolio/case-study.md)
+(also as a page, [case-study.html](docs/portfolio/case-study.html)), and
+the video's script, with its uncut terminal run, is
+[docs/video-script.md](docs/video-script.md).
+
+## AI use
+
+The app's AI runs on Google Gemini (models and settings under
+[Architecture](#architecture-and-technologies)), and every AI result is
+recorded with the model, prompt and skill version behind it. How AI tools
+were used to build the project, and what was accepted, changed or
+rejected, is in [CONTRIBUTIONS.md](CONTRIBUTIONS.md); the process log is
+[FRICTIONAL.md](FRICTIONAL.md).
+
+## License
+
+MIT; see [LICENSE](LICENSE).

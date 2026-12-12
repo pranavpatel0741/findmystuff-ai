@@ -264,7 +264,7 @@ void main() {
         final result = await answer(_owner, view.claimId, [
           'consistent',
           'consistent',
-          'inconsistent',
+          'unclear',
         ]);
         expect(result.status, ClaimStatus.inReview);
         expect(
@@ -272,7 +272,24 @@ void main() {
           'Sent to $marino. Staff there will check it and get back to you.',
         );
         final wire = '${result.toJsonForProtocol()}';
-        expect(wire, isNot(contains('inconsistent')));
+        expect(wire, isNot(contains('unclear')));
+      },
+    );
+
+    test(
+      'an answer that contradicts the record fails the challenge, even with '
+      'two that agree',
+      () async {
+        final view = await claims(
+          _impostor,
+        ).open(await reportFor(_impostor), item);
+        final result = await answer(_impostor, view.claimId, [
+          'consistent',
+          'consistent',
+          'inconsistent',
+        ]);
+        expect(result.status, ClaimStatus.notVerified);
+        expect(result.message, 'Could not be verified.');
       },
     );
 

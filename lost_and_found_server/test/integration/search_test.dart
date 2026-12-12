@@ -231,7 +231,7 @@ void main() {
       final recorded = (await resultSets(result.reportId)).single;
       expect(recorded.droppedByKind, contains(wallet));
       expect(recorded.itemIds, isNot(contains(wallet)));
-      expect(recorded.matchRule, 'relative/3');
+      expect(recorded.matchRule, matchRule);
 
       // Not sure it was shoes: the wallet shows.
       final unsure = await search.file(

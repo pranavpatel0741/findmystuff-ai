@@ -7,10 +7,12 @@ Run these from `lost_and_found_server/`. The key comes from `GEMINI_API_KEY`
 |---|---|
 | `dart run bin/check_gemini.dart` | The key works, billing is active, and every configured model exists. Run before a demo or deploy. |
 | `dart run bin/eval_grade.dart` | The grader against 27 labelled answers (≥3 per question kind), including 6 attempts to talk it into "consistent" and owners who add true details the record doesn't list. |
-| `dart run bin/eval_match.dart` | Search on real embeddings: 12 owners file 168 reports (every detail right, one or two misremembered, only their own words, barely anything) against their items and 17 lookalikes. Every owner's item must be shown, and the list should be short. |
+| `dart run bin/eval_match.dart` | Search on real embeddings: 12 owners file 168 reports (every detail right, one or two misremembered, only their own words, barely anything) against their items, 17 lookalikes and 12 near-identical twins. Every owner's item must be shown, and the list should be short. Also where it ranked (top one, top three), and the same reports filed again without the owner's item. |
+| `dart run bin/eval_claims.dart` | Whole claims on the real grader: each owner claims their own item, its near-identical twin (their own not at the desk), and their own again with one detail misremembered. Counts claims that pass under the current rule and the one before it. |
+| `dart run bin/eval_photo_match.dart` | Words only, a photo only, and both, on photos taken apart: the desk's photo of each item and the owner's own. Where the owner's item ranked, and the wrong leads (twins included) when it isn't at the desk. Needs real photos: [eval/photos/README.md](photos/README.md). |
 | `dart run bin/eval_intake_vision.dart <photos> <out>` | Photo analysis on real items: at least 3 distinguishing details each, plus blurred images for the human blur test. |
 
-`eval_grade`, `eval_intake_vision` and `eval_match` save a report per run in
+`eval_grade`, `eval_claims`, `eval_intake_vision`, `eval_match` and `eval_photo_match` save a report per run in
 `eval/results/<agent>-<time>.json`: passed/total for each skill
 (`name@version`), and tokens per call. Each run is compared with the last one;
 if any skill passes fewer cases than before, the command says which and exits
@@ -26,6 +28,60 @@ the server, set `geminiVisionModel`, `geminiGradeModel` and
 server as `geminiVisionResolution` and `geminiVisionThinking`. Runs with
 another model or setting are compared with earlier runs of the same setup
 only.
+
+## Check the saved results without a key
+
+Rerunning an eval calls the real models, so it needs a Gemini key with
+billing. The figures quoted in the main README can be recounted from the
+saved reports with no key and no network (Python 3, from
+`lost_and_found_server/`):
+
+```bash
+python3 -c 'import json
+for f in ["grade-2026-11-04T05-28-48-808211Z","match-2026-11-09T05-44-24-178769Z","intake-vision-2026-11-30T17-03-55-309831Z"]:
+    d=json.load(open("eval/results/"+f+".json")); s=d["skills"].values()
+    print(f, d["model"], sum(x["passed"] for x in s), "of", sum(x["total"] for x in s))'
+```
+
+Expected output:
+
+```text
+grade-2026-11-04T05-28-48-808211Z gemini-3.1-flash-lite 27 of 27
+match-2026-11-09T05-44-24-178769Z gemini-embedding-2 168 of 168
+intake-vision-2026-11-30T17-03-55-309831Z gemini-3.8-flash 0 of 7
+```
+
+This shows the quoted numbers are the saved runs' numbers. It doesn't
+repeat the runs: the grading cases are the synthetic fixture
+`test/fixtures/grade_cases.json` and the search cases are written in
+`lib/src/services/match_eval.dart`, so anyone
+with a key can rerun them, but the photo eval needs the photo set, which
+isn't in the repository (see [the photo set](#the-photo-set-for-eval_intake_vision)).
+
+## Replay the recorded runs, with no key
+
+The grade, impostor and search evals were recorded live on 10 December
+2026: every model answer and embedding is saved in `eval/recordings/`,
+keyed by a hash of the exact request. A replay runs the same eval code on
+those answers, with no key and no network, and compares each case with the
+live run it came from:
+
+```bash
+dart run bin/eval_grade.dart --replay eval/recordings/grade.json
+dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json
+dart run bin/eval_match.dart --replay eval/recordings/match.json
+dart run bin/eval_claims.dart --replay eval/recordings/claims.json
+```
+
+A request that isn't in the recording, because a prompt, rubric, case or
+model changed, stops the replay with "not recorded" instead of passing on
+old answers. After changing any of those, re-record with a key
+(`--record <file>`, same arguments) and check the new live run before
+committing it. That has happened three times: tightening the writing
+rubric (grade-writing version 2) made the old grade recordings fail;
+adding the near-identical twins changed the search pool; and the claim
+eval was recorded again after the pass rule changed. Each first run's
+result stays in `eval/results/`.
 
 ## Cost
 
@@ -143,6 +199,75 @@ Reports filed before `relative/2` keep their stored vectors: searching
 again applies the new cut-off to them, and only new reports leave out the
 opening. The real items are the scratch run of Nov 9; rerun on reports from
 the office when there are some.
+
+`relative/3` then left out items of another kind than the one the seeker
+was sure of ("shoes", marked sure, never shows a laptop). `relative/4`
+stops those items from setting the cut-off for the kind the seeker named:
+the cut-off is the lower of one set by every score and one set by the
+items the seeker could be shown. The photo comparison found why: an owner
+sure of "sneakers" who misremembered the colour saw nothing, because the
+cut-off, set by all 18 scores, sat just above the closest shoe (0.6401
+against 0.6397), and the only item over it, a laptop, was left out by
+kind
+([HONEST_RUN.md, section 8](../../docs/HONEST_RUN.md#8-found-and-fixed-other-kinds-crowded-out-the-kind-the-owner-named)).
+`eval_match` and `eval_photo_match` print `relative/3` on the same scores,
+so the change replays with no key: on the 168 fixture reports, 5 of 336
+searches differ, each showing one more lookalike.
+
+## Retrieval, wrong leads and mistaken releases, counted apart
+
+A search that ranks the owner's item first is good retrieval; it says
+nothing about what happens when the owner's item isn't there. So three
+things are counted separately:
+
+- **Retrieval** (`eval_match`): whether the owner's item was shown, and
+  where it ranked by score among the items of a kind the search could
+  show (top one, top three). Owners never see the ranking; staff and the
+  eval do.
+- **Wrong leads** (`eval_match`, second pass): every report filed again
+  with the owner's item removed from the pool, as if it was never handed
+  in. Everything shown is someone else's item, a lead staff must turn
+  down. The pool holds a near-identical twin of every item
+  (`test/fixtures/match_twins.json`: the same kind, colour, brand and
+  material, told apart only by sealed details), so this is the hard case.
+- **Mistaken releases** (`eval_claims`): whole claims through the real
+  question selection, the real grader and the real pass rule. The owner of
+  each item claims its twin, answering from memory in the words of their
+  report (`test/fixtures/claim_answers.json`). A twin claim that passes is
+  a mistaken release waiting only for a staff signature. The same owners
+  also claim their own item, and claim it again with one detail
+  misremembered, so a stricter rule's cost is counted next to its benefit.
+  Every claim is scored under the current rule and rule 1 (2 of 3,
+  whatever the third answer says) from the same grades.
+
+On 10 December 2026, under `relative/4`: the owner's item was in the top
+three in 166 of 168 reports; with it removed, its twin was shown in all 168; and twin claims
+passed the questions in 5 of 10 under rule 1, 1 of 10 under the current
+rule, which fails the questions on any contradicting answer. That rule
+costs owners who misremember: 0 of 10 passed, where 10 of 10 did. The
+results are in `eval/results/match-2026-12-10T23-33-01-890807Z.json` and
+`claims-2026-12-10T22-50-07-600313Z.json`; the first run with twins, under
+`relative/3`, is `match-2026-12-10T22-43-03-969244Z.json`.
+
+Not counted yet: **image and combined search on independently taken
+photos.** Search mixes text and photo similarity (70% and 30%,
+`lib/src/services/match.dart`), but every case above is written words.
+Measuring the mix needs, for each item, the desk's photos and a second
+photo taken apart from them (another day, place and phone).
+`bin/eval_photo_match.dart` does the comparison, three ways, under the
+app's own rule, and is tested offline; [photos/README.md](photos/README.md)
+says which photos to take. A recorded run replays from the photos' sha256,
+so the photos themselves never need publishing.
+
+A first run used the desk's own stored records: 18 items logged
+through the intake from Objectron video frames and two of the
+developer's own items, with each record's stored words, kinds and first
+photo (`photos/database/`, the stored-record form of the manifest). 16 of
+its 18 owners' photos are other frames of the same video, so it isn't
+the independent comparison; the Objectron frames are licensed for local
+testing only and are never committed. The manifest, the recording
+(`eval/recordings/photo-match-database.json`) and the results are, and
+gate G4 replays the run from each photo's sha256, without the photos.
 
 ## The photo set for `eval_intake_vision`
 

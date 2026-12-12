@@ -2,7 +2,7 @@ import '../seal/seal.dart';
 
 /// The only item columns that may leave the system in an export.
 ///
-/// The export is the likeliest leak (spec §10): one extra column and the
+/// The export is the likeliest leak: one extra column and the
 /// sealed attributes are in a spreadsheet the whole office can open. So
 /// this is an explicit allow-list, pinned by a test, and nothing from
 /// item_sealed can ever be on it.

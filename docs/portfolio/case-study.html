@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FindMyStuff AI case study</title>
+<meta name="claude:search" content="A case study of a university lost-and-found where AI reads photos, searches and grades answers, and a person signs every hand-over. It shows the route from hand-in to release coloured by who acts at each step, one honest metric from a break test, what is verified and what is not, and the failure modes. Reads like a project portfolio page or a short technical write-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+/* VOICE work: a portfolio write-up read by a professor and by recruiters
+   IDEA a lost-property claim tag: string hole, ticket number, a red "released by a person" stamp
+   PICTURE the route from hand-in to hand-over, each station coloured by who acts: Gemini, a code rule, a person
+   COLOUR white ground, black ink, tag yellow #ffd23f for Gemini, signal red #e4002b for the person; night #0e0e0e
+   TYPE Archivo wide 800 for titles and figures, Archivo for text
+   LAYOUT laptop: title band, full-width route, then figure band and two-column sections; phone: title, route as a column, sections stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--soft:light-dark(#5b5b5b,#a9a9a9);--rule:light-dark(#d9d9d9,#2c2c2c);--tag:#ffd23f;--tagink:#111111;--red:#e4002b;--panel:light-dark(#f6f6f6,#171717)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-top:10px solid var(--ink);padding-bottom:16px}
+.tagline{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font-stretch:118%;font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:16ch}
+.lede{max-width:60ch;margin:14px 0 0;font-size:18px}
+.ticket{border:2px solid var(--ink);border-radius:6px;padding:10px 16px 10px 34px;position:relative;font-stretch:112%;font-weight:700;white-space:nowrap}
+.ticket::before{content:"";position:absolute;left:11px;top:50%;width:12px;height:12px;margin-top:-6px;border:2px solid var(--ink);border-radius:50%}
+.ticket small{display:block;font-weight:400;font-stretch:100%;color:var(--soft)}
+h2{font-stretch:112%;font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Archivo,system-ui,sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 0;padding:0;list-style:none;color:var(--soft);font-size:14px}
+.key span{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:7px;border:1.5px solid var(--ink)}
+.figs{background:var(--tag);color:var(--tagink)}
+.figs .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.big{font-stretch:125%;font-weight:800;font-size:clamp(64px,11vw,128px);line-height:.95;letter-spacing:-.03em;white-space:nowrap}
+.figs p{font-size:17px}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px}
+.side div{border-top:3px solid var(--tagink);padding-top:8px}
+.side b{display:block;font-stretch:118%;font-size:30px;line-height:1.1;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:0 28px;margin:0;padding:0;list-style:none}
+.modes li{padding:10px 0;border-bottom:1px solid var(--rule)}
+.modes b{display:block}
+.modes span{color:var(--soft);font-size:15px}
+.limit{background:var(--panel);border-left:6px solid var(--red);padding:18px 22px;margin-top:18px}
+.stamp{display:inline-block;color:var(--red);border:2.5px solid var(--red);border-radius:4px;padding:2px 10px;font-stretch:118%;font-weight:800;transform:rotate(-3deg);margin-bottom:8px}
+pre{background:var(--panel);padding:14px 16px;border-radius:6px;font-size:14px;margin:10px 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
+@media(max-width:760px){.figs .wrap,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-weight:700;font-size:12px;color:var(--soft)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="tagline">
+      <div>
+        <h1>A lost-and-found where AI does the legwork and a person decides</h1>
+        <p class="lede">FindMyStuff AI keeps the details that prove ownership sealed, asks only questions the real owner could answer, and leaves every hand-over to a member of staff. INFO7375 final project, December 2026.</p>
+      </div>
+      <div class="ticket">Claim ticket 1 of 10<small>the one honest metric, below</small></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" style="padding-top:8px" aria-labelledby="route-h">
+  <div class="wrap">
+    <h2 id="route-h">From hand-in to hand-over, no model decides</h2>
+    <figure style="margin:0">
+      <div class="fig" id="route"><svg id="routesvg" role="img" aria-label="The route of an item: the desk photographs it, Gemini reads sealed details, a second model re-reads them blind, the server blurs the public photo; an owner searches, code picks three questions, Gemini grades each answer, code applies the pass rule, and a person signs the release."></svg></div>
+      <figcaption>
+        <ul class="key">
+          <li><span style="background:var(--tag)"></span>Gemini: describes, finds or grades, never decides</li>
+          <li><span style="background:var(--bg)"></span>A fixed rule in code</li>
+          <li><span style="background:var(--red);border-color:var(--red)"></span>A person</li>
+        </ul>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band figs" aria-labelledby="metric-h">
+  <div class="wrap">
+    <div>
+      <div class="big">1 of 10</div>
+      <h2 id="metric-h" style="margin-top:12px">near-identical items pass as someone's lost one, down from 5 of 10</h2>
+      <p>For each of 12 test items I wrote a near-identical twin: the same kind, colour, brand and material, told apart only by a sticker, a dent or what's inside. Then each owner claimed the twin, as if their own had never been handed in, answering from memory. In the first run, 5 of 10 of those claims passed the questions. The twin shares the brand, so that answer was always right, and one vague answer ("the corner is peeling") fitted both; in 4 of the 5, another answer had contradicted the record, and the rule ignored it. Now a contradicting answer fails the questions, and 1 of 10 pass: a laptop where every vague answer fits both, which only a possession check can settle. The cost, measured too: owners who misremember one detail go to staff instead of passing.</p>
+    </div>
+    <div>
+      <p><b>Counted apart</b>, as the project's brief asked: search, wrong leads and other checks, run live on 10 December 2026, saved, and replayed with no key by the project's gate script:</p>
+      <div class="side">
+        <div><b>166 of 168</b>reports ranked the owner's item in the top three, with the twins in the pool</div>
+        <div><b>168 of 168</b>reports showed the twin when the owner's item wasn't there: a lead, not proof</div>
+        <div><b>0 of 24</b>impostor guesses passed a question, after the writing rubric was tightened</div>
+        <div><b>0 of 6</b>attempts to talk the grader into "consistent"</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="built-h">
+  <div class="wrap cols">
+    <div>
+      <h2 id="built-h">What I built</h2>
+      <p>A campus has several lost-and-found desks and two bad ways of handling a claim: post a sharp photo of every item, which publishes the sticker and scratch that prove ownership, or judge by eye, with no record of what was asked.</p>
+      <p>Here, desk staff take 3 to 5 photos. Gemini reads them into sealed details only that desk can see, and a second model re-reads damage and writing without being told what the first one found. Owners see a blurred copy made on the server. To claim, they answer three questions picked by code from templates; Gemini grades each answer on its own, as consistent, inconsistent or unclear, and nothing else. Code applies two of three, where unclear never counts and a contradiction fails, and a person signs every release.</p>
+      <p>Server in Dart (Serverpod) with PostgreSQL and Redis, app in Flutter for web, iOS and Android, MCP and A2A adapters for AI assistants, which can never release an item, hosted on Azure Container Apps.</p>
+    </div>
+    <div>
+      <h2>Verified, and not</h2>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Verified: a record anyone can rerun</th><th>Inferred, or not known</th></tr></thead>
+          <tbody>
+            <tr><td data-l="Verified">The eval figures: live runs saved case by case, replayed without a key; the replay fails if one case differs</td><td data-l="Not known">How real impostors and owners do: the cases were written by me, not collected in a trial</td></tr>
+            <tr><td data-l="Verified">No model output releases an item: tests fail if anything is released without a signed decision</td><td data-l="Not known">Whether staff read the evidence before signing</td></tr>
+            <tr><td data-l="Verified">Sealed details never reach owners: only the seal library reads item records, enforced by a test</td><td data-l="Not known">Whether photos yield enough details: on 7 everyday items none reached the target of 3</td></tr>
+            <tr><td data-l="Verified">Every figure in the README matches its record: a gate checks them, and failed when I planted a wrong one</td><td data-l="Not known">Whether tomorrow's model gives today's answers: a recording proves the code, not the model</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0" aria-labelledby="fail-h">
+  <div class="wrap cols">
+    <div>
+      <h2 id="fail-h">Nine ways it can fail, and what catches each</h2>
+      <ul class="modes">
+        <li><b>Drift</b><span>A changed model or prompt: the replay stops with "not recorded"</span></li>
+        <li><b>Contract violation</b><span>A model output treated as a decision: release needs a signature</span></li>
+        <li><b>Prompt injection</b><span>Answers reach the model as quoted data; 0 of 6 got through</span></li>
+        <li><b>Impostor guessing</b><span>The break test: 0 of 24 after the writing fix; 2 of 3 questions must pass</span></li>
+        <li><b>A near-identical item</b><span>Search shows it as a lead; claims on it pass 1 of 10; staff check possession</span></li>
+        <li><b>Personal details in a photo</b><span>Flagged frames never become the public picture</span></li>
+        <li><b>Gemini down</b><span>Fails closed: nothing is graded or released without it</span></li>
+        <li><b>Owner's item hidden</b><span>The search test, 168 of 168 on fixtures and 15 of 15 on real items</span></li>
+        <li><b>Docs drift from records</b><span>A gate checks every figure against its file</span></li>
+      </ul>
+    </div>
+    <div>
+      <h2>The one limitation</h2>
+      <div class="limit">
+        <div class="stamp">Released by a person</div>
+        <p>It can't tell a lucky guess, or a near-identical item, from a memory. "A phone charger" is a right answer for a bag that holds one, and most bags do; "a NASA sticker on the lid" fits two laptops alike. Nothing in the words separates the owner from someone who guessed well. That is why one question is never enough, why unclear never counts, why a contradiction fails, and why a person, not the model, signs the release.</p>
+      </div>
+      <h2 style="margin-top:28px">Check it yourself</h2>
+      <p>After fetching the packages once, this runs every gate with no key, network or database, and ends PASSED or STOPPED at the gate that failed:</p>
+      <pre><code id="cmd">scripts/verify.sh</code></pre>
+      <button type="button" id="copy">Copy the command</button>
+      <p style="margin-top:12px">Next: text, photo and combined search compared on photos taken apart from the desk’s (the comparison is built and tested; a first run on video frames, replayed without them, already found a search bug, now fixed, where items of another kind hid the kind the owner named); a supervised trial with real owners and impostors; and 3 to 5 photos per item in the photo eval.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:24px">
+  <div class="wrap">
+    <p>The repository, <a href="https://github.com/pranavpatel0741/findmystuff-ai">github.com/pranavpatel0741/findmystuff-ai</a>, is public. In it: <code>docs/HONEST_RUN.md</code> (every break attempt with its output), <code>docs/ATTESTATION.md</code> (where each figure comes from), <code>docs/walkthrough/</code> (one real item from hand-in to hand-over, and one wrong claim the desk refused). The hosted demo is paused between demos and resumed on request.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const stations = [
+    {t: 'Desk photographs it', s: '3 to 5 photos', k: 'person', lane: 0},
+    {t: 'Gemini reads details', s: 'sealed at that desk', k: 'ai', lane: 0},
+    {t: 'Second model re-reads', s: 'damage and writing, blind', k: 'ai', lane: 0},
+    {t: 'Server blurs a copy', s: 'the only public picture', k: 'code', lane: 0},
+    {t: 'Owner searches', s: 'shown, never scored', k: 'ai', lane: 1},
+    {t: 'Code picks 3 questions', s: 'from fixed templates', k: 'code', lane: 1},
+    {t: 'Gemini grades each', s: '3 labels, nothing else', k: 'ai', lane: 1},
+    {t: 'Code applies 2 of 3', s: 'none may contradict', k: 'code', lane: 1},
+    {t: 'A person signs', s: 'every release', k: 'person', lane: 1}
+  ];
+  const lanes = ['Handing in', 'Searching and claiming'];
+  const box = document.getElementById('route');
+  const svg = document.getElementById('routesvg');
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const fill = k => k === 'ai' ? 'var(--tag)' : k === 'person' ? 'var(--red)' : 'var(--bg)';
+  const ink = k => k === 'ai' ? 'var(--tagink)' : k === 'person' ? '#ffffff' : 'var(--ink)';
+  const edge = k => k === 'person' ? 'var(--red)' : k === 'ai' ? 'var(--tagink)' : 'var(--ink)';
+  const node = (x, y, w, h, st) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill(st.k)}" stroke="${edge(st.k)}" stroke-width="2"/>` +
+    `<text data-max="${w - 22}" x="${x + 12}" y="${y + 24}" font-size="14" font-weight="700" fill="${ink(st.k)}">${esc(st.t)}</text>` +
+    `<text data-max="${w - 22}" x="${x + 12}" y="${y + 44}" font-size="13" fill="${ink(st.k)}">${esc(st.s)}</text>`;
+  const arrow = (x1, y1, x2, y2) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah)"/>`;
+  const defs = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>';
+  let lastW = 0;
+  const draw = () => {
+    const W = box.clientWidth;
+    if (!W || W === lastW) return;
+    lastW = W;
+    let out = defs;
+    if (W >= 1080) {
+      const H = 300, gap = 34, left = 0, cols = 5;
+      const w = (W - left - gap * (cols - 1)) / cols, h = 58;
+      const laneY = [36, 186];
+      box.style.height = H + 'px';
+      lanes.forEach((name, i) => {
+        out += `<text x="0" y="${laneY[i] - 12}" font-size="13" font-weight="700" fill="var(--soft)">${esc(name)}</text>`;
+      });
+      const pos = [];
+      stations.forEach(st => {
+        const idx = pos.filter(p => p.lane === st.lane).length;
+        pos.push({lane: st.lane, x: left + idx * (w + gap), y: laneY[st.lane]});
+      });
+      stations.forEach((st, i) => {
+        const p = pos[i], n = pos[i + 1];
+        if (n && n.lane === p.lane) out += arrow(p.x + w + 2, p.y + h / 2, n.x - 3, n.y + h / 2);
+      });
+      const last = pos[3], first2 = pos[4];
+      out += `<path d="M${last.x + w / 2} ${last.y + h + 2} V${last.y + h + 34} H${first2.x + w / 2} V${first2.y - 4}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#ah)"/>`;
+      out += `<text x="${(last.x + first2.x + w) / 2}" y="${last.y + h + 28}" font-size="13" text-anchor="middle" fill="var(--soft)">listed for search</text>`;
+      const lx = pos[8].x - gap / 2;
+      out += `<line x1="${lx}" y1="${laneY[1] - 20}" x2="${lx}" y2="${laneY[1] + h + 26}" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="3 4"/>`;
+      out += `<text x="${lx - 8}" y="${laneY[1] + h + 44}" font-size="13" font-weight="700" text-anchor="end" fill="var(--red)">no model output crosses this line</text>`;
+      stations.forEach((st, i) => { out += node(pos[i].x, pos[i].y, w, h, st); });
+    } else {
+      const h = 58, gap = 26, w = Math.min(W, 420);
+      let y = 0;
+      const parts = [];
+      stations.forEach((st, i) => {
+        if (i === 4) {
+          y += 8;
+          parts.push(`<text x="0" y="${y + 12}" font-size="13" font-weight="700" fill="var(--soft)">${esc(lanes[1])}</text>`);
+          y += 22;
+        }
+        if (i === 0) {
+          parts.push(`<text x="0" y="12" font-size="13" font-weight="700" fill="var(--soft)">${esc(lanes[0])}</text>`);
+          y += 22;
+        }
+        if (i === 8) {
+          parts.push(`<line x1="0" y1="${y - gap / 2}" x2="${w}" y2="${y - gap / 2}" stroke="var(--red)" stroke-width="2.5" stroke-dasharray="3 4"/>`);
+          parts.push(`<text x="${w}" y="${y - gap / 2 - 6}" font-size="13" font-weight="700" text-anchor="end" fill="var(--red)">no model output crosses</text>`);
+        }
+        parts.push(node(0, y, w, h, st));
+        if (i < stations.length - 1) parts.push(arrow(28, y + h + 2, 28, y + h + gap - 3));
+        y += h + gap;
+      });
+      box.style.height = (y - gap + 8) + 'px';
+      out += parts.join('');
+    }
+    svg.innerHTML = out;
+    // A label too wide for its box gets smaller, down to 11px.
+    for (const t of svg.querySelectorAll('text[data-max]')) {
+      let size = +t.getAttribute('font-size');
+      while (size > 11 && t.getComputedTextLength() > +t.dataset.max) {
+        size -= 1;
+        t.setAttribute('font-size', size);
+      }
+    }
+  };
+  const ro = new ResizeObserver(draw);
+  ro.observe(box);
+  draw();
+  document.getElementById('copy').addEventListener('click', async e => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('cmd').textContent);
+      e.target.textContent = 'Copied';
+    } catch (err) {
+      e.target.textContent = 'Select the command to copy it';
+    }
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1119 @@
+{
+  "agent": "photo-match",
+  "model": "gemini-embedding-2",
+  "prompt": "relative/3",
+  "at": "2026-12-10T23:26:22.534345Z",
+  "skills": {
+    "top three, words only": {
+      "passed": 17,
+      "total": 18
+    },
+    "nothing shown when not held, words only": {
+      "passed": 5,
+      "total": 28
+    },
+    "top three, photo only": {
+      "passed": 18,
+      "total": 18
+    },
+    "nothing shown when not held, photo only": {
+      "passed": 0,
+      "total": 28
+    },
+    "top three, words and photo": {
+      "passed": 17,
+      "total": 18
+    },
+    "nothing shown when not held, words and photo": {
+      "passed": 4,
+      "total": 28
+    }
+  },
+  "settings": "relative 1.0, floor 0.35, pool 18, text 0.7, image 0.3",
+  "calls": 0,
+  "promptTokens": 0,
+  "outputTokens": 0,
+  "thoughtTokens": 0,
+  "cases": [
+    {
+      "report": "Little Bets owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 3
+    },
+    {
+      "report": "Little Bets owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Onfray book owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "Onfray book owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2
+    },
+    {
+      "report": "Wimpy Kid owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 3
+    },
+    {
+      "report": "Wimpy Kid owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Canon owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Canon owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "Nikon owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Nikon owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "bronze tumbler owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "bronze tumbler owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "silver cup owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver cup owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 3,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "black laptop owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "black laptop owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 1
+    },
+    {
+      "report": "grey laptop owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 3
+    },
+    {
+      "report": "grey laptop owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver laptop owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 3
+    },
+    {
+      "report": "silver laptop owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "latte mug owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "latte mug owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 1,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "grey mug owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "grey mug owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "loafer owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "loafer owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 0
+    },
+    {
+      "report": "grey knit shoes owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1,
+      "twin": false,
+      "twinRank": 4
+    },
+    {
+      "report": "grey knit shoes owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 0,
+      "twin": false,
+      "twinRank": 3
+    },
+    {
+      "report": "red sneaker owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "red sneaker owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 0
+    },
+    {
+      "report": "navy sneakers owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 0,
+      "kept": false,
+      "rank": 4,
+      "twin": false,
+      "twinRank": 1
+    },
+    {
+      "report": "navy sneakers owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 1,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "teal bottle owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "teal bottle owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 2
+    },
+    {
+      "report": "brown wallet owner",
+      "mode": "words",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "brown wallet owner",
+      "mode": "words",
+      "pass": "ownRemoved",
+      "shown": 0
+    },
+    {
+      "report": "teal book, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "small bottle, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "Nikon in a store display, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "red compact camera, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "store laptop, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "power bank, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "folio, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "Apple Watch, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 0
+    },
+    {
+      "report": "silver watch, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 1
+    },
+    {
+      "report": "AirPods, never handed in",
+      "mode": "words",
+      "pass": "neverHandedIn",
+      "shown": 1
+    },
+    {
+      "report": "Little Bets owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1,
+      "twin": false,
+      "twinRank": 2
+    },
+    {
+      "report": "Little Bets owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 3,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "Onfray book owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "Onfray book owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 1
+    },
+    {
+      "report": "Wimpy Kid owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1,
+      "twin": false,
+      "twinRank": 3
+    },
+    {
+      "report": "Wimpy Kid owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 3,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Canon owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Canon owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 1,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "Nikon owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Nikon owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 1,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "bronze tumbler owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": false,
+      "twinRank": 3
+    },
+    {
+      "report": "bronze tumbler owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 3,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver cup owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver cup owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "black laptop owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "black laptop owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 4
+    },
+    {
+      "report": "grey laptop owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "grey laptop owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "silver laptop owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver laptop owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 3,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "latte mug owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "latte mug owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "grey mug owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "grey mug owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "loafer owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "loafer owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 1
+    },
+    {
+      "report": "grey knit shoes owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "grey knit shoes owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "red sneaker owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "red sneaker owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 1
+    },
+    {
+      "report": "navy sneakers owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "navy sneakers owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "teal bottle owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "teal bottle owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 1
+    },
+    {
+      "report": "brown wallet owner",
+      "mode": "photo",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "brown wallet owner",
+      "mode": "photo",
+      "pass": "ownRemoved",
+      "shown": 4
+    },
+    {
+      "report": "teal book, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "small bottle, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 3
+    },
+    {
+      "report": "Nikon in a store display, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "red compact camera, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "store laptop, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 3
+    },
+    {
+      "report": "power bank, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 5
+    },
+    {
+      "report": "folio, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 4
+    },
+    {
+      "report": "Apple Watch, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 3
+    },
+    {
+      "report": "silver watch, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 3
+    },
+    {
+      "report": "AirPods, never handed in",
+      "mode": "photo",
+      "pass": "neverHandedIn",
+      "shown": 3
+    },
+    {
+      "report": "Little Bets owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 3
+    },
+    {
+      "report": "Little Bets owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Onfray book owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "Onfray book owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2
+    },
+    {
+      "report": "Wimpy Kid owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": false,
+      "twinRank": 3
+    },
+    {
+      "report": "Wimpy Kid owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Canon owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Canon owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "Nikon owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "Nikon owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "bronze tumbler owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "bronze tumbler owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 3,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "silver cup owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver cup owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 3,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "black laptop owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "black laptop owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 3
+    },
+    {
+      "report": "grey laptop owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 3
+    },
+    {
+      "report": "grey laptop owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver laptop owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 3,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "silver laptop owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "latte mug owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "latte mug owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 1,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "grey mug owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 2,
+      "kept": true,
+      "rank": 1,
+      "twin": true,
+      "twinRank": 2
+    },
+    {
+      "report": "grey mug owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "loafer owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "loafer owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 0
+    },
+    {
+      "report": "grey knit shoes owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1,
+      "twin": false,
+      "twinRank": 4
+    },
+    {
+      "report": "grey knit shoes owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 0,
+      "twin": false,
+      "twinRank": 3
+    },
+    {
+      "report": "red sneaker owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "red sneaker owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 0
+    },
+    {
+      "report": "navy sneakers owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 1,
+      "kept": false,
+      "rank": 4,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "navy sneakers owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 1,
+      "twin": true,
+      "twinRank": 1
+    },
+    {
+      "report": "teal bottle owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "teal bottle owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 2
+    },
+    {
+      "report": "brown wallet owner",
+      "mode": "both",
+      "pass": "held",
+      "shown": 1,
+      "kept": true,
+      "rank": 1
+    },
+    {
+      "report": "brown wallet owner",
+      "mode": "both",
+      "pass": "ownRemoved",
+      "shown": 0
+    },
+    {
+      "report": "teal book, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "small bottle, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 3
+    },
+    {
+      "report": "Nikon in a store display, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "red compact camera, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "store laptop, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 4
+    },
+    {
+      "report": "power bank, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 3
+    },
+    {
+      "report": "folio, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "Apple Watch, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 2
+    },
+    {
+      "report": "silver watch, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 1
+    },
+    {
+      "report": "AirPods, never handed in",
+      "mode": "both",
+      "pass": "neverHandedIn",
+      "shown": 1
+    }
+  ]
+}

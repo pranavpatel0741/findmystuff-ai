@@ -37,6 +37,7 @@ class EvalReport {
     this.promptTokens = 0,
     this.outputTokens = 0,
     this.thoughtTokens = 0,
+    this.cases = const [],
   });
 
   factory EvalReport.fromJson(Map<String, dynamic> json) => EvalReport(
@@ -59,6 +60,10 @@ class EvalReport {
     promptTokens: json['promptTokens'] as int? ?? 0,
     outputTokens: json['outputTokens'] as int? ?? 0,
     thoughtTokens: json['thoughtTokens'] as int? ?? 0,
+    cases: [
+      for (final c in json['cases'] as List? ?? const [])
+        (c as Map<String, dynamic>).cast<String, Object?>(),
+    ],
   );
 
   final String agent;
@@ -79,6 +84,10 @@ class EvalReport {
   /// Billed like output tokens.
   final int thoughtTokens;
 
+  /// One row per case (what was expected and what came back), so a replay
+  /// can be checked case by case and not only in total.
+  final List<Map<String, Object?>> cases;
+
   Map<String, dynamic> toJson() => {
     'agent': agent,
     'model': model,
@@ -98,6 +107,7 @@ class EvalReport {
     'promptTokens': promptTokens,
     'outputTokens': outputTokens,
     'thoughtTokens': thoughtTokens,
+    if (cases.isNotEmpty) 'cases': cases,
   };
 
   /// Skills that pass a smaller share of cases than in [previous]. Matched
@@ -120,6 +130,28 @@ class EvalReport {
             '${e.key}: ${e.value.neverHits} never-record hits '
                 '(was ${old.neverHits})',
         ],
+    ];
+  }
+
+  /// Where this report and [live] disagree: each skill's counts and, when
+  /// both have them, each case. Empty when a replay reproduced its live
+  /// run.
+  List<String> differencesFrom(EvalReport live) {
+    String counts(SkillScore? s) =>
+        s == null ? 'absent' : '${s.passed}/${s.total}';
+    final names = {...live.skills.keys, ...skills.keys}.toList()..sort();
+    return [
+      for (final name in names)
+        if (counts(skills[name]) != counts(live.skills[name]))
+          '$name: ${counts(skills[name])} (live run ${counts(live.skills[name])})',
+      if (cases.isNotEmpty && live.cases.isNotEmpty) ...[
+        if (cases.length != live.cases.length)
+          '${cases.length} cases (live run ${live.cases.length})',
+        for (final (i, c) in cases.indexed)
+          if (i < live.cases.length &&
+              jsonEncode(c) != jsonEncode(live.cases[i]))
+            'case ${i + 1}: ${jsonEncode(c)} (live run ${jsonEncode(live.cases[i])})',
+      ],
     ];
   }
 
@@ -159,11 +191,15 @@ class EvalReport {
     return reports.lastOrNull;
   }
 
-  /// Saves as `<dir>/<agent>-<UTC timestamp>.json`.
+  /// `<agent>-<UTC timestamp>.json`.
+  String get fileName =>
+      '$agent-${at.toUtc().toIso8601String().replaceAll(RegExp(r'[:.]'), '-')}'
+      '.json';
+
+  /// Saves as `<dir>/`[fileName].
   File save(Directory dir) {
     dir.createSync(recursive: true);
-    final stamp = at.toUtc().toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
-    return File('${dir.path}/$agent-$stamp.json')..writeAsStringSync(
+    return File('${dir.path}/$fileName')..writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert(toJson()),
     );
   }

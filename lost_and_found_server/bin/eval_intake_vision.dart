@@ -22,6 +22,7 @@ import 'package:lost_and_found_server/src/services/agents/eval_report.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/expected.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
+import 'package:lost_and_found_server/src/services/agents/run_log.dart';
 import 'package:lost_and_found_server/src/services/blur_view.dart';
 
 const _target = 3;
@@ -137,7 +138,7 @@ Future<void> main(List<String> args) async {
     'model ${agent.model}, $setup.',
   );
   stdout.writeln('Blurred images for the human test are in ${out.path}.');
-  final worse = EvalReport(
+  final report = EvalReport(
     agent: 'intake-vision',
     model: agent.model,
     prompt: IntakeVisionAgent.promptVersion,
@@ -148,6 +149,17 @@ Future<void> main(List<String> args) async {
     promptTokens: gemini.usage.promptTokens,
     outputTokens: gemini.usage.outputTokens,
     thoughtTokens: gemini.usage.thoughtTokens,
-  ).reportAndCompare(Directory('eval/results'), out: stdout);
+  );
+  final worse = report.reportAndCompare(
+    Directory('eval/results'),
+    out: stdout,
+  );
   if (worse) exitCode = 1;
+  appendRunLog(
+    command: ['dart run bin/eval_intake_vision.dart', ...args].join(' '),
+    result:
+        '$passed of ${items.length} items passed'
+        '${worse ? '; WORSE than the last run' : ''}',
+    report: 'lost_and_found_server/eval/results/${report.fileName}',
+  );
 }

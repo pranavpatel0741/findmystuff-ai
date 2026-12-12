@@ -353,9 +353,17 @@ void main() {
 
   group('pass rule, applied in code', () {
     test('2 of 3 passes; unclear never counts', () {
-      expect(challengePassed([_c, _c, _i], 2), isTrue);
-      expect(challengePassed([_c, _u, _i], 2), isFalse);
+      expect(challengePassed([_c, _c, _u], 2), isTrue);
+      expect(challengePassed([_c, _c, _c], 2), isTrue);
       expect(challengePassed([_c, _u, _u], 2), isFalse);
+    });
+
+    test('an answer that contradicts the record fails the challenge', () {
+      // The twin claims: the shared brand and one vague answer agreed, and
+      // another answer contradicted the record.
+      expect(challengePassed([_c, _c, _i], 2), isFalse);
+      expect(challengePassed([_i, _c, _c], 2), isFalse);
+      expect(challengePassed([_c, _u, _i], 2), isFalse);
     });
 
     test('2 of 2 when there are only two; nothing passes with none', () {

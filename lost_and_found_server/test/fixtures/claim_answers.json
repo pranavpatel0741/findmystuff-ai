@@ -1,0 +1,93 @@
+{
+  "about": "What the owner of each item in match_pairs.json answers to each question kind, in the words of their own loss report where it has them. The claim eval asks these owners about their own item, and about its near-identical twin in match_twins.json when their own item isn't at the desk. Under misremembered, each owner gets one answer wrong the way an honest owner might (the wrong place, or the wrong sticker), for one of the questions they are asked about their own item; the eval asks them again with it. A kind with no answer here gets the answer under otherwise.",
+  "otherwise": "I don't remember anything like that.",
+  "answers": {
+    "navy backpack": {
+      "marking": "an old concert sticker on the back",
+      "damage": "the strap is fraying",
+      "brand": "North Face"
+    },
+    "brown wallet": {
+      "damage": "the corner is peeling",
+      "other": "the stitching is coming loose",
+      "contents": "my Husky card, a CharlieCard and a few dollars",
+      "brand": "Fossil"
+    },
+    "phone in clear case": {
+      "other": "a clear case with a dried flower in it",
+      "damage": "the screen is cracked at the top corner",
+      "brand": "Apple, it's an iPhone"
+    },
+    "key ring": {
+      "attachment": "a red Toyota car fob, a blue rubber cover on one key and a little bottle opener"
+    },
+    "grey laptop": {
+      "marking": "a NASA sticker on the lid",
+      "damage": "one corner is dented",
+      "brand": "Apple, a MacBook"
+    },
+    "steel water bottle": {
+      "damage": "it's dented at the bottom",
+      "marking": "a Northeastern husky sticker",
+      "brand": "Hydro Flask"
+    },
+    "black umbrella": {},
+    "white headphones": {
+      "damage": "the left ear cushion is peeling",
+      "marking": "a small yellow smiley sticker",
+      "brand": "Sony"
+    },
+    "green rain jacket": {
+      "damage": "there's a patch on the elbow",
+      "contents": "my CharlieCard in the chest pocket",
+      "brand": "Patagonia"
+    },
+    "gold watch": {
+      "writing": "it says for M 2019 on the back",
+      "damage": "the glass is scratched",
+      "brand": "Casio"
+    },
+    "red notebook": {
+      "damage": "the corners are bent",
+      "contents": "some receipts tucked in the back",
+      "brand": "Moleskine"
+    },
+    "glasses case": {
+      "contents": "my black reading glasses",
+      "damage": "the hinge is cracked",
+      "brand": "Ray-Ban"
+    }
+  },
+  "misremembered": {
+    "navy backpack": {
+      "marking": "a concert sticker on the front pocket"
+    },
+    "brown wallet": {
+      "other": "a tear in the lining"
+    },
+    "phone in clear case": {
+      "other": "a clear case with a butterfly sticker inside"
+    },
+    "grey laptop": {
+      "damage": "a long scratch across the lid"
+    },
+    "steel water bottle": {
+      "marking": "a Red Sox sticker"
+    },
+    "white headphones": {
+      "marking": "a small star sticker"
+    },
+    "green rain jacket": {
+      "contents": "my house keys in the side pocket"
+    },
+    "gold watch": {
+      "damage": "the strap is cracked"
+    },
+    "red notebook": {
+      "contents": "a few photos tucked in the front"
+    },
+    "glasses case": {
+      "contents": "my sunglasses"
+    }
+  }
+}

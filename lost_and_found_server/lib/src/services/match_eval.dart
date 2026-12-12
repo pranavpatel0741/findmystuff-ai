@@ -34,7 +34,7 @@ class EvalPair {
     };
     return EvalPair(
       json['name'] as String,
-      _canonical(json['found'] as Map<String, dynamic>),
+      fixtureCanonical(json['found'] as Map<String, dynamic>),
       fields(json['report'] as Map<String, dynamic>),
       fields(json['wrong'] as Map<String, dynamic>),
     );
@@ -49,22 +49,28 @@ class EvalPair {
 /// Someone else's listed item, like one of the pairs' in kind but not in
 /// its details: what a real owner's item has to beat.
 class Lookalike {
-  Lookalike(this.imitates, this.found);
+  Lookalike(this.imitates, this.found, {this.twin = false});
 
   /// The [EvalPair.name] it resembles.
   final String imitates;
   final Canonical found;
 
+  /// Almost identical to it: the same kind, colour, brand and material,
+  /// told apart only by sealed details such as a sticker or a dent.
+  final bool twin;
+
   static List<Lookalike> listFromJson(String source) => [
     for (final l in jsonDecode(source) as List)
       Lookalike(
         (l as Map<String, dynamic>)['imitates'] as String,
-        _canonical(l['found'] as Map<String, dynamic>),
+        fixtureCanonical(l['found'] as Map<String, dynamic>),
+        twin: l['twin'] == true,
       ),
   ];
 }
 
-Canonical _canonical(Map<String, dynamic> f) => Canonical(
+/// A found item as the fixtures write it: one category and colour.
+Canonical fixtureCanonical(Map<String, dynamic> f) => Canonical(
   category: [f['category'] as String],
   colours: [f['colour'] as String],
   brand: f['brand'] as String?,
@@ -174,11 +180,111 @@ class SetResult {
   bool get passed => retained == total;
 }
 
+/// One owner's report and what it showed.
+class ReportRow {
+  ReportRow({
+    required this.pair,
+    required this.set,
+    required this.kept,
+    required this.shown,
+    required this.lookalikes,
+    this.rank,
+    this.held = true,
+    this.twinShown,
+    this.twinRank,
+  });
+
+  final String pair;
+  final String set;
+
+  /// Whether the owner's item was shown (I2). Always false when not [held].
+  final bool kept;
+
+  /// Items shown in all, the owner's included.
+  final int shown;
+
+  /// Of those, lookalikes made to resemble this owner's item.
+  final int lookalikes;
+
+  /// Where the owner's item ranked by score among the items of a kind the
+  /// search could show (1 is the closest), or null when it couldn't be
+  /// shown. The owner sees no ranking; staff and the eval do.
+  final int? rank;
+
+  /// False for the second pass, in which the owner's item isn't at the
+  /// desk: everything shown is someone else's, a lead staff must turn down.
+  final bool held;
+
+  /// When not [held]: whether the owner's item's near-identical twin was
+  /// shown, and where it ranked.
+  final bool? twinShown;
+  final int? twinRank;
+
+  /// Other people's items shown.
+  int get others => shown - (kept ? 1 : 0);
+
+  Map<String, Object?> toJson() => held
+      ? {
+          'pair': pair,
+          'set': set,
+          'kept': kept,
+          'shown': shown,
+          'lookalikes': lookalikes,
+          'rank': rank,
+        }
+      : {
+          'pair': pair,
+          'set': set,
+          'held': false,
+          'shown': shown,
+          'lookalikes': lookalikes,
+          'twin': twinShown,
+          'twinRank': twinRank,
+        };
+}
+
 class EvalResult {
-  EvalResult(this.poolSize, this.sets);
+  EvalResult(this.poolSize, this.sets, [this.rows = const []]);
 
   final int poolSize;
   final List<SetResult> sets;
+
+  /// Every report, in the order filed: first with the owner's item at the
+  /// desk, then (if run) without it.
+  final List<ReportRow> rows;
+
+  Iterable<ReportRow> get _held => rows.where((r) => r.held);
+
+  /// The reports filed when the owner's item isn't at the desk.
+  List<ReportRow> get notHeld => [
+    for (final r in rows)
+      if (!r.held) r,
+  ];
+
+  /// Other people's items an average report showed.
+  double get averageOthers =>
+      _held.fold(0, (n, r) => n + r.others) / math.max(_held.length, 1);
+
+  /// Reports that showed the owner's item and nothing else.
+  int get onlyOwn => _held.where((r) => r.kept && r.others == 0).length;
+
+  /// Reports that showed at least one lookalike of the owner's item.
+  int get withLookalike => _held.where((r) => r.lookalikes > 0).length;
+
+  /// Reports whose owner's item ranked in the top [k] by score.
+  int top(int k) => _held.where((r) => (r.rank ?? k + 1) <= k).length;
+
+  /// Of [notHeld]: reports that showed nothing at all.
+  int get notHeldEmpty => notHeld.where((r) => r.shown == 0).length;
+
+  /// Of [notHeld]: reports that showed the owner's item's twin, and that
+  /// ranked it first.
+  int get notHeldTwinShown => notHeld.where((r) => r.twinShown == true).length;
+  int get notHeldTwinFirst => notHeld.where((r) => r.twinRank == 1).length;
+
+  /// Of [notHeld]: someone else's items an average report showed.
+  double get notHeldAverageShown =>
+      notHeld.fold(0, (n, r) => n + r.shown) / math.max(notHeld.length, 1);
 
   int get retained => sets.fold(0, (n, s) => n + s.retained);
   int get total => sets.fold(0, (n, s) => n + s.total);
@@ -199,12 +305,32 @@ class EvalResult {
   SetResult operator [](String name) => sets.singleWhere((s) => s.name == name);
 }
 
+/// Where [item] ranks by score among the [pool] items a search with
+/// [query] could show (1 is the closest), or null if it couldn't show it.
+int? rankIn(MatchQuery query, List<MatchCandidate> pool, MatchCandidate item) {
+  if (differentKind(query, item)) return null;
+  final score = relevance(query, item);
+  return 1 +
+      pool
+          .where(
+            (c) =>
+                c.itemId != item.itemId &&
+                !differentKind(query, c) &&
+                relevance(query, c) > score,
+          )
+          .length;
+}
+
+/// With [withoutOwn], every report is filed a second time against the pool
+/// without the owner's item, as when it was never handed in.
 Future<EvalResult> runMatchEval(
   Embedder embedder,
   List<EvalPair> pairs, {
   List<Lookalike> lookalikes = const [],
   double relative = relativeCutoff,
   double floor = relevanceFloor,
+  bool withoutOwn = false,
+  bool everyItemSetsCutoff = false,
 }) async {
   final start = DateTime.utc(2026, 9, 1);
   final found = [
@@ -221,12 +347,27 @@ Future<EvalResult> runMatchEval(
       ),
   ];
 
+  final imitates = [
+    for (final _ in pairs) null,
+    for (final l in lookalikes) l.imitates,
+  ];
+  final twins = [
+    for (final _ in pairs) false,
+    for (final l in lookalikes) l.twin,
+  ];
   final sets = <String, SetResult>{};
+  final rows = <ReportRow>[];
   for (final (i, pair) in pairs.indexed) {
     for (final (name, words, fields) in ownerReports(pair)) {
       final set = sets[name] ??= SetResult(name);
       final query = await lossQuery(embedder, words, fields, null);
-      final result = match(query, pool, relative: relative, floor: floor);
+      final result = match(
+        query,
+        pool,
+        relative: relative,
+        floor: floor,
+        everyItemSetsCutoff: everyItemSetsCutoff,
+      );
       final shown = result.itemIds;
       final scores = [for (final c in pool) relevance(query, c)];
       final own = scores[i];
@@ -248,10 +389,54 @@ Future<EvalResult> runMatchEval(
       } else {
         set.misses.add(pair.name);
       }
+      rows.add(
+        ReportRow(
+          pair: pair.name,
+          set: name,
+          kept: shown.contains(i),
+          shown: shown.length,
+          lookalikes: shown.where((id) => imitates[id] == pair.name).length,
+          rank: rankIn(query, pool, pool[i]),
+        ),
+      );
       if (scores.indexed.every((e) => e.$1 == i || e.$2 < own)) set.closest++;
     }
   }
-  return EvalResult(pool.length, sets.values.toList());
+  if (withoutOwn) {
+    for (final (i, pair) in pairs.indexed) {
+      final others = [
+        for (final c in pool)
+          if (c.itemId != i) c,
+      ];
+      final twin = [
+        for (final c in others)
+          if (twins[c.itemId] && imitates[c.itemId] == pair.name) c,
+      ].firstOrNull;
+      for (final (name, words, fields) in ownerReports(pair)) {
+        final query = await lossQuery(embedder, words, fields, null);
+        final shown = match(
+          query,
+          others,
+          relative: relative,
+          floor: floor,
+          everyItemSetsCutoff: everyItemSetsCutoff,
+        ).itemIds;
+        rows.add(
+          ReportRow(
+            pair: pair.name,
+            set: name,
+            kept: false,
+            shown: shown.length,
+            lookalikes: shown.where((id) => imitates[id] == pair.name).length,
+            held: false,
+            twinShown: twin == null ? null : shown.contains(twin.itemId),
+            twinRank: twin == null ? null : rankIn(query, others, twin),
+          ),
+        );
+      }
+    }
+  }
+  return EvalResult(pool.length, sets.values.toList(), rows);
 }
 
 /// Embeds each text once, so trying several cut-offs costs nothing more.
