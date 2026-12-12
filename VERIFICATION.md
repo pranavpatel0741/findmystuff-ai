@@ -1,7 +1,8 @@
 # Verification
 
 How the submitted version was checked, what failed, and what changed
-because of it. All checks below were run on 10 December 2026.
+because of it. The first check was run on 10 December 2026; the recheck
+of the fix commit, on 12 December, is at the end.
 
 Candidate (commit or content identifier): `56f3ed2` (the walkthrough commit, merged into `main` by PR #22). The fix commit that follows from these checks is rechecked the same way once committed, and the result is added here.
 
@@ -42,5 +43,42 @@ Remaining limits:
 - There is no automated end-to-end test of the app in a browser.
 
 Reviewer or automated checker: Frictional 0.2.0 (student mode); Claude Code (model `claude-opus-5-5`) ran the container checks at my request; GitHub Actions CI.
+
+Handoff owner: me, the repository owner (`pranavpatel0741`).
+
+## Recheck of the fix commit, 12 December 2026
+
+Candidate (commit or content identifier): `79b4f4b`, the head of `contrib/pranavp-validation` and of pull request #26.
+
+Input sources, fixtures or simulations: a fresh `git clone` of that branch from GitHub, made inside the container, so nothing from my computer was copied in: no passwords, `.env` or Gemini key (checked: no key variable in the environment and no `config/passwords.yaml`). The tests use fakes; the evals replay the recorded model answers in `lost_and_found_server/eval/recordings/`.
+
+Environment and exact commands: the same as the first check. Docker 28.3.3 on macOS (Apple Silicon), image `ghcr.io/cirruslabs/flutter:3.38.5`, `--memory 2g --cpus 2 --pids-limit 512 --security-opt no-new-privileges`, all capabilities dropped but CHOWN, DAC_OVERRIDE, FOWNER, SETGID and SETUID, `CI=true`. The network was on for the clone and the three `pub get` steps, then disconnected (`docker network disconnect bridge`): no routes left, and `curl https://pub.dev` failed with "Could not resolve host".
+- Tests: every command in `frictional-run.json`: `dart test test/unit`, the adapters' `dart test`, `flutter test --no-pub`, the five eval replays, and `scripts/verify.sh`.
+
+Acceptance criteria: the same as the first check, plus: every replay gives the same figures as its live run, and `scripts/verify.sh` passes every gate that can run offline (G0 to G4).
+
+Expected result: prediction 1 in [PREDICTIONS.md](PREDICTIONS.md): all three suites pass offline.
+
+Observed result: everything passed, 19:49 to 19:54 UTC.
+- Server unit tests 216 of 216, adapters 26 of 26, app 323 of 323 (140 s).
+- Replays, each "the same as the live run … case by case": grading 27 of 27 as expected (false accepts 0 of 15); impostor guesses 27 of 27 as expected (false accepts 0 of 24); search 168 of 168 owners kept their item, 166 of 168 in the top three; claims: owners 10 of 10 passed, twins 1 of 10, misremembering owners 0 of 10; photo comparison as in the README (top three 17, 18 and 18 of 18; nothing shown when not held 0 of 28 in each mode).
+- `scripts/verify.sh`: PASSED G0, G1, G2, G3, G4, every command exiting 0. The report is [reports/verify-2026-12-12T19-52-46Z.md](reports/verify-2026-12-12T19-52-46Z.md); its rows, copied out of the container, are at the end of [RUN_LOG.md](RUN_LOG.md).
+- The same commit in CI: all 6 checks passed on the first push, with 1,548 tests ([run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732)).
+
+Checks that failed and the subsequent revision: none of the tests or gates failed. Two smaller things were found:
+- `flutter pub get` rewrites the committed `lost_and_found_flutter/macos/Flutter/GeneratedPluginRegistrant.swift` (the Google sign-in plugin's class was renamed in the version the lockfile pins), so a fresh clone shows a change before anyone edits a file. The tests don't use it; it is left as is, and listed below.
+- The README's test totals still cited the 10 December CI run (1,504 tests, 173 server unit tests). They now cite the run on this commit.
+
+Shared assumptions or common errors:
+- "Exit 0" from a command piped through `tail` is `tail`'s exit status. My own wrapper script did that for the standalone commands; their pass is shown by their output ("All tests passed!", "the same as the live run"), and the real exit codes are the ones `scripts/verify.sh` recorded for the same commands.
+- A total in prose ages: G1 checks the eval figures, but nothing checked the README's total of tests until G3's count check (`check_claims.dart --tests`), which covers the per-suite counts, not the CI total.
+
+Remaining limits:
+- G5, the server's 983 integration tests, still runs only with a database: in CI and in `scripts/verify.sh --with-db`, not in this container.
+- Gitleaks wasn't installed in the container, so the history scan comes from CI's Security workflow on the same commit.
+- Frictional's own `--run` was not rerun: on this Mac it stops before the tests (`network-not-off`), as in the first check.
+- One platform (linux/arm64), and the full app (`deploy/local/up.sh`) was not part of the check.
+
+Reviewer or automated checker: Claude Code (model `claude-opus-5-5`) ran the container check at my request; `scripts/verify.sh`; GitHub Actions CI.
 
 Handoff owner: me, the repository owner (`pranavpatel0741`).

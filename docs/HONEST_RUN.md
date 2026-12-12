@@ -384,9 +384,8 @@ someone's item to the wrong person, and can't be undone. An owner who
 misremembers a detail now reaches staff as "could not be verified"
 instead of "passed", and staff can still release with a reason, or after
 a possession check. The second costs a conversation at the desk; the
-first costs the item. The decision is drafted in
-[DECISIONS.md](DECISIONS.md#d-01-two-consistent-answers-out-of-three-release-a-claim)
-for the owner of this project to confirm.
+first costs the item. The decision and where it came from are in
+[DECISIONS.md](DECISIONS.md#d-01-two-consistent-answers-out-of-three-release-a-claim).
 
 **What this does not show.** The misremembered answers and the twins were
 written by the developer: one wrong detail per owner, chosen to be wrong.
@@ -468,8 +467,8 @@ cut-off is the floor (0.35), so every item of that kind above the floor
 shows; on these embeddings, where unrelated descriptions score 0.57 or
 more (README, section 3), that is usually all of them. At a desk with
 hundreds of items, each kind's own scores set its cut-off.
-The rule is drafted in
-[DECISIONS.md](DECISIONS.md) for the owner of this project to confirm.
+The rule and where it came from are in
+[DECISIONS.md](DECISIONS.md#d-11-items-of-another-kind-dont-set-the-cut-off-for-the-kind-the-owner-named).
 
 **What this does not show.**
 - 16 of the 18 owners' photos are other frames of the video the desk's

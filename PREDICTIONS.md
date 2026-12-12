@@ -10,9 +10,9 @@ Question: Once the fixes are committed, will a clean-clone container check with 
 Expected result: yes
 Confidence and reason: 90%
 ## After the run — append, do not rewrite above
-Actual output and evidence path:
-Difference from prediction:
-Prediction held:
+Actual output and evidence path: (added 2026-12-12) Yes. A fresh clone of commit `79b4f4b` from GitHub, in the same container and limits as the first check, network disconnected after `pub get`: server unit tests 216 of 216, assistants 26 of 26, app 323 of 323; all five replays matched their live runs, and `scripts/verify.sh` passed G0 to G4. Evidence: [VERIFICATION.md](VERIFICATION.md) (recheck section), [reports/verify-2026-12-12T19-52-46Z.md](reports/verify-2026-12-12T19-52-46Z.md).
+Difference from prediction: the server had 216 unit tests, not 173: 43 were added after the prediction was written (tests for the replay, the grade, claim and photo evals, and the search rule). `flutter pub get` also changed one committed generated file, which the prediction didn't foresee; no test depended on it.
+Prediction held: yes
 
 ## Before the run
 Date: 2026-12-10
@@ -20,9 +20,9 @@ Question: Will all 6 required CI checks (analyze, format, test, build, scan, sta
 Expected result: yes
 Confidence and reason: 90%
 ## After the run — append, do not rewrite above
-Actual output and evidence path:
-Difference from prediction:
-Prediction held:
+Actual output and evidence path: (added 2026-12-12) All 6 passed on the first and only push of `contrib/pranavp-validation` (commit `79b4f4b`, pull request #26), each workflow on its first attempt, 19:34–19:38 UTC on 12 December: analyze 1m12s, format 55s, test 2m52s, build 3m34s, scan 36s, stack 1m2s. Evidence: `gh pr checks 26`; the Tests run is https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732.
+Difference from prediction: none. Before pushing, the full local gate run (`reports/verify-2026-12-10T23-54-18Z.md`, G0–G5) had already passed, which is most of why it held.
+Prediction held: yes
 
 ## Before the run
 Date: 2026-12-10

@@ -51,7 +51,7 @@ fact: where a value is a model's output, it says so.
 | The first run with twins: 168 of 168 kept, first in 125, under `relative/3` | Record | `lost_and_found_server/eval/results/match-2026-12-10T22-43-03-969244Z.json` (its recording was replaced when the rule changed, so it is no longer replayed; ranks differ by live variation, not the rule) |
 | Owner's item not at the desk: its twin shown in 168 of 168 reports, first in 135 | Record | The rows marked `"held": false` in `lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json` |
 | On the same recorded scores, `relative/3` and `relative/4` differ in 5 of 336 fixture searches (one more lookalike shown each) | Script output | Printed by `dart run bin/eval_match.dart --replay eval/recordings/match.json` (G4) |
-| Search rule `relative/4`: items of another kind don't set the cut-off for the kind the owner named | Record | `lost_and_found_server/lib/src/services/match.dart` (`cutoffOf`); tests in `lost_and_found_server/test/unit/match_test.dart`; drafted as D-11 in `docs/DECISIONS.md` |
+| Search rule `relative/4`: items of another kind don't set the cut-off for the kind the owner named | Record | `lost_and_found_server/lib/src/services/match.dart` (`cutoffOf`); tests in `lost_and_found_server/test/unit/match_test.dart`; D-11 in `docs/DECISIONS.md`, decided by the developer ("Yes, fix it", 10 December) |
 | Twin claims that passed the questions: 1 of 10 under the current rule | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json`, replayed by G4 |
 | Twin claims that passed in the first run, under rule 1: 5 of 10 | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json` (its recording was replaced by the rerun) |
 | Owners' claims on their own item: 10 of 10 passed; misremembering one detail, none passed | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json` |
@@ -65,7 +65,7 @@ fact: where a value is a model's output, it says so.
 | intake-check: flagged the invented dent; 22 of 23 correct details confirmed | Local evidence | `eval/README.md#intake-check` |
 | In the app, a wrong claim on item #7: Gemini graded both answers inconsistent, the claim stopped at "Could not be verified", and the desk rejected it with a reason (10 Dec) | Local evidence | `docs/walkthrough/README.md#5-a-claim-that-fails-and-the-desk-says-no`, screenshots 27 to 33 |
 | intake-vision: 0 of 7 items reached 3 distinguishing details | Record | `lost_and_found_server/eval/results/intake-vision-2026-11-30T17-03-55-309831Z.json` |
-| 1,504 tests pass (server 1,155, app 323, adapters 26) | External source | CI run 48605213309. Locally: 1,199 server (216 unit), 26, 323 in `reports/verify-2026-12-10T23-54-18Z.md` |
+| 1,548 tests pass (server 1,199, app 323, adapters 26) | External source | CI run 49016950732 on commit `79b4f4b`, 12 December 2026. Locally: 1,199 server (216 unit), 26, 323 in `reports/verify-2026-12-12T19-56-30Z.md` |
 | App line coverage 89%; server about 90% | Local evidence | Measured with `--coverage`; no report saved, as the README says |
 | Scrolling from about 2 to 60 frames a second | Local evidence | Commit `ff58b09` |
 | Gemini cost per call and per item | Record × External source | Token counts in each eval result, at Google's list prices (Nov 2026) |
@@ -85,8 +85,8 @@ fact: where a value is a model's output, it says so.
 | 166 of 168 in the top three | The same run | `lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json` | G4; G1 counts the rows' ranks |
 | 1 of 10 twin claims passed | `dart run bin/eval_claims.dart --record eval/recordings/claims.json` (live, 22:50:07Z) | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json` | G4: `--replay eval/recordings/claims.json` |
 | 5 of 10 twin claims passed, rule 1 | The same command, live at 22:43:43Z, before the rule changed | `lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json` | G1 checks the figure against the file; not replayed |
-| 216, 26 and 323 tests pass | `scripts/verify.sh`, gate G3 | `reports/verify-2026-12-10T23-54-18Z.md` | G3 compares the counts with the README's "Expected" line |
-| Every figure above agrees with its file | `scripts/verify.sh`, gate G1 | `reports/verify-2026-12-10T23-54-18Z.md` | A planted wrong figure made G1 fail ([HONEST_RUN.md](HONEST_RUN.md)) |
+| 216, 26 and 323 tests pass | `scripts/verify.sh`, gate G3 | `reports/verify-2026-12-12T19-56-30Z.md` | G3 compares the counts with the README's "Expected" line |
+| Every figure above agrees with its file | `scripts/verify.sh`, gate G1 | `reports/verify-2026-12-12T19-56-30Z.md` | A planted wrong figure made G1 fail ([HONEST_RUN.md](HONEST_RUN.md)) |
 
 ## Ethics gate: privacy and honesty
 
@@ -107,8 +107,8 @@ cites a saved result against that file, every `frictional-run.json`
 command against the README line it cites, and that the gate lists agree.
 
 Output of both gates, copied from the run with every gate including the
-database tests ([report](../reports/verify-2026-12-10T23-54-18Z.md),
-2026-12-10T23:54:18Z, commit 671653b with this change's uncommitted work).
+database tests ([report](../reports/verify-2026-12-12T19-56-30Z.md),
+2026-12-12T19:56:30Z, commit 79b4f4b with this change's uncommitted work).
 Only the report's code fences were taken out. "(no output)" means the
 check printed nothing, which for G0 means nothing was found. The report
 keeps the last 25 lines of each step, and says so; `dart
@@ -143,7 +143,7 @@ ignored: deploy/azure/demo-accounts.local.md
 
 #### G0 gitleaks: every commit in the history
 
-`gitleaks git . --redact --no-banner --log-level warn` exited 0 after 1 s
+`gitleaks git . --redact --no-banner --log-level warn` exited 0 after 3 s
 
 (no output)
 

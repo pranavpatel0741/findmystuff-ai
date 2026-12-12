@@ -617,7 +617,7 @@ each, where desks take 3–5.
 
 | Metric | Value | Source |
 |---|---|---|
-| Tests | 1,504, all passing on 10 December 2026: server 1,155 (173 unit, 982 integration), app 323, assistant adapters 26 | [CI run 48605213309](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/48605213309) (`.github/workflows/tests.yml` runs all three on every pull request) |
+| Tests | 1,548, all passing on 12 December 2026 at commit `79b4f4b`: server 1,199 (216 unit, 983 integration), app 323, assistant adapters 26 | [CI run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732) (`.github/workflows/tests.yml` runs all three on every pull request) |
 | Line coverage | App 89%; server about 90% | `flutter test --coverage` at commit `8a4e57e`; the server figure was measured with `dart test --coverage` and the test database by 30 November 2026, and no report was saved |
 | Analyzer | No errors, warnings or notes (`--fatal-infos`) in all three packages | `.github/workflows/analyze.yml` |
 | Scrolling, phone at 4× slower CPU | About 2 → 60 frames a second | commit `ff58b09` |
@@ -953,8 +953,8 @@ downtime by the Deploy to Azure workflow (about $25 a month).
 ## Status
 
 Built and tested: the server, app and adapter test suites all pass
-([CI run 48605213309](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/48605213309),
-10 December 2026), and CI runs every one of them, with the analyzers and
+([CI run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732),
+12 December 2026), and CI runs every one of them, with the analyzers and
 the security scan, on each pull request. The whole flow, from a found item
 to a signed hand-over, was walked through by hand on the local Docker demo
 on 3 December 2026 ([walkthrough](docs/walkthrough/README.md)); there is no
