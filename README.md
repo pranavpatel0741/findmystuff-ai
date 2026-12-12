@@ -807,7 +807,7 @@ fuzzing).
 | `deploy/` | Azure deployment (Container Apps, PostgreSQL, Blob Storage, Key Vault) and the whole app in Docker locally; see [deploy/README.md](deploy/README.md) |
 | `docs/` | Decisions, the card for people, the attestation, the honest run, the walkthrough, the architecture page, screenshots and the presentation |
 | `scripts/` | `verify.sh` (the gates) and `check_claims.dart` (gate G1) |
-| `reports/` | One report per `scripts/verify.sh` run |
+| `reports/` | One report per `scripts/verify.sh` run. The other generated output is each eval's saved results, in `lost_and_found_server/eval/results/`; there is no separate `output/` folder |
 | `data/` | [What test data there is, and what private data is kept out](data/README.md) |
 | `AGENTS.md`, `RUN_LOG.md` | Instructions for AI agents; one row per gate or eval run |
 | `.github/` | CI workflows and Dependabot |

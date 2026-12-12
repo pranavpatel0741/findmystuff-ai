@@ -19,7 +19,9 @@ Date (mark retrospective entries): 2026-10-31 (retrospective)
 What I tried and expected: I handed Claude my build spec (BUILD-SPEC.md,
 "prove it's yours": a sealed store, a blurred public photo, ownership
 proved by questions about what the blur hides) and asked it to "help me to
-finish this whole final project". I expected to build it fresh, and first
+finish this whole final project". It is the project of my Final Project
+Pitch Film (`pitch-prove-its-yours.mp4`, in the pitch film's zip of 24
+October), so there is no change of project to log. I expected to build it fresh, and first
 asked to "remove auth".
 
 What happened / what I found difficult or checked: Claude reviewed the
