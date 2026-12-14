@@ -53,8 +53,10 @@ class _AdminClaimsPageState extends State<AdminClaimsPage> {
       .catchError((_) => null);
 
   // What the Claims and Items tabs show when a count on Today opens them.
+  // Items opens on everything at the desk: a desk with items never opens
+  // on "Nothing here".
   String _claimsFilter = 'todo';
-  String _itemsFilter = 'received';
+  String _itemsFilter = 'all';
   int _opened = 0;
 
   void _open(int tab, String filter) => setState(() {

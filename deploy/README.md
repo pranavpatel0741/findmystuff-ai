@@ -261,8 +261,9 @@ page (Profile, staff only) lists them, read-only.
   ```bash
   cd findmystuff_agents && dart run bin/seed_demo.dart --web <web address> --photos ../deploy/azure/demo-photos.local
   ```
-  It logs four items at the Marino Center desk and one at the Snell
-  Library desk, and leaves sam@ with two reports (one flagged as a new
+  It logs four items at the Marino Center desk, one at the Snell Library
+  desk and one at the Curry Student Center desk, and leaves sam@ with two
+  reports (one flagged as a new
   match) and a claim waiting in the Marino desk's queue. Run again, it adds
   nothing twice. Gemini finds too few private details on the wallet and
   the AirPods for questions, so they stay unclaimable until the desk adds

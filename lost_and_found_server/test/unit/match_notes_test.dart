@@ -392,6 +392,29 @@ void main() {
       expect(notes.map((n) => n.outcome).toSet(), {MatchOutcome.agrees});
     });
 
+    test('"probably" is how sure they are, not a mark', () {
+      final watch = ItemRecord(
+        const Canonical(
+          category: ['smartwatch', 'Electronics'],
+          colours: ['black'],
+          features: ['black sport band'],
+          place: 'Weight room, on a bench by the squat racks',
+        ),
+        const ['band: black sport band'],
+        foundAt: foundAt,
+      );
+      final notes = compareText(
+        'I lost my black smartwatch with a black sport band at the Marino '
+        'Center, probably in the weight room.',
+        watch,
+      );
+      expect(notes.map((n) => n.said), isNot(contains('probably')));
+      expect(
+        notes.where((n) => n.field == LossFieldType.marks.name),
+        hasLength(1),
+      );
+    });
+
     test('a book by its author and title, which is no place', () {
       final book = ItemRecord(
         const Canonical(
