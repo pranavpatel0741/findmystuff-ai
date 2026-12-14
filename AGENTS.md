@@ -69,6 +69,7 @@ Run from the repository root unless a `cd` is shown. "Key" means
 | `dart scripts/check_claims.dart` | Gate G1 alone | Nothing |
 | `scripts/check_hosted.sh <web address>` | Gate G6 against the hosted demo, which must run this checkout's commit; a report in `reports/`, a row in `RUN_LOG.md` | Network; no key, password or cloud account |
 | `scripts/check_hosted.sh <web address> --no-commit` | G6 without the commit check, for the local Docker demo (its build has no `release.json`) | The local demo running |
+| `scripts/watch_release.sh <web address> [minutes]` | Asks the hosted demo every 2 s during a release: counts failed requests and notes when the commit changed; a report in `reports/`, a row in `RUN_LOG.md`; exits 1 on any failure | Network |
 | `cd lost_and_found_server && dart test test/unit` | Server unit tests | Nothing |
 | `cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json` | Grade eval from the recording | Nothing |
 | `cd lost_and_found_server && dart run bin/eval_grade.dart --record eval/recordings/grade.json` | Grade eval live; saves the result and the recording | Key; network; costs about a cent |
@@ -143,8 +144,8 @@ claiming it.
 
 ## 8. Logging rules
 
-- Every run of `scripts/verify.sh`, of `scripts/check_hosted.sh` and of
-  an eval appends one row to `RUN_LOG.md` by itself, failed runs included. Don't delete or edit
+- Every run of `scripts/verify.sh`, `scripts/check_hosted.sh`,
+  `scripts/watch_release.sh` and of an eval appends one row to `RUN_LOG.md` by itself, failed runs included. Don't delete or edit
   rows.
 - A row written by hand (a run that couldn't log itself, or a
   correction) ends with "(retrospective)" or starts with "(note, by

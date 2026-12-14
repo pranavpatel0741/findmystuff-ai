@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Stops the demo between uses, for about $1 a month: every app's running
+# Stops the demo between uses, for about $8 a month (the database's private
+# endpoint is billed by the hour either way): every app's running
 # revision is deactivated, so nothing runs and no visit wakes it (the
 # addresses don't answer until resume), and PostgreSQL stops (Azure starts
 # it again by itself after 7 days). deploy/azure/resume.sh brings it back.

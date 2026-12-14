@@ -69,7 +69,7 @@ fact: where a value is a model's output, it says so.
 | App line coverage 89%; server about 90% | Local evidence | Measured with `--coverage`; no report saved, as the README says |
 | Scrolling from about 2 to 60 frames a second | Local evidence | Commit `ff58b09` |
 | Gemini cost per call and per item | Record × External source | Token counts in each eval result, at Google's list prices (Nov 2026) |
-| Hosting about $25 a month | External source | An estimate from Azure's prices, not a bill |
+| Hosting about $32 a month | External source | An estimate from Azure's prices, not a bill |
 | How real impostors and real owners do | Missing | Needs a supervised trial |
 | Response times; time from hand-in to listing | Missing | Listed under "Worth measuring next" |
 

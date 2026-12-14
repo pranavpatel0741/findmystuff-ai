@@ -41,7 +41,7 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
   name: take('${prefix}${unique}', 24)
 }
 resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' existing = {
-  name: '${prefix}-pg-${take(unique, 6)}'
+  name: '${prefix}-db-${take(unique, 6)}'
 }
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: '${prefix}-app'

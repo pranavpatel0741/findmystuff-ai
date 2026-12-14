@@ -14,19 +14,22 @@ workflow ships it with no downtime.
 | Assistants (MCP for staff, A2A for students) | Container App `findmystuff-agents` | sleeps when unused | ~$0–1 |
 | Database migrations | Container Apps Job `findmystuff-migrate` | runs at each release | ~$0 |
 | Records | PostgreSQL Flexible Server B1ms, 32 GB, TLS only, no public address | daily backups, 7 days | $0 for 12 months on Azure for Students, then ~$16 |
-| Private network | Virtual network `findmystuff-vnet`: the apps' subnet and the database's, each with its own rules, and a private DNS zone | | ~$0.50 |
+| Private network | Virtual network `findmystuff-vnet`: the apps' subnet and the database's private endpoint, each with its own rules, and a private DNS zone | | ~$0.50, plus ~$7 for the private endpoint |
 | Photos | Blob Storage: `public` (blurred, readable by the app with CORS), `private` (sharp) | 7-day soft delete | <$0.50 |
 | Images | Container Registry, Standard | | $0 for 12 months on Azure for Students |
 | Secrets | Key Vault, read by the apps' managed identity | | ~$0 |
 | Logs | Log Analytics, 30 days, 0.15 GB/day cap | | $0 (5 GB/month free) |
 
-That's about **$25 a month**, so roughly 4 months on a $100 credit. The demo
-can also be paused between uses (see below) for about $1 a month.
+That's about **$32 a month**, so roughly 3 months on a $100 credit. The demo
+can also be paused between uses (see below) for about $8 a month: the
+private endpoint is billed by the hour either way.
 
 **A private network.** The apps' environment (`findmystuff-vnet-env`) and
-the database share a virtual network:
-- the database has no public address: only the apps' subnet reaches it,
-  on port 5432, and every other connection is refused;
+the database's private endpoint share a virtual network:
+- the database's public access is off: it is reached only through its
+  private endpoint (`findmystuff-db-endpoint`), its name resolves to that
+  private address inside the network, only the apps' subnet reaches it, on
+  port 5432, and every other connection is refused;
 - the apps keep their public HTTPS addresses; only port 443 comes in from
   the internet;
 - the apps sign in to the database as `findmystuff_app`, which reads and
@@ -92,12 +95,15 @@ schedule is taken under a database lock, so nothing runs twice.
    ```
    The run ends by printing the app, API and MCP addresses.
 
-## Moving the first demo into the private network (once)
+## Moving the first demo into the private network (once; done 14 December 2026)
 
-The demo set up before 1 December 2026 runs on a public database
-(`findmystuff-db-*`) and environment (`findmystuff-env`). Azure can't move
-either into a network, so the move makes new ones and copies the data.
-Do it once the change that brings the network is on `main`:
+The demo set up before 1 December 2026 ran in a public environment
+(`findmystuff-env`) with a public database (`findmystuff-db-*`). The move
+makes a new environment in the network and makes the same database
+private with a private endpoint, so the data never moves. (The first plan
+made a new private server and copied the data, but Azure had no capacity
+for a new server in North Central US that day, at B1ms or B2s.) Do it once
+the change that brings the network is on `main`:
 
 ```bash
 az login
@@ -106,14 +112,21 @@ az login
 deploy/azure/move-to-private-network.sh
 ```
 
-It runs `setup.sh` (the network, the new environment and database, the
-apps' login), copies the data into the private database, and then, after
-you confirm, deletes the old apps and starts a release that makes them
-again in the new environment. **The web address changes**: the release
-prints the new one. Nothing is deleted without asking.
+First, after you confirm, it deletes the old apps and environment: Azure
+for Students allows one Container Apps environment per region, so the
+private one can't be made while the old one exists (the first try, on 14
+December 2026, stopped at `MaxNumberOfRegionalEnvironmentsInSubExceeded`
+with nothing changed). The database and its data stay. Then it runs
+`setup.sh` (the network, the new environment, the database's private
+endpoint with its public access turned off, the apps' login) and starts a
+release that makes the apps again in the new environment. **The web
+address changes**: the release prints the new one. Nothing is deleted
+without asking, and a run that stops can be started again: each step is
+safe to repeat.
 
-Then test everything, as below. Only once it all works, delete the old
-environment and database (with their backups; this can't be undone):
+Then test everything, as below. Once it all works, remove what the move
+left over (the database's old firewall rule, ignored once public access
+is off, and the DNS zone made for the first plan):
 
 ```bash
 deploy/azure/move-to-private-network.sh --clean-up
@@ -169,8 +182,22 @@ internet. Then, by hand, at the new address:
    `signUp: false`. nginx compresses it, keeps browsers from caching an old
    build, and sends the cross-origin isolation headers that let the
    renderer draw on its own thread.
-6. **Smoke test.** It checks the API, the assistants' `/health` and the
-   web page.
+6. **Smoke test.** It checks the API, the assistants' `/health`, the web
+   page, and that the database refuses connections from the internet.
+7. **Gate G6.** `scripts/check_hosted.sh` checks the live site from
+   outside: its `release.json` names this commit, sign-up is closed, and
+   every endpoint with sealed details refuses a caller who is not signed
+   in. The report is in the run's summary. A release that fails it is
+   marked failed.
+
+To see that a release really has no downtime, run
+`scripts/watch_release.sh <web address>` before it starts: it asks the
+site every 2 s, notes the moment the commit changes, and reports every
+failed request.
+
+A merge whose commit message contains `[skip ci]` runs no workflow at all,
+so it is not released; release it with **Actions → Deploy to Azure → Run
+workflow**. While the demo is up, merge without `[skip ci]`.
 
 ## Operating it
 
