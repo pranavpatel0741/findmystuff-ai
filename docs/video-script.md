@@ -2,8 +2,9 @@
 
 The brief asks for 3–6 minutes with an uncut live terminal run. Part 3 is
 that run: one take, no edits, at a readable font size (about 18 pt) in a
-terminal at the repository root. Every command below has been run on
-10 December 2026; the timings are from that run.
+terminal at the repository root. Every command below was run on
+10 December 2026 and rehearsed again on 12 December; the timings are from
+the rehearsal.
 
 Before recording: fetch the packages once (README, "Tests and evals"),
 close anything showing keys or personal files, and clear the terminal.
@@ -43,9 +44,9 @@ the packages, no database."
 scripts/verify.sh --quick
 ```
 
-About 25 seconds. Point out each gate as it scrolls: G0 privacy (nothing
+About 30 seconds. Point out each gate as it scrolls: G0 privacy (nothing
 secret tracked, gitleaks over the history), G1 (every figure in the docs
-checked against its record), the server's 216 unit tests, G4 (four evals
+checked against its record), the server's 216 unit tests, G4 (five evals
 replayed from recorded Gemini answers and embeddings). It ends `PASSED: G0, G1, G3
 (server only), G4`.
 

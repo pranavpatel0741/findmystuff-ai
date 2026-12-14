@@ -52,12 +52,15 @@ jobs:
           flutter-version: '3.38.5'
 
       # The web image writes config.json at start-up: the API and no
-      # sign-up, from the app's settings in apps.bicep.
+      # sign-up, from the app's settings in apps.bicep. release.json names
+      # the commit, so anyone can see which commit the live demo runs
+      # (scripts/check_hosted.sh, gate G6, checks it).
       - name: Web app build
         working-directory: lost_and_found_flutter
         run: |
           flutter pub get
           flutter build web --release --wasm --pwa-strategy=none
+          printf '{"commit": "%s"}\n' "$TAG" > build/web/release.json
 
       - name: Images
         run: |
@@ -95,9 +98,9 @@ jobs:
         run: |
           az deployment group create -g "$RG" -n "apps-$TAG" \
             -f deploy/azure/apps.bicep -p tag="$TAG" \
-            --query properties.outputs -o json > outputs.json
+            --query properties.outputs -o json > "$RUNNER_TEMP/outputs.json"
           for key in apiUrl agentsUrl webUrl; do
-            echo "$(echo "$key" | tr '[:lower:]' '[:upper:]')=$(jq -r ".${key}.value" outputs.json)" >> "$GITHUB_ENV"
+            echo "$(echo "$key" | tr '[:lower:]' '[:upper:]')=$(jq -r ".${key}.value" "$RUNNER_TEMP/outputs.json")" >> "$GITHUB_ENV"
           done
 
       - name: The new revision serves
@@ -136,3 +139,14 @@ jobs:
           echo "API     $APIURL"
           echo "App     $WEBURL"
           echo "MCP     $AGENTSURL/mcp"
+
+      # Gate G6 from outside, as anyone could run it: the live web app
+      # runs this commit, sign-up is closed, and every endpoint with sealed
+      # details refuses a caller who is not signed in. Fails the release
+      # otherwise; its report goes in the run's summary.
+      - name: Hosted demo (G6)
+        run: |
+          code=0
+          scripts/check_hosted.sh "$WEBURL" --commit "$TAG" || code=$?
+          cat reports/hosted-*.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

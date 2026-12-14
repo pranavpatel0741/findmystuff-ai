@@ -6,7 +6,10 @@
 #   scripts/verify.sh --quick    G0, G1, the server's unit tests, G4
 #   scripts/verify.sh --with-db  G0 to G5 (G5 starts the test database in Docker)
 #
-# Gates: G0 privacy, G1 honesty, G2 static, G3 offline tests, G4 eval replay, G5 integration
+# Gates: G0 privacy, G1 honesty, G2 static, G3 offline tests, G4 eval replay, G5 integration, G6 hosted demo
+#
+# G6 checks the hosted demo, not this checkout: scripts/check_hosted.sh,
+# after a release.
 #
 # Each run writes reports/verify-<UTC time>.md (every command, its exit
 # code, how long it took and the end of its output) and appends one row to
@@ -103,7 +106,8 @@ finish() {
     fi
     printf -- '- Result: **%s**\n\n' "$result"
     printf 'Gates: G0 privacy, G1 honesty, G2 static, G3 offline tests, '
-    printf 'G4 eval replay, G5 integration. See AGENTS.md for what each '
+    printf 'G4 eval replay, G5 integration; G6 hosted demo is '
+    printf 'scripts/check_hosted.sh, after a release. See AGENTS.md for what each '
     printf 'checks and what to do when one fails.\n\n## Commands\n\n'
     cat "$work/body.md"
   } >"$report"

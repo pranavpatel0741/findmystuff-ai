@@ -56,6 +56,7 @@ The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally))
 | Live evals (`--record`) | Yes | Yes | No |
 | Running the app | Yes | Yes | Yes |
 | The hosted demo ([Status](#status)) | Yes, a browser | No | No |
+| `scripts/check_hosted.sh <address>`: the hosted demo checked from outside (gate G6) | Yes | No | No |
 
 **How it was validated.**
 
@@ -70,7 +71,7 @@ The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally))
   Owners passed 10 of 10 claims on their own item; 0 of 10 who misremembered one detail passed, and go to staff as "could not be verified" instead ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json), [the trade-off](docs/HONEST_RUN.md#7-found-and-fixed-a-contradiction-didnt-fail-the-challenge)).
 - *Baselines.* A fixed similarity floor against the per-search cut-off used now (the fixed floor showed every item); stricter and looser cut-offs, printed by every search eval run; grading on Flash against Flash-Lite (both 27 of 27, Flash-Lite about 5× cheaper). See [Engineering problems](#3-embedding-scores-that-bunch-together) and [Decisions](#decisions-and-trade-offs).
 - *People.* The whole flow, from a found item to a signed hand-over, walked through by hand on 3 December 2026, and a wrong claim refused by the desk on 10 December ([walkthrough](docs/walkthrough/README.md)); search tried by hand on 15 real items.
-- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels every figure by where it comes from; [RUN_LOG.md](RUN_LOG.md) lists every run.
+- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels every figure by where it comes from; [RUN_LOG.md](RUN_LOG.md) lists every run. `scripts/check_hosted.sh` checks the hosted demo from outside: that it runs the commit it says, keeps sign-up closed, and refuses anyone not signed in on every endpoint with sealed details (gate G6).
 
 **Against the project's brief.** Each point the brief for this project
 makes, and where it is shown:
@@ -807,7 +808,7 @@ fuzzing).
 | `deploy/` | Azure deployment (Container Apps, PostgreSQL, Blob Storage, Key Vault) and the whole app in Docker locally; see [deploy/README.md](deploy/README.md) |
 | `docs/` | Decisions, the card for people, the attestation, the honest run, the walkthrough, the architecture page, screenshots and the presentation |
 | `scripts/` | `verify.sh` (the gates) and `check_claims.dart` (gate G1) |
-| `reports/` | One report per `scripts/verify.sh` run |
+| `reports/` | One report per `scripts/verify.sh` run. The other generated output is each eval's saved results, in `lost_and_found_server/eval/results/`; there is no separate `output/` folder |
 | `data/` | [What test data there is, and what private data is kept out](data/README.md) |
 | `AGENTS.md`, `RUN_LOG.md` | Instructions for AI agents; one row per gate or eval run |
 | `.github/` | CI workflows and Dependabot |

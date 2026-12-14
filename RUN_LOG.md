@@ -1,7 +1,8 @@
 # Run log
 
-One row per run of `scripts/verify.sh` or of an eval
-(`lost_and_found_server/bin/eval_*.dart`), failed runs included. The
+One row per run of `scripts/verify.sh`, of `scripts/check_hosted.sh` or
+of an eval (`lost_and_found_server/bin/eval_*.dart`), failed runs
+included. The
 scripts append the rows themselves; rows are never edited afterwards. A
 row marked "(retrospective)" was written by hand after the run, from its
 saved report or terminal output, because it ran before automatic logging
@@ -49,3 +50,5 @@ committed on top of it. Eval commands run from `lost_and_found_server/`.
 | 2026-12-12T19:52:46Z | `scripts/verify.sh` | 79b4f4b + uncommitted | PASSED: G0, G1, G2, G3, G4 | [reports/verify-2026-12-12T19-52-46Z.md](reports/verify-2026-12-12T19-52-46Z.md) |
 | 2026-12-12 | (note, by hand) | | The six rows above ran in a clean clone of `contrib/pranavp-validation` from GitHub, in a container (`ghcr.io/cirruslabs/flutter:3.38.5`, 2 GB, 2 CPUs) with the network disconnected after `pub get`; the rows and the report were copied out of it. "+ uncommitted" there is the RUN_LOG rows themselves and `GeneratedPluginRegistrant.swift`, which `flutter pub get` regenerated. Gitleaks was not installed in the container; CI scanned the history on the same commit. See VERIFICATION.md | |
 | 2026-12-12T19:56:30Z | `scripts/verify.sh --with-db` | 79b4f4b + uncommitted | PASSED: G0, G1, G2, G3, G4, G5 | [reports/verify-2026-12-12T19-56-30Z.md](reports/verify-2026-12-12T19-56-30Z.md) |
+| 2026-12-14T05:43:38Z | `scripts/verify.sh --quick` | aec0608 + uncommitted | PASSED: G0, G1, G3 (server only), G4 | [reports/verify-2026-12-14T05-43-38Z.md](reports/verify-2026-12-14T05-43-38Z.md) |
+| 2026-12-14T05:45:08Z | `scripts/check_hosted.sh http://localhost:3080 --no-commit` | aec0608 + uncommitted | PASSED: G6 (list, web, config, API, sealed; commit not checked) | [reports/hosted-2026-12-14T05-45-08Z.md](reports/hosted-2026-12-14T05-45-08Z.md) |
