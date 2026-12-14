@@ -3,7 +3,10 @@
 The demo's found items use the user's own phone photos, except two items
 whose photos come from Wikimedia Commons. Those photos are not in this
 repository: `deploy/azure/commons-photos.sh` fetches them by name and
-checks each against its sha1.
+checks each against its sha1. The app gives the same credits on its own
+Photo credits page (`#/photo-credits`, linked from every public page's
+footer); `lost_and_found_flutter/test/photo_credits_test.dart` keeps the
+two lists equal.
 
 | Demo item | Photo (Wikimedia Commons) | Author | Licence |
 |---|---|---|---|

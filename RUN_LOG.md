@@ -72,3 +72,4 @@ committed on top of it. Eval commands run from `lost_and_found_server/`.
 | 2026-12-14T16:59:45Z | `scripts/check_hosted.sh https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io --commit 232cb00c3ab2587b8484ee1ec16a0434d42a129c` | 52f72be + uncommitted | PASSED: G6 (list, web, commit, config, API, sealed) | [reports/hosted-2026-12-14T16-59-45Z.md](reports/hosted-2026-12-14T16-59-45Z.md) |
 | 2026-12-14T17:05:07Z | `scripts/verify.sh` | 52f72be + uncommitted | PASSED: G0, G1, G2, G3, G4 | [reports/verify-2026-12-14T17-05-07Z.md](reports/verify-2026-12-14T17-05-07Z.md) |
 | 2026-12-14T17:13:03Z | `scripts/verify.sh` | 5b31e3d + uncommitted | PASSED: G0, G1, G2, G3, G4 | [reports/verify-2026-12-14T17-13-03Z.md](reports/verify-2026-12-14T17-13-03Z.md) |
+| 2026-12-14T17:23:17Z | `scripts/verify.sh` | 5b1911d + uncommitted | PASSED: G0, G1, G2, G3, G4 | [reports/verify-2026-12-14T17-23-17Z.md](reports/verify-2026-12-14T17-23-17Z.md) |

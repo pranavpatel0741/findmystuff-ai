@@ -6,6 +6,7 @@ import 'package:lost_and_found_flutter/screens/admin_claims_page.dart';
 import 'package:lost_and_found_flutter/screens/challenge_page.dart';
 import 'package:lost_and_found_flutter/screens/how_it_works_page.dart';
 import 'package:lost_and_found_flutter/screens/how_the_ai_works_page.dart';
+import 'package:lost_and_found_flutter/screens/photo_credits_page.dart';
 import 'package:lost_and_found_flutter/screens/search_results_page.dart';
 import 'package:lost_and_found_flutter/widgets/desk_invite_card.dart';
 import 'package:lost_and_found_flutter/widgets/page_bar.dart';
@@ -184,6 +185,12 @@ void main() {
     },
   );
 
+  _everySize(
+    'photo credits',
+    () => const Scaffold(body: SingleChildScrollView(child: PhotoCredits())),
+    null,
+  );
+
   group('how the AI works is linked', () {
     // The landing pages animate their background without end, so frames
     // are pumped by hand instead of waiting for them to settle. Their top
@@ -208,6 +215,10 @@ void main() {
           GoRoute(
             path: '/how-the-ai-works',
             builder: (_, _) => const HowTheAiWorksPage(),
+          ),
+          GoRoute(
+            path: '/photo-credits',
+            builder: (_, _) => const PhotoCreditsPage(),
           ),
         ],
       );
@@ -236,6 +247,12 @@ void main() {
       await open(tester, const Size(390, 844), '/how-it-works');
       await tap(tester, find.text('How the AI Works').last);
       expect(find.byType(HowTheAiWorks), findsOneWidget);
+    });
+
+    testWidgets('photo credits, from the footer', (tester) async {
+      await open(tester, const Size(390, 844), '/how-it-works');
+      await tap(tester, find.text('Photo credits').last);
+      expect(find.byType(PhotoCredits), findsOneWidget);
     });
   });
 
