@@ -251,9 +251,13 @@ page (Profile, staff only) lists them, read-only.
   only once healthy. `--dry-run` shows the result and changes nothing. It
   refuses an account that is already there, an unknown desk, or a change
   that would drop an account the vault already has.
-- **Demo items.** Make the photos once, from your own phone photos (JPEG,
-  at most 1600 px, all metadata stripped, never committed):
+- **Demo items.** Make the photos once, from your own phone photos and
+  two items from Wikimedia Commons (JPEG, at most 1600 px, all metadata
+  stripped, never committed). The Commons photos are fetched by name and
+  checked against their sha1; they are CC BY-SA 4.0, credited in
+  [docs/PHOTO-CREDITS.md](../docs/PHOTO-CREDITS.md):
   ```bash
+  deploy/azure/commons-photos.sh
   deploy/azure/demo-photos.sh ~/Desktop/Test_DATA
   ```
   Then fill the desks, through the app's own API (Gemini reads each photo
@@ -261,8 +265,9 @@ page (Profile, staff only) lists them, read-only.
   ```bash
   cd findmystuff_agents && dart run bin/seed_demo.dart --web <web address> --photos ../deploy/azure/demo-photos.local
   ```
-  It logs four items at the Marino Center desk, one at the Snell Library
-  desk and one at the Curry Student Center desk, and leaves sam@ with two
+  It logs four items at the Marino Center desk, two at the Snell Library
+  desk (the AirPods and the umbrella) and two at the Curry Student Center
+  desk (the bottle and the calculator), and leaves sam@ with two
   reports (one flagged as a new
   match) and a claim waiting in the Marino desk's queue. Run again, it adds
   nothing twice. When Gemini finds fewer than two private details on an

@@ -14,8 +14,8 @@
 // What it leaves, in this order:
 //   1. the student reports a steel watch lost at the Marino Center, before
 //      any desk has one;
-//   2. the Marino Center desk logs four items, the Snell Library desk one
-//      and the Curry Student Center desk one; when the steel watch is
+//   2. the Marino Center desk logs four items, the Snell Library desk two
+//      and the Curry Student Center desk two; when the steel watch is
 //      listed, the student's report is flagged as a new match;
 //   3. the student reports a black smartwatch, finds it, claims it and
 //      answers the questions with no photo of their own: the claim waits
@@ -88,6 +88,22 @@ const _items = <_Item>[
     category: 'Other',
     location: 'Food court, on a table by the windows',
     note: 'Left on a table after the lunch rush; a student brought it over.',
+  ),
+  // The two below are Wikimedia Commons photos, CC BY-SA 4.0
+  // (docs/PHOTO-CREDITS.md), fetched by deploy/azure/commons-photos.sh.
+  (
+    key: 'umbrella',
+    desk: _snell,
+    category: 'Other',
+    location: 'Main entrance, in the umbrella stand by the doors',
+    note: 'Still in the stand at closing time after a rainy afternoon.',
+  ),
+  (
+    key: 'calculator',
+    desk: _curry,
+    category: 'Electronics',
+    location: 'Second-floor study lounge, under a table',
+    note: 'Found after an evening exam-review session, with its cover on.',
   ),
 ];
 
