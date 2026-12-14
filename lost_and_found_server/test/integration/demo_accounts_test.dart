@@ -19,6 +19,12 @@ void main() {
     expect(demoAccountsFrom(null), isEmpty);
   });
 
+  test('a ready-made account is named from its address', () {
+    expect(demoNameFrom('marino.desk@findmystuff.test'), 'Marino Desk');
+    expect(demoNameFrom('alex@findmystuff.test'), 'Alex');
+    expect(demoNameFrom('mary-jo_smith+demo@x.test'), 'Mary Jo Smith Demo');
+  });
+
   withServerpod('Demo accounts', (sessionBuilder, endpoints) {
     // The real sign-in needs the server's auth services, which tests don't
     // start; this one records what it was given.
@@ -132,6 +138,96 @@ void main() {
         await hashOf(session, 'someone@demo.test'),
         'test:Their-Own-Passw0rd!',
       );
+    });
+
+    test('each ready-made account opens with a profile for its role', () async {
+      final session = sessionBuilder.build();
+      await syncDemoAccounts(
+        session,
+        {
+          'marino.desk@demo.test': 'A-long-Passw0rd!',
+          'alex@demo.test': 'Second-Passw0rd!',
+        },
+        addSignIn: record,
+        setPassword: setPassword,
+      );
+      const desks = {
+        'Marino Center front desk': {'marino.desk@demo.test'},
+      };
+      const places = {
+        'Marino Center front desk': (
+          location: 'Marino Center, ground floor',
+          hours: '6am to 11pm',
+        ),
+      };
+      expect(
+        await syncDemoProfiles(
+          session,
+          ['marino.desk@demo.test', 'alex@demo.test', 'nobody@demo.test'],
+          desks: desks,
+          places: places,
+        ),
+        unorderedEquals(['marino.desk@demo.test', 'alex@demo.test']),
+      );
+      Future<UserProfile?> profileOf(String email) async {
+        final account = (await EmailAccount.db.findFirstRow(
+          session,
+          where: (t) => t.email.equals(email),
+        ))!;
+        return UserProfile.db.findFirstRow(
+          session,
+          where: (t) => t.authUserId.equals(account.authUserId),
+        );
+      }
+
+      final desk = (await profileOf('marino.desk@demo.test'))!;
+      expect(desk.name, 'Marino Desk');
+      expect(desk.fullAddress, 'Marino Center, ground floor');
+      final student = (await profileOf('alex@demo.test'))!;
+      expect(student.name, 'Alex');
+      expect(student.fullAddress, isNull);
+
+      // Every start-up runs it again: nothing more is made.
+      expect(
+        await syncDemoProfiles(
+          session,
+          ['marino.desk@demo.test', 'alex@demo.test'],
+          desks: desks,
+          places: places,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a profile its person made or edited is never changed', () async {
+      final session = sessionBuilder.build();
+      await syncDemoAccounts(
+        session,
+        {'alex@demo.test': 'Second-Passw0rd!'},
+        addSignIn: record,
+        setPassword: setPassword,
+      );
+      final account = (await EmailAccount.db.findFirstRow(
+        session,
+        where: (t) => t.email.equals('alex@demo.test'),
+      ))!;
+      await UserProfile.db.insertRow(
+        session,
+        UserProfile(
+          authUserId: account.authUserId,
+          name: 'Alex Rivera',
+          city: 'Boston',
+          state: 'MA',
+          country: 'USA',
+        ),
+      );
+      expect(await syncDemoProfiles(session, ['alex@demo.test']), isEmpty);
+      final profile = await UserProfile.db.findFirstRow(
+        session,
+        where: (t) => t.authUserId.equals(account.authUserId),
+      );
+      expect(profile!.name, 'Alex Rivera');
+      expect(profile.city, 'Boston');
     });
 
     test('with sign-up closed, nobody signs up or resets a password', () async {

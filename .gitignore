@@ -34,6 +34,8 @@ doc/api/
 # Azure demo: desks, generated demo passwords (never committed)
 deploy/azure/demo.local.env*
 deploy/azure/demo-accounts.local.md
+# The demo items' photos, made by deploy/azure/demo-photos.sh
+deploy/azure/demo-photos.local/
 # Local Docker stack: its generated secrets
 deploy/local/.env
 

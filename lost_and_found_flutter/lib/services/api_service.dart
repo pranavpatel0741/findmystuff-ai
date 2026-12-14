@@ -183,6 +183,9 @@ class ApiService {
   /// The desks staff can pick from, and the caller's own.
   Future<StaffDesks> desks() => client.admin.desks();
 
+  /// Every open desk and the accounts with their roles, read-only.
+  Future<PeopleView> people() => client.admin.people();
+
   /// Sends an item to another desk; only its holding desk can.
   Future<AdminItemView> moveItem(int itemId, int deskId) =>
       client.admin.moveItem(itemId, deskId);

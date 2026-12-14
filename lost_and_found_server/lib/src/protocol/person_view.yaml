@@ -1,0 +1,9 @@
+# An account as staff see it on the People & desks page: who it is and what
+# it may do. Staff are the accounts on the admin list; desk is where they
+# work, if anywhere.
+class: PersonView
+fields:
+  email: String
+  name: String?
+  staff: bool
+  desk: String?

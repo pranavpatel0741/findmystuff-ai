@@ -73,6 +73,11 @@ class FakeApi implements ApiService {
   @override
   Future<StaffDesks> desks() => _call('desks', '', () => staffDesks);
 
+  PeopleView peopleView = PeopleView(desks: [], accounts: [], more: false);
+
+  @override
+  Future<PeopleView> people() => _call('people', '', () => peopleView);
+
   @override
   Future<AdminOverview> adminOverview() =>
       _call('adminOverview', '', () => overview);
@@ -428,6 +433,7 @@ Future<GoRouter> showPage(
         '/claim',
         '/desks',
         '/assistants',
+        '/people',
         '/reports/:id',
       ])
         GoRoute(

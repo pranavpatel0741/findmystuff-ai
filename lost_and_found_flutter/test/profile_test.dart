@@ -29,6 +29,17 @@ void main() {
     });
   });
 
+  group('the role line', () {
+    test('says what the account may do', () {
+      expect(
+        roleLine((staff: true, desk: 'Snell Library desk')),
+        'Desk staff · Snell Library desk',
+      );
+      expect(roleLine((staff: true, desk: null)), 'Staff · no desk yet');
+      expect(roleLine((staff: false, desk: null)), 'Student');
+    });
+  });
+
   late FakeServer server;
 
   setUp(() async {
@@ -227,5 +238,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(server.callsTo('googlePlaces.search'), hasLength(asked));
     });
+  });
+
+  testWidgets('a student sees their role and the campus assistant', (
+    tester,
+  ) async {
+    useFakeApi();
+    await open(tester, profile: _ada());
+    expect(find.text('Student'), findsOneWidget);
+    expect(find.text('Campus assistant'), findsOneWidget);
+    expect(find.text('People & desks'), findsNothing);
+    // No made-up counts.
+    expect(find.text('Lost Items'), findsNothing);
+    expect(find.text('Found Items'), findsNothing);
+  });
+
+  testWidgets('desk staff see their desk, their assistant and People & desks', (
+    tester,
+  ) async {
+    useFakeApi().admin = true;
+    final router = await showPage(
+      tester,
+      const ProfilePage(),
+      size: const Size(900, 1600),
+    );
+    server.answers['userProfile.getMyProfile'] = (_) => _ada();
+    await press(tester, find.text('Retry'));
+    expect(find.text('Desk staff · Snell Library desk'), findsOneWidget);
+    expect(find.text('AI assistant for staff'), findsOneWidget);
+    expect(find.text('Campus assistant'), findsNothing);
+
+    await press(tester, find.text('People & desks'));
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/people');
+  });
+
+  testWidgets('a ready-made demo profile shows no empty place', (
+    tester,
+  ) async {
+    useFakeApi();
+    await open(
+      tester,
+      profile: UserProfile(
+        authUserId: signedIn.authUserId,
+        name: 'Alex',
+        city: '',
+        state: '',
+        country: '',
+      ),
+    );
+    expect(find.text('Alex'), findsOneWidget);
+    expect(find.textContaining(', ,'), findsNothing);
   });
 }

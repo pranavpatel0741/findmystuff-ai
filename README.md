@@ -248,8 +248,9 @@ same setup.
 - **Students** can let a campus agent search for them over A2A
   (Agent2Agent, v1.0 and v0.3). Claiming stays in the app.
 
-Both use revocable tokens their owner creates in the app, and the server
-enforces every rule. See [findmystuff_agents/README.md](findmystuff_agents/README.md).
+Both use revocable tokens their owner creates in the app (Profile → "AI
+assistant for staff" or "Campus assistant"), and the server enforces every
+rule. See [findmystuff_agents/README.md](findmystuff_agents/README.md).
 
 ## Example: one item, start to finish
 
@@ -803,8 +804,8 @@ fuzzing).
 | `findmystuff_agents/` | MCP and A2A adapters |
 | `deploy/` | Azure deployment (Container Apps, PostgreSQL, Blob Storage, Key Vault) and the whole app in Docker locally; see [deploy/README.md](deploy/README.md) |
 | `docs/` | Decisions, the card for people, the attestation, the honest run, the walkthrough, the architecture page, screenshots and the presentation |
-| `scripts/` | `verify.sh` (the gates) and `check_claims.dart` (gate G1) |
-| `reports/` | One report per `scripts/verify.sh` run. The other generated output is each eval's saved results, in `lost_and_found_server/eval/results/`; there is no separate `output/` folder |
+| `scripts/` | `verify.sh` (the gates), `check_claims.dart` (gate G1), `check_hosted.sh` (gate G6), `watch_release.sh` (downtime during a release) and `e2e.sh` (the whole flow against a running demo) |
+| `reports/` | One report per run of `scripts/verify.sh`, `check_hosted.sh`, `watch_release.sh` or `e2e.sh`. The other generated output is each eval's saved results, in `lost_and_found_server/eval/results/`; there is no separate `output/` folder |
 | `data/` | [What test data there is, and what private data is kept out](data/README.md) |
 | `AGENTS.md`, `RUN_LOG.md` | Instructions for AI agents; one row per gate or eval run |
 | `.github/` | CI workflows and Dependabot |
@@ -818,7 +819,9 @@ Redis, API, assistants and the web app), with the latest code:
 deploy/local/up.sh
 ```
 
-Then open http://localhost:3080. See [deploy/README.md](deploy/README.md).
+Then open http://localhost:3080. See [deploy/README.md](deploy/README.md),
+which also says how to add accounts, fill the desks with demo items and
+run the whole flow end to end (`scripts/e2e.sh`).
 
 ### Requirements
 
@@ -882,7 +885,7 @@ cd lost_and_found_flutter && flutter test --no-pub
 ```
 
 `--no-pub` stops `flutter test` from fetching packages again, which fails
-offline. Expected: 216, 26 and 323 tests pass (`scripts/verify.sh` stops
+offline. Expected: 216, 26 and 331 tests pass (`scripts/verify.sh` stops
 if the counts differ from this line).
 
 The evals replay the answers and embeddings Gemini gave in a recorded live

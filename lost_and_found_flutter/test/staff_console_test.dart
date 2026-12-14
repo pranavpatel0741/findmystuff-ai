@@ -23,7 +23,7 @@ ClaimQueueEntry _entry(
 );
 
 /// The staff console: Today's counts, the claims, reports and items tabs,
-/// handing over at the counter, and the assistants.
+/// and handing over at the counter.
 void main() {
   late FakeApi api;
   late FakeServer server;
@@ -397,119 +397,17 @@ void main() {
     });
   });
 
-  group('Assistants', () {
+  group('the tabs', () {
     setUp(() => api = useFakeApi());
 
-    testWidgets('lists the staff assistants only', (tester) async {
-      api.tokens = [
-        agentToken('Claude Desktop'),
-        agentToken('Campus agent', kind: AgentKind.search),
-      ];
-      await open(tester);
-      await tab(tester, 'Assistants');
-
-      expect(find.text('AI assistant for staff'), findsOneWidget);
-      expect(find.text('Claude Desktop'), findsOneWidget);
-      expect(find.text('Campus agent'), findsNothing);
-      expect(
-        find.text('Last used 2026-11-20 · expires 2026-11-27'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('connecting one shows its token once, to copy', (
+    testWidgets('are the desk’s daily work: the assistant is on the profile', (
       tester,
     ) async {
-      final copied = watchClipboard(tester);
       await open(tester);
-      await tab(tester, 'Assistants');
-      expect(find.text('No assistants connected.'), findsOneWidget);
-
-      await tester.tap(find.text('Connect an assistant'));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Name'),
-        'Desk laptop',
-      );
-      await tester.tap(find.text('7 days'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('30 days').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Create'));
-      await tester.pumpAndSettle();
-
-      expect(api.calls, contains('createAgentToken(staff, Desk laptop, 30)'));
-      expect(find.text('Copy it now'), findsOneWidget);
-      expect(find.text('fms_test_0123456789'), findsOneWidget);
-      expect(find.textContaining('FINDMYSTUFF_TOKEN'), findsOneWidget);
-
-      await tester.tap(find.text('Copy'));
-      await tester.pumpAndSettle();
-      expect(copied, ['fms_test_0123456789']);
-      expect(find.text('Copied'), findsOneWidget);
-
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(find.text('Copy it now'), findsNothing);
-      expect(find.text('Desk laptop'), findsOneWidget);
-    });
-
-    testWidgets('cancelling creates nothing', (tester) async {
-      await open(tester);
-      await tab(tester, 'Assistants');
-      await tester.tap(find.text('Connect an assistant'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(api.called('createAgentToken'), isFalse);
-    });
-
-    testWidgets('a refusal gives the server’s reason', (tester) async {
-      api.fails['createAgentToken'] = AgentNotAllowed(
-        reason: 'Five assistants at most.',
-      );
-      await open(tester);
-      await tab(tester, 'Assistants');
-      await tester.tap(find.text('Connect an assistant'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Create'));
-      await tester.pumpAndSettle();
-      expect(find.text('Five assistants at most.'), findsOneWidget);
-    });
-
-    testWidgets('revoking asks first, then removes it', (tester) async {
-      api.tokens = [agentToken('Claude Desktop')];
-      await open(tester);
-      await tab(tester, 'Assistants');
-
-      await tester.tap(find.text('Revoke'));
-      await tester.pumpAndSettle();
-      expect(find.text('Revoke “Claude Desktop”?'), findsOneWidget);
-      await tester.tap(find.text('Keep'));
-      await tester.pumpAndSettle();
-      expect(api.called('revokeAgentToken'), isFalse);
-
-      await tester.tap(find.text('Revoke'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
-      await tester.pumpAndSettle();
-      expect(
-        api.calls,
-        contains('revokeAgentToken(${agentToken('Claude Desktop').id})'),
-      );
-      expect(find.text('No assistants connected.'), findsOneWidget);
-    });
-
-    testWidgets('a failed revoke says so', (tester) async {
-      api.tokens = [agentToken('Claude Desktop')];
-      api.fails['revokeAgentToken'] = Exception('down');
-      await open(tester);
-      await tab(tester, 'Assistants');
-      await tester.tap(find.text('Revoke'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
-      await tester.pumpAndSettle();
-      expect(find.text('Couldn’t revoke it. Try again.'), findsOneWidget);
+      for (final name in ['Today', 'Claims', 'Reports', 'Items']) {
+        expect(find.widgetWithText(Tab, name), findsOneWidget, reason: name);
+      }
+      expect(find.widgetWithText(Tab, 'Assistants'), findsNothing);
     });
   });
 

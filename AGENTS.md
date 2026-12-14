@@ -69,6 +69,10 @@ Run from the repository root unless a `cd` is shown. "Key" means
 | `dart scripts/check_claims.dart` | Gate G1 alone | Nothing |
 | `scripts/check_hosted.sh <web address>` | Gate G6 against the hosted demo, which must run this checkout's commit; a report in `reports/`, a row in `RUN_LOG.md` | Network; no key, password or cloud account |
 | `scripts/check_hosted.sh <web address> --no-commit` | G6 without the commit check, for the local Docker demo (its build has no `release.json`) | The local demo running |
+| `scripts/e2e.sh <web address>` | The whole flow through the API, signed in as a desk and two students: intake, search, grading, photo check, release, hand-over, MCP, A2A, limits; a report in `reports/`, a row in `RUN_LOG.md`. Changes the demo's data | A demo you run; `deploy/azure/demo-accounts.local.md`; the photos below; Gemini on the server (a few cents) |
+| `deploy/azure/demo-photos.sh <phone photos dir>` | Item photos for the e2e and the seeder: JPEG, 1600 px, metadata stripped, into the gitignored `deploy/azure/demo-photos.local/` | ImageMagick; your own photos (never Objectron's) |
+| `cd findmystuff_agents && dart run bin/seed_demo.dart --web <address> --photos ../deploy/azure/demo-photos.local` | Fills the demo desks with items, a student's reports and a waiting claim; adds nothing twice | Same as `scripts/e2e.sh`. Against the hosted demo: a person's OK (it changes cloud data) |
+| `deploy/azure/add-account.sh <email> student` | Adds a demo account (or `staff "<desk>"`): env, sheet, Key Vault, a new API revision; `--dry-run` changes nothing | `az login` on Azure for Students; a person's OK (it changes the hosted demo) |
 | `scripts/watch_release.sh <web address> [minutes]` | Asks the hosted demo every 2 s during a release: counts failed requests and notes when the commit changed; a report in `reports/`, a row in `RUN_LOG.md`; exits 1 on any failure | Network |
 | `cd lost_and_found_server && dart test test/unit` | Server unit tests | Nothing |
 | `cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json` | Grade eval from the recording | Nothing |

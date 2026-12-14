@@ -1,0 +1,9 @@
+# The People & desks page, read-only: every open desk, and the accounts with
+# their roles. Accounts and roles come from the server's settings, so nobody
+# can make themselves staff from the app. more is true when there are more
+# accounts than listed.
+class: PeopleView
+fields:
+  desks: List<DeskInfo>
+  accounts: List<PersonView>
+  more: bool

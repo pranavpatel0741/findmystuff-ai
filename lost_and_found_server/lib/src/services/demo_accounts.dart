@@ -1,7 +1,8 @@
 import 'package:serverpod/serverpod.dart';
-import 'package:serverpod_auth_idp_server/core.dart';
+import 'package:serverpod_auth_idp_server/core.dart' hide UserProfile;
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 
+import '../generated/protocol.dart' show UserProfile;
 import 'notify.dart' show withoutAddress;
 
 /// Ready-made accounts for a hosted demo, where nobody signs up: the
@@ -121,4 +122,66 @@ Future<List<String>> syncDemoAccounts(
     }
   }
   return created;
+}
+
+/// A ready-made account's name, from its address: "marino.desk@…" is
+/// "Marino Desk" and "alex@…" is "Alex".
+String demoNameFrom(String email) => email
+    .split('@')
+    .first
+    .split(RegExp(r'[._+-]+'))
+    .where((w) => w.isNotEmpty)
+    .map((w) => w[0].toUpperCase() + w.substring(1))
+    .join(' ');
+
+/// Gives each of the demo's ready-made accounts ([emails]) that has no
+/// profile one for its role, so it opens ready to use with nothing to fill
+/// in: a name from its address, and for desk staff their desk's location
+/// ([desks] and [places], from the desks setting) as the address. A profile
+/// that exists, made or edited by its person, is never changed. Returns the
+/// emails given one.
+Future<List<String>> syncDemoProfiles(
+  Session session,
+  Iterable<String> emails, {
+  Map<String, Set<String>> desks = const {},
+  Map<String, ({String? location, String? hours})> places = const {},
+}) async {
+  final wanted = {for (final e in emails) e.toLowerCase()};
+  if (wanted.isEmpty) return const [];
+  final made = <String>[];
+  for (final account in await EmailAccount.db.find(
+    session,
+    where: (t) => t.email.inSet(wanted),
+  )) {
+    final existing = await UserProfile.db.findFirstRow(
+      session,
+      where: (t) => t.authUserId.equals(account.authUserId),
+    );
+    if (existing != null) continue;
+    final email = account.email.toLowerCase();
+    final desk = [
+      for (final MapEntry(key: name, value: staff) in desks.entries)
+        if (staff.contains(email)) name,
+    ].firstOrNull;
+    try {
+      await UserProfile.db.insertRow(
+        session,
+        UserProfile(
+          authUserId: account.authUserId,
+          name: demoNameFrom(email),
+          fullAddress: desk == null ? null : (places[desk]?.location ?? desk),
+          city: '',
+          state: '',
+          country: '',
+        ),
+      );
+      made.add(email);
+    } catch (e) {
+      // Another server starting at the same moment made it first.
+      session.log(
+        'A demo profile was not made: ${withoutAddress('$e', email)}',
+      );
+    }
+  }
+  return made;
 }

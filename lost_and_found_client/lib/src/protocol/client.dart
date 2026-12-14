@@ -24,43 +24,44 @@ import 'package:lost_and_found_client/src/protocol/pickup_view.dart' as _i8;
 import 'package:lost_and_found_client/src/protocol/report_view.dart' as _i9;
 import 'package:lost_and_found_client/src/protocol/report_matches.dart' as _i10;
 import 'package:lost_and_found_client/src/protocol/staff_desks.dart' as _i11;
-import 'package:lost_and_found_client/src/protocol/admin_overview.dart' as _i12;
+import 'package:lost_and_found_client/src/protocol/people_view.dart' as _i12;
+import 'package:lost_and_found_client/src/protocol/admin_overview.dart' as _i13;
 import 'package:lost_and_found_client/src/protocol/admin_item_view.dart'
-    as _i13;
-import 'package:lost_and_found_client/src/protocol/item_photos.dart' as _i14;
+    as _i14;
+import 'package:lost_and_found_client/src/protocol/item_photos.dart' as _i15;
 import 'package:lost_and_found_client/src/protocol/inventory_search.dart'
-    as _i15;
-import 'package:lost_and_found_client/src/protocol/match_note.dart' as _i16;
+    as _i16;
+import 'package:lost_and_found_client/src/protocol/match_note.dart' as _i17;
 import 'package:lost_and_found_client/src/protocol/retention_report.dart'
-    as _i17;
-import 'package:lost_and_found_client/src/protocol/agent_token_created.dart'
     as _i18;
-import 'package:lost_and_found_client/src/protocol/agent_kind.dart' as _i19;
-import 'package:lost_and_found_client/src/protocol/agent_token.dart' as _i20;
-import 'package:lost_and_found_client/src/protocol/challenge_view.dart' as _i21;
-import 'package:lost_and_found_client/src/protocol/claim_view.dart' as _i22;
+import 'package:lost_and_found_client/src/protocol/agent_token_created.dart'
+    as _i19;
+import 'package:lost_and_found_client/src/protocol/agent_kind.dart' as _i20;
+import 'package:lost_and_found_client/src/protocol/agent_token.dart' as _i21;
+import 'package:lost_and_found_client/src/protocol/challenge_view.dart' as _i22;
+import 'package:lost_and_found_client/src/protocol/claim_view.dart' as _i23;
 import 'package:lost_and_found_client/src/protocol/desk_invite_view.dart'
-    as _i23;
-import 'package:lost_and_found_client/src/protocol/desk_info.dart' as _i24;
+    as _i24;
+import 'package:lost_and_found_client/src/protocol/desk_info.dart' as _i25;
 import 'package:lost_and_found_client/src/protocol/google_place_prediction.dart'
-    as _i25;
-import 'package:lost_and_found_client/src/protocol/google_place_details.dart'
     as _i26;
-import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i27;
-import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i28;
-import 'package:lost_and_found_client/src/protocol/notice_view.dart' as _i29;
+import 'package:lost_and_found_client/src/protocol/google_place_details.dart'
+    as _i27;
+import 'package:lost_and_found_client/src/protocol/intake_flag.dart' as _i28;
+import 'package:lost_and_found_client/src/protocol/item_summary.dart' as _i29;
+import 'package:lost_and_found_client/src/protocol/notice_view.dart' as _i30;
 import 'package:lost_and_found_client/src/protocol/loss_report_result.dart'
-    as _i30;
-import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i31;
+    as _i31;
+import 'package:lost_and_found_client/src/protocol/loss_field.dart' as _i32;
 import 'package:lost_and_found_client/src/protocol/agent_report_view.dart'
-    as _i32;
-import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i33;
+    as _i33;
+import 'package:lost_and_found_client/src/protocol/loss_report.dart' as _i34;
 import 'package:lost_and_found_client/src/protocol/agent_item_view.dart'
-    as _i34;
-import 'package:lost_and_found_client/src/protocol/agent_claim_view.dart'
     as _i35;
-import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i36;
-import 'protocol.dart' as _i37;
+import 'package:lost_and_found_client/src/protocol/agent_claim_view.dart'
+    as _i36;
+import 'package:lost_and_found_client/src/protocol/user_profile.dart' as _i37;
+import 'protocol.dart' as _i38;
 
 /// By extending [EmailIdpBaseEndpoint], the email identity provider endpoints
 /// are made available on the server and enable the corresponding sign-in widget
@@ -378,10 +379,20 @@ class EndpointAdmin extends _i2.EndpointRef {
         {},
       );
 
+  /// Every open desk and the accounts with their roles, read-only: the
+  /// People & desks page. Accounts and roles come from the server's
+  /// settings; nobody can change them from the app.
+  _i3.Future<_i12.PeopleView> people() =>
+      caller.callServerEndpoint<_i12.PeopleView>(
+        'admin',
+        'people',
+        {},
+      );
+
   /// Counts for the caller's desk, or every desk with [allDesks]. Open loss
   /// reports are counted across every desk.
-  _i3.Future<_i12.AdminOverview> overview({bool? allDesks}) =>
-      caller.callServerEndpoint<_i12.AdminOverview>(
+  _i3.Future<_i13.AdminOverview> overview({bool? allDesks}) =>
+      caller.callServerEndpoint<_i13.AdminOverview>(
         'admin',
         'overview',
         {'allDesks': allDesks},
@@ -389,10 +400,10 @@ class EndpointAdmin extends _i2.EndpointRef {
 
   /// [filter]: "received", "flagged", "disposal", or "all". Items at the
   /// caller's desk, or every desk with [allDesks].
-  _i3.Future<List<_i13.AdminItemView>> items(
+  _i3.Future<List<_i14.AdminItemView>> items(
     String filter, {
     bool? allDesks,
-  }) => caller.callServerEndpoint<List<_i13.AdminItemView>>(
+  }) => caller.callServerEndpoint<List<_i14.AdminItemView>>(
     'admin',
     'items',
     {
@@ -401,8 +412,8 @@ class EndpointAdmin extends _i2.EndpointRef {
     },
   );
 
-  _i3.Future<_i13.AdminItemView> item(int itemId) =>
-      caller.callServerEndpoint<_i13.AdminItemView>(
+  _i3.Future<_i14.AdminItemView> item(int itemId) =>
+      caller.callServerEndpoint<_i14.AdminItemView>(
         'admin',
         'item',
         {'itemId': itemId},
@@ -410,8 +421,8 @@ class EndpointAdmin extends _i2.EndpointRef {
 
   /// The sharp photos of an item, for the desk holding it. An assistant
   /// never gets them: it cannot call this endpoint.
-  _i3.Future<_i14.ItemPhotos> itemPhotos(int itemId) =>
-      caller.callServerEndpoint<_i14.ItemPhotos>(
+  _i3.Future<_i15.ItemPhotos> itemPhotos(int itemId) =>
+      caller.callServerEndpoint<_i15.ItemPhotos>(
         'admin',
         'itemPhotos',
         {'itemId': itemId},
@@ -419,10 +430,10 @@ class EndpointAdmin extends _i2.EndpointRef {
 
   /// Searches every desk's inventory by words (keys, black wallet, #12),
   /// then by AI for the words or a [photo] (base64 JPEG) of one like it.
-  _i3.Future<_i15.InventorySearch> searchInventory(
+  _i3.Future<_i16.InventorySearch> searchInventory(
     String text, {
     String? photo,
-  }) => caller.callServerEndpoint<_i15.InventorySearch>(
+  }) => caller.callServerEndpoint<_i16.InventorySearch>(
     'admin',
     'searchInventory',
     {
@@ -448,10 +459,10 @@ class EndpointAdmin extends _i2.EndpointRef {
 
   /// What someone at the counter said about an item, set against the
   /// desk's record before staff show them anything.
-  _i3.Future<List<_i16.MatchNote>> checkDescription(
+  _i3.Future<List<_i17.MatchNote>> checkDescription(
     int itemId,
     String text,
-  ) => caller.callServerEndpoint<List<_i16.MatchNote>>(
+  ) => caller.callServerEndpoint<List<_i17.MatchNote>>(
     'admin',
     'checkDescription',
     {
@@ -463,13 +474,13 @@ class EndpointAdmin extends _i2.EndpointRef {
   /// Hands an item to its owner at the counter with no claim in the app,
   /// signed by the staff member: they described it first and staff checked
   /// their photo ID.
-  _i3.Future<_i13.AdminItemView> returnInPerson(
+  _i3.Future<_i14.AdminItemView> returnInPerson(
     int itemId, {
     required String ownerName,
     String? ownerContact,
     required String described,
     required bool idChecked,
-  }) => caller.callServerEndpoint<_i13.AdminItemView>(
+  }) => caller.callServerEndpoint<_i14.AdminItemView>(
     'admin',
     'returnInPerson',
     {
@@ -497,10 +508,10 @@ class EndpointAdmin extends _i2.EndpointRef {
         {'reportId': reportId},
       );
 
-  _i3.Future<_i13.AdminItemView> setBin(
+  _i3.Future<_i14.AdminItemView> setBin(
     int itemId,
     String? bin,
-  ) => caller.callServerEndpoint<_i13.AdminItemView>(
+  ) => caller.callServerEndpoint<_i14.AdminItemView>(
     'admin',
     'setBin',
     {
@@ -511,10 +522,10 @@ class EndpointAdmin extends _i2.EndpointRef {
 
   /// Sends an item to another desk, which then holds it. Only staff at the
   /// desk holding it can.
-  _i3.Future<_i13.AdminItemView> moveItem(
+  _i3.Future<_i14.AdminItemView> moveItem(
     int itemId,
     int deskId,
-  ) => caller.callServerEndpoint<_i13.AdminItemView>(
+  ) => caller.callServerEndpoint<_i14.AdminItemView>(
     'admin',
     'moveItem',
     {
@@ -527,11 +538,11 @@ class EndpointAdmin extends _i2.EndpointRef {
   /// a [kind] question (contents, marking, attachment, damage, writing,
   /// brand or other). People only: no assistant can change what proves
   /// ownership.
-  _i3.Future<_i13.AdminItemView> addPrivateDetail(
+  _i3.Future<_i14.AdminItemView> addPrivateDetail(
     int itemId,
     String kind,
     String detail,
-  ) => caller.callServerEndpoint<_i13.AdminItemView>(
+  ) => caller.callServerEndpoint<_i14.AdminItemView>(
     'admin',
     'addPrivateDetail',
     {
@@ -545,12 +556,12 @@ class EndpointAdmin extends _i2.EndpointRef {
   /// could not confirm ([source] "mark" or "writing", its [index]):
   /// [present] keeps it for ownership questions, otherwise it is removed
   /// from them. Only the desk holding the item can.
-  _i3.Future<_i13.AdminItemView> decideDetail(
+  _i3.Future<_i14.AdminItemView> decideDetail(
     int itemId,
     String source,
     int index,
     bool present,
-  ) => caller.callServerEndpoint<_i13.AdminItemView>(
+  ) => caller.callServerEndpoint<_i14.AdminItemView>(
     'admin',
     'decideDetail',
     {
@@ -569,10 +580,10 @@ class EndpointAdmin extends _i2.EndpointRef {
         {'itemId': itemId},
       );
 
-  _i3.Future<_i13.AdminItemView> removePrivateDetail(
+  _i3.Future<_i14.AdminItemView> removePrivateDetail(
     int itemId,
     int detailId,
-  ) => caller.callServerEndpoint<_i13.AdminItemView>(
+  ) => caller.callServerEndpoint<_i14.AdminItemView>(
     'admin',
     'removePrivateDetail',
     {
@@ -610,8 +621,8 @@ class EndpointAdmin extends _i2.EndpointRef {
   );
 
   /// Runs the retention policy now instead of waiting for the daily run.
-  _i3.Future<_i17.RetentionReport> runRetention() =>
-      caller.callServerEndpoint<_i17.RetentionReport>(
+  _i3.Future<_i18.RetentionReport> runRetention() =>
+      caller.callServerEndpoint<_i18.RetentionReport>(
         'admin',
         'runRetention',
         {},
@@ -630,11 +641,11 @@ class EndpointAgentAccess extends _i2.EndpointRef {
 
   /// A new token for an assistant named [label], valid for [days] (at most
   /// 30). The secret is in the result, shown this once.
-  _i3.Future<_i18.AgentTokenCreated> createToken(
-    _i19.AgentKind kind,
+  _i3.Future<_i19.AgentTokenCreated> createToken(
+    _i20.AgentKind kind,
     String label,
     int days,
-  ) => caller.callServerEndpoint<_i18.AgentTokenCreated>(
+  ) => caller.callServerEndpoint<_i19.AgentTokenCreated>(
     'agentAccess',
     'createToken',
     {
@@ -644,8 +655,8 @@ class EndpointAgentAccess extends _i2.EndpointRef {
     },
   );
 
-  _i3.Future<List<_i20.AgentToken>> myTokens() =>
-      caller.callServerEndpoint<List<_i20.AgentToken>>(
+  _i3.Future<List<_i21.AgentToken>> myTokens() =>
+      caller.callServerEndpoint<List<_i21.AgentToken>>(
         'agentAccess',
         'myTokens',
         {},
@@ -668,10 +679,10 @@ class EndpointClaim extends _i2.EndpointRef {
   @override
   String get name => 'claim';
 
-  _i3.Future<_i21.ChallengeView> openClaim(
+  _i3.Future<_i22.ChallengeView> openClaim(
     int reportId,
     int itemId,
-  ) => caller.callServerEndpoint<_i21.ChallengeView>(
+  ) => caller.callServerEndpoint<_i22.ChallengeView>(
     'claim',
     'openClaim',
     {
@@ -680,10 +691,10 @@ class EndpointClaim extends _i2.EndpointRef {
     },
   );
 
-  _i3.Future<_i22.ClaimView> answerChallenge(
+  _i3.Future<_i23.ClaimView> answerChallenge(
     int claimId,
     List<String> answers,
-  ) => caller.callServerEndpoint<_i22.ClaimView>(
+  ) => caller.callServerEndpoint<_i23.ClaimView>(
     'claim',
     'answerChallenge',
     {
@@ -709,15 +720,15 @@ class EndpointClaim extends _i2.EndpointRef {
 
   /// The questions of one of the caller's claims still waiting for
   /// answers, to come back to it later.
-  _i3.Future<_i21.ChallengeView> myChallenge(int claimId) =>
-      caller.callServerEndpoint<_i21.ChallengeView>(
+  _i3.Future<_i22.ChallengeView> myChallenge(int claimId) =>
+      caller.callServerEndpoint<_i22.ChallengeView>(
         'claim',
         'myChallenge',
         {'claimId': claimId},
       );
 
-  _i3.Future<List<_i22.ClaimView>> myClaims() =>
-      caller.callServerEndpoint<List<_i22.ClaimView>>(
+  _i3.Future<List<_i23.ClaimView>> myClaims() =>
+      caller.callServerEndpoint<List<_i23.ClaimView>>(
         'claim',
         'myClaims',
         {},
@@ -725,8 +736,8 @@ class EndpointClaim extends _i2.EndpointRef {
 
   /// Desks that think they may have the caller's item: claim it from the
   /// report, or go to the desk.
-  _i3.Future<List<_i23.DeskInviteView>> deskInvites() =>
-      caller.callServerEndpoint<List<_i23.DeskInviteView>>(
+  _i3.Future<List<_i24.DeskInviteView>> deskInvites() =>
+      caller.callServerEndpoint<List<_i24.DeskInviteView>>(
         'claim',
         'deskInvites',
         {},
@@ -750,14 +761,16 @@ class EndpointDesks extends _i2.EndpointRef {
   @override
   String get name => 'desks';
 
-  _i3.Future<List<_i24.DeskInfo>> list() =>
-      caller.callServerEndpoint<List<_i24.DeskInfo>>(
+  _i3.Future<List<_i25.DeskInfo>> list() =>
+      caller.callServerEndpoint<List<_i25.DeskInfo>>(
         'desks',
         'list',
         {},
       );
 }
 
+/// Address suggestions for the profile form, through the server so the
+/// Maps key never reaches the browser.
 /// {@category Endpoint}
 class EndpointGooglePlaces extends _i2.EndpointRef {
   EndpointGooglePlaces(_i2.EndpointCaller caller) : super(caller);
@@ -765,15 +778,15 @@ class EndpointGooglePlaces extends _i2.EndpointRef {
   @override
   String get name => 'googlePlaces';
 
-  _i3.Future<List<_i25.GooglePlacePrediction>> search(String input) =>
-      caller.callServerEndpoint<List<_i25.GooglePlacePrediction>>(
+  _i3.Future<List<_i26.GooglePlacePrediction>> search(String input) =>
+      caller.callServerEndpoint<List<_i26.GooglePlacePrediction>>(
         'googlePlaces',
         'search',
         {'input': input},
       );
 
-  _i3.Future<_i26.GooglePlaceDetails> getDetails(String placeId) =>
-      caller.callServerEndpoint<_i26.GooglePlaceDetails>(
+  _i3.Future<_i27.GooglePlaceDetails> getDetails(String placeId) =>
+      caller.callServerEndpoint<_i27.GooglePlaceDetails>(
         'googlePlaces',
         'getDetails',
         {'placeId': placeId},
@@ -796,7 +809,7 @@ class EndpointIntake extends _i2.EndpointRef {
   _i3.Future<int> submitFound({
     required List<String> photos,
     required String category,
-    required List<_i27.IntakeFlag> flags,
+    required List<_i28.IntakeFlag> flags,
     required String location,
     int? intakeMillis,
     String? contentsPhoto,
@@ -832,8 +845,8 @@ class EndpointItems extends _i2.EndpointRef {
   String get name => 'items';
 
   /// One item's summary by id.
-  _i3.Future<_i28.ItemSummary?> getById(int id) =>
-      caller.callServerEndpoint<_i28.ItemSummary?>(
+  _i3.Future<_i29.ItemSummary?> getById(int id) =>
+      caller.callServerEndpoint<_i29.ItemSummary?>(
         'items',
         'getById',
         {'id': id},
@@ -850,8 +863,8 @@ class EndpointNotices extends _i2.EndpointRef {
   String get name => 'notices';
 
   /// Your newest notices, newest first.
-  _i3.Future<List<_i29.NoticeView>> mine() =>
-      caller.callServerEndpoint<List<_i29.NoticeView>>(
+  _i3.Future<List<_i30.NoticeView>> mine() =>
+      caller.callServerEndpoint<List<_i30.NoticeView>>(
         'notices',
         'mine',
         {},
@@ -878,10 +891,10 @@ class EndpointNotices extends _i2.EndpointRef {
 
   /// Your new notices as they arrive, on whichever server raised them, for
   /// [watchFor]; then it ends and the app watches again.
-  _i3.Stream<_i29.NoticeView> watch() =>
+  _i3.Stream<_i30.NoticeView> watch() =>
       caller.callStreamingServerEndpoint<
-        _i3.Stream<_i29.NoticeView>,
-        _i29.NoticeView
+        _i3.Stream<_i30.NoticeView>,
+        _i30.NoticeView
       >(
         'notices',
         'watch',
@@ -904,11 +917,11 @@ class EndpointSearchAgent extends _i2.EndpointRef {
   @override
   String get name => 'searchAgent';
 
-  _i3.Future<_i30.LossReportResult> findItems(
+  _i3.Future<_i31.LossReportResult> findItems(
     String text,
-    List<_i31.LossField> fields,
+    List<_i32.LossField> fields,
     DateTime? lostAt,
-  ) => caller.callServerEndpoint<_i30.LossReportResult>(
+  ) => caller.callServerEndpoint<_i31.LossReportResult>(
     'searchAgent',
     'findItems',
     {
@@ -918,15 +931,15 @@ class EndpointSearchAgent extends _i2.EndpointRef {
     },
   );
 
-  _i3.Future<_i30.LossReportResult> searchAgain(int reportId) =>
-      caller.callServerEndpoint<_i30.LossReportResult>(
+  _i3.Future<_i31.LossReportResult> searchAgain(int reportId) =>
+      caller.callServerEndpoint<_i31.LossReportResult>(
         'searchAgent',
         'searchAgain',
         {'reportId': reportId},
       );
 
-  _i3.Future<List<_i32.AgentReportView>> myReports() =>
-      caller.callServerEndpoint<List<_i32.AgentReportView>>(
+  _i3.Future<List<_i33.AgentReportView>> myReports() =>
+      caller.callServerEndpoint<List<_i33.AgentReportView>>(
         'searchAgent',
         'myReports',
         {},
@@ -943,12 +956,12 @@ class EndpointSearch extends _i2.EndpointRef {
   @override
   String get name => 'search';
 
-  _i3.Future<_i30.LossReportResult> fileLossReport({
+  _i3.Future<_i31.LossReportResult> fileLossReport({
     required String text,
-    required List<_i31.LossField> fields,
+    required List<_i32.LossField> fields,
     String? photo,
     DateTime? lostAt,
-  }) => caller.callServerEndpoint<_i30.LossReportResult>(
+  }) => caller.callServerEndpoint<_i31.LossReportResult>(
     'search',
     'fileLossReport',
     {
@@ -961,15 +974,15 @@ class EndpointSearch extends _i2.EndpointRef {
 
   /// Runs one of the caller's own reports again, against what is listed
   /// now.
-  _i3.Future<_i30.LossReportResult> searchAgain(int reportId) =>
-      caller.callServerEndpoint<_i30.LossReportResult>(
+  _i3.Future<_i31.LossReportResult> searchAgain(int reportId) =>
+      caller.callServerEndpoint<_i31.LossReportResult>(
         'search',
         'searchAgain',
         {'reportId': reportId},
       );
 
-  _i3.Future<List<_i33.LossReport>> myLossReports() =>
-      caller.callServerEndpoint<List<_i33.LossReport>>(
+  _i3.Future<List<_i34.LossReport>> myLossReports() =>
+      caller.callServerEndpoint<List<_i34.LossReport>>(
         'search',
         'myLossReports',
         {},
@@ -1003,23 +1016,23 @@ class EndpointStaffAgent extends _i2.EndpointRef {
   @override
   String get name => 'staffAgent';
 
-  _i3.Future<_i12.AdminOverview> overview() =>
-      caller.callServerEndpoint<_i12.AdminOverview>(
+  _i3.Future<_i13.AdminOverview> overview() =>
+      caller.callServerEndpoint<_i13.AdminOverview>(
         'staffAgent',
         'overview',
         {},
       );
 
   /// [filter]: "received", "flagged", "disposal" or "all".
-  _i3.Future<List<_i34.AgentItemView>> items(String filter) =>
-      caller.callServerEndpoint<List<_i34.AgentItemView>>(
+  _i3.Future<List<_i35.AgentItemView>> items(String filter) =>
+      caller.callServerEndpoint<List<_i35.AgentItemView>>(
         'staffAgent',
         'items',
         {'filter': filter},
       );
 
-  _i3.Future<_i34.AgentItemView> item(int itemId) =>
-      caller.callServerEndpoint<_i34.AgentItemView>(
+  _i3.Future<_i35.AgentItemView> item(int itemId) =>
+      caller.callServerEndpoint<_i35.AgentItemView>(
         'staffAgent',
         'item',
         {'itemId': itemId},
@@ -1036,17 +1049,17 @@ class EndpointStaffAgent extends _i2.EndpointRef {
 
   /// Where a claim stands and how strong its evidence is. Never who the
   /// claimant is.
-  _i3.Future<_i35.AgentClaimView> claimStatus(int claimId) =>
-      caller.callServerEndpoint<_i35.AgentClaimView>(
+  _i3.Future<_i36.AgentClaimView> claimStatus(int claimId) =>
+      caller.callServerEndpoint<_i36.AgentClaimView>(
         'staffAgent',
         'claimStatus',
         {'claimId': claimId},
       );
 
-  _i3.Future<_i34.AgentItemView> setBin(
+  _i3.Future<_i35.AgentItemView> setBin(
     int itemId,
     String bin,
-  ) => caller.callServerEndpoint<_i34.AgentItemView>(
+  ) => caller.callServerEndpoint<_i35.AgentItemView>(
     'staffAgent',
     'setBin',
     {
@@ -1084,20 +1097,20 @@ class EndpointUserProfile extends _i2.EndpointRef {
   @override
   String get name => 'userProfile';
 
-  _i3.Future<_i36.UserProfile?> getMyProfile() =>
-      caller.callServerEndpoint<_i36.UserProfile?>(
+  _i3.Future<_i37.UserProfile?> getMyProfile() =>
+      caller.callServerEndpoint<_i37.UserProfile?>(
         'userProfile',
         'getMyProfile',
         {},
       );
 
-  _i3.Future<_i36.UserProfile> upsertMyProfile({
+  _i3.Future<_i37.UserProfile> upsertMyProfile({
     required String name,
     String? fullAddress,
     required String city,
     required String state,
     required String country,
-  }) => caller.callServerEndpoint<_i36.UserProfile>(
+  }) => caller.callServerEndpoint<_i37.UserProfile>(
     'userProfile',
     'upsertMyProfile',
     {
@@ -1141,7 +1154,7 @@ class Client extends _i2.ServerpodClientShared {
     bool? disconnectStreamsOnLostInternetConnection,
   }) : super(
          host,
-         _i37.Protocol(),
+         _i38.Protocol(),
          securityContext: securityContext,
          streamingConnectionTimeout: streamingConnectionTimeout,
          connectionTimeout: connectionTimeout,

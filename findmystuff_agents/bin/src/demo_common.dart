@@ -1,0 +1,138 @@
+// What bin/e2e.dart and bin/seed_demo.dart share: the demo accounts sheet,
+// signing in through the app's own API, the photos, and how the real owner
+// would answer a question. Neither prints a password or a token.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:lost_and_found_client/lost_and_found_client.dart';
+
+/// The default sheet, from findmystuff_agents/.
+const defaultSheet = '../deploy/azure/demo-accounts.local.md';
+
+/// The sheet's passwords by email: the rows "| email | password | role |".
+Map<String, String> readSheet(File sheet) => {
+  for (final m in RegExp(
+    r'^\| (\S+@\S+) \| (\S+) \| (?:staff|student) \|$',
+    multiLine: true,
+  ).allMatches(sheet.readAsStringSync()))
+    m[1]!.toLowerCase(): m[2]!,
+};
+
+/// "--name value" pairs.
+Map<String, String> readArgs(List<String> argv) => {
+  for (var i = 0; i + 1 < argv.length; i += 2)
+    argv[i].replaceFirst('--', ''): argv[i + 1],
+};
+
+class Bearer implements ClientAuthKeyProvider {
+  Bearer(this._token);
+  final String _token;
+  @override
+  Future<String?> get authHeaderValue async => 'Bearer $_token';
+}
+
+/// Signs in as [email] with the sheet's password, through the app's API.
+Future<Client> signIn(
+  String api,
+  Map<String, String> passwords,
+  String email,
+) async {
+  final password = passwords[email];
+  if (password == null) throw StateError('$email is not in the sheet');
+  final client = Client(api);
+  final auth = await client.emailIdp.login(email: email, password: password);
+  client.authKeyProvider = Bearer(auth.token);
+  return client;
+}
+
+/// The web app's settings, as a browser reads them.
+Future<Map<String, dynamic>> getJson(String url) async {
+  final http = HttpClient();
+  try {
+    final res = await (await http.getUrl(Uri.parse(url))).close();
+    final body = await utf8.decodeStream(res);
+    if (res.statusCode != 200) throw HttpException('${res.statusCode} $url');
+    return jsonDecode(body) as Map<String, dynamic>;
+  } finally {
+    http.close();
+  }
+}
+
+/// The API address the web app at [web] uses.
+Future<String> apiOf(String web) async =>
+    '${(await getJson('$web/assets/assets/config.json'))['apiUrl']}';
+
+/// The .jpg photos in [dir], by name, base64 as the API takes them.
+List<String> readPhotos(String dir) => [
+  for (final f
+      in Directory(dir)
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.toLowerCase().endsWith('.jpg'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path)))
+    base64Encode(f.readAsBytesSync()),
+];
+
+/// An error, shortened, with nothing secret in it.
+String short(Object e) {
+  final text = switch (e) {
+    ServerpodClientException(:final message, :final statusCode) =>
+      '$statusCode $message',
+    _ => '$e',
+  };
+  return text.length > 200 ? '${text.substring(0, 200)}…' : text;
+}
+
+/// Polls until [poll] gives a value, or null after [max].
+Future<T?> until<T>(
+  Future<T?> Function() poll, {
+  Duration every = const Duration(seconds: 5),
+  Duration max = const Duration(minutes: 5),
+}) async {
+  final end = DateTime.now().add(max);
+  while (DateTime.now().isBefore(end)) {
+    final value = await poll();
+    if (value != null) return value;
+    await Future<void>.delayed(every);
+  }
+  return null;
+}
+
+const _questions = {
+  'What was inside it?': 'contents',
+  'Describe any stickers, labels or patches on it, and where they are.':
+      'marking',
+  'Is anything attached to it, such as a keychain, charm or tag? Describe it.':
+      'attachment',
+  'Describe any damage or wear, and where it is.': 'damage',
+  'Is there any writing, engraving or printing on it? What does it say?':
+      'writing',
+  'Is there a brand name or logo on it? Which one?': 'brand',
+  'Describe anything that would set it apart from others like it.': 'other',
+};
+
+/// What the real owner would say to [question]: the item's own details of
+/// that kind, from the desk's record of it, or all of them.
+String ownerAnswer(String question, AdminItemView item) {
+  final kind = _questions[question];
+  final a = item.analysis;
+  final byKind = <String>[
+    for (final s in a?.seen ?? const <SeenDetail>[])
+      if (s.kind == kind) s.detail,
+    for (final p in item.privateDetails)
+      if (p.kind == kind) p.detail,
+    if (kind == 'brand' && a?.brand != null) a!.brand!,
+    if (kind == 'writing') ...?a?.writing,
+    if (kind == 'contents') ...item.contentsInside,
+  ];
+  final all = <String>[
+    if (a?.brand != null) 'It is a ${a!.brand} ${item.category.toLowerCase()}',
+    if (a != null && a.colours.isNotEmpty) 'colour: ${a.colours.join(', ')}',
+    for (final s in a?.seen ?? const <SeenDetail>[]) s.detail,
+    ...?a?.writing,
+    for (final p in item.privateDetails) p.detail,
+  ];
+  final text = (byKind.isNotEmpty ? byKind : all).join('. ');
+  return text.length > 480 ? text.substring(0, 480) : text;
+}
