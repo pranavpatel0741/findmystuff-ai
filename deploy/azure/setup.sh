@@ -145,10 +145,10 @@ echo "    Demo accounts and passwords: deploy/azure/demo-accounts.local.md"
 echo "==> Redis and the Postgres client into $registry"
 # Pinned by digest; the tags are what the templates use.
 az acr import -n "$registry" \
-  --source docker.io/library/redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe \
+  --source docker.io/library/redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe \
   --image redis:7-alpine --force -o none
 az acr import -n "$registry" \
-  --source docker.io/library/postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d \
+  --source docker.io/library/postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d \
   --image postgres:16-alpine --force -o none
 
 echo "==> The apps' own database login"

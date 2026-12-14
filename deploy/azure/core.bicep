@@ -34,7 +34,10 @@ var unique = uniqueString(resourceGroup().id)
 // change tables (db-jobs.bicep makes it).
 var dbUser = 'findmystuff'
 var envName = '${prefix}-vnet-env'
-var dbName = '${prefix}-pg-${take(unique, 6)}'
+// The demo's database since 19 November 2026. It stays, made private with a
+// private endpoint: Azure had no capacity for a new server in this region
+// on 14 December 2026 (RegionalAllocationFailed, at B1ms and B2s).
+var dbName = '${prefix}-db-${take(unique, 6)}'
 
 resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: '${prefix}-logs'
@@ -76,7 +79,8 @@ resource appsRules 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   }
 }
 
-// The database takes connections from the apps' subnet, and nothing else.
+// The database's private endpoint takes connections from the apps' subnet,
+// and nothing else.
 resource dbRules 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   name: '${prefix}-db-nsg'
   location: location
@@ -129,22 +133,22 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         }
       }
       {
+        // The database's private endpoint. The rules above apply to it.
         name: 'db'
         properties: {
           addressPrefix: dbSubnetPrefix
           networkSecurityGroup: { id: dbRules.id }
-          delegations: [
-            { name: 'db', properties: { serviceName: 'Microsoft.DBforPostgreSQL/flexibleServers' } }
-          ]
+          privateEndpointNetworkPolicies: 'Enabled'
         }
       }
     ]
   }
 }
 
-// The database's name resolves to its private address inside the network.
+// The database's name resolves to its private endpoint inside the network
+// (Azure's own zone name for PostgreSQL private endpoints).
 resource dbDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
-  name: '${prefix}.private.postgres.database.azure.com'
+  name: 'privatelink.postgres.database.azure.com'
   location: 'global'
 }
 
@@ -267,8 +271,8 @@ resource privatePhotos 'Microsoft.Storage/storageAccounts/blobServices/container
   properties: { publicAccess: 'None' }
 }
 
-// In the network from the start (a server can't be moved into one later):
-// no public address and no firewall rules, over TLS.
+// Public access off: reached only through its private endpoint in the
+// network, over TLS. The settings are the ones it was made with.
 resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   // checkov:skip=CKV_AZURE_136: geo-redundant backups cost more, and the demo's data can be re-created; 7 days of local backups are kept
   name: dbName
@@ -281,11 +285,32 @@ resource db 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     storage: { storageSizeGB: 32, autoGrow: 'Disabled' }
     backup: { backupRetentionDays: 7, geoRedundantBackup: 'Disabled' }
     highAvailability: { mode: 'Disabled' }
-    network: {
-      delegatedSubnetResourceId: '${vnet.id}/subnets/db'
-      privateDnsZoneArmResourceId: dbDns.id
-      publicNetworkAccess: 'Disabled'
-    }
+    network: { publicNetworkAccess: 'Disabled' }
+  }
+}
+
+resource dbEndpoint 'Microsoft.Network/privateEndpoints@2024-05-01' = {
+  name: '${prefix}-db-endpoint'
+  location: location
+  properties: {
+    subnet: { id: '${vnet.id}/subnets/db' }
+    privateLinkServiceConnections: [
+      {
+        name: 'db'
+        properties: { privateLinkServiceId: db.id, groupIds: ['postgresqlServer'] }
+      }
+    ]
+  }
+}
+
+// Puts the endpoint's address in the private zone, under the database's name.
+resource dbEndpointDns 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2024-05-01' = {
+  parent: dbEndpoint
+  name: 'db'
+  properties: {
+    privateDnsZoneConfigs: [
+      { name: 'postgres', properties: { privateDnsZoneId: dbDns.id } }
+    ]
   }
   dependsOn: [dbDnsLink]
 }

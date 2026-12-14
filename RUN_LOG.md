@@ -1,7 +1,7 @@
 # Run log
 
-One row per run of `scripts/verify.sh`, of `scripts/check_hosted.sh` or
-of an eval (`lost_and_found_server/bin/eval_*.dart`), failed runs
+One row per run of `scripts/verify.sh`, `scripts/check_hosted.sh`,
+`scripts/watch_release.sh` or of an eval (`lost_and_found_server/bin/eval_*.dart`), failed runs
 included. The
 scripts append the rows themselves; rows are never edited afterwards. A
 row marked "(retrospective)" was written by hand after the run, from its
@@ -52,3 +52,6 @@ committed on top of it. Eval commands run from `lost_and_found_server/`.
 | 2026-12-12T19:56:30Z | `scripts/verify.sh --with-db` | 79b4f4b + uncommitted | PASSED: G0, G1, G2, G3, G4, G5 | [reports/verify-2026-12-12T19-56-30Z.md](reports/verify-2026-12-12T19-56-30Z.md) |
 | 2026-12-14T05:43:38Z | `scripts/verify.sh --quick` | aec0608 + uncommitted | PASSED: G0, G1, G3 (server only), G4 | [reports/verify-2026-12-14T05-43-38Z.md](reports/verify-2026-12-14T05-43-38Z.md) |
 | 2026-12-14T05:45:08Z | `scripts/check_hosted.sh http://localhost:3080 --no-commit` | aec0608 + uncommitted | PASSED: G6 (list, web, config, API, sealed; commit not checked) | [reports/hosted-2026-12-14T05-45-08Z.md](reports/hosted-2026-12-14T05-45-08Z.md) |
+| 2026-12-14T06:00:22Z | `scripts/check_hosted.sh https://findmystuff-web.proudocean-33c9f5ae.northcentralus.azurecontainerapps.io --no-commit` | e445042 + uncommitted | STOPPED at G6: the web app does not answer at https://findmystuff-web.proudocean-33c9f5ae.northcentralus.azurecontainerapps.io (paused, or the address changed?) | [reports/hosted-2026-12-14T06-00-22Z.md](reports/hosted-2026-12-14T06-00-22Z.md) |
+| 2026-12-14 | (note, by hand) | | The G6 stop at 06:00:22Z was the hosted demo while paused (every app revision off since 20 November). The demo then moved into the private network: the old environment was deleted (one per region on Azure for Students), a new database server could not be made (RegionalAllocationFailed at B1ms and B2s), so the existing database got a private endpoint and its public access turned off; `findmystuff-db-setup` then made the apps' login through the endpoint. The release follows the merge of this change. | |
+| 2026-12-14T07:19:07Z | `scripts/verify.sh --quick` | e445042 + uncommitted | PASSED: G0, G1, G3 (server only), G4 | [reports/verify-2026-12-14T07-19-07Z.md](reports/verify-2026-12-14T07-19-07Z.md) |

@@ -471,21 +471,21 @@ reached by keyboard. Every screen is tested through a fake server
   credential written for `repo:owner/name` never matched. `setup.sh` asks
   GitHub for the prefix instead of guessing
   ([setup.sh](deploy/azure/setup.sh)).
-- **The database on a private network.** Written and tested in CI, **not
-  applied to Azure yet** (commit `f79f9d4`). A virtual network gives the
-  apps and the database a subnet each; the database gets no public address
-  and accepts only the apps, and only HTTPS comes in from the internet. The
+- **The database on a private network** (written in commit `f79f9d4`,
+  applied on 14 December 2026). A virtual network holds the apps and the
+  database's private endpoint; the database's public access is off, it
+  accepts only the apps, and only HTTPS comes in from the internet. The
   apps sign in as `findmystuff_app`, which reads and writes rows but can't
   create, change or drop tables; only the migrations use the administrator
   (`deploy/db/app-login.sh` makes the login and checks it). CI starts the
-  server stack on that login and fails on any permission error. Azure can't
-  move an existing database into a network, so
-  `deploy/azure/move-to-private-network.sh` makes new ones and copies the
-  data, asking before it deletes anything
-  ([deploy/README.md](deploy/README.md)). Until then the hosted database
-  has a public address. Azure's "allow Azure services" rule lets in
-  connections from any service hosted on Azure, not only this project's,
-  and each connection still needs TLS and the password kept in Key Vault.
+  server stack on that login and fails on any permission error. The move
+  met two limits: a student subscription may have one Container Apps
+  environment per region, so the old one had to go first; and Azure had
+  no capacity for a new database server in North Central US that day, at
+  B1ms or B2s. So instead of a new server and a copy of the data, the
+  existing database got a private endpoint and its public access turned
+  off, and the data never moved (`deploy/azure/move-to-private-network.sh`,
+  asking before it deletes anything; [deploy/README.md](deploy/README.md)).
 
 ### 9. Near-identical items, and a rule that ignored contradictions
 
@@ -570,7 +570,7 @@ cap, how long things are kept, the blur, the evidence tiers) are in
 | Grading on Flash-Lite, photos on Flash | One model for everything | Grading is about 5× cheaper with the same 27/27; Flash-Lite missed photo details | Two models to keep an eye on |
 | Only the seal library reads item records | An access check in each endpoint | One place to check, and a test enforces it | Every item read goes through one library |
 | Demo accounts made ahead, sign-up closed | Open sign-up | More accounts would mean more claim attempts | No self-service sign-up in the demo |
-| The apps sign in to the database as `findmystuff_app`, which can't change tables (written; not applied to Azure yet) | One administrator login for everything | A bug or an injection in the app can't drop or alter tables; only the migrations use the administrator | A second login to make and check (`deploy/db/app-login.sh`) |
+| The apps sign in to the database as `findmystuff_app`, which can't change tables (on Azure since 14 December 2026) | One administrator login for everything | A bug or an injection in the app can't drop or alter tables; only the migrations use the administrator | A second login to make and check (`deploy/db/app-login.sh`) |
 | Staff assistants don't get sealed details (`agentShareSealedDetail` off) | Sharing everything with the assistant | The details would reach the assistant's AI company | The assistant knows less about each item |
 
 ## Metrics
@@ -623,7 +623,7 @@ each, where desks take 3–5.
 | Analyzer | No errors, warnings or notes (`--fatal-infos`) in all three packages | `.github/workflows/analyze.yml` |
 | Scrolling, phone at 4× slower CPU | About 2 → 60 frames a second | commit `ff58b09` |
 | Cost per item handed in | About $0.008–0.014 in Gemini calls | [Cost](#cost-of-running-it) |
-| Hosting | About $25 a month, about $1 paused (an estimate from Azure's prices, not a bill) | [deploy/README.md](deploy/README.md#what-runs-where) |
+| Hosting | About $32 a month, about $8 paused (an estimate from Azure's prices, not a bill) | [deploy/README.md](deploy/README.md#what-runs-where) |
 
 ### Worth measuring next
 
@@ -664,12 +664,12 @@ An estimate per piece from Azure's prices (November 2026), not a bill, from
 | Assistants (MCP, A2A) | Container App, sleeps when unused | ~$0–1 |
 | Database migrations | Container Apps Job, at each release | ~$0 |
 | Records | PostgreSQL Flexible Server B1ms, 32 GB | $0 for 12 months on Azure for Students, then ~$16 |
-| Private network (not applied yet) | Virtual network with a subnet each for the apps and the database, and a private DNS zone | ~$0.50 |
+| Private network | Virtual network with the apps' subnet and the database's private endpoint, and a private DNS zone | ~$0.50, plus ~$7 for the endpoint (billed even when paused) |
 | Photos | Blob Storage | <$0.50 |
 | Images | Container Registry, Standard | $0 for 12 months on Azure for Students |
 | Secrets | Key Vault | ~$0 |
 | Logs | Log Analytics, 30 days, capped | $0 |
-| **Total** | | **about $25**, or about $1 paused |
+| **Total** | | **about $32**, or about $8 paused |
 
 ### Gemini, a call
 
@@ -790,10 +790,6 @@ fuzzing).
   trial in which real owners and impostors try to claim items.
 - **Not measured yet:** how long each agent call takes (p50/p95), and the
   cost of embeddings on their own.
-- **The database's private network is not applied yet** (see
-  [Azure surprises](#8-azure-surprises)). Until it is, the hosted database
-  has a public address that any service hosted on Azure can reach (with
-  TLS and the password), and the apps use the administrator login.
 - **One model provider.** Every AI agent runs on Gemini. Models are
   settings, but another provider would need its own client.
 
@@ -949,7 +945,7 @@ published.
 
 [deploy/README.md](deploy/README.md): Azure, set up once by
 `deploy/azure/setup.sh`, then every merge to `main` is released with no
-downtime by the Deploy to Azure workflow (about $25 a month).
+downtime by the Deploy to Azure workflow (about $32 a month).
 
 ## Status
 
@@ -964,8 +960,7 @@ ready-made accounts (paused between demos), and the whole app also runs in
 Docker on one machine.
 
 Still to do: a supervised trial in which real owners and impostors try to
-claim items, more photos per item for the photo eval, and moving the
-hosted demo onto the database's private network.
+claim items, and more photos per item for the photo eval.
 
 The project's presentation, 15 slides with speaker notes, is
 [docs/presentation/FindMyStuff-AI.pptx](docs/presentation/FindMyStuff-AI.pptx).
