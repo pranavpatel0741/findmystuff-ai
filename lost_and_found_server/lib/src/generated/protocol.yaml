@@ -21,6 +21,7 @@ admin:
   - reportMatches:
   - itemReports:
   - desks:
+  - people:
   - overview:
   - items:
   - item:

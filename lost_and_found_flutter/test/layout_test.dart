@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
-import 'package:lost_and_found_flutter/screens/about_page.dart';
 import 'package:lost_and_found_flutter/screens/admin_claims_page.dart';
 import 'package:lost_and_found_flutter/screens/challenge_page.dart';
 import 'package:lost_and_found_flutter/screens/how_it_works_page.dart';
@@ -202,7 +201,6 @@ void main() {
         initialLocation: start,
         routes: [
           GoRoute(path: '/', builder: (_, _) => const Text('home')),
-          GoRoute(path: '/about', builder: (_, _) => const AboutPage()),
           GoRoute(
             path: '/how-it-works',
             builder: (_, _) => const HowItWorksPage(),
@@ -235,8 +233,8 @@ void main() {
     });
 
     testWidgets('from the footer', (tester) async {
-      await open(tester, const Size(390, 844), '/about');
-      await tap(tester, find.text('How the AI Works'));
+      await open(tester, const Size(390, 844), '/how-it-works');
+      await tap(tester, find.text('How the AI Works').last);
       expect(find.byType(HowTheAiWorks), findsOneWidget);
     });
   });

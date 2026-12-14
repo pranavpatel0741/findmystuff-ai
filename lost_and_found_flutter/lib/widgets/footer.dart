@@ -64,8 +64,8 @@ class LandingFooter extends StatelessWidget {
     );
   }
 
-  /// The brand above, links and contact side by side: three columns are too
-  /// narrow on a tablet for the email address.
+  /// The brand above, links and where to go side by side: three columns are
+  /// too narrow on a tablet.
   Widget _buildTabletLayout(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,10 +155,9 @@ class LandingFooter extends StatelessWidget {
         ),
         const SizedBox(height: AppTheme.spaceMD),
         _buildFooterLink(context, 'Home', '/'),
-        _buildFooterLink(context, 'About', '/about'),
-        _buildFooterLink(context, 'Features', '/features'),
         _buildFooterLink(context, 'How It Works', '/how-it-works'),
         _buildFooterLink(context, 'How the AI Works', '/how-the-ai-works'),
+        _buildFooterLink(context, 'Desks', '/desks'),
       ],
     );
   }
@@ -168,7 +167,7 @@ class LandingFooter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Contact',
+          'Need help?',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -177,13 +176,9 @@ class LandingFooter extends StatelessWidget {
         const SizedBox(height: AppTheme.spaceMD),
         _buildContactItem(
           context,
-          Icons.email_outlined,
-          'support@lostandfound.com',
-        ),
-        _buildContactItem(
-          context,
-          Icons.location_on_outlined,
-          'Boston, MA',
+          Icons.storefront_outlined,
+          'Items are handed in and collected at the campus desks: '
+          'staff there can help.',
         ),
       ],
     );

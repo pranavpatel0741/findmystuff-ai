@@ -5,9 +5,21 @@ import '../config/theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../main.dart';
+import '../services/api_service.dart';
 import '../services/google_places_service.dart';
 import '../widgets/page_bar.dart';
 import '../widgets/smooth_scroll.dart';
+
+/// Who the signed-in person is to the app: desk staff at [desk] (null when
+/// staff have no desk yet), or a student.
+typedef Role = ({bool staff, String? desk});
+
+/// The line under the name that says what the account may do.
+String roleLine(Role role) => switch (role) {
+  (staff: true, desk: final String desk) => 'Desk staff · $desk',
+  (staff: true, desk: null) => 'Staff · no desk yet',
+  _ => 'Student',
+};
 
 /// The avatar's letters: the first letter of the first two words of
 /// [name], or U for a name with none.
@@ -34,6 +46,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   late Future<UserProfile?> _profileFuture;
+  late final Future<Role> _role = _loadRole();
   late final GooglePlacesService _places;
 
   bool _isEditing = false;
@@ -147,7 +160,21 @@ class _ProfilePageState extends State<ProfilePage> {
   String _addressLine(UserProfile profile) {
     final full = (profile.fullAddress ?? '').trim();
     if (full.isNotEmpty) return full;
-    return '${profile.city}, ${profile.state}, ${profile.country}';
+    return [
+      profile.city,
+      profile.state,
+      profile.country,
+    ].map((p) => p.trim()).where((p) => p.isNotEmpty).join(', ');
+  }
+
+  static Future<Role> _loadRole() async {
+    final api = ApiService();
+    if (!await api.isAdmin()) return (staff: false, desk: null);
+    try {
+      return (staff: true, desk: (await api.desks()).mine?.name);
+    } catch (_) {
+      return (staff: true, desk: null);
+    }
   }
 
   @override
@@ -270,10 +297,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   ..._editForm(context)
                 else
                   ..._details(context, profile, address),
-                const SizedBox(height: AppTheme.space2XL),
-
-                // Stats Cards
-                _stats(context),
                 const SizedBox(height: AppTheme.spaceXL),
               ],
             ),
@@ -558,77 +581,57 @@ class _ProfilePageState extends State<ProfilePage> {
         context,
       ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
     ),
-    Text(
-      address,
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-        color: AppTheme.textSecondary,
+    FutureBuilder<Role>(
+      future: _role,
+      builder: (context, snapshot) => Text(
+        snapshot.hasData ? roleLine(snapshot.data!) : ' ',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: AppTheme.primaryColor,
+        ),
       ),
     ),
+    if (address.isNotEmpty)
+      Text(
+        address,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          color: AppTheme.textSecondary,
+        ),
+      ),
     const SizedBox(height: AppTheme.spaceLG),
     OutlinedButton(
       onPressed: () => _startEditing(profile),
       child: const Text('Edit Profile'),
     ),
     const SizedBox(height: AppTheme.spaceSM),
-    TextButton.icon(
-      onPressed: () => context.go('/assistants'),
-      icon: const Icon(Icons.smart_toy_outlined),
-      label: const Text('Campus assistant'),
+    // Staff connect a staff assistant and see who has an account; students
+    // connect a campus agent.
+    FutureBuilder<Role>(
+      future: _role,
+      builder: (context, snapshot) {
+        final staff = snapshot.data?.staff;
+        if (staff == null) return const SizedBox.shrink();
+        return Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppTheme.spaceSM,
+          children: [
+            TextButton.icon(
+              onPressed: () => context.go('/assistants'),
+              icon: const Icon(Icons.smart_toy_outlined),
+              label: Text(
+                staff ? 'AI assistant for staff' : 'Campus assistant',
+              ),
+            ),
+            if (staff)
+              TextButton.icon(
+                onPressed: () => context.go('/people'),
+                icon: const Icon(Icons.groups_outlined),
+                label: const Text('People & desks'),
+              ),
+          ],
+        );
+      },
     ),
   ];
-
-  Widget _stats(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: _buildStatCard(
-          context,
-          '0',
-          'Lost Items',
-          Colors.red,
-        ),
-      ),
-      const SizedBox(width: AppTheme.spaceMD),
-      Expanded(
-        child: _buildStatCard(
-          context,
-          '0',
-          'Found Items',
-          Colors.green,
-        ),
-      ),
-    ],
-  );
-
-  Widget _buildStatCard(
-    BuildContext context,
-    String value,
-    String label,
-    Color color,
-  ) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spaceMD),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppTheme.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

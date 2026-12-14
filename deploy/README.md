@@ -135,12 +135,12 @@ deploy/azure/move-to-private-network.sh --clean-up
 ### Testing after the move
 
 The release checks some of this itself: the API, the assistants, the web
-app and its settings answer, and the database refuses connections from the
-internet. Then, by hand, at the new address:
+app and its settings answer, the database refuses connections from the
+internet, and gate G6 passes. Then, by hand, at the new address:
 
 1. **Sign in** with a staff account and a student account from
-   `deploy/azure/demo-accounts.local.md`: the data copied over, and the
-   apps' login reads and writes.
+   `deploy/azure/demo-accounts.local.md`: the data is still there, and
+   the apps' login reads and writes through the private endpoint.
 2. **Search** as a student, with a description and with a photo: listed
    items show with their blurred photos (Blob Storage and CORS).
 3. **Claim** an item and answer its questions: grading reaches Gemini,
@@ -150,7 +150,7 @@ internet. Then, by hand, at the new address:
    the background jobs).
 5. **Release** the claim and hand it over with the pickup code.
 6. **Assistants**: connect a staff assistant to `/mcp` with a token from
-   the app, and ask for the queue.
+   the app (Profile → AI assistant for staff), and ask for the queue.
 7. **The database is private:** this should fail to connect:
    ```bash
    nc -vz -w 5 "$(az postgres flexible-server list -g findmystuff --query "[?network.publicNetworkAccess=='Disabled'].fullyQualifiedDomainName | [0]" -o tsv)" 5432
@@ -234,6 +234,54 @@ workflow**. While the demo is up, merge without `[skip ci]`.
   az group delete -n findmystuff
   ```
 
+## Accounts, demo data and the end-to-end check
+
+Sign-up is closed, so every account comes from
+`deploy/azure/demo.local.env`. Each account opens with a profile for its
+role: staff see their desk, students see "Student". The People & desks
+page (Profile, staff only) lists them, read-only.
+
+- **Add an account** (needs `az login`; it changes the hosted demo):
+  ```bash
+  deploy/azure/add-account.sh someone@findmystuff.test student
+  ```
+  For staff, add the desk's name: `... staff "Snell Library desk"`. It
+  adds the account to the env file and the passwords sheet, stores the
+  settings in Key Vault and starts a new API revision, which takes over
+  only once healthy. `--dry-run` shows the result and changes nothing. It
+  refuses an account that is already there, an unknown desk, or a change
+  that would drop an account the vault already has.
+- **Demo items.** Make the photos once, from your own phone photos (JPEG,
+  at most 1600 px, all metadata stripped, never committed):
+  ```bash
+  deploy/azure/demo-photos.sh ~/Desktop/Test_DATA
+  ```
+  Then fill the desks, through the app's own API (Gemini reads each photo
+  at intake, a few cents):
+  ```bash
+  cd findmystuff_agents && dart run bin/seed_demo.dart --web <web address> --photos ../deploy/azure/demo-photos.local
+  ```
+  It logs four items at the Marino Center desk and one at the Snell
+  Library desk, and leaves sam@ with two reports (one flagged as a new
+  match) and a claim waiting in the Marino desk's queue. Run again, it adds
+  nothing twice. Gemini finds too few private details on the wallet and
+  the AirPods for questions, so they stay unclaimable until the desk adds
+  one from the item itself (the item's page, "Details staff add"), as a
+  real desk would. sam@ may file 5 reports a day: the seeder files 2 and
+  the end-to-end check 1.
+- **End to end**, against the local Docker demo or the hosted one:
+  ```bash
+  scripts/e2e.sh <web address>
+  ```
+  It signs in as a desk and two students and drives the whole flow
+  through the API: intake with Gemini reading the photos, a search with no
+  photo, the questions graded, the owner's photo checked, a guess refused,
+  release, pickup code and hand-over, the staff assistant over MCP, the
+  campus agent over A2A, revoked tokens refused, and the sixth report of a
+  day refused. It needs `e2e.student@findmystuff.test` (add it as above)
+  or `-- --other <student>`; it closes only the reports it filed. A report
+  goes in `reports/` and a row in `RUN_LOG.md`.
+
 ## Data and privacy notes
 
 - **Sharp photos** live in the `private` container. Only the server's
@@ -241,8 +289,9 @@ workflow**. While the demo is up, merge without `[skip ci]`.
   (I5). The storage account allows no account keys.
 - **Blurred photos** live in the `public` container, which is public by
   design, the same as on the search page.
-- **The database** accepts connections from Azure services only, over TLS,
-  with a 28-character password kept in Key Vault.
+- **The database** has no public access: the apps reach it through a
+  private endpoint in the environment's network, over TLS, with a
+  28-character password kept in Key Vault.
 - **Demo photos:** the Objectron photos used in local testing (demo items
   #12–#26) are licensed for local testing only. Never upload them to the
   hosted demo; log real items with your own photos.

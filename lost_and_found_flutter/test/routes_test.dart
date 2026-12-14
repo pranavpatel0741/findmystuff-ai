@@ -151,10 +151,17 @@ void main() {
       }
     }
 
-    testWidgets('/features lists what the app does', (tester) async {
-      await visit(tester, '/features');
-      expect(find.text('Powerful Features'), findsOneWidget);
-      expect(find.text('Quick Reporting'), findsOneWidget);
+    testWidgets('the removed About and Features pages land on How it works', (
+      tester,
+    ) async {
+      for (final old in ['/about', '/features']) {
+        await visit(tester, old);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/how-it-works',
+          reason: old,
+        );
+      }
     });
 
     testWidgets('/desks lists every desk', (tester) async {

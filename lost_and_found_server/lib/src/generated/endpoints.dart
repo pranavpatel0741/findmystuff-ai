@@ -541,6 +541,16 @@ class Endpoints extends _i1.EndpointDispatch {
               ) async =>
                   (endpoints['admin'] as _i4.AdminEndpoint).desks(session),
         ),
+        'people': _i1.MethodConnector(
+          name: 'people',
+          params: {},
+          call:
+              (
+                _i1.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['admin'] as _i4.AdminEndpoint).people(session),
+        ),
         'overview': _i1.MethodConnector(
           name: 'overview',
           params: {

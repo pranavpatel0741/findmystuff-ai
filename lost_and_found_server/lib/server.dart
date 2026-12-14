@@ -176,6 +176,14 @@ void run(List<String> args) async {
       desksFrom(desks),
       places: deskPlacesFrom(desks),
     );
+    // The ready-made accounts open ready for their role: no profile to
+    // fill in first.
+    await syncDemoProfiles(
+      session,
+      demoAccountsFrom(pod.getPassword('demoAccounts')).keys,
+      desks: desksFrom(desks),
+      places: deskPlacesFrom(desks),
+    );
   } finally {
     await session.close();
   }

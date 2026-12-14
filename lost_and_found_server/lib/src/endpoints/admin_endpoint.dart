@@ -5,7 +5,9 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../services/claims.dart';
 import '../services/console.dart';
+import '../services/admins.dart';
 import '../services/agent_access.dart';
+import '../services/people.dart';
 import '../services/photo.dart';
 
 /// Claim review for lost-and-found staff. Only accounts with the admin scope
@@ -85,6 +87,14 @@ class AdminEndpoint extends Endpoint {
 
   /// The desks staff can pick from, and the one the caller works at.
   Future<StaffDesks> desks(Session session) => Console(session).desks();
+
+  /// Every open desk and the accounts with their roles, read-only: the
+  /// People & desks page. Accounts and roles come from the server's
+  /// settings; nobody can change them from the app.
+  Future<PeopleView> people(Session session) => listPeople(
+    session,
+    admins: adminEmailsFrom(session.passwords['adminEmails']),
+  );
 
   /// Counts for the caller's desk, or every desk with [allDesks]. Open loss
   /// reports are counted across every desk.

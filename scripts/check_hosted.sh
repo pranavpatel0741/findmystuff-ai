@@ -163,11 +163,13 @@ api_answers() {
   return 1
 }
 
-# Endpoints that return sealed details or a person's own records; all
-# read-only, so a broken sign-in check could leak but never change data.
-# list_current keeps this list honest against the checkout.
+# Endpoints that return sealed details, a person's own records, or who has
+# an account (admin/people); all read-only, so a broken sign-in check could
+# leak but never change data. list_current keeps this list honest against
+# the checkout.
 sealed=(admin/evidencePacket admin/item admin/claimPhotos items/getById
-  search/myLossReports claim/myClaims staffAgent/items notices/mine)
+  search/myLossReports claim/myClaims staffAgent/items notices/mine
+  admin/people)
 endpoints=lost_and_found_server/lib/src/generated/endpoints.dart
 
 list_current() {

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'screens/interactive_landing_page.dart'; // New interactive page
-import 'screens/about_page.dart';
 import 'screens/desks_page.dart';
-import 'screens/features_page.dart';
 import 'screens/how_it_works_page.dart';
 import 'screens/how_the_ai_works_page.dart';
 import 'screens/app_dashboard_page.dart';
@@ -18,6 +16,7 @@ import 'screens/challenge_page.dart';
 import 'screens/admin_claims_page.dart';
 import 'screens/report_results_page.dart';
 import 'screens/inbox_page.dart';
+import 'screens/people_page.dart';
 import 'widgets/agent_access_panel.dart';
 import 'widgets/role_gate.dart';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
@@ -32,14 +31,9 @@ final GoRouter router = GoRouter(
       path: '/',
       builder: (context, state) => const InteractiveLandingPage(),
     ),
-    GoRoute(
-      path: '/about',
-      builder: (context, state) => const AboutPage(),
-    ),
-    GoRoute(
-      path: '/features',
-      builder: (context, state) => const FeaturesPage(),
-    ),
+    // Pages that were removed: old links land on How it works.
+    GoRoute(path: '/about', redirect: (context, state) => '/how-it-works'),
+    GoRoute(path: '/features', redirect: (context, state) => '/how-it-works'),
     GoRoute(
       path: '/how-it-works',
       builder: (context, state) => const HowItWorksPage(),
@@ -110,15 +104,32 @@ final GoRouter router = GoRouter(
       ),
     ),
     GoRoute(
+      // From the profile: staff connect a staff assistant (MCP), students a
+      // campus agent (A2A).
       path: '/assistants',
-      builder: (context, state) => SignInScreen(
-        child: Scaffold(
-          appBar: const PageBar(
-            title: Text('Campus assistant'),
-            parent: '/profile',
+      builder: (context, state) => const SignInScreen(
+        child: RoleGate(
+          staff: Scaffold(
+            appBar: PageBar(
+              title: Text('AI assistant for staff'),
+              parent: '/profile',
+            ),
+            body: AgentAccessPanel(kind: AgentKind.staff),
           ),
-          body: const AgentAccessPanel(kind: AgentKind.search),
+          student: Scaffold(
+            appBar: PageBar(
+              title: Text('Campus assistant'),
+              parent: '/profile',
+            ),
+            body: AgentAccessPanel(kind: AgentKind.search),
+          ),
         ),
+      ),
+    ),
+    GoRoute(
+      path: '/people',
+      builder: (context, state) => const SignInScreen(
+        child: RoleGate(staff: PeoplePage(), student: AppDashboardPage()),
       ),
     ),
     GoRoute(

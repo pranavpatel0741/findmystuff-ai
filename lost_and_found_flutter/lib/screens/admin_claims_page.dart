@@ -15,7 +15,6 @@ import '../widgets/refresh_on_notice.dart';
 import '../widgets/responsive.dart';
 import '../widgets/show_message.dart';
 import '../utils/dates.dart';
-import '../widgets/agent_access_panel.dart';
 import '../widgets/ai_tag.dart';
 import '../widgets/page_bar.dart';
 import '../widgets/smooth_scroll.dart';
@@ -67,7 +66,7 @@ class _AdminClaimsPageState extends State<AdminClaimsPage> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
@@ -103,7 +102,7 @@ class _AdminClaimsPageState extends State<AdminClaimsPage> {
             ),
             const SizedBox(width: AppTheme.spaceSM),
           ],
-          // Five tabs don't fit a phone: there they scroll.
+          // Four tabs don't fit a phone: there they scroll.
           bottom: TabBar(
             isScrollable: AppTheme.isMobile(context),
             tabAlignment: AppTheme.isMobile(context)
@@ -114,7 +113,6 @@ class _AdminClaimsPageState extends State<AdminClaimsPage> {
               Tab(text: 'Claims'),
               Tab(text: 'Reports'),
               Tab(text: 'Items'),
-              Tab(text: 'Assistants'),
             ],
           ),
         ),
@@ -131,7 +129,6 @@ class _AdminClaimsPageState extends State<AdminClaimsPage> {
               key: ValueKey('items $_opened'),
               initialFilter: _itemsFilter,
             ),
-            const AgentAccessPanel(kind: AgentKind.staff),
           ],
         ),
         // On a phone the wide button would cover the page: just the camera.

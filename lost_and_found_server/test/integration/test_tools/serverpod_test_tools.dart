@@ -27,44 +27,45 @@ import 'package:lost_and_found_server/src/generated/report_view.dart' as _i9;
 import 'package:lost_and_found_server/src/generated/report_matches.dart'
     as _i10;
 import 'package:lost_and_found_server/src/generated/staff_desks.dart' as _i11;
+import 'package:lost_and_found_server/src/generated/people_view.dart' as _i12;
 import 'package:lost_and_found_server/src/generated/admin_overview.dart'
-    as _i12;
-import 'package:lost_and_found_server/src/generated/admin_item_view.dart'
     as _i13;
-import 'package:lost_and_found_server/src/generated/item_photos.dart' as _i14;
+import 'package:lost_and_found_server/src/generated/admin_item_view.dart'
+    as _i14;
+import 'package:lost_and_found_server/src/generated/item_photos.dart' as _i15;
 import 'package:lost_and_found_server/src/generated/inventory_search.dart'
-    as _i15;
-import 'package:lost_and_found_server/src/generated/match_note.dart' as _i16;
+    as _i16;
+import 'package:lost_and_found_server/src/generated/match_note.dart' as _i17;
 import 'package:lost_and_found_server/src/generated/retention_report.dart'
-    as _i17;
-import 'package:lost_and_found_server/src/generated/agent_token_created.dart'
     as _i18;
-import 'package:lost_and_found_server/src/generated/agent_kind.dart' as _i19;
-import 'package:lost_and_found_server/src/generated/agent_token.dart' as _i20;
+import 'package:lost_and_found_server/src/generated/agent_token_created.dart'
+    as _i19;
+import 'package:lost_and_found_server/src/generated/agent_kind.dart' as _i20;
+import 'package:lost_and_found_server/src/generated/agent_token.dart' as _i21;
 import 'package:lost_and_found_server/src/generated/challenge_view.dart'
-    as _i21;
-import 'package:lost_and_found_server/src/generated/claim_view.dart' as _i22;
+    as _i22;
+import 'package:lost_and_found_server/src/generated/claim_view.dart' as _i23;
 import 'package:lost_and_found_server/src/generated/desk_invite_view.dart'
-    as _i23;
-import 'package:lost_and_found_server/src/generated/desk_info.dart' as _i24;
+    as _i24;
+import 'package:lost_and_found_server/src/generated/desk_info.dart' as _i25;
 import 'package:lost_and_found_server/src/generated/google_place_prediction.dart'
-    as _i25;
-import 'package:lost_and_found_server/src/generated/google_place_details.dart'
     as _i26;
-import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i27;
-import 'package:lost_and_found_server/src/generated/item_summary.dart' as _i28;
-import 'package:lost_and_found_server/src/generated/notice_view.dart' as _i29;
+import 'package:lost_and_found_server/src/generated/google_place_details.dart'
+    as _i27;
+import 'package:lost_and_found_server/src/generated/intake_flag.dart' as _i28;
+import 'package:lost_and_found_server/src/generated/item_summary.dart' as _i29;
+import 'package:lost_and_found_server/src/generated/notice_view.dart' as _i30;
 import 'package:lost_and_found_server/src/generated/loss_report_result.dart'
-    as _i30;
-import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i31;
+    as _i31;
+import 'package:lost_and_found_server/src/generated/loss_field.dart' as _i32;
 import 'package:lost_and_found_server/src/generated/agent_report_view.dart'
-    as _i32;
-import 'package:lost_and_found_server/src/generated/loss_report.dart' as _i33;
+    as _i33;
+import 'package:lost_and_found_server/src/generated/loss_report.dart' as _i34;
 import 'package:lost_and_found_server/src/generated/agent_item_view.dart'
-    as _i34;
-import 'package:lost_and_found_server/src/generated/agent_claim_view.dart'
     as _i35;
-import 'package:lost_and_found_server/src/generated/user_profile.dart' as _i36;
+import 'package:lost_and_found_server/src/generated/agent_claim_view.dart'
+    as _i36;
+import 'package:lost_and_found_server/src/generated/user_profile.dart' as _i37;
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/generated/endpoints.dart';
 export 'package:serverpod_test/serverpod_test_public_exports.dart';
@@ -947,7 +948,37 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i12.AdminOverview> overview(
+  _i3.Future<_i12.PeopleView> people(
+    _i1.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _i1.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _i1.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'admin',
+            method: 'people',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'admin',
+          methodName: 'people',
+          parameters: _i1.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _i3.Future<_i12.PeopleView>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _i3.Future<_i13.AdminOverview> overview(
     _i1.TestSessionBuilder sessionBuilder, {
     bool? allDesks,
   }) async {
@@ -970,7 +1001,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i12.AdminOverview>);
+                as _i3.Future<_i13.AdminOverview>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -978,7 +1009,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<List<_i13.AdminItemView>> items(
+  _i3.Future<List<_i14.AdminItemView>> items(
     _i1.TestSessionBuilder sessionBuilder,
     String filter, {
     bool? allDesks,
@@ -1005,7 +1036,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i13.AdminItemView>>);
+                as _i3.Future<List<_i14.AdminItemView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1013,7 +1044,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i13.AdminItemView> item(
+  _i3.Future<_i14.AdminItemView> item(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
   ) async {
@@ -1036,7 +1067,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i13.AdminItemView>);
+                as _i3.Future<_i14.AdminItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1044,7 +1075,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i14.ItemPhotos> itemPhotos(
+  _i3.Future<_i15.ItemPhotos> itemPhotos(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
   ) async {
@@ -1067,7 +1098,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i14.ItemPhotos>);
+                as _i3.Future<_i15.ItemPhotos>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1075,7 +1106,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i15.InventorySearch> searchInventory(
+  _i3.Future<_i16.InventorySearch> searchInventory(
     _i1.TestSessionBuilder sessionBuilder,
     String text, {
     String? photo,
@@ -1102,7 +1133,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i15.InventorySearch>);
+                as _i3.Future<_i16.InventorySearch>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1145,7 +1176,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<List<_i16.MatchNote>> checkDescription(
+  _i3.Future<List<_i17.MatchNote>> checkDescription(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
     String text,
@@ -1172,7 +1203,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i16.MatchNote>>);
+                as _i3.Future<List<_i17.MatchNote>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1180,7 +1211,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i13.AdminItemView> returnInPerson(
+  _i3.Future<_i14.AdminItemView> returnInPerson(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId, {
     required String ownerName,
@@ -1213,7 +1244,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i13.AdminItemView>);
+                as _i3.Future<_i14.AdminItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1283,7 +1314,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i13.AdminItemView> setBin(
+  _i3.Future<_i14.AdminItemView> setBin(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
     String? bin,
@@ -1310,7 +1341,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i13.AdminItemView>);
+                as _i3.Future<_i14.AdminItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1318,7 +1349,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i13.AdminItemView> moveItem(
+  _i3.Future<_i14.AdminItemView> moveItem(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
     int deskId,
@@ -1345,7 +1376,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i13.AdminItemView>);
+                as _i3.Future<_i14.AdminItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1353,7 +1384,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i13.AdminItemView> addPrivateDetail(
+  _i3.Future<_i14.AdminItemView> addPrivateDetail(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
     String kind,
@@ -1382,7 +1413,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i13.AdminItemView>);
+                as _i3.Future<_i14.AdminItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1390,7 +1421,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i13.AdminItemView> decideDetail(
+  _i3.Future<_i14.AdminItemView> decideDetail(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
     String source,
@@ -1421,7 +1452,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i13.AdminItemView>);
+                as _i3.Future<_i14.AdminItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1460,7 +1491,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i13.AdminItemView> removePrivateDetail(
+  _i3.Future<_i14.AdminItemView> removePrivateDetail(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
     int detailId,
@@ -1487,7 +1518,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i13.AdminItemView>);
+                as _i3.Future<_i14.AdminItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1591,7 +1622,7 @@ class _AdminEndpoint {
     });
   }
 
-  _i3.Future<_i17.RetentionReport> runRetention(
+  _i3.Future<_i18.RetentionReport> runRetention(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1613,7 +1644,7 @@ class _AdminEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i17.RetentionReport>);
+                as _i3.Future<_i18.RetentionReport>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1632,9 +1663,9 @@ class _AgentAccessEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i18.AgentTokenCreated> createToken(
+  _i3.Future<_i19.AgentTokenCreated> createToken(
     _i1.TestSessionBuilder sessionBuilder,
-    _i19.AgentKind kind,
+    _i20.AgentKind kind,
     String label,
     int days,
   ) async {
@@ -1661,7 +1692,7 @@ class _AgentAccessEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i18.AgentTokenCreated>);
+                as _i3.Future<_i19.AgentTokenCreated>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1669,7 +1700,7 @@ class _AgentAccessEndpoint {
     });
   }
 
-  _i3.Future<List<_i20.AgentToken>> myTokens(
+  _i3.Future<List<_i21.AgentToken>> myTokens(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1691,7 +1722,7 @@ class _AgentAccessEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i20.AgentToken>>);
+                as _i3.Future<List<_i21.AgentToken>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1741,7 +1772,7 @@ class _ClaimEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i21.ChallengeView> openClaim(
+  _i3.Future<_i22.ChallengeView> openClaim(
     _i1.TestSessionBuilder sessionBuilder,
     int reportId,
     int itemId,
@@ -1768,7 +1799,7 @@ class _ClaimEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i21.ChallengeView>);
+                as _i3.Future<_i22.ChallengeView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1776,7 +1807,7 @@ class _ClaimEndpoint {
     });
   }
 
-  _i3.Future<_i22.ClaimView> answerChallenge(
+  _i3.Future<_i23.ClaimView> answerChallenge(
     _i1.TestSessionBuilder sessionBuilder,
     int claimId,
     List<String> answers,
@@ -1803,7 +1834,7 @@ class _ClaimEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i22.ClaimView>);
+                as _i3.Future<_i23.ClaimView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1846,7 +1877,7 @@ class _ClaimEndpoint {
     });
   }
 
-  _i3.Future<_i21.ChallengeView> myChallenge(
+  _i3.Future<_i22.ChallengeView> myChallenge(
     _i1.TestSessionBuilder sessionBuilder,
     int claimId,
   ) async {
@@ -1869,7 +1900,7 @@ class _ClaimEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i21.ChallengeView>);
+                as _i3.Future<_i22.ChallengeView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1877,7 +1908,7 @@ class _ClaimEndpoint {
     });
   }
 
-  _i3.Future<List<_i22.ClaimView>> myClaims(
+  _i3.Future<List<_i23.ClaimView>> myClaims(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1899,7 +1930,7 @@ class _ClaimEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i22.ClaimView>>);
+                as _i3.Future<List<_i23.ClaimView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1907,7 +1938,7 @@ class _ClaimEndpoint {
     });
   }
 
-  _i3.Future<List<_i23.DeskInviteView>> deskInvites(
+  _i3.Future<List<_i24.DeskInviteView>> deskInvites(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1929,7 +1960,7 @@ class _ClaimEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i23.DeskInviteView>>);
+                as _i3.Future<List<_i24.DeskInviteView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1976,7 +2007,7 @@ class _DesksEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<List<_i24.DeskInfo>> list(
+  _i3.Future<List<_i25.DeskInfo>> list(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1998,7 +2029,7 @@ class _DesksEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i24.DeskInfo>>);
+                as _i3.Future<List<_i25.DeskInfo>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2017,7 +2048,7 @@ class _GooglePlacesEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<List<_i25.GooglePlacePrediction>> search(
+  _i3.Future<List<_i26.GooglePlacePrediction>> search(
     _i1.TestSessionBuilder sessionBuilder,
     String input,
   ) async {
@@ -2040,7 +2071,7 @@ class _GooglePlacesEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i25.GooglePlacePrediction>>);
+                as _i3.Future<List<_i26.GooglePlacePrediction>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2048,7 +2079,7 @@ class _GooglePlacesEndpoint {
     });
   }
 
-  _i3.Future<_i26.GooglePlaceDetails> getDetails(
+  _i3.Future<_i27.GooglePlaceDetails> getDetails(
     _i1.TestSessionBuilder sessionBuilder,
     String placeId,
   ) async {
@@ -2071,7 +2102,7 @@ class _GooglePlacesEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i26.GooglePlaceDetails>);
+                as _i3.Future<_i27.GooglePlaceDetails>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2094,7 +2125,7 @@ class _IntakeEndpoint {
     _i1.TestSessionBuilder sessionBuilder, {
     required List<String> photos,
     required String category,
-    required List<_i27.IntakeFlag> flags,
+    required List<_i28.IntakeFlag> flags,
     required String location,
     int? intakeMillis,
     String? contentsPhoto,
@@ -2148,7 +2179,7 @@ class _ItemsEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i28.ItemSummary?> getById(
+  _i3.Future<_i29.ItemSummary?> getById(
     _i1.TestSessionBuilder sessionBuilder,
     int id,
   ) async {
@@ -2171,7 +2202,7 @@ class _ItemsEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i28.ItemSummary?>);
+                as _i3.Future<_i29.ItemSummary?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2190,7 +2221,7 @@ class _NoticesEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<List<_i29.NoticeView>> mine(
+  _i3.Future<List<_i30.NoticeView>> mine(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2212,7 +2243,7 @@ class _NoticesEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i29.NoticeView>>);
+                as _i3.Future<List<_i30.NoticeView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2307,8 +2338,8 @@ class _NoticesEndpoint {
     });
   }
 
-  _i3.Stream<_i29.NoticeView> watch(_i1.TestSessionBuilder sessionBuilder) {
-    var _localTestStreamManager = _i1.TestStreamManager<_i29.NoticeView>();
+  _i3.Stream<_i30.NoticeView> watch(_i1.TestSessionBuilder sessionBuilder) {
+    var _localTestStreamManager = _i1.TestStreamManager<_i30.NoticeView>();
     _i1.callStreamFunctionAndHandleExceptions(
       () async {
         var _localUniqueSession =
@@ -2347,10 +2378,10 @@ class _SearchAgentEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i30.LossReportResult> findItems(
+  _i3.Future<_i31.LossReportResult> findItems(
     _i1.TestSessionBuilder sessionBuilder,
     String text,
-    List<_i31.LossField> fields,
+    List<_i32.LossField> fields,
     DateTime? lostAt,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2376,7 +2407,7 @@ class _SearchAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i30.LossReportResult>);
+                as _i3.Future<_i31.LossReportResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2384,7 +2415,7 @@ class _SearchAgentEndpoint {
     });
   }
 
-  _i3.Future<_i30.LossReportResult> searchAgain(
+  _i3.Future<_i31.LossReportResult> searchAgain(
     _i1.TestSessionBuilder sessionBuilder,
     int reportId,
   ) async {
@@ -2407,7 +2438,7 @@ class _SearchAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i30.LossReportResult>);
+                as _i3.Future<_i31.LossReportResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2415,7 +2446,7 @@ class _SearchAgentEndpoint {
     });
   }
 
-  _i3.Future<List<_i32.AgentReportView>> myReports(
+  _i3.Future<List<_i33.AgentReportView>> myReports(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2437,7 +2468,7 @@ class _SearchAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i32.AgentReportView>>);
+                as _i3.Future<List<_i33.AgentReportView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2456,10 +2487,10 @@ class _SearchEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i30.LossReportResult> fileLossReport(
+  _i3.Future<_i31.LossReportResult> fileLossReport(
     _i1.TestSessionBuilder sessionBuilder, {
     required String text,
-    required List<_i31.LossField> fields,
+    required List<_i32.LossField> fields,
     String? photo,
     DateTime? lostAt,
   }) async {
@@ -2487,7 +2518,7 @@ class _SearchEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i30.LossReportResult>);
+                as _i3.Future<_i31.LossReportResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2495,7 +2526,7 @@ class _SearchEndpoint {
     });
   }
 
-  _i3.Future<_i30.LossReportResult> searchAgain(
+  _i3.Future<_i31.LossReportResult> searchAgain(
     _i1.TestSessionBuilder sessionBuilder,
     int reportId,
   ) async {
@@ -2518,7 +2549,7 @@ class _SearchEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i30.LossReportResult>);
+                as _i3.Future<_i31.LossReportResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2526,7 +2557,7 @@ class _SearchEndpoint {
     });
   }
 
-  _i3.Future<List<_i33.LossReport>> myLossReports(
+  _i3.Future<List<_i34.LossReport>> myLossReports(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2548,7 +2579,7 @@ class _SearchEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i33.LossReport>>);
+                as _i3.Future<List<_i34.LossReport>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2598,7 +2629,7 @@ class _StaffAgentEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i12.AdminOverview> overview(
+  _i3.Future<_i13.AdminOverview> overview(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2620,7 +2651,7 @@ class _StaffAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i12.AdminOverview>);
+                as _i3.Future<_i13.AdminOverview>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2628,7 +2659,7 @@ class _StaffAgentEndpoint {
     });
   }
 
-  _i3.Future<List<_i34.AgentItemView>> items(
+  _i3.Future<List<_i35.AgentItemView>> items(
     _i1.TestSessionBuilder sessionBuilder,
     String filter,
   ) async {
@@ -2651,7 +2682,7 @@ class _StaffAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<List<_i34.AgentItemView>>);
+                as _i3.Future<List<_i35.AgentItemView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2659,7 +2690,7 @@ class _StaffAgentEndpoint {
     });
   }
 
-  _i3.Future<_i34.AgentItemView> item(
+  _i3.Future<_i35.AgentItemView> item(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
   ) async {
@@ -2682,7 +2713,7 @@ class _StaffAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i34.AgentItemView>);
+                as _i3.Future<_i35.AgentItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2720,7 +2751,7 @@ class _StaffAgentEndpoint {
     });
   }
 
-  _i3.Future<_i35.AgentClaimView> claimStatus(
+  _i3.Future<_i36.AgentClaimView> claimStatus(
     _i1.TestSessionBuilder sessionBuilder,
     int claimId,
   ) async {
@@ -2743,7 +2774,7 @@ class _StaffAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i35.AgentClaimView>);
+                as _i3.Future<_i36.AgentClaimView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2751,7 +2782,7 @@ class _StaffAgentEndpoint {
     });
   }
 
-  _i3.Future<_i34.AgentItemView> setBin(
+  _i3.Future<_i35.AgentItemView> setBin(
     _i1.TestSessionBuilder sessionBuilder,
     int itemId,
     String bin,
@@ -2778,7 +2809,7 @@ class _StaffAgentEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i34.AgentItemView>);
+                as _i3.Future<_i35.AgentItemView>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2863,7 +2894,7 @@ class _UserProfileEndpoint {
 
   final _i2.SerializationManager _serializationManager;
 
-  _i3.Future<_i36.UserProfile?> getMyProfile(
+  _i3.Future<_i37.UserProfile?> getMyProfile(
     _i1.TestSessionBuilder sessionBuilder,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
@@ -2885,7 +2916,7 @@ class _UserProfileEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i36.UserProfile?>);
+                as _i3.Future<_i37.UserProfile?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -2893,7 +2924,7 @@ class _UserProfileEndpoint {
     });
   }
 
-  _i3.Future<_i36.UserProfile> upsertMyProfile(
+  _i3.Future<_i37.UserProfile> upsertMyProfile(
     _i1.TestSessionBuilder sessionBuilder, {
     required String name,
     String? fullAddress,
@@ -2926,7 +2957,7 @@ class _UserProfileEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _i3.Future<_i36.UserProfile>);
+                as _i3.Future<_i37.UserProfile>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
