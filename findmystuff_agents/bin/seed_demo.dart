@@ -13,9 +13,9 @@
 // What it leaves, in this order:
 //   1. the student reports a steel watch lost at the Marino Center, before
 //      any desk has one;
-//   2. the Marino Center desk logs four items and the Snell Library desk
-//      one; when the steel watch is listed, the student's report is flagged
-//      as a new match;
+//   2. the Marino Center desk logs four items, the Snell Library desk one
+//      and the Curry Student Center desk one; when the steel watch is
+//      listed, the student's report is flagged as a new match;
 //   3. the student reports a black smartwatch, finds it, claims it and
 //      answers the questions with no photo of their own: the claim waits
 //      in the Marino desk's queue for a person to decide.
@@ -38,6 +38,7 @@ typedef _Item = ({
 
 const _marino = 'marino.desk@findmystuff.test';
 const _snell = 'snell.desk@findmystuff.test';
+const _curry = 'curry.desk@findmystuff.test';
 
 /// [key] is the photo folder's name.
 const _items = <_Item>[
@@ -75,6 +76,13 @@ const _items = <_Item>[
     category: 'Electronics',
     location: 'Third-floor quiet study, a carrel by the windows',
     note: 'Left open on the carrel; a librarian brought it down.',
+  ),
+  (
+    key: 'bottle',
+    desk: _curry,
+    category: 'Other',
+    location: 'Food court, on a table by the windows',
+    note: 'Left on a table after the lunch rush; a student brought it over.',
   ),
 ];
 

@@ -95,6 +95,42 @@ void main() {
       expect(pickup.selected, isTrue);
     });
 
+    testWidgets('counts again on coming back to Today from another tab', (
+      tester,
+    ) async {
+      api.overview = overviewOf(claimsInReview: 1);
+      await open(tester);
+      await tab(tester, 'Claims');
+      // Released there: one fewer to decide, one waiting for its owner.
+      api.overview = overviewOf(readyForPickup: 1);
+      await tab(tester, 'Today');
+
+      expect(api.calls.where((c) => c == 'adminOverview()'), hasLength(2));
+      final ready = find.ancestor(
+        of: find.text('Ready for pickup'),
+        matching: find.byType(Card),
+      );
+      expect(
+        find.descendant(of: ready, matching: find.text('1')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('counts again when a page opened over the desk closes', (
+      tester,
+    ) async {
+      api.queue = [_entry(7, ClaimStatus.inReview)];
+      await open(tester);
+      await tab(tester, 'Claims');
+      await tester.tap(find.text('Keys · item #17 · claim #7'));
+      await tester.pumpAndSettle();
+      expect(api.calls.where((c) => c == 'adminOverview()'), hasLength(1));
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(api.calls.where((c) => c == 'adminOverview()'), hasLength(2));
+    });
+
     testWidgets('the loss reports line opens the Reports tab', (tester) async {
       api.reports = [reportView(5)];
       await open(tester);
@@ -388,11 +424,11 @@ void main() {
   group('Items', () {
     setUp(() => api = useFakeApi());
 
-    testWidgets('start with the ones not listed yet', (tester) async {
+    testWidgets('start with everything at the desk', (tester) async {
       api.inventory = [adminItem(31, category: 'Umbrella')];
       await open(tester);
       await tab(tester, 'Items');
-      expect(api.calls, contains('adminItems(received)'));
+      expect(api.calls, contains('adminItems(all)'));
       expect(find.text('Umbrella · #31'), findsOneWidget);
     });
   });

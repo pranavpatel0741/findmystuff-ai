@@ -885,7 +885,7 @@ cd lost_and_found_flutter && flutter test --no-pub
 ```
 
 `--no-pub` stops `flutter test` from fetching packages again, which fails
-offline. Expected: 216, 26 and 331 tests pass (`scripts/verify.sh` stops
+offline. Expected: 217, 26 and 333 tests pass (`scripts/verify.sh` stops
 if the counts differ from this line).
 
 The evals replay the answers and embeddings Gemini gave in a recorded live

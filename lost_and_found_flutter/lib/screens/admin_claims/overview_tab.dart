@@ -23,6 +23,41 @@ class _OverviewTabState extends State<_OverviewTab>
   @override
   void reloadForNotice() => _reload();
 
+  // What the desk does itself (a release, a rejection, a hand-over, a
+  // detail added) changes these counts, and no notice says so: count again
+  // on coming back to Today, from another tab or a page opened over it.
+  TabController? _tabs;
+  bool _covered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tabs = DefaultTabController.maybeOf(context);
+    if (tabs != _tabs) {
+      _tabs?.removeListener(_onTab);
+      _tabs = tabs?..addListener(_onTab);
+    }
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _covered = true;
+    } else if (_covered) {
+      _covered = false;
+      _reload();
+    }
+  }
+
+  void _onTab() {
+    final tabs = _tabs!;
+    if (!tabs.indexIsChanging && tabs.index == 0 && tabs.previousIndex != 0) {
+      _reload();
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs?.removeListener(_onTab);
+    super.dispose();
+  }
+
   late Future<AdminOverview> _overview = _fetch();
 
   Future<AdminOverview> _fetch() => ApiService().adminOverview();
