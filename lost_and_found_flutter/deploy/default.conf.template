@@ -42,7 +42,7 @@ server {
   # Files that change with every release are always revalidated, so a new
   # deploy is picked up on the next load (no stale app). A location with its
   # own add_header drops the server's, so they are repeated.
-  location ~* ^/(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|flutter\.js|main\.dart\.(js|mjs|wasm)|version\.json|manifest\.json|assets/(assets/config\.json|AssetManifest[^/]*|FontManifest\.json|fonts/MaterialIcons-Regular\.otf))$ {
+  location ~* ^/(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|flutter\.js|main\.dart\.(js|mjs|wasm)|version\.json|release\.json|manifest\.json|assets/(assets/config\.json|AssetManifest[^/]*|FontManifest\.json|fonts/MaterialIcons-Regular\.otf))$ {
     add_header Cache-Control "no-cache" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;

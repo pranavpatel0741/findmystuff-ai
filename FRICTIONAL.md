@@ -340,3 +340,47 @@ Evidence, commit, and next step: PR #26; VERIFICATION.md (recheck);
 `reports/verify-2026-12-12T19-52-46Z.md`; PREDICTIONS.md (1 and 2 held).
 Next: the second Frictional review, then my signature, the video and the
 submission.
+
+## Dated entry
+Date (mark retrospective entries): 2026-12-14
+
+What I tried and expected: asked which accounts graders would use "if we
+host to Azure for 2-3 days", because the professor's agents may test the
+demo, and then to keep it running "to show what kind of his methods ... I
+applied while hosting". I expected to resume the paused demo and hand out
+accounts.
+
+What happened / what I found difficult or checked: the demo had been
+paused since 20 November and still runs the release of PR #14
+(`d4f59d6`), without any fix since; nothing told a visitor which commit
+they were using, so a grader could test old code and never know. Azure
+also wants my phone for the sign-in again. Claude wrote gate G6,
+`scripts/check_hosted.sh`: from outside, with no key or password, it
+checks that the site runs the expected commit, keeps sign-up closed, and
+that every endpoint with sealed details refuses anyone not signed in.
+Testing it on the local demo found three problems in the check itself: a
+method name that no longer exists still gets 401 (Serverpod checks the
+sign-in first), so an out-of-date list would have passed unnoticed; two
+runs in the same second wrote one report; and a short commit hash failed
+on the right commit. All three were fixed and each failure was planted
+again to see it stop.
+
+What I did next: still to do: sign in to Azure, so the demo can move to
+the private network and the final commit can be released, with G6 run on
+the live address.
+
+What Claude or another person contributed: Claude wrote G6, the release
+changes (the web build now publishes its commit in `release.json`, and
+the release fails if G6 stops), the docs for it, and this entry.
+
+What I understand now / still do not understand: a demo that graders can
+open is a claim too, so it needs a record like the evals: which commit it
+runs, and a check anyone can rerun. A 401 only shows a sign-in check when
+the same server also answers the open endpoint and says "not found" for a
+made-up one. I don't know yet whether the private-network move works on
+the first try: it has never run on Azure.
+
+Evidence, commit, and next step: `scripts/check_hosted.sh`;
+`reports/hosted-2026-12-14T05-45-08Z.md` (local demo, commit not
+checked); `reports/verify-2026-12-14T05-43-38Z.md`. Next: sign in to
+Azure, the move, the release, G6 on the live address.

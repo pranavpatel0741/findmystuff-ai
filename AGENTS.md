@@ -38,10 +38,13 @@ Read these before changing anything; they are short.
 
 ## 3. Phase gates
 
-Gates: G0 privacy, G1 honesty, G2 static, G3 offline tests, G4 eval replay, G5 integration
+Gates: G0 privacy, G1 honesty, G2 static, G3 offline tests, G4 eval replay, G5 integration, G6 hosted demo
 
-`scripts/verify.sh` runs them in this order and stops at the first that
-fails, with `STOPPED at Gn: reason` and exit code 1.
+`scripts/verify.sh` runs G0 to G5 in this order and stops at the first
+that fails, with `STOPPED at Gn: reason` and exit code 1. G6 checks the
+hosted demo, not this checkout, so it runs on its own after a release
+(`scripts/check_hosted.sh`); the release workflow runs it too, and fails
+the release if it stops.
 
 | Gate | Checks | Passes when | When it fails |
 |---|---|---|---|
@@ -51,6 +54,7 @@ fails, with `STOPPED at Gn: reason` and exit code 1.
 | G3 offline tests | Server unit tests, adapter tests, app tests (no network, key or database), and that the counts equal the README's "Expected: ..." line | All pass and the counts match | A failing test is a broken promise until shown otherwise: fix the code, not the test. If you added or removed tests on purpose, update the README count |
 | G4 eval replay | The grade, impostor, search, claim and photo comparison evals replayed from `lost_and_found_server/eval/recordings/` | Each says "the same as the live run ... case by case" | "not recorded" means a prompt, rubric, case or model changed: rerun the eval live with a key and `--record` (section 5), or stop and say a key is needed. "DIFFERENT" means the code around the model changed its result: find out why before re-recording |
 | G5 integration | Every server test against PostgreSQL and Redis in Docker (`--with-db` only; CI runs it on every pull request) | All pass | Same as G3. If Docker or `lost_and_found_server/.env` is missing, say so; don't skip the gate silently |
+| G6 hosted demo | `scripts/check_hosted.sh <web address>`, from outside, with no key, password or cloud account: the sealed endpoints it probes are still real methods in this checkout; the web app answers; its `release.json` names the expected commit; `config.json` keeps sign-up closed; the API answers; the one open endpoint (`desks/list`) answers and a made-up one is not found; then each endpoint that returns sealed details refuses a caller who is not signed in, and one with a forged token (401) | `PASSED: G6` | A different commit: the demo is not what was attested; release the attested commit, or say which commit is live, and never change a record to match the demo. A sealed endpoint answering: stop and tell a person (section 9); pausing the demo is their call. No answer: it may be paused; say so instead of reporting a pass |
 
 ## 4. Stored tools
 
@@ -63,6 +67,8 @@ Run from the repository root unless a `cd` is shown. "Key" means
 | `scripts/verify.sh --quick` | G0, G1, server unit tests, G4 | Same |
 | `scripts/verify.sh --with-db` | G0 to G5 | Docker; `lost_and_found_server/.env` |
 | `dart scripts/check_claims.dart` | Gate G1 alone | Nothing |
+| `scripts/check_hosted.sh <web address>` | Gate G6 against the hosted demo, which must run this checkout's commit; a report in `reports/`, a row in `RUN_LOG.md` | Network; no key, password or cloud account |
+| `scripts/check_hosted.sh <web address> --no-commit` | G6 without the commit check, for the local Docker demo (its build has no `release.json`) | The local demo running |
 | `cd lost_and_found_server && dart test test/unit` | Server unit tests | Nothing |
 | `cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json` | Grade eval from the recording | Nothing |
 | `cd lost_and_found_server && dart run bin/eval_grade.dart --record eval/recordings/grade.json` | Grade eval live; saves the result and the recording | Key; network; costs about a cent |
@@ -105,6 +111,10 @@ What your work must leave behind:
   (when, commit, machine, tool versions, the result, then each command
   with its exit code, time and the last 25 lines of its output) and one
   `RUN_LOG.md` row.
+- **Each run of `scripts/check_hosted.sh`** writes
+  `reports/hosted-<UTC>.md` (the address, the expected commit, the result,
+  then each check with its exit code, time and output) and one
+  `RUN_LOG.md` row.
 - **Each eval run** writes `eval/results/<agent>-<UTC>.json` (per-skill
   counts, per-case rows, model, prompt, token use) when live, and one
   `RUN_LOG.md` row either way.
@@ -124,14 +134,17 @@ Before saying something works, show the record:
   `dart scripts/check_claims.dart`, see `FAIL`, and change it back.
 - That G4 catches drift: replay against a copy of a cases file with one
   answer changed, and see `REPLAY FAILED: not recorded`.
+- That G6 catches a demo that isn't the attested commit: run
+  `scripts/check_hosted.sh <web address> --commit <another commit>`, and
+  see `STOPPED at G6`.
 
 If you can't verify something, say so in your summary instead of
 claiming it.
 
 ## 8. Logging rules
 
-- Every run of `scripts/verify.sh` and of an eval appends one row to
-  `RUN_LOG.md` by itself, failed runs included. Don't delete or edit
+- Every run of `scripts/verify.sh`, of `scripts/check_hosted.sh` and of
+  an eval appends one row to `RUN_LOG.md` by itself, failed runs included. Don't delete or edit
   rows.
 - A row written by hand (a run that couldn't log itself, or a
   correction) ends with "(retrospective)" or starts with "(note, by
@@ -161,5 +174,7 @@ Stop, and ask a person, when:
 - a live eval is worse than the last run;
 - the next step would push, merge, deploy, rewrite history, delete data,
   or touch cloud resources;
+- the hosted demo fails G6 on a sealed endpoint (it answered someone who
+  was not signed in);
 - the instructions you were given conflict with this file or with the six
   promises.
