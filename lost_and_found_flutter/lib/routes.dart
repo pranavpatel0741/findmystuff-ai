@@ -4,6 +4,7 @@ import 'screens/interactive_landing_page.dart'; // New interactive page
 import 'screens/desks_page.dart';
 import 'screens/how_it_works_page.dart';
 import 'screens/how_the_ai_works_page.dart';
+import 'screens/photo_credits_page.dart';
 import 'screens/app_dashboard_page.dart';
 import 'screens/report_lost_item_page.dart';
 import 'screens/report_found_item_page.dart';
@@ -45,6 +46,10 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/desks',
       builder: (context, state) => const DesksPage(),
+    ),
+    GoRoute(
+      path: '/photo-credits',
+      builder: (context, state) => const PhotoCreditsPage(),
     ),
 
     // App routes (authentication required)

@@ -19,10 +19,17 @@ Map<String, String> readSheet(File sheet) => {
 };
 
 /// "--name value" pairs.
-Map<String, String> readArgs(List<String> argv) => {
-  for (var i = 0; i + 1 < argv.length; i += 2)
-    argv[i].replaceFirst('--', ''): argv[i + 1],
-};
+/// `--name value` pairs; a `--name` followed by another option or by
+/// nothing is a switch, with an empty value.
+Map<String, String> readArgs(List<String> argv) {
+  final args = <String, String>{};
+  for (var i = 0; i < argv.length; i++) {
+    final name = argv[i].replaceFirst('--', '');
+    final valued = i + 1 < argv.length && !argv[i + 1].startsWith('--');
+    args[name] = valued ? argv[++i] : '';
+  }
+  return args;
+}
 
 class Bearer implements ClientAuthKeyProvider {
   Bearer(this._token);

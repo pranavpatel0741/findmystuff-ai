@@ -158,6 +158,7 @@ class LandingFooter extends StatelessWidget {
         _buildFooterLink(context, 'How It Works', '/how-it-works'),
         _buildFooterLink(context, 'How the AI Works', '/how-the-ai-works'),
         _buildFooterLink(context, 'Desks', '/desks'),
+        _buildFooterLink(context, 'Photo credits', '/photo-credits'),
       ],
     );
   }

@@ -11,10 +11,14 @@
 # of one of them is added: "IMG_6381@55" is the middle 55% of IMG_6381,
 # as a desk would take a closer shot. Never list a photo that shows cards,
 # an ID or a face (IMG_6391, the open wallet, is left out on purpose).
+# "commons/<name>" is a Wikimedia Commons photo that commons-photos.sh
+# fetched (CC BY-SA 4.0, docs/PHOTO-CREDITS.md); run that first.
 set -euo pipefail
 
 src=${1:?"usage: demo-photos.sh <phone photos dir> [<out dir>]"}
-out=${2:-"$(cd "$(dirname "$0")" && pwd)/demo-photos.local"}
+here=$(cd "$(dirname "$0")" && pwd)
+out=${2:-"$here/demo-photos.local"}
+commons=$here/commons-photos.local
 command -v magick >/dev/null || {
   echo "Needs ImageMagick: brew install imagemagick" >&2
   exit 1
@@ -28,6 +32,8 @@ items=(
   "laptop-sleeve: IMG_6383 IMG_6384 IMG_6383@60"
   "wallet: IMG_6390 IMG_6392 IMG_6390@60"
   "airpods: IMG_6389 IMG_6389@60 IMG_6389@40"
+  "umbrella: commons/umbrella-1 commons/umbrella-2 commons/umbrella-3 commons/umbrella-4"
+  "calculator: commons/calculator-1 commons/calculator-2 commons/calculator-3"
 )
 
 for line in "${items[@]}"; do
@@ -38,10 +44,16 @@ for line in "${items[@]}"; do
   for photo in ${line#*:}; do
     n=$((n + 1))
     base=${photo%@*}
-    file=$(find "$src" -maxdepth 1 -iname "$base.heic" -o -maxdepth 1 \
+    dir=$src
+    if [[ $base == commons/* ]]; then
+      dir=$commons
+      base=${base#commons/}
+    fi
+    file=$(find "$dir" -maxdepth 1 -iname "$base.heic" -o -maxdepth 1 \
       -iname "$base.jpg" | head -1)
     [[ -n $file ]] || {
-      echo "Not found in $src: $base" >&2
+      echo "Not found in $dir: $base" >&2
+      [[ $dir == "$commons" ]] && echo "Run deploy/azure/commons-photos.sh first." >&2
       exit 1
     }
     crop=()

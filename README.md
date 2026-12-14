@@ -766,6 +766,11 @@ fuzzing).
   sign-up, one person could make several accounts for more attempts, so
   the demo makes accounts ahead of time; a campus would sign in with
   university accounts.
+- **Accounts are given out, not made in the app.** Whoever runs the
+  server adds an account and its role (`deploy/azure/add-account.sh`), and
+  People & desks only lists who can sign in, so nobody can make themselves
+  staff. An admin page to add and remove accounts and change roles, each
+  change recorded like a release, is future work.
 - **Photos are kept only as long as they're needed.** Sharp photos stay in
   private storage, and only the desk holding the item sees them. Owners see
   a shrunk, blurred copy with its metadata stripped. Photos and sealed
@@ -885,7 +890,7 @@ cd lost_and_found_flutter && flutter test --no-pub
 ```
 
 `--no-pub` stops `flutter test` from fetching packages again, which fails
-offline. Expected: 217, 26 and 333 tests pass (`scripts/verify.sh` stops
+offline. Expected: 217, 26 and 342 tests pass (`scripts/verify.sh` stops
 if the counts differ from this line).
 
 The evals replay the answers and embeddings Gemini gave in a recorded live

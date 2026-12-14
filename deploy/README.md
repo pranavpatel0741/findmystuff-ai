@@ -251,9 +251,13 @@ page (Profile, staff only) lists them, read-only.
   only once healthy. `--dry-run` shows the result and changes nothing. It
   refuses an account that is already there, an unknown desk, or a change
   that would drop an account the vault already has.
-- **Demo items.** Make the photos once, from your own phone photos (JPEG,
-  at most 1600 px, all metadata stripped, never committed):
+- **Demo items.** Make the photos once, from your own phone photos and
+  two items from Wikimedia Commons (JPEG, at most 1600 px, all metadata
+  stripped, never committed). The Commons photos are fetched by name and
+  checked against their sha1; they are CC BY-SA 4.0, credited in
+  [docs/PHOTO-CREDITS.md](../docs/PHOTO-CREDITS.md):
   ```bash
+  deploy/azure/commons-photos.sh
   deploy/azure/demo-photos.sh ~/Desktop/Test_DATA
   ```
   Then fill the desks, through the app's own API (Gemini reads each photo
@@ -261,15 +265,25 @@ page (Profile, staff only) lists them, read-only.
   ```bash
   cd findmystuff_agents && dart run bin/seed_demo.dart --web <web address> --photos ../deploy/azure/demo-photos.local
   ```
-  It logs four items at the Marino Center desk, one at the Snell Library
-  desk and one at the Curry Student Center desk, and leaves sam@ with two
+  It logs four items at the Marino Center desk, two at the Snell Library
+  desk (the AirPods and the umbrella) and two at the Curry Student Center
+  desk (the bottle and the calculator), and leaves sam@ with two
   reports (one flagged as a new
   match) and a claim waiting in the Marino desk's queue. Run again, it adds
-  nothing twice. Gemini finds too few private details on the wallet and
-  the AirPods for questions, so they stay unclaimable until the desk adds
+  nothing twice. When Gemini finds fewer than two private details on an
+  item (on the hosted demo, the AirPods; locally, the wallet too), there
+  are no questions to ask, so it stays unclaimable until the desk adds
   one from the item itself (the item's page, "Details staff add"), as a
   real desk would. sam@ may file 5 reports a day: the seeder files 2 and
   the end-to-end check 1.
+
+  Add `--students` for the video's two students: priya@ reports the steel
+  watch, claims it and answers, and the Marino desk releases it, so her
+  pickup code waits; alex@ reports the brown wallet and sees it, left for
+  the video to claim. `--claimant <email>` and `--seeker <email>` pick
+  other students. If the claimant already has a claim on the watch, it
+  files nothing new for them and only releases that claim if it waits
+  for a decision.
 - **End to end**, against the local Docker demo or the hosted one:
   ```bash
   scripts/e2e.sh <web address>
