@@ -35,6 +35,11 @@ fact: where a value is a model's output, it says so.
 | Release | The owner, the desk | Your input | A staff member's signature, with a reason when the evidence is weak |
 | Pickup code | The owner | Script output | Random, set at release; checked at the holding desk |
 | The record of every search, answer and change | Staff | Record | Database rows written as each happens |
+| Re-match alert ("Report #10 may be for item #3") | The owner; the desk holding the item | Script output over model inference | When a desk logs an item, each open report is searched again with the same embeddings, cut-off and kind check as search; `seal/operations.dart` writes a `report_alert` row. No score is shown |
+| The claimant's report against the record, field by field (Same, Different, Check) | The desk | Script output | Match notes (`match_notes.dart`, `compareText`): word matches by rule, no model |
+| Each sealed detail's status: confirmed, doubtful, "It's there", "Not there" | The desk | Model inference, then your input | intake-check's blind re-read marks a detail confirmed or doubtful; the desk's tap settles a doubtful one, and until then it stays out of the questions |
+| Today tiles and inbox counts, including items due for disposal | The desk | Script output | Counts of database rows (`console.dart`); "due for disposal" is a date rule, `dueForDisposal` in `retention.dart` |
+| What the assistants return: staff MCP (8 tools) and the campus agent over A2A | A staff member's assistant; a student's agent | Script output | The same endpoints and seal as the app (`findmystuff_agents/lib/src/staff_mcp.dart`, `campus_a2a.dart`). No tool can release an item; the campus agent only searches, and claiming stays in the app |
 
 ## What the README claims
 
@@ -55,7 +60,7 @@ fact: where a value is a model's output, it says so.
 | Twin claims that passed the questions: 1 of 10 under the current rule | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json`, replayed by G4 |
 | Twin claims that passed in the first run, under rule 1: 5 of 10 | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json` (its recording was replaced by the rerun) |
 | Owners' claims on their own item: 10 of 10 passed; misremembering one detail, none passed | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json` |
-| The twins, the owners' answers and the misremembered details | Your input | Written by the developer: `lost_and_found_server/test/fixtures/match_twins.json`, `claim_answers.json` |
+| The twins, the owners' answers and the misremembered details | Your input | Written by the developer, like every eval case; Claude typed them into the fixture files, so those commits carry its co-author line: `lost_and_found_server/test/fixtures/match_twins.json`, `claim_answers.json` |
 | Photo comparison on the desk's stored records (18 items, 28 reports): owner's item in the top three in 17 of 18 words-only searches, 18 of 18 with a photo; under `relative/3`, the words-only "sneakers" owner saw nothing | Record | `lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json`, replayed by G4 from each photo's sha256; manifest `lost_and_found_server/eval/photos/database/manifest.json`; the Objectron frames are never committed (`docs/HONEST_RUN.md` section 8) |
 | Its first live run, under `relative/3`: nothing shown for 5 of 28 words-only searches without the owner's item | Record | `lost_and_found_server/eval/results/photo-match-2026-12-10T23-26-22-534345Z.json` (its recording was replaced when the rule changed, so it is no longer replayed) |
 | The owners' words in that run | Model inference | Written by Claude from the owners' photos |
@@ -73,6 +78,10 @@ fact: where a value is a model's output, it says so.
 | Scrolling from about 2 to 60 frames a second | Local evidence | Commit `ff58b09` |
 | Gemini cost per call and per item: grading $0.00022 (Flash $0.0012); an item's photos $0.0026 (before: $0.0085); intake check $0.005 to $0.011; photo check $0.0022 | Local evidence × External source | Token counts measured per call in November and written up in `lost_and_found_server/eval/README.md#cost`, at Google's list prices (Nov 2026). The saved eval results hold token totals for their own runs, not these per-call figures |
 | The local security scanners (Semgrep, zizmor, actionlint, hadolint, Trivy, Checkov, OSV-Scanner, gitleaks) report clean | Local evidence | Run on 30 November 2026; their output wasn't saved. gitleaks, Semgrep and zizmor also run in CI on every pull request (External source) |
+| Rendering: 0–3% of frames over 20 ms on phone and tablet (0–2.7% on the WebAssembly build), down from 40–80% | Local evidence | Measured on the developer's devices at commit `ff58b09` (README, "Engineering problems"); the frame timings weren't saved |
+| The card's search row: 168 of 168 kept, 1.3 other people's items per report, 123 of 168 reports showed a lookalike | Record | `lost_and_found_server/eval/results/match-2026-12-10T21-53-41-824952Z.json`, the run before the twins were added (G1 checks the card's line) |
+| D-11's cost: 2.8 items shown on average where it was 1.5, in words-only searches without the owner's item | Record | The mean of `shown` over those 28 rows: 1.5 in `lost_and_found_server/eval/results/photo-match-2026-12-10T23-26-22-534345Z.json` (`relative/3`), 2.8 in `lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json` (`relative/4`) |
+| FRICTIONAL.md: M8 cut Gemini cost by about 70% | Local evidence | The developer's figure from the token counts in the M8 work (PR #5, 2 November 2026); no saved record |
 | A Gemini outage: search says "not available" and saves nothing; grading records nothing and the claim keeps its try | Script output | Two integration tests (G5 and CI): `search_test.dart` and `claims_test.dart`; with the handling removed, the search test fails (`docs/HONEST_RUN.md`, section 9) |
 | The hosted demo's accounts, desks, items, reports and claims are as `docs/DEMO-ACCOUNTS.md` says | Record | `reports/demo-2026-12-15T05-37-04Z.md`: 33 ok, 0 failed, run by the developer with the hosted passwords |
 | Hosting about $32 a month | External source | An estimate from Azure's prices, not a bill |

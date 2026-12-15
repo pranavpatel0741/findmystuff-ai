@@ -133,7 +133,7 @@ PASSED: G0, G1, G2, G3, G4, G5
 | A changed case, replayed | The replay stops; it doesn't pass on old answers | `REPLAY FAILED: not recorded`, exit 1 |
 | A wrong figure in the README | G1 fails | `FAIL`, exit 1 |
 | Gemini down while an owner searches | "Search isn't available right now", never an empty list that reads as "nothing found"; no report saved, so the day's five aren't used up | As intended, in a test that fails when the handling is removed: section 9 |
-| A wrong figure planted in the README (168 of 168 changed to 167) | Gate G1 stops the run | `STOPPED at G1`, naming the line and what the result file says ([report](../reports/verify-2026-12-15T06-02-59Z.md)); the figure was then put back |
+| A wrong figure planted in the README (168 of 168 changed to 167) | Gate G1 stops the run | `STOPPED at G1`, both times. The first report ([06:02:59Z](../reports/verify-2026-12-15T06-02-59Z.md)) lost the FAIL line to its 25-line tail, so `verify.sh` now keeps every FAIL line; planted again, the report names the line and what the result file says: `FAIL  README.md:67 "167 of 168" … says 168 of 168` ([07:05:17Z](../reports/verify-2026-12-15T07-05-17Z.md)). The figure was put back each time |
 
 **Impostor guesses, first run**, live on gemini-3.1-flash-lite at 21:52:50Z
 ([result](../lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json)).

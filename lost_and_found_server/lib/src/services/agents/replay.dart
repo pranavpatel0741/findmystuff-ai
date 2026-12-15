@@ -177,9 +177,16 @@ class RecordingJsonModel implements JsonModel {
 /// Answers from [recording] only. There is no client to fall back on, so
 /// a replay cannot reach the network.
 class ReplayJsonModel implements JsonModel {
-  ReplayJsonModel(this.recording);
+  ReplayJsonModel(this.recording, {this.show});
 
   final Recording recording;
+
+  /// If set, called with what the model was given and what came back, for
+  /// every call (`--show`): the system prompt (printed in full the first
+  /// time it appears), each text part, and the recorded answer.
+  final void Function(String)? show;
+
+  String? _lastSystem;
 
   /// Calls answered from the recording.
   int calls = 0;
@@ -206,7 +213,37 @@ class ReplayJsonModel implements JsonModel {
     final answer = recording.answers[key];
     if (answer == null) throw _notRecorded('model call', key);
     calls++;
+    show?.call(_shown(model, key, system, parts, answer));
     return jsonDecode(jsonEncode(answer)) as Map<String, dynamic>;
+  }
+
+  String _shown(
+    String model,
+    String key,
+    String system,
+    List<Map<String, dynamic>> parts,
+    Object? answer,
+  ) {
+    final b = StringBuffer()
+      ..writeln(
+        '--- model call $calls ($model, request ${key.substring(0, 12)})',
+      );
+    if (system == _lastSystem) {
+      b.writeln('system: (the same as the call before)');
+    } else {
+      b.writeln('system: $system');
+      _lastSystem = system;
+    }
+    for (final part in parts) {
+      final text = part['text'];
+      b.writeln(
+        text is String
+            ? 'given: $text'
+            : 'given: (${part.keys.join(', ')}: not text, not printed)',
+      );
+    }
+    b.write('answer: ${jsonEncode(answer)}');
+    return b.toString();
   }
 }
 
@@ -313,14 +350,17 @@ class ReplayEmbedder implements Embedder {
 /// `--record <file>` and `--replay <file>`, and the other arguments in
 /// order.
 class EvalArgs {
-  EvalArgs._(this.record, this.replay, this.rest);
+  EvalArgs._(this.record, this.replay, this.rest, {this.show = false});
 
   factory EvalArgs.parse(List<String> args) {
     File? record, replay;
+    var show = false;
     final rest = <String>[];
     for (var i = 0; i < args.length; i++) {
       final a = args[i];
-      if (a == '--record' || a == '--replay') {
+      if (a == '--show') {
+        show = true;
+      } else if (a == '--record' || a == '--replay') {
         if (i + 1 >= args.length) {
           throw FormatException('$a needs a file');
         }
@@ -337,12 +377,18 @@ class EvalArgs {
     if (record != null && replay != null) {
       throw const FormatException('--record and --replay together');
     }
-    return EvalArgs._(record, replay, rest);
+    if (show && replay == null) {
+      throw const FormatException('--show needs --replay');
+    }
+    return EvalArgs._(record, replay, rest, show: show);
   }
 
   final File? record;
   final File? replay;
   final List<String> rest;
+
+  /// `--show`: print what the model was given and what came back.
+  final bool show;
 }
 
 /// Prints [replayed]'s counts and whether they match the live run that

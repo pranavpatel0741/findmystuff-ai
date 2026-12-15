@@ -26,7 +26,7 @@ Read these before changing anything; they are short.
 
 1. [README.md](README.md): "The six promises", "Tests and evals", "Limits".
 2. [docs/DECISIONS.md](docs/DECISIONS.md): why each rule is the way it is
-   (D-01 to D-11). Don't undo a decision without a new reason written there.
+   (D-01 to D-12). Don't undo a decision without a new reason written there.
 3. [lost_and_found_server/eval/README.md](lost_and_found_server/eval/README.md):
    what each eval measures and how results are compared.
 4. [docs/findmystuff.card.md](docs/findmystuff.card.md): the failure modes,

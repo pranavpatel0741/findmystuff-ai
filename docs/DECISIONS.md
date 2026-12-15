@@ -30,7 +30,7 @@ questions, which is why passing only proposes a release: a person signs it
 and the owner shows a one-time code at the desk.
 
 **Changed on 10 December 2026:** an answer graded inconsistent now fails the questions, however
-many others agree. I chose that over 2 of 3 whatever the third says
+many others agree. That was chosen over 2 of 3 whatever the third says
 because owners whose own item wasn't at the desk passed on its
 near-identical twin in 5 of 10 claims, each on the shared brand and one
 vague answer, and in 4 of the 5 another answer had contradicted the
@@ -205,3 +205,24 @@ floor shows. On the 168 fixture reports, 5 of 336 searches changed.
   proposed the fix; I said "Yes, fix it" (2026-12-10 23:28).
 - Code: `lost_and_found_server/lib/src/services/match.dart` (`cutoffOf`, `matchRule`)
 - Checked by: `lost_and_found_server/test/unit/match_test.dart`, tests "items of another kind never set the cut-off, so the named kind still shows", "it never shows less than relative/3 did" and "the closest item of the named kind always shows"; measured by `lost_and_found_server/bin/eval_match.dart` and `bin/eval_photo_match.dart`, which print `relative/3` on the same scores (both replayed in gate G4)
+
+## D-12: Gemini for the model calls, not `claude -p` or a local model
+
+The server calls a model at run time in three places: reading a found
+item's photos, embedding text for search, and grading one answer against
+one sealed detail. All three go to Gemini through a paid key, kept in the
+server's config locally and in Azure Key Vault on the hosted demo:
+Gemini 3.8 Flash reads photos, Gemini 3.1 Flash-Lite grades, and
+`gemini-embedding-2` embeds. I chose them over `claude -p` or a model run
+locally because of cost and photos: they were the cheapest models that
+still read the photos accurately, with the cheaper Flash-Lite kept to
+grading, where it matched Flash on every labelled case. The trade-off:
+the live path needs a key, and a grader has none. So every eval was
+recorded once live and is replayed with no key or network (gate G4), the
+tests use stand-in models, and a model or prompt change means
+re-recording, because a request that wasn't recorded fails the replay.
+
+- Source: my answer (2026-12-15, "Cost and photos").
+- Code: `lost_and_found_server/lib/src/services/agents/gemini_client.dart` (`JsonModel`), `lost_and_found_server/lib/src/services/agents/embedder.dart` (`Embedder`), `lost_and_found_server/lib/src/services/agents/replay.dart`
+- Checked by: `lost_and_found_server/test/unit/replay_test.dart`; measured by the five `--replay` commands in the README's [Tests and evals](../README.md#tests-and-evals), all in gate G4
+

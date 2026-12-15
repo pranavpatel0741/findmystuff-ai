@@ -33,7 +33,7 @@ one:
 - **Claim.** Code picks 3 questions from fixed templates, each about one
   sealed detail. Gemini grades each answer on its own: consistent,
   inconsistent or unclear, and nothing else. Code applies the rule (2
-  consistent of 3; unclear never counts), and **a staff member signs every
+  consistent of 3 and none inconsistent; unclear never counts), and **a staff member signs every
   release**, with a reason when the evidence is weak.
 
 ```mermaid
@@ -61,7 +61,8 @@ one.** For each of 12 test items I wrote a near-identical twin: the same
 kind, colour, brand and material, told apart only by a sticker, a dent or
 what's inside. Then the owner of each item claimed the twin, as if their
 own had never been handed in, answering from memory in the words of their
-loss report.
+loss report. The key ring and the umbrella have too few sealed details to
+ask about, so their claims go straight to staff; that leaves 10.
 In the first run, 5 of 10 of those claims passed the questions ([result](../../lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json)).
 The twin shares the brand, so that answer was always right, and one vague
 answer ("the corner is peeling") fitted both. In 4 of the 5, another
@@ -78,8 +79,8 @@ With the twins in the pool, the owner's item ranked in the top three in 166 of 1
 Filed again without the owner's item, every report still showed someone else's: the twin in 168 of 168 ([result](../../lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
 A lead is not proof, which is why claims are counted separately.
 
-**Also found and fixed.** Of 24 guesses an impostor could make from the
-public listing, the grader first accepted 2: writing questions where the
+**Also found and fixed.** Of the 24 guesses an impostor could make from
+the public listing that should fail, the grader first accepted 2: writing questions where the
 guess said only that writing was there ("there's an engraving on the
 back").
 After tightening the writing rubric, 0 of 24 were graded consistent ([result](../../lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json)).
@@ -103,7 +104,7 @@ staff to turn down; a hidden owner's item is worse
 
 | Verified (a record anyone can rerun) | Inferred, or not known |
 |---|---|
-| The eval counts above: live runs saved per case, and replayed with no key by `scripts/verify.sh`, which fails if a single case differs | How real impostors and real owners do: the cases were written by me, not collected in a trial |
+| The eval counts above: live runs saved per case. The current ones are replayed with no key by `scripts/verify.sh`, which fails if a single case differs; the first runs (5 of 10, and the 2 accepted guesses) are saved but not replayed | How real impostors and real owners do: the cases were written by me, not collected in a trial |
 | No model output releases an item: tests fail if anything is released without a signed decision | Whether staff read the evidence before signing |
 | Sealed details never reach owners: only the seal library reads item records, and a test fails if any other file does | Whether the photo reader finds enough details: on 7 everyday items, none reached the target of 3 |
 | Every "N of M" next to a saved result in the README and the docs matches it: gate G1 checks them (124 at this commit), and stopped the run when I planted a wrong one ([report](../../reports/verify-2026-12-15T06-02-59Z.md)) | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |

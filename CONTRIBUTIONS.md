@@ -43,11 +43,15 @@ What I personally attempted or built:
 
 What Claude or another AI contributed (model identifier):
 - Claude Code, model `claude-opus-5-5`, in the sessions recorded from 31
-  October to 12 December 2026: almost all of the code, tests, evals and
-  docs since 31 October (52 of the 73 commits since then carry its
-  co-author line; the other 21 are pull request merges), the
-  research summaries, the audits, the Azure setup scripts, and the
-  walkthrough screenshots.
+  October to 15 December 2026: almost all of the code, tests, eval
+  programs and docs since 31 October (by 12 December, 52 of the 73
+  commits since then carried its co-author line; the other 21 were
+  pull request merges), the research summaries, the audits, the Azure
+  setup scripts, and the walkthrough and its screenshots.
+- The eval cases themselves (the graded answers, the impostor guesses,
+  the near-identical twins and the owners' reports and answers) are
+  mine; Claude typed them into the fixture files, which is why those
+  commits carry its co-author line.
 - It asked before every choice that was mine to make, and it found and
   measured the three problems fixed on 10 December (the writing rubric,
   contradicting answers, and other kinds hiding the named kind).

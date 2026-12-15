@@ -78,6 +78,15 @@ step() {
     local lines
     lines=$(wc -l <"$work/kept.txt" | tr -d ' ')
     if [ "$lines" -gt 25 ]; then
+      # A failure printed early must not be lost to the tail: keep every
+      # FAIL, STOPPED or failed-test line from before it.
+      head -n "$((lines - 25))" "$work/kept.txt" |
+        grep -E '^[[:space:]]*(FAIL|STOPPED)|\[E\]' | head -n 40 \
+          >"$work/fails.txt" || true
+      if [ -s "$work/fails.txt" ]; then
+        echo "(failure lines from earlier in the output)"
+        cat "$work/fails.txt"
+      fi
       echo "(the last 25 of $lines lines; run the command for the rest)"
     fi
     tail -n 25 "$work/kept.txt" >"$work/tail.txt"

@@ -239,7 +239,8 @@ At 97.2 s:
 
 ## 5. Why you can believe it, and what it can't know
 
-**4:40, slide 17.** *Every figure is a saved run.*
+**4:40, slide 17.** *Every figure here is a saved run.* The last bullet: G1
+fails if a figure next to a saved result is wrong.
 
 > The grader got 27 of 27 labelled cases, with no false accepts and no
 > false rejects. Search kept the owner's item in 168 of 168 reports and
@@ -248,7 +249,7 @@ At 97.2 s:
 > those figures is a saved run that this repository replays, and gate G1
 > failed when I planted a wrong one.
 
-**5:05, slide 18.** *I broke it myself: the first run let two through.*
+**5:05, slide 18.** *Trying to break it: the first run let two through.*
 
 > I tried to break it myself. The first run let two impostor guesses
 > through, both about writing: there's an engraving on the back says nothing
@@ -260,6 +261,16 @@ The first run is
 (cases 21 and 24 graded consistent). The run after the fix is
 [`grade-2026-12-10T22-16-52-866722Z.json`](../lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json)
 (0 of 24).
+
+On 15 December, slides 17 and 18 were changed in the finished video, as
+slide 16 was. Slide 17's title said "Every figure is a saved run" and its
+last bullet "Gate G1 fails if any figure in the docs is wrong"; G1 checks
+the figures next to a saved result, not every figure. Slide 18's label said
+"I broke it myself". The narration wasn't changed: its "I tried to break
+it myself", "I tightened the rubric" and "when I planted a wrong one" speak
+for the student in a generated voice, but Claude found and measured those
+problems, and made the fixes, at the student's request
+([CONTRIBUTIONS.md](../CONTRIBUTIONS.md)). Nothing moved: still 5:48.
 
 **5:18, slide 19.** *What it can't know: whether the person is the owner.*
 

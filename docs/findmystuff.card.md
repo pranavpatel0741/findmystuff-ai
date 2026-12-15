@@ -130,6 +130,9 @@ Whole claims: each owner claims their own item, its near-identical twin
 misremembered. Prints each claim, accepted or not, and how many passed
 under the current rule and the one before it.
 
+Add `--show` to either replay above to print, for every model call, the
+system prompt, what the model was given and the answer it gave.
+
 ```bash
 cd lost_and_found_server && GEMINI_API_KEY=... dart run bin/eval_grade.dart --record eval/recordings/grade.json
 ```
@@ -137,6 +140,25 @@ cd lost_and_found_server && GEMINI_API_KEY=... dart run bin/eval_grade.dart --re
 The grade eval against the live model (about a cent). Exits 1 if any
 skill does worse than its last live run. Use it after any change to a
 prompt, rubric or model, then commit the new result and recording.
+
+The demo's data and accounts (each changes a demo, so run it on one you
+own, with a person's OK for the hosted one):
+
+```bash
+deploy/azure/commons-photos.sh
+deploy/azure/demo-photos.sh <phone photos dir>
+(cd findmystuff_agents && dart run bin/seed_demo.dart --web <address> --photos ../deploy/azure/demo-photos.local)
+deploy/azure/add-account.sh <email> student
+```
+
+`commons-photos.sh` fetches the two Wikimedia Commons photos, checked
+against their sha1, into a gitignored folder; `demo-photos.sh` makes item
+photos from your own (JPEG, 1600 px, metadata stripped), never from
+Objectron. `seed_demo.dart` fills the desks with items, a student's
+reports and a waiting claim, adding nothing twice; it calls Gemini on the
+server for each item. `add-account.sh` adds one demo account (or
+`staff "<desk>"`) to the env, the sheet, Key Vault and a new API revision;
+`--dry-run` changes nothing.
 
 ## Outputs
 
@@ -160,7 +182,7 @@ prompt, rubric or model, then commit the new result and recording.
 | **Personal details in a photo**: an ID card or a face in a frame | A frame with personal details would be public | intake-vision flags those frames; they never become the public photo, and an item whose every frame has them is listed without a photo (`publish_test`) | Staff can retake the photos; check the flagged frames in the item's record |
 | **Gemini down or out of quota** | "Answers can't be checked right now"; "Search isn't available right now", never an empty result that reads as "nothing found"; staff search by words only | Calls retry, then fail closed: nothing is graded or released without the model, and a claim keeps waiting for its answers. Tested in G5: `search_test.dart` "a Gemini outage says search is not available, never 'nothing found', and saves nothing", and `claims_test.dart` "a grading outage records nothing: the claim keeps its one try"; with the handling removed, the search test fails ([docs/HONEST_RUN.md](HONEST_RUN.md#9-break-attempt-gemini-down)) | Wait and retry; staff can retry an item's listing. Nothing needs undoing |
 | **A near-identical item, mistaken for the owner's**: the owner's item was never handed in, and a twin (same kind, colour, brand) is at the desk | Search shows the twin, often first; a claim on it may pass the questions | The search eval files every report again without the owner's item: the twin shows in 168 of 168 ([match-2026-12-10T23-33…json](../lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)). The claim eval: 1 of 10 twin claims pass, with a contradicting answer failing the questions ([claims-2026-12-10T22-50…json](../lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)); 5 of 10 without that rule ([first run](../lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json)) | Treat search results as leads. Before signing for an item with lookalikes, ask for a possession check (unlock it, sign in, name what's inside) |
-| **Owner's item hidden, or too much shown** | An owner doesn't find their item; or sees many other people's items | The search eval: 168 of 168 kept; on average 1.3 other people's items per report, and 123 of 168 reports showed a lookalike of the owner's item | Never raise the cut-off to shorten results without rerunning the eval: a test shows a stricter one loses owners their items |
+| **Owner's item hidden, or too much shown** | An owner doesn't find their item; or sees many other people's items | The search eval: 168 of 168 kept; on average 1.3 other people's items per report, and 123 of 168 reports showed a lookalike of the owner's item, in the run before the twins were added ([match-2026-12-10T21-53-41…json](../lost_and_found_server/eval/results/match-2026-12-10T21-53-41-824952Z.json)) | Never raise the cut-off to shorten results without rerunning the eval: a test shows a stricter one loses owners their items |
 | **The docs drift from the records** | A README figure no longer matches its result file | G1 compares each figure with its file, and the gate lists in these files with each other | Correct the doc from the record |
 | **The hosted demo drifts from the attested commit**: an older release still running, or a newer one nobody checked | The demo behaves differently from the code and records you read | The web build publishes its commit in `release.json`; G6 stops when it isn't the expected one, and every release runs G6 | Release the attested commit (Actions, Deploy to Azure, Run workflow) or say which commit is live. Never change a record to match the demo |
 

@@ -184,7 +184,8 @@ the database, the API, the assistants and the web app. With no key it
 says `No geminiApiKey in config/passwords.yaml: photos won't be read.`,
 and carries on. Then open http://localhost:3080.
 
-It makes the same accounts as the table above, with new passwords. They
+It makes the accounts in the table above, with new passwords, except
+`e2e.student`, which only the end-to-end check creates. They
 are in `deploy/azure/demo-accounts.local.md`, which git ignores. Sign
 in with those, not the hosted demo's.
 
