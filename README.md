@@ -625,7 +625,7 @@ each, where desks take 3–5.
 
 | Metric | Value | Source |
 |---|---|---|
-| Tests | 1,580, all passing on 15 December 2026 (`scripts/verify.sh --with-db`, every gate): server 1,209 (217 unit, 992 integration), app 342, assistant adapters 29 | [reports/verify-2026-12-15T06-04-52Z.md](reports/verify-2026-12-15T06-04-52Z.md); `.github/workflows/tests.yml` runs all three on every pull request |
+| Tests | 1,582, all passing on 15 December 2026 at `c9de4e4` (`scripts/verify.sh --with-db`, every gate): server 1,211 (219 unit, 992 integration), app 342, assistant adapters 29 | [reports/verify-2026-12-15T07-13-28Z.md](reports/verify-2026-12-15T07-13-28Z.md); `.github/workflows/tests.yml` runs all three on every pull request |
 | Line coverage | App 89%; server about 90% | `flutter test --coverage` at commit `8a4e57e`; the server figure was measured with `dart test --coverage` and the test database by 30 November 2026, and no report was saved |
 | Analyzer | No errors, warnings or notes (`--fatal-infos`) in all three packages | `.github/workflows/analyze.yml` |
 | Scrolling, phone at 4× slower CPU | About 2 → 60 frames a second | commit `ff58b09` |
