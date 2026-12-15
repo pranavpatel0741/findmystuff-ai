@@ -137,14 +137,22 @@ The Marino Center desk on one screen, the student Priya on another.
 The end-to-end check's report is
 [`reports/e2e-2026-12-14T16-13-38Z.md`](../reports/e2e-2026-12-14T16-13-38Z.md).
 
-**2:38, slide 16.** *Measured, not estimated.* On screen: $0.0026 to read
-an item from 3 photos, $0.005 to $0.011 to check those details, and
-$0.00022 to grade one answer. These are Google's list prices from November
-2026, the README's "Gemini, a call" table.
+**2:38, slide 16.** *Per call: token counts × list prices.* On screen:
+$0.0026 to read an item from 3 photos, $0.005 to $0.011 to check those
+details, and $0.00022 to grade one answer. They are token counts printed by
+runs in November 2026, which weren't saved, times Google's list prices: the
+README's "Gemini, a call" table, labelled local evidence × external source in
+the attestation.
 
-> The cost is measured, not estimated. Reading an item from three photos is
-> about a quarter of a cent, and grading one answer is two hundredths, so a
-> three question challenge costs under a tenth of a cent.
+> Reading an item from three photos is about a quarter of a cent, and
+> grading one answer is two hundredths, so a three question challenge costs
+> under a tenth of a cent.
+
+On 15 December this slide was changed in the finished video. Its title said
+"Measured, not estimated", and it opened with that sentence spoken. Neither
+was true of figures that weren't saved, so the title was replaced and the
+sentence muted (157.7 to 160.0 s). Nothing else moved: the video is still
+5:48, and every time in this script is unchanged.
 
 ## 4. The uncut terminal run
 
