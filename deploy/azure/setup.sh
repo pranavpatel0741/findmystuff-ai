@@ -127,7 +127,7 @@ keep_or_new session-pepper 32
 # The Gemini key, from the local passwords file.
 gemini="$(mktemp)"
 sed -nE "s/^[[:space:]]*geminiApiKey:[[:space:]]*['\"]?([^'\"[:space:]]+)['\"]?.*/\1/p" \
-  "$ROOT/lost_and_found_server/config/passwords.yaml" | head -1 | tr -d '\n' >"$gemini"
+  "$ROOT/lost_and_found_server/config/passwords.yaml" 2>/dev/null | head -1 | tr -d '\n' >"$gemini" || true
 if [[ -s "$gemini" ]]; then put gemini-key "$gemini"; else
   rm -f "$gemini"
   echo "    No geminiApiKey in config/passwords.yaml: set the gemini-key secret by hand." >&2
