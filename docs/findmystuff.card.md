@@ -78,6 +78,23 @@ stops. Writes a report in `reports/` and a row in
 [RUN_LOG.md](../RUN_LOG.md).
 
 ```bash
+scripts/check_demo.sh <web address> [<accounts sheet>]
+```
+
+A demo checked against [DEMO-ACCOUNTS.md](DEMO-ACCOUNTS.md), signed in:
+- every account signs in with its role;
+- each desk account is at its own desk;
+- a student is refused the desk's pages;
+- the demo items and the students' claims are where the doc says.
+
+It only reads: no data changed, no model called, no key. It works on the
+local Docker demo (`http://localhost:3080`, with the sheet
+`deploy/local/up.sh` makes) and on the hosted one (with the grader's
+copy of the accounts). A demo whose desks are still empty skips the
+demo-data checks and says how to fill them. Writes a report in
+`reports/` and a row in [RUN_LOG.md](../RUN_LOG.md).
+
+```bash
 cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json
 ```
 

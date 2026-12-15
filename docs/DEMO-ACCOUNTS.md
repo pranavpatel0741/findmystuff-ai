@@ -106,7 +106,59 @@ for the project.
    A2A assistant. It makes a token, which you can revoke on the same
    screen.
 
-To check the security boundaries without signing in, run
-`scripts/check_hosted.sh <address>` from a clone. Every endpoint that
-returns sealed details must refuse a caller with no sign-in or a forged
-token.
+## Check it yourself: hosted or local
+
+Two scripts check what this page says, from a clone of the repository.
+Each one writes a report in `reports/` and a row in `RUN_LOG.md`.
+
+**The hosted demo, no account needed** (gate G6). It checks that the
+site runs the commit it says, that sign-up is closed, and that every
+endpoint that returns sealed details refuses a caller with no sign-in or
+a forged token:
+
+```bash
+scripts/check_hosted.sh https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io
+```
+
+**The hosted demo, signed in.** Use the accounts file from the
+submission, which has the passwords:
+
+```bash
+scripts/check_demo.sh https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io <path to the accounts file>
+```
+
+It checks:
+- every account signs in with its role;
+- each desk account is at its own desk;
+- a student is refused People & desks and the desk's item list;
+- the demo items are at their desks;
+- Priya's claim is released with a pickup code waiting;
+- another student is refused that claim's evidence and doesn't see the
+  claim.
+
+It only reads. It changes no data, calls no model and needs no key.
+
+**The same, on your own machine.** This needs Docker and Flutter 3.38, and
+no Gemini key:
+
+```bash
+deploy/local/up.sh
+scripts/check_demo.sh http://localhost:3080
+```
+
+`deploy/local/up.sh` runs the whole app from the same images as Azure,
+with the same accounts and desks, and new passwords. It writes the
+passwords to `deploy/azure/demo-accounts.local.md`, which the second
+command reads. The accounts, roles, desks and a student's limits are
+checked just as on Azure.
+
+The local desks start empty, though. Handing in an item needs Gemini to
+read its photos, so with no key, `check_demo.sh` skips the demo-data
+checks and says so. With a key in `lost_and_found_server/config/passwords.yaml`,
+`findmystuff_agents/bin/seed_demo.dart` fills the desks
+([deploy/README.md](../deploy/README.md), "Demo items"), and those checks
+run too. The local item numbers differ from Azure's.
+
+**With no Docker and no key at all:** `scripts/verify.sh` runs every
+offline test and replays the recorded model answers. See the README,
+"Tests and evals".

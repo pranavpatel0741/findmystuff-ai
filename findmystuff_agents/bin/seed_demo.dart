@@ -32,94 +32,14 @@ import 'dart:io';
 import 'package:lost_and_found_client/lost_and_found_client.dart';
 
 import 'src/demo_common.dart';
+import 'src/demo_data.dart';
 
-typedef _Item = ({
-  String key,
-  String desk,
-  String category,
-  String location,
-  String note,
-});
-
-const _marino = 'marino.desk@findmystuff.test';
-const _snell = 'snell.desk@findmystuff.test';
-const _curry = 'curry.desk@findmystuff.test';
-
-/// [key] is the photo folder's name.
-const _items = <_Item>[
-  (
-    key: 'smartwatch',
-    desk: _marino,
-    category: 'Electronics',
-    location: 'Weight room, on a bench by the squat racks',
-    note: 'A gym member found it on the bench after the evening rush.',
-  ),
-  (
-    key: 'steel-watch',
-    desk: _marino,
-    category: 'Jewelry',
-    location: 'Locker room, on the shelf by the sinks',
-    note: 'The cleaning staff found it at closing time.',
-  ),
-  (
-    key: 'laptop-sleeve',
-    desk: _marino,
-    category: 'Bag/Backpack',
-    location: 'Second-floor lounge, under a table',
-    note: 'A student handed it in at the front desk.',
-  ),
-  (
-    key: 'wallet',
-    desk: _marino,
-    category: 'Wallet/Purse',
-    location: 'Front entrance, on the floor by the turnstiles',
-    note: 'Picked up by the turnstiles during the lunchtime rush.',
-  ),
-  (
-    key: 'airpods',
-    desk: _snell,
-    category: 'Electronics',
-    location: 'Third-floor quiet study, a carrel by the windows',
-    note: 'Left open on the carrel; a librarian brought it down.',
-  ),
-  (
-    key: 'bottle',
-    desk: _curry,
-    category: 'Other',
-    location: 'Food court, on a table by the windows',
-    note: 'Left on a table after the lunch rush; a student brought it over.',
-  ),
-  // The two below are Wikimedia Commons photos, CC BY-SA 4.0
-  // (docs/PHOTO-CREDITS.md), fetched by deploy/azure/commons-photos.sh.
-  (
-    key: 'umbrella',
-    desk: _snell,
-    category: 'Other',
-    location: 'Main entrance, in the umbrella stand by the doors',
-    note: 'Still in the stand at closing time after a rainy afternoon.',
-  ),
-  (
-    key: 'calculator',
-    desk: _curry,
-    category: 'Electronics',
-    location: 'Second-floor study lounge, under a table',
-    note: 'Found after an evening exam-review session, with its cover on.',
-  ),
-];
-
-const _watchReport =
-    'I lost my silver chronograph watch with a metal strap and a black '
-    'bezel, in the Marino Center locker room.';
-const _smartwatchReport =
-    'I lost my black smartwatch with a black sport band at the Marino '
-    'Center, probably in the weight room.';
-
-const _claimantReport =
-    'I lost my silver Casio Edifice watch with a metal strap, in the '
-    'Marino Center locker room.';
-const _seekerReport =
-    'I lost my brown Puma wallet by the front entrance turnstiles at the '
-    'Marino Center.';
+const _marino = marinoDesk;
+const _items = demoItems;
+const _watchReport = watchReport;
+const _smartwatchReport = smartwatchReport;
+const _claimantReport = claimantReport;
+const _seekerReport = seekerReport;
 
 var _problems = 0;
 

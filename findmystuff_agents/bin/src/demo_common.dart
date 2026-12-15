@@ -9,13 +9,54 @@ import 'package:lost_and_found_client/lost_and_found_client.dart';
 /// The default sheet, from findmystuff_agents/.
 const defaultSheet = '../deploy/azure/demo-accounts.local.md';
 
-/// The sheet's passwords by email: the rows "| email | password | role |".
+/// A sheet's accounts: the rows of every table with a Password column, in
+/// either shape, the local sheet's "| Email | Password | Role |" or the
+/// grader's private copy, "| Account | Password | Role | … |", whose cells
+/// are in code marks. A table with no Password column, such as one that
+/// only describes the accounts, gives none.
+List<({String email, String password, bool staff})> _accounts(File sheet) {
+  List<String> cells(String row) => [
+    for (final c in row.substring(1, row.length - 1).split('|'))
+      c.trim().replaceAll('`', ''),
+  ];
+  final separator = RegExp(r'^\|[-:| ]+\|$');
+  final lines = [for (final l in sheet.readAsLinesSync()) l.trim()];
+  final accounts = <({String email, String password, bool staff})>[];
+  List<String>? header;
+  for (var i = 0; i < lines.length; i++) {
+    final row = lines[i];
+    if (!row.startsWith('|') || !row.endsWith('|')) {
+      header = null;
+    } else if (header == null) {
+      if (i + 1 < lines.length && separator.hasMatch(lines[i + 1])) {
+        header = [for (final c in cells(row)) c.toLowerCase()];
+        i++;
+      }
+    } else {
+      final c = cells(row);
+      final who = header.indexWhere((h) => h == 'email' || h == 'account');
+      final password = header.indexOf('password');
+      final role = header.indexOf('role');
+      if (who < 0 || password < 0 || c.length != header.length) continue;
+      if (!c[who].contains('@') || c[password].isEmpty) continue;
+      accounts.add((
+        email: c[who].toLowerCase(),
+        password: c[password],
+        staff: role >= 0 && c[role].toLowerCase().contains('staff'),
+      ));
+    }
+  }
+  return accounts;
+}
+
+/// The sheet's passwords by email.
 Map<String, String> readSheet(File sheet) => {
-  for (final m in RegExp(
-    r'^\| (\S+@\S+) \| (\S+) \| (?:staff|student) \|$',
-    multiLine: true,
-  ).allMatches(sheet.readAsStringSync()))
-    m[1]!.toLowerCase(): m[2]!,
+  for (final a in _accounts(sheet)) a.email: a.password,
+};
+
+/// Whether the sheet lists each account as staff (true) or a student.
+Map<String, bool> readStaff(File sheet) => {
+  for (final a in _accounts(sheet)) a.email: a.staff,
 };
 
 /// "--name value" pairs.

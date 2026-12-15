@@ -54,9 +54,10 @@ The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally))
 | Offline tests, eval replays, `scripts/verify.sh` | No | No | No |
 | `scripts/verify.sh --with-db` (integration tests) | Only to pull the database images once | No | Yes |
 | Live evals (`--record`) | Yes | Yes | No |
-| Running the app | Yes | Yes | Yes |
+| Running the app (`deploy/local/up.sh`) | Yes | Only to read photos and search | Yes |
 | The hosted demo ([Status](#status)) | Yes, a browser | No | No |
 | `scripts/check_hosted.sh <address>`: the hosted demo checked from outside (gate G6) | Yes | No | No |
+| `scripts/check_demo.sh <address>`: a demo's accounts, roles and data, local or hosted ([docs/DEMO-ACCOUNTS.md](docs/DEMO-ACCOUNTS.md)) | Only for the hosted demo | No | Only for the local demo |
 
 **How it was validated.**
 
@@ -828,9 +829,20 @@ Then open http://localhost:3080. See [deploy/README.md](deploy/README.md),
 which also says how to add accounts, fill the desks with demo items and
 run the whole flow end to end (`scripts/e2e.sh`).
 
+It makes the same accounts as the hosted demo, with new passwords, in
+`deploy/azure/demo-accounts.local.md`. Without a Gemini key it still runs:
+the accounts sign in and the roles work, but the desks open empty, because
+handing in an item needs Gemini to read its photos. To check the accounts,
+roles and any demo data, with no key:
+
+```bash
+scripts/check_demo.sh http://localhost:3080
+```
+
 ### Requirements
 
-- The whole app: Docker.
+- The whole app: Docker, and Flutter 3.38, because `deploy/local/up.sh`
+  builds the web app on this machine first.
 - Development: Docker, Flutter 3.38 (with Dart 3.10) and the Serverpod CLI
   (`dart pub global activate serverpod_cli 3.1.1`).
 - Reading photos and searching need a Gemini API key with billing. The
@@ -890,7 +902,7 @@ cd lost_and_found_flutter && flutter test --no-pub
 ```
 
 `--no-pub` stops `flutter test` from fetching packages again, which fails
-offline. Expected: 217, 26 and 342 tests pass (`scripts/verify.sh` stops
+offline. Expected: 217, 29 and 342 tests pass (`scripts/verify.sh` stops
 if the counts differ from this line).
 
 The evals replay the answers and embeddings Gemini gave in a recorded live
