@@ -101,3 +101,4 @@ committed on top of it. Eval commands run from `lost_and_found_server/`.
 | 2026-12-15T05:15:05Z | `scripts/check_demo.sh http://localhost:3080` | 56952bf + uncommitted | PASSED: 17 ok, 0 failed, 1 skipped | [reports/demo-2026-12-15T05-15-05Z.md](reports/demo-2026-12-15T05-15-05Z.md) |
 | 2026-12-15T05:18:09Z | `scripts/check_demo.sh http://localhost:3080` | 0b0f703 + uncommitted | PASSED: 17 ok, 0 failed, 1 skipped | [reports/demo-2026-12-15T05-18-09Z.md](reports/demo-2026-12-15T05-18-09Z.md) |
 | 2026-12-15T05:20:03Z | `scripts/verify.sh` | 0b0f703 + uncommitted | PASSED: G0, G1, G2, G3, G4 | [reports/verify-2026-12-15T05-20-03Z.md](reports/verify-2026-12-15T05-20-03Z.md) |
+| 2026-12-15T05:37:04Z | `scripts/check_demo.sh https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io` | d8c4a35 + uncommitted | PASSED: 33 ok, 0 failed, 0 skipped | [reports/demo-2026-12-15T05-37-04Z.md](reports/demo-2026-12-15T05-37-04Z.md) |
