@@ -1,178 +1,231 @@
-# Video script: FindMyStuff AI (about 5 minutes 40 seconds)
+# Video script: FindMyStuff AI (5 minutes 48 seconds)
 
-The brief asks for 3–6 minutes with an uncut live terminal run. Part 4 is
-that run: one take, no edits, at a readable font size (about 18 pt) in a
-terminal at the repository root. Parts 1–3 and 5 are slides made from the
-screenshots of the hosted demo in
-[`docs/screenshots/azure-2026-12-14/`](screenshots/azure-2026-12-14/), taken
-on 14 December 2026 on Azure with a desk and two students signed in on
-three screens. Each slide below names its screenshots by number; read the
-narration over it, or show the same steps live on the hosted demo instead.
+This is the explainer video as submitted, `final.mp4`, 1920×1080. The
+brief asks for 3–6 minutes, including an uncut segment of a live terminal
+run. Part 4 is that segment.
 
-Before recording: fetch the packages once (README, "Tests and evals"),
-switch to `main` and pull, close anything showing keys or personal files,
-and clear the terminal.
+## How it was made
 
-## 1. The problem (0:00–0:30)
+- **Slides.** Rendered from the hosted-demo screenshots in
+  [`docs/screenshots/azure-2026-12-14/`](screenshots/azure-2026-12-14/). They
+  were taken on Azure on 14 December 2026, with a desk and two students
+  signed in on three screens. Each slide below names its screenshots by
+  number.
+- **Voice.** The narration is **generated, not the author's voice**: the
+  Kokoro text-to-speech model, voice `am_onyx` at speed 0.95, run locally
+  with the audio script of the course's Brutalist explainer pipeline. The
+  words are the ones below.
+- **The terminal segment.** The six commands ran for real, on `main` at
+  `ab824a5`, the commit the hosted demo was serving. [VHS](https://github.com/charmbracelet/vhs)
+  typed them from [`terminal-take.tape`](terminal-take.tape) and recorded
+  the terminal in one continuous take. Nothing was cut or sped up. The
+  narration was laid over it afterwards, and the last frame is held for
+  1.5 seconds. Each run's row is in [`RUN_LOG.md`](../RUN_LOG.md):
+  - `scripts/verify.sh --quick` at 2026-12-15T04:21:47Z;
+  - the hosted check at 04:22:24Z;
+  - the impostor replay at 04:22:41Z;
+  - the claims replay at 04:22:54Z;
+  - the refused replay at 04:23:14Z.
 
-**Slide 1** (01, home). *FindMyStuff AI: lost and found you can check.*
+| From | To | Part |
+|---|---|---|
+| 0:00 | 2:52 | Slides 1–16: the problem, one claim on three screens, the agents, the cost |
+| 2:52 | 2:57 | The "uncut terminal run" title card |
+| 2:57 | 4:40 | The terminal segment, uncut |
+| 4:40 | 5:48 | Slides 17–20: why you can believe it, the break attempt, what it can't know, the close |
 
-> This is FindMyStuff AI, running live on Azure.
+## 1. The problem
 
-**Slide 2** (02, the desks). *Anyone can say "that's mine".*
+**0:00, slide 1** (01, home). *FindMyStuff AI: lost and found you can check.*
 
-> A campus has several lost-and-found desks, and anyone can walk up and
-> say "that's mine." Post a sharp photo of every item and you've published
-> the proof of ownership. Judge by eye and nothing records why an item went
-> to whoever asked.
+> This is FindMyStuff AI, a lost and found you can check, running live on
+> Azure, with a desk and two students on three screens.
 
-## 2. One claim, three screens (0:30–2:10)
+**0:08, slide 2** (02, the desks). *Anyone can say "that's mine".*
+
+> A campus has several lost-and-found desks, and anyone can walk up and say
+> that's mine. Post a sharp photo of every item and you've published the
+> proof of ownership. Judge by eye, and nothing records why an item went to
+> whoever asked.
+
+## 2. One claim, three screens
 
 The Marino Center desk on one screen, the student Priya on another.
 
-**Slide 3** (06 and 44). *A desk logs a found item.*
+**0:22, slide 3** (06 and 44). *A desk logs a found item.*
 
-> The Marino desk photographs what's handed in. Gemini reads the brand,
-> the writing and the marks into sealed details only staff see, and a
-> second model checks each one against the photos.
+> The Marino desk photographs what's handed in. Gemini reads the brand, the
+> writing and the marks into sealed details only staff can see, and a second
+> model checks every one of them against the photos.
 
-**Slide 4** (23 and 24). *Priya reports her watch.*
+**0:34, slide 4** (23 and 24). *Priya reports her watch.*
 
-> Priya describes her watch once, in her own words. Every desk is
-> searched now, and new items are checked against it later.
+> Priya describes her watch once, in her own words. Every desk on campus is
+> searched straight away, and anything handed in later is checked against
+> her report too.
 
-**Slide 5** (25 and 26). *Blurred photos, newest first.*
+**0:44, slide 5** (25 and 26). *Blurred photos, newest first.*
 
-> She sees blurred photos, newest first, with no scores, so nobody can
-> work out what makes an item match. The watch is one of three.
+> She sees blurred photos, newest first, with no scores and no ranking, so
+> nobody can work out what makes an item match. Her watch is one of three
+> on the list.
 
-**Slide 6** (27). *The desk sees who may own it.*
+**0:54, slide 6** (27). *The desk sees who may own it.*
 
-> On the desk's side, the item lists every open report that may be for
+> On the desk's side, item two lists every open report that might be for
 > it: Priya's, and one from earlier.
 
-**Slide 7** (29 and 28). *Three questions, one try.*
+**1:01, slide 7** (29 and 28). *Three questions, one try.*
 
-> To claim it, she answers three questions that code picks from fixed
-> templates, each tied to one sealed detail. One try.
+> To claim it she answers three questions, picked by code from fixed
+> templates, each tied to one sealed detail. She answers from memory, and
+> she gets one try.
 
-**Slide 8** (32). *Her words against the record.*
+**1:11, slide 8** (32). *Her words against the record.*
 
-> The desk sees her report against the record, field by field. Five are
-> the same; one is for staff to check on the item.
+> The desk sees her report beside the record, field by field. Five are the
+> same; one is for staff to check on the item. It isn't a decision.
 
-**Slide 9** (33 and 34). *Gemini grades each answer alone.*
+**1:20, slide 9** (33 and 34). *Gemini grades each answer alone.*
 
-> Gemini grades each answer against one sealed detail: consistent,
-> inconsistent or unclear. Three of three are consistent. Two are needed,
-> and none may contradict the record.
+> Gemini grades each answer on its own, against one sealed detail, and may
+> only say consistent, inconsistent or unclear. Three of three come back
+> consistent. Two are needed, and none may contradict the record.
 
-**Slide 10** (35 and 36). *A person decides.*
+**1:32, slide 10** (35 and 36). *A person decides.*
 
-> Only a person releases it, and a weak claim needs a written reason. No
-> model output ever hands an item over.
+> Only a person at the desk releases an item, and a weak claim needs a
+> written reason before they can. No model output ever hands an item over.
 
-**Slide 11** (37 and 38). *Priya collects it.*
+**1:42, slide 11** (37 and 38). *Priya collects it.*
 
-> Priya follows it step by step and gets a pickup code to show with her
-> student ID.
+> Priya follows the claim step by step on her own screen, and when it's
+> approved she gets a pickup code to show at the desk with her student ID.
 
-**Slide 12** (21 and 19). *Today counts what needs action.*
+**1:50, slide 12** (21 and 19). *Today counts what needs action.*
 
-> The inbox keeps every notice. Today counts only what the desk has to
-> do, and counts again as soon as the desk acts.
+> The inbox keeps every notice that was sent. Today counts only what the
+> desk still has to do, and it counts again the moment the desk acts.
 
-## 3. The agents (2:10–2:50)
+## 3. The agents, and what they cost
 
-**Slide 13** (40 and 41). *Eight agents, one job each.*
+**1:59, slide 13** (40 and 41). *Eight agents, one job each.*
 
-> Behind this are eight agents. Four use Gemini and four are rules in
-> code. Each has a list of things it must never do, and every result
-> records the model, prompt and skill that made it.
+> Behind this are eight agents, each with one job. Four use Gemini and four
+> are plain rules in code. Each carries a list of things it must never do,
+> and every result records the model, prompt and skill that made it.
 
-**Slide 14** (42). *Code asks; the model only grades.*
+**2:12, slide 14** (42). *Code asks; the model only grades.*
 
-> A model never writes the questions. The grader can only say consistent,
-> inconsistent or unclear: no score, no summary, no decision.
+> A model never writes the questions; code does, from fixed templates. The
+> grader can only answer consistent, inconsistent or unclear. No score, no
+> summary, no decision.
 
-**Slide 15** (43 and 39). *Assistants for staff and students.*
+**2:23, slide 15** (43 and 39). *Assistants for staff and students.*
 
-> Staff can connect an assistant over MCP: eight tools, and none can
-> release an item. Students can let a campus agent search for them over
-> A2A, and claiming stays in the app. Both were checked end to end on
+> Staff can connect an assistant over MCP: eight tools, and not one of them
+> can release an item. Students can let a campus agent search for them over
+> A2A, while claiming stays inside the app. Both were checked end to end on
 > Azure.
 
 The end-to-end check's report is
 [`reports/e2e-2026-12-14T16-13-38Z.md`](../reports/e2e-2026-12-14T16-13-38Z.md).
 
-## 4. The uncut terminal run (2:50–4:50)
+**2:38, slide 16.** *Measured, not estimated.* On screen: $0.0026 to read
+an item from 3 photos, $0.005 to $0.011 to check those details, and
+$0.00022 to grade one answer. These are Google's list prices from November
+2026, the README's "Gemini, a call" table.
 
-Say before starting: "This is one take. No key, no database, and no
-network except for the hosted check."
+> The cost is measured, not estimated. Reading an item from three photos is
+> about a quarter of a cent, and grading one answer is two hundredths, so a
+> three question challenge costs under a tenth of a cent.
+
+## 4. The uncut terminal run
+
+**2:52, title card.**
+
+> One take. No key, no database, and no network except the hosted check.
+
+**2:57, the terminal.** These are the commands as typed. Narration starts
+the given number of seconds after the segment begins.
 
 ```bash
 scripts/verify.sh --quick
 ```
 
-About 30 seconds. Point out each gate as it scrolls: G0 privacy (nothing
-secret tracked, gitleaks over the history), G1 (every figure in the docs
-checked against its record), the server's 217 unit tests, G4 (five evals
-replayed from recorded Gemini answers and embeddings). It ends `PASSED: G0, G1, G3
-(server only), G4`.
+At 4.5 s:
+
+> Gate zero: nothing secret in the code or its history. Gate one: every
+> figure in the docs checked against its record. Then two hundred and
+> seventeen unit tests, and five evals replayed from recorded Gemini
+> answers.
+
+At 19.5 s:
+
+> That is the whole chain: privacy, figures, server tests, evals. Any one of
+> them can fail and stop the run, and whatever happens is written to the
+> run log.
+
+At 33.2 s, once it ends `PASSED: G0, G1, G3 (server only), G4`:
+
+> Gate zero through four, passed, with no API key in the environment. Next,
+> the live site.
 
 ```bash
 scripts/check_hosted.sh https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io --commit "$(git rev-parse HEAD)"
 ```
 
-About 5 seconds.
+At 39.6 s:
 
-> That's the live site. It is running this exact commit, its sign-up is
-> closed, and every sealed endpoint refuses a request with no sign-in or
-> a forged token. Every merge to main releases it, and in the three
-> releases I watched, not one request failed.
+> That's the live site, running this exact commit. Sign-up is closed, and
+> every sealed endpoint refuses a missing or forged sign-in.
 
 ```bash
 cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json
 ```
 
-> These are 27 guesses an impostor could make from the public listing.
-> Look at the table: 0 of 24 guesses that shouldn't pass are graded
-> consistent. The first time I ran this, 2 got through, both writing
-> questions: "there's an engraving on the back" said nothing about what
-> the engraving says. I found that by trying to break it, tightened the
-> writing rubric, reran it live and re-recorded. The first run's result
-> is still in the repo, next to this one.
+At 52.2 s:
+
+> Twenty-seven guesses an impostor could make from the public listing. Zero
+> of the twenty-four wrong ones are graded consistent. The first run let two
+> through.
 
 ```bash
 dart run bin/eval_claims.dart --replay eval/recordings/claims.json
 ```
 
-> Now whole claims. For each item there's a near-identical twin: same
-> kind, colour and brand, a different sticker or dent. Here each owner
-> claims the twin, as if their own was never handed in. Under the old
-> rule, 5 of 10 passed: the brand is shared, and one vague answer fits
-> both. Now an answer that contradicts the record fails, and it's 1 of 10,
-> a laptop only a possession check can settle. The cost is on screen too:
-> owners who misremember a detail now go to staff instead of passing.
+At 66.3 s:
+
+> Now whole claims, against a near-identical twin. Under the old rule, five
+> of ten twins passed. Now it's one of ten, a laptop that only a possession
+> check can settle.
+
+At 78.5 s:
+
+> The cost of that is on screen too. Owners who misremember one detail now
+> go to a person instead of passing.
 
 ```bash
 sed 's/a sticker on the top flap/a sticker on the top flap!/' test/fixtures/grade_cases.json > /tmp/changed_cases.json
 dart run bin/eval_grade.dart --replay eval/recordings/grade.json /tmp/changed_cases.json
 ```
 
-> One character changed in one case. The replay refuses: "not recorded".
-> If a prompt, a rubric or a model changes, the recorded answers no longer
-> apply, and it fails instead of passing on old answers.
+At 88.3 s, as it ends `REPLAY FAILED: not recorded`:
+
+> One character changed in one case, and the replay refuses. Change a
+> prompt or a model and it fails, instead of passing on old answers.
 
 ```bash
 cd .. && tail -n 4 RUN_LOG.md
 ```
 
-> Every run, including that failure, is logged automatically.
+At 97.2 s:
 
-## 5. Why you can believe it, and what it can't know (4:50–5:30)
+> And every run, that failure included, is logged automatically.
 
-**Slide 16.** *Why you can believe it.*
+## 5. Why you can believe it, and what it can't know
+
+**4:40, slide 17.** *Every figure is a saved run.*
 
 > The grader got 27 of 27 labelled cases, with no false accepts and no
 > false rejects. Search kept the owner's item in 168 of 168 reports and
@@ -181,16 +234,42 @@ cd .. && tail -n 4 RUN_LOG.md
 > those figures is a saved run that this repository replays, and gate G1
 > failed when I planted a wrong one.
 
-**Slide 17.** *What it can't know.*
+**5:05, slide 18.** *I broke it myself: the first run let two through.*
 
-> What it can't know: whether the person at the desk is the owner. A
-> lucky guess about a common thing, like "a phone charger", is a right
-> answer. That's why one question is never enough, and why a person signs.
+> I tried to break it myself. The first run let two impostor guesses
+> through, both about writing: there's an engraving on the back says nothing
+> about what it says. I tightened the rubric, re-ran it live, and now none
+> of the twenty-four pass.
 
-## 6. Close (5:30–5:40)
+The first run is
+[`grade-2026-12-10T21-52-50-756929Z.json`](../lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json)
+(cases 21 and 24 graded consistent). The run after the fix is
+[`grade-2026-12-10T22-16-52-866722Z.json`](../lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json)
+(0 of 24).
 
-**Slide 18.** *The repository and the live demo.*
+**5:18, slide 19.** *What it can't know: whether the person is the owner.*
 
-> The decisions behind each rule are in docs/DECISIONS.md, and the rules
-> for AI agents working on this code are in AGENTS.md. Thanks for
-> watching.
+> What it can't know is whether the person at the desk is really the owner.
+> A lucky guess about a common thing, like a phone charger, is still a right
+> answer. That's why one question is never enough, why two must agree, and
+> why a person signs every release.
+
+**5:33, slide 20.** *The repository and the live demo.*
+
+> The decisions behind each rule are in DECISIONS dot em dee, and the rules
+> for AI agents working on this code are in AGENTS dot em dee. The
+> repository and the live demo are on screen. Thanks for watching.
+
+## Recording it again
+
+To make a new take, check out the commit the hosted demo is serving, then
+run:
+
+```bash
+vhs docs/terminal-take.tape
+```
+
+It needs [VHS](https://github.com/charmbracelet/vhs), `dart` and
+`gitleaks`, and it writes `submission/video/out/terminal-take.mp4`. To
+record by hand instead, run the same six commands, in the same order, in a
+terminal with a large font.

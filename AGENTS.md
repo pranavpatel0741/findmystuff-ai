@@ -35,6 +35,9 @@ Read these before changing anything; they are short.
    whether it passed.
 6. [SECURITY.md](SECURITY.md), if your change touches sign-in, the sealed
    store (`lost_and_found_server/lib/src/seal/`) or releases.
+7. [docs/DEMO-ACCOUNTS.md](docs/DEMO-ACCOUNTS.md), if you use the hosted
+   demo: the accounts, what each role can do, and the demo data already
+   there. It has no passwords; never add any to the repository.
 
 ## 3. Phase gates
 

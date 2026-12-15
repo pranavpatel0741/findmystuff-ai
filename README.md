@@ -964,8 +964,9 @@ the security scan, on each pull request. The whole flow, from a found item
 to a signed hand-over, was walked through by hand on the local Docker demo
 on 3 December 2026 ([walkthrough](docs/walkthrough/README.md)); there is no
 automated end-to-end test of the app in a browser. The hosted demo is set up on Azure with
-ready-made accounts (paused between demos), and the whole app also runs in
-Docker on one machine.
+ready-made accounts, and it stays up until grades are posted. Its accounts,
+roles and demo data are in [docs/DEMO-ACCOUNTS.md](docs/DEMO-ACCOUNTS.md).
+The whole app also runs in Docker on one machine.
 
 Still to do: a supervised trial in which real owners and impostors try to
 claim items, and more photos per item for the photo eval.
@@ -984,7 +985,11 @@ The app's AI runs on Google Gemini (models and settings under
 recorded with the model, prompt and skill version behind it. How AI tools
 were used to build the project, and what was accepted, changed or
 rejected, is in [CONTRIBUTIONS.md](CONTRIBUTIONS.md); the process log is
-[FRICTIONAL.md](FRICTIONAL.md).
+[FRICTIONAL.md](FRICTIONAL.md). In the explainer video the narration is a
+generated voice (Kokoro, run locally), not the author's. The terminal segment is a
+real, uncut run of six commands, typed by VHS from
+[docs/terminal-take.tape](docs/terminal-take.tape); how the video was made
+is in [docs/video-script.md](docs/video-script.md).
 
 ## License
 

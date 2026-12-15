@@ -38,7 +38,9 @@ owners; finders need no account.
   (search). Changeable in the server's settings.
 - Dart 3.10 and Flutter 3.38.5; PostgreSQL and Redis (Docker) for the
   server.
-- Azure Container Apps for the hosted demo (paused between demos).
+- Azure Container Apps for the hosted demo, kept up until grades are
+  posted. Its accounts, roles and demo data (no passwords) are in
+  [DEMO-ACCOUNTS.md](DEMO-ACCOUNTS.md).
 
 ## Commands, and what each tells you
 
