@@ -97,7 +97,7 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
     <div>
       <div class="big">1 of 10</div>
       <h2 id="metric-h" style="margin-top:12px">near-identical items pass as someone's lost one, down from 5 of 10</h2>
-      <p>For each of 12 test items I wrote a near-identical twin: the same kind, colour, brand and material, told apart only by a sticker, a dent or what's inside. Then each owner claimed the twin, as if their own had never been handed in, answering from memory. In the first run, 5 of 10 of those claims passed the questions. The twin shares the brand, so that answer was always right, and one vague answer ("the corner is peeling") fitted both; in 4 of the 5, another answer had contradicted the record, and the rule ignored it. Now a contradicting answer fails the questions, and 1 of 10 pass: a laptop where every vague answer fits both, which only a possession check can settle. The cost, measured too: owners who misremember one detail go to staff instead of passing.</p>
+      <p>For each of 12 test items I wrote a near-identical twin: the same kind, colour, brand and material, told apart only by a sticker, a dent or what's inside. Then each owner claimed the twin, as if their own had never been handed in, answering from memory. The key ring and the umbrella have too few sealed details to ask about, so their claims go straight to staff; that leaves 10. In the first run, 5 of 10 of those claims passed the questions. The twin shares the brand, so that answer was always right, and one vague answer ("the corner is peeling") fitted both; in 4 of the 5, another answer had contradicted the record, and the rule ignored it. Now a contradicting answer fails the questions, and 1 of 10 pass: a laptop where every vague answer fits both, which only a possession check can settle. The cost, measured too: owners who misremember one detail go to staff instead of passing.</p>
     </div>
     <div>
       <p><b>Counted apart</b>, as the project's brief asked: search, wrong leads and other checks, run live on 10 December 2026, saved, and replayed with no key by the project's gate script:</p>
@@ -116,6 +116,7 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
     <div>
       <h2 id="built-h">What I built</h2>
       <p>A campus has several lost-and-found desks and two bad ways of handling a claim: post a sharp photo of every item, which publishes the sticker and scratch that prove ownership, or judge by eye, with no record of what was asked.</p>
+      <p>For example: a grey laptop with a NASA sticker reaches the library desk, and two students each describe a grey laptop. With a sharp public photo, either could describe the sticker. Judged by eye, it may go to whoever came first, and the owner loses the laptop and whatever was on it, with nobody able to say afterwards why it went to someone else.</p>
       <p>Here, desk staff take 3 to 5 photos. Gemini reads them into sealed details only that desk can see, and a second model re-reads damage and writing without being told what the first one found. Owners see a blurred copy made on the server. To claim, they answer three questions picked by code from templates; Gemini grades each answer on its own, as consistent, inconsistent or unclear, and nothing else. Code applies two of three, where unclear never counts and a contradiction fails, and a person signs every release.</p>
       <p>Server in Dart (Serverpod) with PostgreSQL and Redis, app in Flutter for web, iOS and Android, MCP and A2A adapters for AI assistants, which can never release an item, hosted on Azure Container Apps.</p>
     </div>
@@ -128,7 +129,7 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
             <tr><td data-l="Verified">The eval figures: live runs saved case by case, replayed without a key; the replay fails if one case differs</td><td data-l="Not known">How real impostors and owners do: the cases were written by me, not collected in a trial</td></tr>
             <tr><td data-l="Verified">No model output releases an item: tests fail if anything is released without a signed decision</td><td data-l="Not known">Whether staff read the evidence before signing</td></tr>
             <tr><td data-l="Verified">Sealed details never reach owners: only the seal library reads item records, enforced by a test</td><td data-l="Not known">Whether photos yield enough details: on 7 everyday items none reached the target of 3</td></tr>
-            <tr><td data-l="Verified">Every figure in the README matches its record: a gate checks them, and failed when I planted a wrong one</td><td data-l="Not known">Whether tomorrow's model gives today's answers: a recording proves the code, not the model</td></tr>
+            <tr><td data-l="Verified">Every "N of M" next to a saved result matches it: a gate checks them, and stopped the run when I planted a wrong one</td><td data-l="Not known">Whether tomorrow's model gives today's answers: a recording proves the code, not the model</td></tr>
           </tbody>
         </table>
       </div>
@@ -139,7 +140,7 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
 <section class="band" style="padding-top:0" aria-labelledby="fail-h">
   <div class="wrap cols">
     <div>
-      <h2 id="fail-h">Nine ways it can fail, and what catches each</h2>
+      <h2 id="fail-h">Ten ways it can fail, and what catches each</h2>
       <ul class="modes">
         <li><b>Drift</b><span>A changed model or prompt: the replay stops with "not recorded"</span></li>
         <li><b>Contract violation</b><span>A model output treated as a decision: release needs a signature</span></li>
@@ -147,9 +148,10 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
         <li><b>Impostor guessing</b><span>The break test: 0 of 24 after the writing fix; 2 of 3 questions must pass</span></li>
         <li><b>A near-identical item</b><span>Search shows it as a lead; claims on it pass 1 of 10; staff check possession</span></li>
         <li><b>Personal details in a photo</b><span>Flagged frames never become the public picture</span></li>
-        <li><b>Gemini down</b><span>Fails closed: nothing is graded or released without it</span></li>
-        <li><b>Owner's item hidden</b><span>The search test, 168 of 168 on fixtures and 15 of 15 on real items</span></li>
-        <li><b>Docs drift from records</b><span>A gate checks every figure against its file</span></li>
+        <li><b>Gemini down</b><span>Fails closed, and says so: search answers “not available”, never “nothing found”, and nothing is graded or released (tested)</span></li>
+        <li><b>Owner's item hidden</b><span>The search test: 168 of 168 on fixtures; on 15 real items, every one for a phrase or a sentence, all but one for two or three words</span></li>
+        <li><b>Docs drift from records</b><span>A gate checks each figure next to a saved result against it</span></li>
+        <li><b>Hosted demo drifts from the attested commit</b><span>A gate checks from outside that the site runs the commit it says, after every release</span></li>
       </ul>
     </div>
     <div>
@@ -169,7 +171,7 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
 
 <footer class="band" style="padding-block:24px">
   <div class="wrap">
-    <p>The repository, <a href="https://github.com/pranavpatel0741/findmystuff-ai">github.com/pranavpatel0741/findmystuff-ai</a>, is public. In it: <code>docs/HONEST_RUN.md</code> (every break attempt with its output), <code>docs/ATTESTATION.md</code> (where each figure comes from), <code>docs/walkthrough/</code> (one real item from hand-in to hand-over, and one wrong claim the desk refused). The hosted demo is paused between demos and resumed on request.</p>
+    <p>The repository, <a href="https://github.com/pranavpatel0741/findmystuff-ai">github.com/pranavpatel0741/findmystuff-ai</a>, is public. In it: <code>docs/HONEST_RUN.md</code> (every break attempt with its output), <code>docs/ATTESTATION.md</code> (where each figure comes from), <code>docs/walkthrough/</code> (one real item from hand-in to hand-over, and one wrong claim the desk refused). The hosted demo is up until grades are posted: <a href="https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io">findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io</a> (sign-up is closed; graders get accounts with the submission). The pull requests that added the validation: <a href="https://github.com/pranavpatel0741/findmystuff-ai/pull/26">#26</a> and <a href="https://github.com/pranavpatel0741/findmystuff-ai/pull/33">#33</a>.</p>
   </div>
 </footer>
 

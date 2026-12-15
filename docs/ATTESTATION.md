@@ -35,6 +35,11 @@ fact: where a value is a model's output, it says so.
 | Release | The owner, the desk | Your input | A staff member's signature, with a reason when the evidence is weak |
 | Pickup code | The owner | Script output | Random, set at release; checked at the holding desk |
 | The record of every search, answer and change | Staff | Record | Database rows written as each happens |
+| Re-match alert ("Report #10 may be for item #3") | The owner; the desk holding the item | Script output over model inference | When a desk logs an item, each open report is searched again with the same embeddings, cut-off and kind check as search; `seal/operations.dart` writes a `report_alert` row. No score is shown |
+| The claimant's report against the record, field by field (Same, Different, Check) | The desk | Script output | Match notes (`match_notes.dart`, `compareText`): word matches by rule, no model |
+| Each sealed detail's status: confirmed, doubtful, "It's there", "Not there" | The desk | Model inference, then your input | intake-check's blind re-read marks a detail confirmed or doubtful; the desk's tap settles a doubtful one, and until then it stays out of the questions |
+| Today tiles and inbox counts, including items due for disposal | The desk | Script output | Counts of database rows (`console.dart`); "due for disposal" is a date rule, `dueForDisposal` in `retention.dart` |
+| What the assistants return: staff MCP (8 tools) and the campus agent over A2A | A staff member's assistant; a student's agent | Script output | The same endpoints and seal as the app (`findmystuff_agents/lib/src/staff_mcp.dart`, `campus_a2a.dart`). No tool can release an item; the campus agent only searches, and claiming stays in the app |
 
 ## What the README claims
 
@@ -55,20 +60,30 @@ fact: where a value is a model's output, it says so.
 | Twin claims that passed the questions: 1 of 10 under the current rule | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json`, replayed by G4 |
 | Twin claims that passed in the first run, under rule 1: 5 of 10 | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json` (its recording was replaced by the rerun) |
 | Owners' claims on their own item: 10 of 10 passed; misremembering one detail, none passed | Record | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json` |
-| The twins, the owners' answers and the misremembered details | Your input | Written by the developer: `lost_and_found_server/test/fixtures/match_twins.json`, `claim_answers.json` |
+| The twins, the owners' answers and the misremembered details | Your input | Written by the developer, like every eval case; Claude typed them into the fixture files, so those commits carry its co-author line: `lost_and_found_server/test/fixtures/match_twins.json`, `claim_answers.json` |
 | Photo comparison on the desk's stored records (18 items, 28 reports): owner's item in the top three in 17 of 18 words-only searches, 18 of 18 with a photo; under `relative/3`, the words-only "sneakers" owner saw nothing | Record | `lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json`, replayed by G4 from each photo's sha256; manifest `lost_and_found_server/eval/photos/database/manifest.json`; the Objectron frames are never committed (`docs/HONEST_RUN.md` section 8) |
 | Its first live run, under `relative/3`: nothing shown for 5 of 28 words-only searches without the owner's item | Record | `lost_and_found_server/eval/results/photo-match-2026-12-10T23-26-22-534345Z.json` (its recording was replaced when the rule changed, so it is no longer replayed) |
 | The owners' words in that run | Model inference | Written by Claude from the owners' photos |
 | Text, photo and combined search compared on independently taken photos | Missing | The comparison (`bin/eval_photo_match.dart`) is built and tested offline with stand-in photos; real photos aren't taken yet (`lost_and_found_server/eval/photos/README.md`) |
 | Search: 2.6 of 29 items shown on average (Nov); 2.3 (Dec) | Record for Dec (from its per-report rows); Local evidence for Nov (printed by the run, not saved) | `lost_and_found_server/eval/results/match-2026-12-10T21-53-41-824952Z.json` |
-| Search on real items: 15 of 15 owners | Local evidence | `eval/README.md#search`; the items' photos are not published |
+| Search on real items: the owner's item shown for 15 of 15 with a short phrase or a sentence, 14 of 15 with two or three words | Local evidence | `eval/README.md#search`; the items' photos are not published |
 | intake-check: flagged the invented dent; 22 of 23 correct details confirmed | Local evidence | `eval/README.md#intake-check` |
 | In the app, a wrong claim on item #7: Gemini graded both answers inconsistent, the claim stopped at "Could not be verified", and the desk rejected it with a reason (10 Dec) | Local evidence | `docs/walkthrough/README.md#5-a-claim-that-fails-and-the-desk-says-no`, screenshots 27 to 33 |
 | intake-vision: 0 of 7 items reached 3 distinguishing details | Record | `lost_and_found_server/eval/results/intake-vision-2026-11-30T17-03-55-309831Z.json` |
-| 1,548 tests pass (server 1,199, app 323, adapters 26) | External source | CI run 49016950732 on commit `79b4f4b`, 12 December 2026. Locally: 1,199 server (216 unit), 26, 323 in `reports/verify-2026-12-12T19-56-30Z.md` |
+| intake-vision, the same run: 1–2 details per item, brand or printed text on five of the seven, one invented dent | Local evidence | Printed by that run; the saved result holds only the pass count and token totals |
+| Section 3 of "Engineering problems": scores of 0.57–0.80 (unrelated), 0.70–0.92 (lookalikes) and 0.90–0.97 (the owner's item); 5.3 and 2.6 items shown; 11/15 with 4 searches empty, and 14/15 for two or three words; 7 to 8 and 1 to 2 shown for nonsense; every owner's item at least 1.7 deviations above the average | Local evidence | Printed by the November search runs and written up in `lost_and_found_server/eval/README.md#search`; of these, only 168 of 168 is in a saved file (`match-2026-11-09T05-44-24-178769Z.json`) |
+| Section 4 of "Engineering problems": 145 thinking tokens for a 5-token answer; 914 thinking tokens on 3,929 in; lite models found 2 details where Flash found 3 to 5 | Local evidence | Measured in November, written up in `lost_and_found_server/eval/README.md#cost` |
+| 1,582 tests pass (server 1,211: 219 unit and 992 integration; app 342; adapters 29) | Record | `reports/verify-2026-12-15T07-13-28Z.md` (every gate, G0 to G5, on this machine, 15 December 2026, at `c9de4e4` with nothing uncommitted). CI runs the same suites on every pull request (External source) |
 | App line coverage 89%; server about 90% | Local evidence | Measured with `--coverage`; no report saved, as the README says |
 | Scrolling from about 2 to 60 frames a second | Local evidence | Commit `ff58b09` |
-| Gemini cost per call and per item | Record × External source | Token counts in each eval result, at Google's list prices (Nov 2026) |
+| Gemini cost per call and per item: grading $0.00022 (Flash $0.0012); an item's photos $0.0026 (before: $0.0085); intake check $0.005 to $0.011; photo check $0.0022 | Local evidence × External source | Token counts measured per call in November and written up in `lost_and_found_server/eval/README.md#cost`, at Google's list prices (Nov 2026). The saved eval results hold token totals for their own runs, not these per-call figures |
+| The local security scanners (Semgrep, zizmor, actionlint, hadolint, Trivy, Checkov, OSV-Scanner, gitleaks) report clean | Local evidence | Run on 30 November 2026; their output wasn't saved. gitleaks, Semgrep and zizmor also run in CI on every pull request (External source) |
+| Rendering: 0–3% of frames over 20 ms on phone and tablet (0–2.7% on the WebAssembly build), down from 40–80% | Local evidence | Measured on the developer's devices at commit `ff58b09` (README, "Engineering problems"); the frame timings weren't saved |
+| The card's search row: 168 of 168 kept, 1.3 other people's items per report, 123 of 168 reports showed a lookalike | Record | `lost_and_found_server/eval/results/match-2026-12-10T21-53-41-824952Z.json`, the run before the twins were added (G1 checks the card's line) |
+| D-11's cost: 2.8 items shown on average where it was 1.5, in words-only searches without the owner's item | Record | The mean of `shown` over those 28 rows: 1.5 in `lost_and_found_server/eval/results/photo-match-2026-12-10T23-26-22-534345Z.json` (`relative/3`), 2.8 in `lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json` (`relative/4`) |
+| FRICTIONAL.md: M8 cut Gemini cost by about 70% | Local evidence | The developer's figure from the token counts in the M8 work (PR #5, 2 November 2026); no saved record |
+| A Gemini outage: search says "not available" and saves nothing; grading records nothing and the claim keeps its try | Script output | Two integration tests (G5 and CI): `search_test.dart` and `claims_test.dart`; with the handling removed, the search test fails (`docs/HONEST_RUN.md`, section 9) |
+| The hosted demo's accounts, desks, items, reports and claims are as `docs/DEMO-ACCOUNTS.md` says | Record | `reports/demo-2026-12-15T05-37-04Z.md`: 33 ok, 0 failed, run by the developer with the hosted passwords |
 | Hosting about $32 a month | External source | An estimate from Azure's prices, not a bill |
 | How real impostors and real owners do | Missing | Needs a supervised trial |
 | Response times; time from hand-in to listing | Missing | Listed under "Worth measuring next" |
@@ -85,8 +100,8 @@ fact: where a value is a model's output, it says so.
 | 166 of 168 in the top three | The same run | `lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json` | G4; G1 counts the rows' ranks |
 | 1 of 10 twin claims passed | `dart run bin/eval_claims.dart --record eval/recordings/claims.json` (live, 22:50:07Z) | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json` | G4: `--replay eval/recordings/claims.json` |
 | 5 of 10 twin claims passed, rule 1 | The same command, live at 22:43:43Z, before the rule changed | `lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json` | G1 checks the figure against the file; not replayed |
-| 216, 26 and 323 tests pass | `scripts/verify.sh`, gate G3 | `reports/verify-2026-12-12T19-56-30Z.md` | G3 compares the counts with the README's "Expected" line |
-| Every figure above agrees with its file | `scripts/verify.sh`, gate G1 | `reports/verify-2026-12-12T19-56-30Z.md` | A planted wrong figure made G1 fail ([HONEST_RUN.md](HONEST_RUN.md)) |
+| 219, 29 and 342 tests pass | `scripts/verify.sh`, gate G3 | `reports/verify-2026-12-15T07-13-28Z.md` | G3 compares the counts with the README's "Expected" line |
+| Every "N of M" next to a saved result agrees with it (128 at `c9de4e4`) | `scripts/verify.sh`, gate G1 | `reports/verify-2026-12-15T07-13-28Z.md` | A planted wrong figure made G1 stop the run, twice (`reports/verify-2026-12-15T06-02-59Z.md`, `reports/verify-2026-12-15T07-05-17Z.md`; [HONEST_RUN.md](HONEST_RUN.md), section 3) |
 
 ## Ethics gate: privacy and honesty
 
@@ -102,17 +117,24 @@ still hide them, that nothing shaped like a key is in any file, that no
 campus email address but a placeholder appears, and that no commit in the
 history holds a secret (gitleaks).
 
-**Honesty.** Gate G1 checks every figure in the README and the docs that
-cites a saved result against that file, every `frictional-run.json`
-command against the README line it cites, and that the gate lists agree.
+**Honesty.** Gate G1 checks every "N of M" figure on a line of the README
+or the docs that links a saved result against the results linked on that
+line (128 figures at `c9de4e4`), every `frictional-run.json` command
+against the README line it cites, and that the gate lists agree. A figure
+with no saved result behind it is labelled in the tables above instead
+(local evidence, an outside source, or missing). A wrong figure planted in
+the README on 15 December made G1 stop the run
+([report](../reports/verify-2026-12-15T06-02-59Z.md)); planted again after
+the report was made to keep every FAIL line, it stopped again and named the
+line ([report](../reports/verify-2026-12-15T07-05-17Z.md)).
 
 Output of both gates, copied from the run with every gate including the
-database tests ([report](../reports/verify-2026-12-12T19-56-30Z.md),
-2026-12-12T19:56:30Z, commit 79b4f4b with this change's uncommitted work).
-Only the report's code fences were taken out. "(no output)" means the
-check printed nothing, which for G0 means nothing was found. The report
-keeps the last 25 lines of each step, and says so; `dart
-scripts/check_claims.dart` prints every claim it checks.
+database tests ([report](../reports/verify-2026-12-15T07-13-28Z.md),
+2026-12-15T07:13:28Z, at commit `c9de4e4` with nothing uncommitted). Only the report's code fences were taken out. "(no
+output)" means the check printed nothing, which for G0 means nothing was
+found. The report keeps the last 25 lines of each step, and every FAIL line
+before them;
+`dart scripts/check_claims.dart` prints every claim it checks.
 
 ```text
 #### G0 no secret file is tracked or about to be added
@@ -143,32 +165,32 @@ ignored: deploy/azure/demo-accounts.local.md
 
 #### G0 gitleaks: every commit in the history
 
-`gitleaks git . --redact --no-banner --log-level warn` exited 0 after 3 s
+`gitleaks git . --redact --no-banner --log-level warn` exited 0 after 4 s
 
 (no output)
 
 #### G1 claims match their records
 
-`dart scripts/check_claims.dart` exited 0 after 1 s
+`dart scripts/check_claims.dart` exited 0 after 0 s
 
-(the last 25 of 96 lines; run the command for the rest)
-ok    docs/portfolio/case-study.md:65 "1 of 10" from claims-2026-12-10T22-50-07-600313Z.json
-ok    docs/portfolio/case-study.md:71 "166 of 168" from match-2026-12-10T23-33-01-890807Z.json
-ok    docs/portfolio/case-study.md:72 "168 of 168" from match-2026-12-10T23-33-01-890807Z.json
-ok    docs/portfolio/case-study.md:79 "0 of 24" from grade-2026-12-10T22-16-52-866722Z.json
-ok    docs/portfolio/case-study.md:80 "27 of 27" from grade-2026-12-10T22-15-51-028687Z.json
-ok    frictional-run.json setup "cd lost_and_found_server && dart pub get" cites README.md:874
-ok    frictional-run.json setup "cd findmystuff_agents && dart pub get" cites README.md:875
-ok    frictional-run.json setup "cd lost_and_found_flutter && flutter pub get" cites README.md:876
-ok    frictional-run.json test "cd lost_and_found_server && dart test test/unit" cites README.md:882
-ok    frictional-run.json test "cd findmystuff_agents && dart test" cites README.md:883
-ok    frictional-run.json test "cd lost_and_found_flutter && flutter test --no-pub" cites README.md:884
-ok    frictional-run.json test "cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json" cites README.md:895
-ok    frictional-run.json test "cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json" cites README.md:896
-ok    frictional-run.json test "cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json" cites README.md:897
-ok    frictional-run.json test "cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json" cites README.md:898
-ok    frictional-run.json test "cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json" cites README.md:899
-ok    frictional-run.json test "scripts/verify.sh" cites README.md:914
+(the last 25 of 129 lines; run the command for the rest)
+ok    docs/portfolio/case-study.md:72 "1 of 10" from claims-2026-12-10T22-50-07-600313Z.json
+ok    docs/portfolio/case-study.md:78 "166 of 168" from match-2026-12-10T23-33-01-890807Z.json
+ok    docs/portfolio/case-study.md:79 "168 of 168" from match-2026-12-10T23-33-01-890807Z.json
+ok    docs/portfolio/case-study.md:86 "0 of 24" from grade-2026-12-10T22-16-52-866722Z.json
+ok    docs/portfolio/case-study.md:87 "27 of 27" from grade-2026-12-10T22-15-51-028687Z.json
+ok    frictional-run.json setup "(cd lost_and_found_server && dart pub get)" cites README.md:900
+ok    frictional-run.json setup "(cd findmystuff_agents && dart pub get)" cites README.md:901
+ok    frictional-run.json setup "(cd lost_and_found_flutter && flutter pub get)" cites README.md:902
+ok    frictional-run.json test "(cd lost_and_found_server && dart test test/unit)" cites README.md:908
+ok    frictional-run.json test "(cd findmystuff_agents && dart test)" cites README.md:909
+ok    frictional-run.json test "(cd lost_and_found_flutter && flutter test --no-pub)" cites README.md:910
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json)" cites README.md:921
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json)" cites README.md:922
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json)" cites README.md:923
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json)" cites README.md:924
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json)" cites README.md:925
+ok    frictional-run.json test "scripts/verify.sh" cites README.md:944
 ok    docs/findmystuff.card.md lists the same gates as AGENTS.md
 ok    scripts/verify.sh lists the same gates as AGENTS.md
 ok    lost_and_found_server/eval/recordings/impostor.json names its live run
@@ -176,7 +198,7 @@ ok    lost_and_found_server/eval/recordings/grade.json names its live run
 ok    lost_and_found_server/eval/recordings/photo-match-database.json names its live run
 ok    lost_and_found_server/eval/recordings/match.json names its live run
 ok    lost_and_found_server/eval/recordings/claims.json names its live run
-95 claims checked, 0 wrong.
+128 claims checked, 0 wrong.
 ```
 
 Result: PASSED: G0, G1, G2, G3, G4, G5
@@ -187,8 +209,8 @@ I have read this attestation, checked that the labelled sources say what
 it says they do, and confirm that the gate output above comes from a run
 on my machine.
 
-Name: ______________________
+Name: Pranav Patel
 
-Signature: ______________________
+Signature: p.patel
 
-Date: ______________________
+Date: 12/15/2026

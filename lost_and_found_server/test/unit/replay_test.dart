@@ -153,6 +153,42 @@ void main() {
       },
     );
 
+    test(
+      '--show prints what the model was given and what came back',
+      () async {
+        final recording = Recording();
+        final live = RecordingJsonModel(
+          _Model({'sticker': 'consistent', 'dent': 'inconsistent'}),
+          recording,
+        );
+        await _ask(live);
+        await _ask(live, text: 'a dent');
+        final shown = <String>[];
+        final replay = ReplayJsonModel(recording, show: shown.add);
+
+        await _ask(replay);
+        await _ask(replay, text: 'a dent');
+
+        expect(shown, hasLength(2));
+        expect(shown[0], contains('--- model call 1 (gemini-test'));
+        expect(shown[0], contains('system: grade one answer'));
+        expect(shown[0], contains('given: a sticker'));
+        expect(shown[0], contains('answer: {"result":"consistent"}'));
+        expect(shown[1], contains('system: (the same as the call before)'));
+        expect(shown[1], contains('given: a dent'));
+        expect(shown[1], contains('answer: {"result":"inconsistent"}'));
+      },
+    );
+
+    test('--show needs --replay', () {
+      expect(
+        () => EvalArgs.parse(['--show']),
+        throwsA(isA<FormatException>()),
+      );
+      expect(EvalArgs.parse(['--replay', 'r.json', '--show']).show, isTrue);
+      expect(EvalArgs.parse(['--replay', 'r.json']).show, isFalse);
+    });
+
     test('saving the same recording twice gives the same file', () async {
       final recording = Recording(about: {'eval': 'grade'});
       final m = RecordingJsonModel(

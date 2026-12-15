@@ -62,7 +62,10 @@ Future<void> main(List<String> args) async {
   final recording = replay == null ? Recording() : Recording.load(replay);
   final gemini = replay == null ? GeminiClient(apiKey: key!) : null;
   final JsonModel model = switch ((gemini, a.record)) {
-    (null, _) => ReplayJsonModel(recording),
+    (null, _) => ReplayJsonModel(
+      recording,
+      show: a.show ? stdout.writeln : null,
+    ),
     (final g?, null) => g,
     (final g?, _?) => RecordingJsonModel(g, recording),
   };

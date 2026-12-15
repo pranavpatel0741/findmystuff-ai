@@ -22,7 +22,7 @@ Only the `main` branch, and the hosted demo built from it, get fixes.
 ## What matters most
 
 The design rests on six promises, in the README's
-[Why it can be trusted](README.md#why-it-can-be-trusted). A report that
+[Why you can believe it](README.md#why-you-can-believe-it). A report that
 breaks one is the most valuable kind:
 
 - a sealed detail of an item (what identifies it) reaching an owner,

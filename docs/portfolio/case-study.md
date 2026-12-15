@@ -10,6 +10,12 @@ the keychain that would prove ownership are public, so an impostor can
 recite them. Or let a busy person judge by eye, with no record of what was
 asked or why the item went to whoever asked for it.
 
+For example: a grey laptop with a NASA sticker reaches the library desk,
+and two students each describe a grey laptop. With a sharp public photo,
+either could describe the sticker. Judged by eye, it may go to whoever
+came first, and the owner loses the laptop and whatever was on it, with
+nobody able to say afterwards why it went to someone else.
+
 ## What I built
 
 A lost-and-found where Gemini does the slow parts and never the deciding
@@ -27,7 +33,7 @@ one:
 - **Claim.** Code picks 3 questions from fixed templates, each about one
   sealed detail. Gemini grades each answer on its own: consistent,
   inconsistent or unclear, and nothing else. Code applies the rule (2
-  consistent of 3; unclear never counts), and **a staff member signs every
+  consistent of 3 and none inconsistent; unclear never counts), and **a staff member signs every
   release**, with a reason when the evidence is weak.
 
 ```mermaid
@@ -55,7 +61,8 @@ one.** For each of 12 test items I wrote a near-identical twin: the same
 kind, colour, brand and material, told apart only by a sticker, a dent or
 what's inside. Then the owner of each item claimed the twin, as if their
 own had never been handed in, answering from memory in the words of their
-loss report.
+loss report. The key ring and the umbrella have too few sealed details to
+ask about, so their claims go straight to staff; that leaves 10.
 In the first run, 5 of 10 of those claims passed the questions ([result](../../lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json)).
 The twin shares the brand, so that answer was always right, and one vague
 answer ("the corner is peeling") fitted both. In 4 of the 5, another
@@ -72,8 +79,8 @@ With the twins in the pool, the owner's item ranked in the top three in 166 of 1
 Filed again without the owner's item, every report still showed someone else's: the twin in 168 of 168 ([result](../../lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
 A lead is not proof, which is why claims are counted separately.
 
-**Also found and fixed.** Of 24 guesses an impostor could make from the
-public listing, the grader first accepted 2: writing questions where the
+**Also found and fixed.** Of the 24 guesses an impostor could make from
+the public listing that should fail, the grader first accepted 2: writing questions where the
 guess said only that writing was there ("there's an engraving on the
 back").
 After tightening the writing rubric, 0 of 24 were graded consistent ([result](../../lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json)).
@@ -97,22 +104,24 @@ staff to turn down; a hidden owner's item is worse
 
 | Verified (a record anyone can rerun) | Inferred, or not known |
 |---|---|
-| The eval counts above: live runs saved per case, and replayed with no key by `scripts/verify.sh`, which fails if a single case differs | How real impostors and real owners do: the cases were written by me, not collected in a trial |
+| The eval counts above: live runs saved per case. The current ones are replayed with no key by `scripts/verify.sh`, which fails if a single case differs; the first runs (5 of 10, and the 2 accepted guesses) are saved but not replayed | How real impostors and real owners do: the cases were written by me, not collected in a trial |
 | No model output releases an item: tests fail if anything is released without a signed decision | Whether staff read the evidence before signing |
 | Sealed details never reach owners: only the seal library reads item records, and a test fails if any other file does | Whether the photo reader finds enough details: on 7 everyday items, none reached the target of 3 |
-| Every figure in the README matches its record: gate G1 checks them, and failed when I planted a wrong one | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
+| Every "N of M" next to a saved result in the README and the docs matches it: gate G1 checks them (124 at this commit), and stopped the run when I planted a wrong one ([report](../../reports/verify-2026-12-15T06-02-59Z.md)) | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
 
-Every figure in the README is labelled by where it comes from in
-[docs/ATTESTATION.md](../ATTESTATION.md).
+The README's figures are labelled by where each comes from in
+[docs/ATTESTATION.md](../ATTESTATION.md): a saved record, script output,
+local evidence or an outside source.
 
 ## Failure modes, and the one limitation
 
 The system's card ([docs/findmystuff.card.md](../findmystuff.card.md))
-lists nine: drift (a model or prompt changes), contract violation (a
+lists ten: drift (a model or prompt changes), contract violation (a
 model output treated as a decision), prompt injection, impostor guessing,
 a near-identical item mistaken for the owner's, personal details in a
-photo, Gemini being down, an owner's item hidden, and the docs drifting
-from their records. Each has the check that catches it.
+photo, Gemini being down (tested: an outage says "not available", never
+"nothing found"), an owner's item hidden, the docs drifting from their
+records, and the hosted demo drifting from the commit it should run. Each has the check that catches it.
 
 **The one limitation:** it can't tell a lucky guess, or a near-identical
 item, from a memory. "A phone charger" is a right answer for a bag that
@@ -127,8 +136,7 @@ signs the release, after a possession check when there are lookalikes.
 Compare text, photo and combined search on photos taken apart from the
 desk's (the search mixes them, 70% and 30%, but that mix has never been
 measured; the comparison is built and tested, and waits on the photos); run a supervised trial with real owners and impostors; give
-the photo reader 3–5 photos per item, as desks take; move the hosted
-database onto a private network.
+the photo reader 3–5 photos per item, as desks take.
 
 ## See it
 
@@ -138,4 +146,14 @@ database onto a private network.
   output.
 - Run it yourself: clone the repository, fetch the packages, then
   `scripts/verify.sh` (no key, network or database).
-- The hosted demo on Azure is paused between demos and resumed on request.
+- The hosted demo, up until grades are posted: https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io
+  (sign-up is closed; [DEMO-ACCOUNTS.md](../DEMO-ACCOUNTS.md) lists the
+  accounts' roles and what each holds, and graders get the passwords with
+  the submission).
+- The code: https://github.com/pranavpatel0741/findmystuff-ai, and the
+  pull requests that added the validation:
+  [#26](https://github.com/pranavpatel0741/findmystuff-ai/pull/26) and
+  [#33](https://github.com/pranavpatel0741/findmystuff-ai/pull/33).
+- The video (5 min 48 s) is submitted with the course work;
+  [docs/video-script.md](../video-script.md) says what is in it and how
+  it was made.

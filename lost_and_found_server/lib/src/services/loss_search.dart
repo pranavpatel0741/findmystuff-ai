@@ -33,14 +33,30 @@ class LossSearch {
     final gemini = GeminiClient(apiKey: key);
     try {
       final model = GeminiModels.from(session.passwords).embedding;
-      return await run(LossSearch(GeminiEmbedder(gemini, model: model)));
+      return await unavailableWhenDown(
+        session,
+        () => run(LossSearch(GeminiEmbedder(gemini, model: model))),
+      );
+    } finally {
+      gemini.close();
+    }
+  }
+
+  /// Runs [run], turning a Gemini failure into "not available": an error
+  /// the seeker sees, never an empty result that reads as "nothing found".
+  /// Nothing is saved on the way, because a report is embedded before it
+  /// is stored, so the day's report count is not used up either.
+  static Future<T> unavailableWhenDown<T>(
+    Session session,
+    Future<T> Function() run,
+  ) async {
+    try {
+      return await run();
     } on GeminiException catch (e) {
       session.log('Search unavailable: $e', level: LogLevel.warning);
       throw LossReportRejected(
         reason: 'Search isn’t available right now. Try again in a while.',
       );
-    } finally {
-      gemini.close();
     }
   }
 

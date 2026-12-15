@@ -296,6 +296,21 @@ page (Profile, staff only) lists them, read-only.
   day refused. It needs `e2e.student@findmystuff.test` (add it as above)
   or `-- --other <student>`; it closes only the reports it filed. A report
   goes in `reports/` and a row in `RUN_LOG.md`.
+- **The demo, checked without changing it**, local or hosted:
+  ```bash
+  scripts/check_demo.sh <web address> [<accounts sheet>]
+  ```
+  It signs in with every account in the sheet and checks
+  [docs/DEMO-ACCOUNTS.md](../docs/DEMO-ACCOUNTS.md):
+  - roles;
+  - each desk's staff;
+  - what a student is refused;
+  - each demo item at its desk;
+  - the students' reports and claims.
+
+  It reads only, and calls no model, so it needs no key and can be run
+  as often as you like. A demo with empty desks skips the demo-data
+  checks. A report goes in `reports/` and a row in `RUN_LOG.md`.
 
 ## Data and privacy notes
 

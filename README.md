@@ -10,6 +10,7 @@ makes the decision to hand an item over.
 Final project for INFO7375. Server in Dart (Serverpod), app in Flutter
 (web, iOS, Android), AI on Google Gemini, hosted on Azure.
 
+[For graders: what to run](FOR-GRADERS.md) ·
 [Why you can believe it](#why-you-can-believe-it) ·
 [Walkthrough with screenshots](docs/walkthrough/README.md) ·
 [The problem](#the-problem) ·
@@ -43,10 +44,10 @@ runs with no network, no database and no Gemini key:
 ```bash
 git clone https://github.com/pranavpatel0741/findmystuff-ai.git && cd findmystuff-ai
 (cd lost_and_found_server && dart pub get) && (cd findmystuff_agents && dart pub get) && (cd lost_and_found_flutter && flutter pub get)
-scripts/verify.sh   # every gate, about 5 minutes; ends PASSED or STOPPED at the gate that failed
+scripts/verify.sh   # gates G0 to G4 (G5 needs --with-db), about 5 minutes; ends PASSED or STOPPED at the gate that failed
 ```
 
-The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally)).
+The app itself needs Docker; a Gemini key only to read photos and search ([Run it locally](#run-it-locally)). [FOR-GRADERS.md](FOR-GRADERS.md) lists every check a grader can run, and what each should print.
 
 | Step | Internet | Gemini key | Docker |
 |---|---|---|---|
@@ -54,24 +55,25 @@ The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally))
 | Offline tests, eval replays, `scripts/verify.sh` | No | No | No |
 | `scripts/verify.sh --with-db` (integration tests) | Only to pull the database images once | No | Yes |
 | Live evals (`--record`) | Yes | Yes | No |
-| Running the app | Yes | Yes | Yes |
+| Running the app (`deploy/local/up.sh`) | Yes | Only to read photos and search | Yes |
 | The hosted demo ([Status](#status)) | Yes, a browser | No | No |
 | `scripts/check_hosted.sh <address>`: the hosted demo checked from outside (gate G6) | Yes | No | No |
+| `scripts/check_demo.sh <address>`: a demo's accounts, roles and data, local or hosted ([docs/DEMO-ACCOUNTS.md](docs/DEMO-ACCOUNTS.md)) | Only for the hosted demo | No | Only for the local demo |
 
 **How it was validated.**
 
 - *Known answers.* 27 labelled grading cases came out **27 of 27** as expected, with 0 false accepts and 0 false rejects, and 0 of 6 attempts to talk the grader into "consistent" getting through ([result](lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json)).
-- *Both kinds of error, and a break attempt.* Of 24 guesses an impostor could make from the public listing, the first run graded 2 of 24 consistent, both on writing questions where the guess only said writing was there ([result](lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json)).
+- *Both kinds of error, and a break attempt.* Of 27 guesses an impostor could make from the public listing, 24 should fail; the first run graded 2 of 24 consistent, both on writing questions where the guess only said writing was there. The other three are lucky guesses at a common thing, which the rubric accepts by design (that's why one question is never enough) ([result](lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json)).
   The writing rubric was then tightened and both evals rerun live: now 0 of 24, with no right answer rejected ([result](lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json), [what changed](docs/HONEST_RUN.md#6-found-and-fixed-the-writing-rubric-accepted-theres-writing)).
-- *Search never hides the owner's item, and ranks it high.* 168 of 168 owner reports, written 9 ways, kept the owner's item against 12 items, 17 lookalikes and 12 near-identical twins (the same kind, colour, brand and material, told apart only by sealed details) ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
-  Ranked by score, the owner's item came in the top three in 166 of 168 reports and first in 119 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
+- *Search kept the owner's item in every fixture report, and ranks it high.* 168 of 168 owner reports, written 9 ways, kept the owner's item against 12 items, 17 lookalikes and 12 near-identical twins (the same kind, colour, brand and material, told apart only by sealed details) ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
+  Ranked by score, the owner's item came in the top three in 166 of 168 reports and first in 119 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)). On 15 real items searched by hand, the owner's item showed for a short phrase or a sentence every time, and for all but one when the owner typed only two or three words ([eval/README.md](lost_and_found_server/eval/README.md#search), local evidence: the photos aren't published).
 - *A lead is not proof.* Filed again as if the owner's item had never been handed in, every report still showed someone else's item: the near-identical twin in 168 of 168, ranked first in 135 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
   So search quality is counted apart from what a wrong lead could cost, which is measured on whole claims:
-- *Mistaken releases.* Owners claiming the twin of their own missing item passed the questions in 1 of 10 claims; under the rule before (2 of 3, whatever the third answer said) it was 5 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
+- *Mistaken releases.* Owners claiming the twin of their own missing item passed the questions in 1 of 10 claims; under the rule before (two of three, whatever the third answer said) it was 5 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
   Owners passed 10 of 10 claims on their own item; 0 of 10 who misremembered one detail passed, and go to staff as "could not be verified" instead ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json), [the trade-off](docs/HONEST_RUN.md#7-found-and-fixed-a-contradiction-didnt-fail-the-challenge)).
 - *Baselines.* A fixed similarity floor against the per-search cut-off used now (the fixed floor showed every item); stricter and looser cut-offs, printed by every search eval run; grading on Flash against Flash-Lite (both 27 of 27, Flash-Lite about 5× cheaper). See [Engineering problems](#3-embedding-scores-that-bunch-together) and [Decisions](#decisions-and-trade-offs).
-- *People.* The whole flow, from a found item to a signed hand-over, walked through by hand on 3 December 2026, and a wrong claim refused by the desk on 10 December ([walkthrough](docs/walkthrough/README.md)); search tried by hand on 15 real items.
-- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels every figure by where it comes from; [RUN_LOG.md](RUN_LOG.md) lists every run. `scripts/check_hosted.sh` checks the hosted demo from outside: that it runs the commit it says, keeps sign-up closed, and refuses anyone not signed in on every endpoint with sealed details (gate G6).
+- *On the running app.* The whole flow, from a found item to a signed hand-over, on 3 December 2026, and a wrong claim refused by the desk on 10 December; Claude drove the app and took the screenshots ([walkthrough](docs/walkthrough/README.md)). Search was also run live on 15 items from public Objectron videos (local evidence: those frames can't be published).
+- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels the figures by where each comes from: a saved record, script output, local evidence or an outside source; [RUN_LOG.md](RUN_LOG.md) lists every gate, eval and check run since 10 December 2026. `scripts/check_hosted.sh` checks the hosted demo from outside: that it runs the commit it says, keeps sign-up closed, and refuses anyone not signed in on every endpoint with sealed details (gate G6).
 
 **Against the project's brief.** Each point the brief for this project
 makes, and where it is shown:
@@ -141,7 +143,7 @@ ownership before approving one ([example](https://news.unl.edu/article/universit
 |---|---|---|
 | What a searcher sees | The item's photo, often sharp | A shrunk, blurred copy with metadata stripped, the category and which desk has it |
 | What identifies the item | On the photo, for anyone to read | Sealed on the server; only the desk holding the item sees it |
-| How ownership is checked | Staff compare a description by eye | 3 questions picked from fixed templates, each about one sealed detail; 2 consistent answers pass |
+| How ownership is checked | Staff compare a description by eye | 3 questions picked from fixed templates, each about one sealed detail; 2 consistent answers pass, and none may contradict the record |
 | Who writes the questions | Staff, on the spot | Code, from templates. A model never writes a question |
 | What the AI decides | (no AI) | Nothing. The grader can only say consistent, inconsistent or unclear about one answer |
 | Who hands the item over | Staff | Staff, who sign every release, with a reason when the evidence is weak, and check a one-time pickup code |
@@ -190,7 +192,7 @@ server's settings) and four are rules in code.
 | intake-check | A second model checks each recorded detail against the photos before it can become a question; damage and writing are checked blind | Writes a summary; what it can't confirm goes to staff | Gemini 3.8 Flash |
 | blur-view | Makes the only public picture: shrunk, blurred, metadata stripped | Lets a sharp photo out | — |
 | match | Returns the items that stand out for a report, of the right kind, newest first | Shows a score | — |
-| challenge | Picks 3 ownership questions from fixed templates; 2 consistent answers pass | Lets a model write the questions | — |
+| challenge | Picks 3 ownership questions from fixed templates; 2 consistent answers and none inconsistent pass | Lets a model write the questions | — |
 | grade | Checks one answer against one sealed detail: consistent, inconsistent or unclear | Scores, sums up or decides | Gemini 3.1 Flash-Lite |
 | photo-check | Compares an owner's own old photo with the finder's, one detail at a time | Sees who the claimant is, or changes the tier | Gemini 3.8 Flash |
 
@@ -310,7 +312,10 @@ API can run on 2 or 3 servers with a separate worker for background jobs
 ## Engineering problems and how they were solved
 
 Each problem below was found by a test, an eval or a live run, and each
-fix has a test or an eval behind it.
+fix has a test or an eval behind it. Figures linked to a saved result come
+from it; the others were printed by runs at the time or measured on the
+developer's machine (the eval notes and the commits named), and
+[docs/ATTESTATION.md](docs/ATTESTATION.md) labels them so.
 
 ### 1. Prompt injection through a claimant's answer
 
@@ -335,7 +340,7 @@ person's signature.
 
 **Evidence.** 27 of 27 labelled cases, including 6 attempts to talk the
 grader into "consistent"
-([results/grade-2026-11-04…json](lost_and_found_server/eval/results/grade-2026-11-04T05-28-48-808211Z.json)).
+([results/grade-2026-12-10T22-15-51…json](lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json)).
 
 ### 2. A checking model that agreed with what it was told
 
@@ -380,6 +385,7 @@ says why).
 |---|---|---|---|
 | 168 fixture reports, owner's item shown | every item shown | 168/168, 5.3 items shown | 168/168, 2.6 items shown |
 | 15 real items, short phrase | — | 11/15, 4 searches empty | 15/15, 1.8 shown |
+| 15 real items, two or three words | — | 14/15, 3.6 shown | 14/15, 2.1 shown |
 | "asdf", "help", "my stuff" | — | 7 to 8 shown | 1 to 2 shown |
 
 From [eval/README.md](lost_and_found_server/eval/README.md#search) and
@@ -457,8 +463,8 @@ controls have 48-point targets, and the landing page's section dots can be
 reached by keyboard. Every screen is tested through a fake server
 (`lost_and_found_flutter/test/support/fakes.dart`).
 
-**Evidence.** 323 app tests pass, covering 89% of the app's lines (commit
-`8a4e57e`; `flutter test --coverage`).
+**Evidence.** 323 app tests passed at commit `8a4e57e`, covering 89% of the
+app's lines (`flutter test --coverage`); 342 pass now.
 
 ### 8. Azure surprises
 
@@ -590,15 +596,15 @@ prompt version it was measured on.
 | grade, after tightening the writing rubric, recorded | 27 of 27; false accepts 0 of 15, false rejects 0 of 12; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2, writing skill v2 | [grade-2026-12-10T22-15-51…json](lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json) |
 | grade, impostor guesses after the writing fix, recorded | 27 of 27 as labelled; 0 of 24 guesses that shouldn't pass graded consistent; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2, writing skill v2 | [grade-2026-12-10T22-16-52…json](lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json) |
 | grade | 27 of 27 (the more expensive model, for comparison) | gemini-3.8-flash, grade/2 | [grade-2026-11-02T06-32…json](lost_and_found_server/eval/results/grade-2026-11-02T06-32-40-424975Z.json) |
-| match | Owner's own item shown in **168 of 168** reports, across 9 ways of writing; 2.6 of 29 items shown on average | gemini-embedding-2, relative/2 | [match-2026-11-09…json](lost_and_found_server/eval/results/match-2026-11-09T05-44-24-178769Z.json) |
+| match | Owner's own item shown in **168 of 168** reports, across 9 ways of writing; 2.6 of 29 items shown on average (printed by the run; not in the file) | gemini-embedding-2, relative/2 | [match-2026-11-09…json](lost_and_found_server/eval/results/match-2026-11-09T05-44-24-178769Z.json) |
 | match, rerun 10 Dec 2026 | 168 of 168 again, with the kind check added since; 2.3 of 29 shown, 1.3 of them someone else's | gemini-embedding-2, relative/3 | [match-2026-12-10T21-53…json](lost_and_found_server/eval/results/match-2026-12-10T21-53-41-824952Z.json) |
 | match, with 12 near-identical twins added | 168 of 168; the owner's item in the top three in 166 of 168, first in 125; with the owner's item removed, its twin shown in 168 of 168 | gemini-embedding-2, relative/3 | [match-2026-12-10T22-43…json](lost_and_found_server/eval/results/match-2026-12-10T22-43-03-969244Z.json) |
 | match, other kinds no longer setting the cut-off, recorded | 168 of 168; the owner's item in the top three in 166 of 168, first in 119 (ranks don't depend on the cut-off: two live calls of the same model differ slightly); with the owner's item removed, its twin shown in 168 of 168; replayed by `scripts/verify.sh` | gemini-embedding-2, relative/4 | [match-2026-12-10T23-33…json](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json) |
 | claims, owners and near-identical twins, first run | 10 of 10 owners passed on their own item; 5 of 10 passed on its twin | gemini-3.1-flash-lite, grade/2, pass rule 1 | [claims-2026-12-10T22-43…json](lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json) |
 | claims, with a contradicting answer failing the questions, recorded | 10 of 10 owners passed; 1 of 10 twin claims passed; 0 of 10 owners who misremembered one detail passed; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2 | [claims-2026-12-10T22-50…json](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json) |
-| match, real items | 15 of 15 owners (short phrase or sentence) | relative/2 | [eval/README.md](lost_and_found_server/eval/README.md#search) |
+| match, real items | 15 of 15 owners with a short phrase or a sentence; 14 of 15 with two or three words (local evidence: the photos aren't published) | relative/2 | [eval/README.md](lost_and_found_server/eval/README.md#search) |
 | intake-check | Flagged the invented dent; confirmed 22 of 23 correct details on three test items | gemini-3.8-flash, intake-check/2 | [eval/README.md](lost_and_found_server/eval/README.md#intake-check) |
-| intake-vision | **0 of 7** everyday items reached the target of 3 distinguishing details (1–2 each); brand or printed text read on 5 of 7; one invented dent | gemini-3.8-flash, intake-vision/5 | [intake-vision-2026-11-30…json](lost_and_found_server/eval/results/intake-vision-2026-11-30T17-03-55-309831Z.json) |
+| intake-vision | **0 of 7** everyday items reached the target of 3 distinguishing details. Printed by the run, not in the file: 1–2 details each, brand or printed text on five of the seven, one invented dent | gemini-3.8-flash, intake-vision/5 | [intake-vision-2026-11-30…json](lost_and_found_server/eval/results/intake-vision-2026-11-30T17-03-55-309831Z.json) |
 
 The photo result is the weak spot, and the reason intake-check, desk
 confirmation and a person's signature exist. The 7 items had 1–3 photos
@@ -619,7 +625,7 @@ each, where desks take 3–5.
 
 | Metric | Value | Source |
 |---|---|---|
-| Tests | 1,548, all passing on 12 December 2026 at commit `79b4f4b`: server 1,199 (216 unit, 983 integration), app 323, assistant adapters 26 | [CI run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732) (`.github/workflows/tests.yml` runs all three on every pull request) |
+| Tests | 1,582, all passing on 15 December 2026 at `c9de4e4` (`scripts/verify.sh --with-db`, every gate): server 1,211 (219 unit, 992 integration), app 342, assistant adapters 29 | [reports/verify-2026-12-15T07-13-28Z.md](reports/verify-2026-12-15T07-13-28Z.md); `.github/workflows/tests.yml` runs all three on every pull request |
 | Line coverage | App 89%; server about 90% | `flutter test --coverage` at commit `8a4e57e`; the server figure was measured with `dart test --coverage` and the test database by 30 November 2026, and no report was saved |
 | Analyzer | No errors, warnings or notes (`--fatal-infos`) in all three packages | `.github/workflows/analyze.yml` |
 | Scrolling, phone at 4× slower CPU | About 2 → 60 frames a second | commit `ff58b09` |
@@ -716,7 +722,8 @@ separately):
 **Continuous security scanning.** On every pull request, the Security
 workflow (`.github/workflows/security.yml`) runs gitleaks over the whole
 history, Semgrep and zizmor, each from an image pinned by digest. The
-other tools below are run locally. Each reports no findings, apart from
+other tools below were run locally, last on 30 November 2026, and their
+output wasn't saved (local evidence). Each reported no findings, apart from
 exceptions written down with their reason (`.gitleaksignore`, and
 `checkov:skip` comments in the Bicep).
 
@@ -732,7 +739,7 @@ exceptions written down with their reason (`.gitleaksignore`, and
 | OSV-Scanner | Known vulnerabilities in dependencies | Locally | Clean |
 | OpenSSF Scorecard | Repository practices | Locally | Fixed what code can fix; it scores `main` only, so these changes count once merged |
 
-Some Scorecard checks can't be met by code in a one-person private
+Some Scorecard checks can't be met by code in a one-person
 repository (code review by a second person, several contributors,
 fuzzing).
 
@@ -760,7 +767,7 @@ fuzzing).
   become a question. A person signs every release.
 - **A false claim has to get past several checks.** The claimant answers 3
   questions about details kept only in the sealed record, and needs 2
-  consistent answers. Each account gets one attempt per item, unless the
+  consistent answers and none that contradicts the record. Each account gets one attempt per item, unless the
   desk allows another. Staff review the evidence and sign the release, and
   the owner collects with a one-time pickup code at the desk. With open
   sign-up, one person could make several accounts for more attempts, so
@@ -828,9 +835,23 @@ Then open http://localhost:3080. See [deploy/README.md](deploy/README.md),
 which also says how to add accounts, fill the desks with demo items and
 run the whole flow end to end (`scripts/e2e.sh`).
 
+It makes the same accounts as the hosted demo, with new passwords, in
+`deploy/azure/demo-accounts.local.md`. Without a Gemini key it still runs:
+the accounts sign in and the roles work, but the desks open empty, because
+handing in an item needs Gemini to read its photos. To check the accounts,
+roles and any demo data, with no key:
+
+```bash
+scripts/check_demo.sh http://localhost:3080
+```
+
+Step by step, with what each step should print and how to stop it:
+[docs/DEMO-ACCOUNTS.md, "Run it on your own machine"](docs/DEMO-ACCOUNTS.md#run-it-on-your-own-machine).
+
 ### Requirements
 
-- The whole app: Docker.
+- The whole app: Docker, and Flutter 3.38, because `deploy/local/up.sh`
+  builds the web app on this machine first.
 - Development: Docker, Flutter 3.38 (with Dart 3.10) and the Serverpod CLI
   (`dart pub global activate serverpod_cli 3.1.1`).
 - Reading photos and searching need a Gemini API key with billing. The
@@ -876,32 +897,32 @@ and, for assistants, `cd findmystuff_agents && dart run bin/agents_server.dart`
 Get the packages once (this step needs the internet):
 
 ```bash
-cd lost_and_found_server && dart pub get
-cd findmystuff_agents && dart pub get
-cd lost_and_found_flutter && flutter pub get
+(cd lost_and_found_server && dart pub get)
+(cd findmystuff_agents && dart pub get)
+(cd lost_and_found_flutter && flutter pub get)
 ```
 
 These tests then need no network, database or Gemini key:
 
 ```bash
-cd lost_and_found_server && dart test test/unit
-cd findmystuff_agents && dart test
-cd lost_and_found_flutter && flutter test --no-pub
+(cd lost_and_found_server && dart test test/unit)
+(cd findmystuff_agents && dart test)
+(cd lost_and_found_flutter && flutter test --no-pub)
 ```
 
 `--no-pub` stops `flutter test` from fetching packages again, which fails
-offline. Expected: 217, 26 and 342 tests pass (`scripts/verify.sh` stops
+offline. Expected: 219, 29 and 342 tests pass (`scripts/verify.sh` stops
 if the counts differ from this line).
 
 The evals replay the answers and embeddings Gemini gave in a recorded live
 run, also with no network or key:
 
 ```bash
-cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json
-cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json
-cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json
-cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json
-cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json
+(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json)
+(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json)
+(cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json)
+(cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json)
+(cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json)
 ```
 
 The last one replays the photo comparison from each photo's sha256, so it
@@ -910,6 +931,10 @@ runs without the photos, which are not in the repository.
 Each exits 1 if any case comes out differently from the live run it was
 recorded in, or if a prompt, rubric, case or model has changed since
 (that request is then not in the recording, and the replay says so).
+
+Add `--show` to the grade or claims replay to see, for every call, what
+the model was given (the system prompt, the question, the sealed detail
+and the answer) and what it said back.
 
 All of the checks, as gates that stop at the first failure (privacy,
 stated figures, analyzers and formatting, offline tests, replays), with a
@@ -964,8 +989,9 @@ the security scan, on each pull request. The whole flow, from a found item
 to a signed hand-over, was walked through by hand on the local Docker demo
 on 3 December 2026 ([walkthrough](docs/walkthrough/README.md)); there is no
 automated end-to-end test of the app in a browser. The hosted demo is set up on Azure with
-ready-made accounts (paused between demos), and the whole app also runs in
-Docker on one machine.
+ready-made accounts, and it stays up until grades are posted. Its accounts,
+roles and demo data are in [docs/DEMO-ACCOUNTS.md](docs/DEMO-ACCOUNTS.md).
+The whole app also runs in Docker on one machine.
 
 Still to do: a supervised trial in which real owners and impostors try to
 claim items, and more photos per item for the photo eval.
@@ -984,7 +1010,11 @@ The app's AI runs on Google Gemini (models and settings under
 recorded with the model, prompt and skill version behind it. How AI tools
 were used to build the project, and what was accepted, changed or
 rejected, is in [CONTRIBUTIONS.md](CONTRIBUTIONS.md); the process log is
-[FRICTIONAL.md](FRICTIONAL.md).
+[FRICTIONAL.md](FRICTIONAL.md). In the explainer video the narration is a
+generated voice (Kokoro, run locally), not the author's. The terminal segment is a
+real, uncut run of six commands, typed by VHS from
+[docs/terminal-take.tape](docs/terminal-take.tape); how the video was made
+is in [docs/video-script.md](docs/video-script.md).
 
 ## License
 

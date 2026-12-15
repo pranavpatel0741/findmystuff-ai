@@ -61,8 +61,9 @@ keep_or_new SERVERPOD_PASSWORD_serverSideSessionKeyHashPepper 32
 set_value SERVERPOD_PASSWORD_database "$(value DB_PASSWORD)"
 set_value SERVERPOD_PASSWORD_redis "$(value REDIS_PASSWORD)"
 
+# No passwords.yaml (a fresh clone) is fine: the app runs without a key.
 gemini="$(sed -nE "s/^[[:space:]]*geminiApiKey:[[:space:]]*['\"]?([^'\"[:space:]]+)['\"]?.*/\1/p" \
-  "$ROOT/lost_and_found_server/config/passwords.yaml" 2>/dev/null | head -1)"
+  "$ROOT/lost_and_found_server/config/passwords.yaml" 2>/dev/null | head -1 || true)"
 if [[ -n "$gemini" ]]; then
   set_value SERVERPOD_PASSWORD_geminiApiKey "$gemini"
 else

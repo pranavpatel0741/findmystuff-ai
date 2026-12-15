@@ -2,7 +2,9 @@
 
 Everything below was run on 10 December 2026 on the developer's Mac
 (Darwin arm64, Dart 3.10.4, Flutter 3.38.5), on commit 671653b with the
-uncommitted work of this change. Output is pasted as it came out; where
+uncommitted work of this change, except section 9 and the last two rows
+of section 3, run on 15 December on `64ae07d` with that day's uncommitted
+work. Output is pasted as it came out; where
 lines were left out, it says which. The run log is
 [RUN_LOG.md](../RUN_LOG.md); the full gate reports are in
 [reports/](../reports/).
@@ -130,6 +132,8 @@ PASSED: G0, G1, G2, G3, G4, G5
 | A release with no person | Nothing is released | Nothing is released (test above) |
 | A changed case, replayed | The replay stops; it doesn't pass on old answers | `REPLAY FAILED: not recorded`, exit 1 |
 | A wrong figure in the README | G1 fails | `FAIL`, exit 1 |
+| Gemini down while an owner searches | "Search isn't available right now", never an empty list that reads as "nothing found"; no report saved, so the day's five aren't used up | As intended, in a test that fails when the handling is removed: section 9 |
+| A wrong figure planted in the README (168 of 168 changed to 167) | Gate G1 stops the run | `STOPPED at G1`, both times. The first report ([06:02:59Z](../reports/verify-2026-12-15T06-02-59Z.md)) lost the FAIL line to its 25-line tail, so `verify.sh` now keeps every FAIL line; planted again, the report names the line and what the result file says: `FAIL  README.md:67 "167 of 168" … says 168 of 168` ([07:05:17Z](../reports/verify-2026-12-15T07-05-17Z.md)). The figure was put back each time |
 
 **Impostor guesses, first run**, live on gemini-3.1-flash-lite at 21:52:50Z
 ([result](../lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json)).
@@ -284,9 +288,9 @@ fixed, and the false stop is noted in `RUN_LOG.md` rather than removed.
 | Owners misremembering one detail who passed | 0 of 10 (10 of 10 under rule 1) | same |
 | Search: `relative/3` on the same scores | 168 of 168 kept, 3.3 shown; 5 of 336 searches differ (one more lookalike shown each under `relative/4`) | Printed by `--replay` of the recording above |
 | Photo comparison on the desk's stored records (18 items, 28 reports): owner's item in the top three | words only 17 of 18; photo only 18 of 18; both 18 of 18 | [photo-match-2026-12-10T23-33-55…](../lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json), replayed in G4 |
-| Photo comparison, owner's item not at the desk: nothing shown | 0 of 28 in every mode (under `relative/3`, on the same scores: 4, 0 and 4 of 28, printed by the replay) | [photo-match-2026-12-10T23-33-55…](../lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json) |
+| Photo comparison, owner's item not at the desk: nothing shown | 0 of 28 in every mode (under `relative/3`, on the same scores, something showed for 4, 0 and 4 of the 28: script output, printed by the replay) | [photo-match-2026-12-10T23-33-55…](../lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json) |
 | Search: stricter and looser cut-offs, same embeddings | 1.25 SD: 168 of 168, 2.1 shown; 0.75 SD: 2.6 shown; 0.5 SD with floor 0.45: 2.9 shown | Printed by the same run; `--replay` prints the same |
-| Tests | 1,199 server (216 unit, 983 integration), 26 adapters, 323 app, all passing | [verify-2026-12-10T23-54-18Z.md](../reports/verify-2026-12-10T23-54-18Z.md) |
+| Tests | 1,199 server (216 unit, 983 integration), 26 adapters, 323 app, all passing on 10 December; 1,209 server (217 unit, 992 integration), 29 adapters, 342 app on 15 December, with the outage tests; 1,211 server (219 unit, 992 integration) at `c9de4e4`, with the `--show` tests | [verify-2026-12-10T23-54-18Z.md](../reports/verify-2026-12-10T23-54-18Z.md); [verify-2026-12-15T06-04-52Z.md](../reports/verify-2026-12-15T06-04-52Z.md); [verify-2026-12-15T07-13-28Z.md](../reports/verify-2026-12-15T07-13-28Z.md) |
 | Cost of recording all three evals | 54 grading calls to record, and 54 more to re-record grade and impostor after the writing fix, about two cents in all at the README's per-call price; 205 embedding calls, and 217 more to record the search eval again under `relative/4`, not priced | The live runs' output |
 
 ## 5. What the machine could not know
@@ -312,8 +316,9 @@ fixed, and the false stop is noted in `RUN_LOG.md` rather than removed.
   none reached 3 distinguishing details.
 - **Whether staff read the evidence before signing.** The app lays it
   out and requires a reason when it's weak; it can't make a person read.
-- **How it behaves at a real desk's scale.** The search pool here is 29
-  items; a busy desk holds hundreds.
+- **How it behaves at a real desk's scale.** The search pool here is 41
+  items (12 owners' items, 17 lookalikes and 12 near-identical twins; 29
+  before the twins were added); a busy desk holds hundreds.
 
 ## 6. Found and fixed: the writing rubric accepted "there's writing"
 
@@ -485,3 +490,46 @@ The rule and where it came from are in
 - The run's manifest (`eval/photos/database/manifest.json`), recording
   and results are in the repository: words, stored records, sha256s and
   embeddings, no photos.
+
+## 9. Break attempt: Gemini down
+
+An outage must look different from an empty result. If search returned
+an empty list when Gemini was down, an owner would read "nothing found"
+and stop looking, while their item sat at the desk.
+
+Two integration tests (G5, and CI on every pull request) stand in a model
+that fails every call, as the real client does once its retries run out:
+
+- `lost_and_found_server/test/integration/search_test.dart`, "a Gemini
+  outage says search is not available, never 'nothing found', and saves
+  nothing". The owner gets "Search isn't available right now. Try again
+  in a while.", no report is saved, the day's five reports aren't used
+  up, and the same search finds the item once the model is back.
+- `lost_and_found_server/test/integration/claims_test.dart`, "a grading
+  outage records nothing: the claim keeps its one try". The answers
+  aren't recorded, so the claimant can answer the same claim later, and
+  it is graded as usual.
+
+To see the search test catch the failure it is there for, the handling in
+`LossSearch.unavailableWhenDown` was taken out and the test run, then put
+back and run again (15 December, 06:01 UTC). With the handling removed,
+the raw error reaches the caller, which the app shows as a server error:
+
+```text
+00:01 +0 -1: Search (M4) a Gemini outage says search is not available, never "nothing found", and saves nothing [E]
+  Expected: throws <Instance of 'LossReportRejected'> with `reason`: 'Search isn’t available right now. Try again in a while.'
+    Actual: <Instance of 'Future<LossReportResult>'>
+     Which: threw GeminiException:<GeminiException(503): unavailable>
+            which is not an instance of 'LossReportRejected'
+00:01 +0 -1: Some tests failed.
+```
+
+With it back:
+
+```text
+00:00 +0: Search (M4) a Gemini outage says search is not available, never "nothing found", and saves nothing
+00:01 +1: All tests passed!
+```
+
+Two stack-trace lines are left out of the first block. The handling was
+already in the code before this test; the test is what shows it.

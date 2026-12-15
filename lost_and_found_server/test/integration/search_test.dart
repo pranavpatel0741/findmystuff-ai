@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 import 'package:lost_and_found_server/src/generated/protocol.dart';
 import 'package:lost_and_found_server/src/seal/seal.dart';
+import 'package:lost_and_found_server/src/services/agents/embedder.dart';
 import 'package:lost_and_found_server/src/services/agents/gemini_client.dart';
 import 'package:lost_and_found_server/src/services/agents/intake_vision/intake_vision_agent.dart';
 import 'package:lost_and_found_server/src/services/claims.dart';
@@ -23,6 +25,24 @@ const _finder = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const _seeker = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const _other = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const _admin = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+/// Gemini down: every call fails, as GeminiClient does once its retries
+/// run out.
+class _DownEmbedder implements Embedder {
+  @override
+  String get model => 'gemini-embedding-2';
+
+  @override
+  int get dimensions => 256;
+
+  @override
+  Future<List<double>> text(String text, {bool query = false}) async =>
+      throw GeminiException('unavailable', statusCode: 503);
+
+  @override
+  Future<List<double>> image(Uint8List photo) async =>
+      throw GeminiException('unavailable', statusCode: 503);
+}
 
 class _Model implements JsonModel {
   _Model(this.reply);
@@ -295,6 +315,59 @@ void main() {
         [for (final i in found.items) i.id],
       );
     });
+
+    test(
+      'a Gemini outage says search is not available, never "nothing '
+      'found", and saves nothing',
+      () async {
+        final lost = [
+          LossField(
+            field: LossFieldType.category,
+            value: 'backpack',
+            sure: true,
+          ),
+          LossField(field: LossFieldType.colour, value: 'navy', sure: true),
+          LossField(
+            field: LossFieldType.marks,
+            value: 'concert sticker on the back',
+            sure: false,
+          ),
+        ];
+        await expectLater(
+          LossSearch.unavailableWhenDown(
+            seeker(),
+            () =>
+                LossSearch(
+                  _DownEmbedder(),
+                ).file(
+                  seeker(),
+                  text: 'I lost my navy North Face backpack in Snell',
+                  fields: lost,
+                ),
+          ),
+          throwsA(
+            isA<LossReportRejected>().having(
+              (e) => e.reason,
+              'reason',
+              'Search isn’t available right now. Try again in a while.',
+            ),
+          ),
+        );
+        expect(await endpoints.search.myLossReports(as(_seeker)), isEmpty);
+
+        // The outage did not use up one of the day's reports, and the same
+        // search finds the item once Gemini is back.
+        for (var i = 1; i < LossSearch.maxReportsPerDay; i++) {
+          await search.file(seeker(), text: 'blue mug $i', fields: []);
+        }
+        final back = await search.file(
+          seeker(),
+          text: 'I lost my navy North Face backpack in Snell',
+          fields: lost,
+        );
+        expect(back.items.map((i) => i.id), contains(backpack));
+      },
+    );
 
     test('results are in intake-date order', () async {
       final result = await search.file(
