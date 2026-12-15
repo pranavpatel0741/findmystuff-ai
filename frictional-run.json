@@ -3,53 +3,53 @@
   "setup": [
     {
       "cmd": "cd lost_and_found_server && dart pub get",
-      "source": "README.md:891"
+      "source": "README.md:894"
     },
     {
       "cmd": "cd findmystuff_agents && dart pub get",
-      "source": "README.md:892"
+      "source": "README.md:895"
     },
     {
       "cmd": "cd lost_and_found_flutter && flutter pub get",
-      "source": "README.md:893"
+      "source": "README.md:896"
     }
   ],
   "test": [
     {
       "cmd": "cd lost_and_found_server && dart test test/unit",
-      "source": "README.md:899"
+      "source": "README.md:902"
     },
     {
       "cmd": "cd findmystuff_agents && dart test",
-      "source": "README.md:900"
+      "source": "README.md:903"
     },
     {
       "cmd": "cd lost_and_found_flutter && flutter test --no-pub",
-      "source": "README.md:901"
+      "source": "README.md:904"
     },
     {
       "cmd": "cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json",
-      "source": "README.md:912"
-    },
-    {
-      "cmd": "cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json",
-      "source": "README.md:913"
-    },
-    {
-      "cmd": "cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json",
-      "source": "README.md:914"
-    },
-    {
-      "cmd": "cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json",
       "source": "README.md:915"
     },
     {
-      "cmd": "cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json",
+      "cmd": "cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json",
       "source": "README.md:916"
     },
     {
+      "cmd": "cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json",
+      "source": "README.md:917"
+    },
+    {
+      "cmd": "cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json",
+      "source": "README.md:918"
+    },
+    {
+      "cmd": "cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json",
+      "source": "README.md:919"
+    },
+    {
       "cmd": "scripts/verify.sh",
-      "source": "README.md:931"
+      "source": "README.md:934"
     }
   ],
   "timeout_seconds": 1500,

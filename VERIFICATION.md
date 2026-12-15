@@ -1,8 +1,9 @@
 # Verification
 
 How the submitted version was checked, what failed, and what changed
-because of it. The first check was run on 10 December 2026; the recheck
-of the fix commit, on 12 December, is at the end.
+because of it. The first check was run on 10 December 2026. The recheck
+of the fix commit, on 12 December, follows it, then the whole app from a
+clean clone, on 15 December.
 
 Candidate (commit or content identifier): `56f3ed2` (the walkthrough commit, merged into `main` by PR #22). The fix commit that follows from these checks is rechecked the same way once committed, and the result is added here.
 
@@ -80,5 +81,97 @@ Remaining limits:
 - One platform (linux/arm64), and the full app (`deploy/local/up.sh`) was not part of the check.
 
 Reviewer or automated checker: Claude Code (model `claude-opus-5-5`) ran the container check at my request; `scripts/verify.sh`; GitHub Actions CI.
+
+Handoff owner: me, the repository owner (`pranavpatel0741`).
+
+## The whole app from a clean clone, 15 December 2026
+
+Candidate (commit or content identifier): `56952bf`, then the fix
+`0b0f703`, the heads of `contrib/pranavp-validation` and pull request #33.
+
+Input sources, fixtures or simulations: fresh `git clone`s of the
+branch from GitHub into an empty folder: no `config/passwords.yaml`, no
+`.env` and no Gemini key (checked: no Gemini variable in the environment).
+The app's accounts and desks come from `deploy/azure/demo.example.env`,
+as on any new machine.
+
+Environment and exact commands: macOS 26.6 (Apple Silicon), Docker
+28.3.3, Flutter 3.38.5 (Dart 3.10.4), on the host rather than a container,
+because `deploy/local/up.sh` builds the web app with Flutter before the
+images. The app ran as its own Compose project, so the local demo's data
+was untouched; that demo's three app containers were stopped for their
+ports and started again afterwards. The commands are the ones in
+[docs/DEMO-ACCOUNTS.md](docs/DEMO-ACCOUNTS.md), "Run it on your own machine":
+- the three `pub get` steps and `scripts/verify.sh`;
+- `deploy/local/up.sh`;
+- `scripts/check_demo.sh http://localhost:3080`.
+
+Acceptance criteria:
+- `scripts/verify.sh` passes G0 to G4;
+- `deploy/local/up.sh` starts the app with no key and says photos won't
+  be read;
+- `scripts/check_demo.sh` passes every check that needs no demo items,
+  and skips the item checks with a reason.
+
+Expected result: the same as on this computer, where `scripts/check_demo.sh`
+had passed against the local demo (28 ok, 0 failed, 3 skipped,
+[report](reports/demo-2026-12-15T05-08-45Z.md)). The README said the app
+"still runs" without a key.
+
+Observed result:
+- `scripts/verify.sh` on `56952bf`: **PASSED: G0, G1, G2, G3, G4**: server
+  217, adapters 29, app 342, every replay the same as its live run
+  ([report](reports/verify-2026-12-15T05-10-55Z.md)).
+- `deploy/local/up.sh` on `56952bf`: **exited 1 after 1 s**, right after
+  printing "Secrets in deploy/local/.env", with no message, before it
+  built anything.
+- With the fix, on the same clone: up in 88 s; `scripts/check_demo.sh`
+  **PASSED: 17 ok, 0 failed, 1 skipped**
+  ([report](reports/demo-2026-12-15T05-15-05Z.md)).
+- On a second fresh clone of the pushed fix, `0b0f703`, unchanged: up in
+  76 s, it printed "No geminiApiKey in config/passwords.yaml: photos won't
+  be read.", and `scripts/check_demo.sh` **PASSED: 17 ok, 0 failed,
+  1 skipped** ([report](reports/demo-2026-12-15T05-18-09Z.md)).
+  - The 17: all 8 accounts sign in with their role; the 3 desks and their
+    staff are listed, and the 3 students as students; a student is
+    refused People & desks and the desk's item list.
+  - The skip: no demo items, because handing one in needs Gemini to read
+    its photos.
+
+The three reports were copied out of the clones; their rows are at the
+end of [RUN_LOG.md](RUN_LOG.md).
+
+Checks that failed and the subsequent revision: `deploy/local/up.sh`
+failed on every machine without `config/passwords.yaml`.
+- Diagnosis: the line that looks for a Gemini key reads that file through
+  a pipe. Under `set -o pipefail`, the missing file failed the pipe, and
+  `set -e` ended the script. It had only ever been run where the file
+  exists. `deploy/azure/setup.sh` had the same pipe.
+- Revision: both now carry on when the file is missing
+  ([0b0f703](https://github.com/pranavpatel0741/findmystuff-ai/commit/0b0f703)).
+- Found on the way: `scripts/check_demo.sh` read a relative accounts path
+  from the repository's folder, not the caller's. It now resolves the
+  path first.
+
+Shared assumptions or common errors:
+- "It runs without a key" was true of the app and false of the script
+  that starts it. Every earlier run of the script was on a machine with
+  the file, so nothing could show it.
+- On a Mac, `flutter pub get` rewrites the Xcode settings files in
+  `lost_and_found_flutter/ios` and `macos`. So every report from a fresh
+  clone says "+ uncommitted" before anyone edits a file. Nothing tested
+  depends on them.
+
+Remaining limits:
+- The demo items, the photo reading, the search and the claim grading
+  were not run: they need a Gemini key. The replays in G4 stand in for
+  the model's answers; the hosted demo has the items.
+- One platform (macOS, Apple Silicon), on the host, not a container.
+- The hosted demo was not signed in to for this check: its passwords stay
+  with the repository owner and the grader.
+
+Reviewer or automated checker: Claude Code (model `claude-opus-5-5`) ran
+the clones and the checks at my request; `scripts/verify.sh`;
+`scripts/check_demo.sh`.
 
 Handoff owner: me, the repository owner (`pranavpatel0741`).

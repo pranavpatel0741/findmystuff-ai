@@ -839,6 +839,9 @@ roles and any demo data, with no key:
 scripts/check_demo.sh http://localhost:3080
 ```
 
+Step by step, with what each step should print and how to stop it:
+[docs/DEMO-ACCOUNTS.md, "Run it on your own machine"](docs/DEMO-ACCOUNTS.md#run-it-on-your-own-machine).
+
 ### Requirements
 
 - The whole app: Docker, and Flutter 3.38, because `deploy/local/up.sh`

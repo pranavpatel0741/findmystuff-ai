@@ -138,27 +138,86 @@ It checks:
 
 It only reads. It changes no data, calls no model and needs no key.
 
-**The same, on your own machine.** This needs Docker and Flutter 3.38, and
-no Gemini key:
+## Run it on your own machine
+
+Everything above, on your own computer, from a fresh clone. Two parts: the
+checks, which need no Docker, and the whole app in Docker. Neither needs a
+Gemini key.
+
+**What you need:** git, Flutter 3.38 (with Dart 3.10), and for the app,
+Docker running with ports 3080, 8080 and 8095 free. Checked on macOS
+(Apple Silicon).
+
+**1. Get the code.** To check the submitted version, check out the commit
+named in the submission.
+
+```bash
+git clone https://github.com/pranavpatel0741/findmystuff-ai.git
+cd findmystuff-ai
+```
+
+**2. The tests and the gates (no Docker, no key).** Getting the packages
+needs the internet; nothing after it does.
+
+```bash
+(cd lost_and_found_server && dart pub get)
+(cd findmystuff_agents && dart pub get)
+(cd lost_and_found_flutter && flutter pub get)
+scripts/verify.sh
+```
+
+`scripts/verify.sh` runs the privacy and honesty checks, the analyzers,
+the three test suites and the replays of the recorded model answers.
+It should end with `PASSED: G0, G1, G2, G3, G4` and write a report in
+`reports/`. On a Mac, `flutter pub get` changes a few Xcode files in
+`lost_and_found_flutter/ios` and `macos`, so the report says
+"+ uncommitted". That is expected and changes nothing that's tested.
+
+**3. The whole app.**
 
 ```bash
 deploy/local/up.sh
+```
+
+It builds the web app, then the same images as Azure, and starts them:
+the database, the API, the assistants and the web app. With no key it
+says `No geminiApiKey in config/passwords.yaml: photos won't be read.`,
+and carries on. Then open http://localhost:3080.
+
+It makes the same accounts as the table above, with new passwords. They
+are in `deploy/azure/demo-accounts.local.md`, which git ignores. Sign
+in with those, not the hosted demo's.
+
+**4. Check it.**
+
+```bash
 scripts/check_demo.sh http://localhost:3080
 ```
 
-`deploy/local/up.sh` runs the whole app from the same images as Azure,
-with the same accounts and desks, and new passwords. It writes the
-passwords to `deploy/azure/demo-accounts.local.md`, which the second
-command reads. The accounts, roles, desks and a student's limits are
-checked just as on Azure.
+With no key it should end with `PASSED: 17 ok, 0 failed, 1 skipped`:
+- every account signs in with its role;
+- the three desks and their staff are listed;
+- a student is refused the staff pages.
 
-The local desks start empty, though. Handing in an item needs Gemini to
-read its photos, so with no key, `check_demo.sh` skips the demo-data
-checks and says so. With a key in `lost_and_found_server/config/passwords.yaml`,
-`findmystuff_agents/bin/seed_demo.dart` fills the desks
-([deploy/README.md](../deploy/README.md), "Demo items"), and those checks
-run too. The local item numbers differ from Azure's.
+The one skip is the demo items. The local desks start empty, because
+handing in an item needs Gemini to read its photos.
 
-**With no Docker and no key at all:** `scripts/verify.sh` runs every
-offline test and replays the recorded model answers. See the README,
-"Tests and evals".
+**5. With a Gemini key (optional).** Put the key in
+`lost_and_found_server/config/passwords.yaml`, as `geminiApiKey` under
+`development:`; `lost_and_found_server/config/passwords.example.yaml`
+shows where. Run `deploy/local/up.sh` again. Then sign in as a desk
+account and hand in an item with a photo of your own, or fill the desks
+with `findmystuff_agents/bin/seed_demo.dart` ([deploy/README.md](../deploy/README.md),
+"Demo items"). The demo's own photos of six items aren't in the
+repository, so a local demo won't hold the same items, and its item
+numbers differ from Azure's.
+
+**6. Stop it.**
+
+```bash
+docker compose -f deploy/local/compose.yaml down
+docker compose -f deploy/local/compose.yaml down -v
+```
+
+The first stops the app and keeps its data. The second also deletes the
+local database.

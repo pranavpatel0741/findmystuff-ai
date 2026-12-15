@@ -20,17 +20,22 @@
 # checks and says how to fill the desks.
 
 set -u
+# An accounts sheet given by a relative path is relative to where you are.
+given="${2:-}"
+if [ -n "$given" ] && [ -f "$given" ]; then
+  given="$(cd "$(dirname "$given")" && pwd)/$(basename "$given")"
+fi
 cd "$(dirname "$0")/.." || exit 2
 
 web="${1:-}"
 case "$web" in
   "" | -h | --help)
-    sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,/^$/p' scripts/check_demo.sh | sed 's/^# \{0,1\}//'
     exit 0
     ;;
 esac
 web="${web%/}"
-sheet="${2:-deploy/azure/demo-accounts.local.md}"
+sheet="${given:-deploy/azure/demo-accounts.local.md}"
 args="$web"
 [ $# -ge 2 ] && args="$args <accounts sheet>"
 [ -f "$sheet" ] || {
