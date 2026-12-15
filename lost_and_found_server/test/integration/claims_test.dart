@@ -84,6 +84,20 @@ class _Vision implements JsonModel {
 }
 
 /// Grades from a script, and remembers what it was sent.
+/// Gemini down while grading: every call fails, as GeminiClient does once
+/// its retries run out.
+class _DownGrader implements JsonModel {
+  @override
+  Future<Map<String, dynamic>> generateJson({
+    required String model,
+    required String system,
+    required List<Map<String, dynamic>> parts,
+    required Map<String, dynamic> schema,
+    double temperature = 0.2,
+    ThinkingLevel? thinking,
+  }) async => throw GeminiException('unavailable', statusCode: 503);
+}
+
 class _Grader implements JsonModel {
   _Grader(this.script);
   final List<String> script;
@@ -273,6 +287,30 @@ void main() {
         );
         final wire = '${result.toJsonForProtocol()}';
         expect(wire, isNot(contains('unclear')));
+      },
+    );
+
+    test(
+      'a grading outage records nothing: the claim keeps its one try',
+      () async {
+        final view = await claims(_owner).open(await reportFor(_owner), item);
+        await expectLater(
+          claims(_owner).answer(view.claimId, [
+            'my answer one',
+            'my answer two',
+            'my answer three',
+          ], GradeAgent(_DownGrader())),
+          throwsA(isA<GeminiException>()),
+        );
+
+        // Nothing was recorded, so the claimant can answer the same claim
+        // once Gemini is back, and it is graded as usual.
+        final result = await answer(_owner, view.claimId, [
+          'consistent',
+          'consistent',
+          'unclear',
+        ]);
+        expect(result.status, ClaimStatus.inReview);
       },
     );
 

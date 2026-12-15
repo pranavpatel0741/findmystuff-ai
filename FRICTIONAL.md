@@ -384,3 +384,49 @@ Evidence, commit, and next step: `scripts/check_hosted.sh`;
 `reports/hosted-2026-12-14T05-45-08Z.md` (local demo, commit not
 checked); `reports/verify-2026-12-14T05-43-38Z.md`. Next: sign in to
 Azure, the move, the release, G6 on the live address.
+
+## Dated entry
+Date (mark retrospective entries): 2026-12-15
+
+What I tried and expected: asked for a check of the demo "runable even
+locally not only azure one", because "professor gonna run last pushed no
+chnages code in local so also check that". The README already said the app
+runs without a Gemini key, so I expected the local run to work.
+
+What happened / what I found difficult or checked: two things failed that
+had always passed for me. A unit test of the accounts-file reader showed
+that the grader's copy, which has a second table describing the accounts,
+would have replaced three passwords with the word "Student". Then a fresh
+clone of the pushed branch, with no passwords file or key, as the
+professor has: `scripts/verify.sh` passed, but `deploy/local/up.sh` stopped
+after 1 second with no message. Its Gemini-key lookup read a file that
+isn't there, and `pipefail` ended the script. Every earlier run was on my
+Mac, which has the file. After the fix, a second fresh clone started the
+app in 76 s and the demo check passed, 17 ok, 0 failed; I ran the same
+check on the hosted demo: 33 ok, 0 failed. I asked for "score 200/200",
+so an independent review graded the repository against the brief. It
+found "Search never hides the owner's item" where one real item was
+missed with two or three words, figures with no label, and that gate G1
+read only the first figure on each line.
+
+What I did next: fixed the wording and labels, made G1 check every figure
+next to a saved result (124), planted a wrong one to watch G1 stop, and
+added two outage tests. Next: sign the attestation and merge PR #33.
+
+What Claude or another person contributed: Claude wrote the demo check,
+both fixes, the outage tests, the review (a separate Claude agent, given
+only the brief and the repository) and this entry. I ran the hosted check
+myself.
+
+What I understand now / still do not understand: "it runs without a key"
+is a claim about a machine that has no key, so only a run on such a
+machine shows it; mine can't. A checker that reads one figure per line
+passes the others unread. I don't know whether a grader will count the
+VHS-typed terminal take as "unscripted".
+
+Evidence, commit, and next step: `0b0f703`; VERIFICATION.md, 15 December;
+`reports/demo-2026-12-15T05-18-09Z.md` (clean clone),
+`reports/demo-2026-12-15T05-37-04Z.md` (hosted),
+`reports/verify-2026-12-15T06-02-59Z.md` (the planted figure);
+docs/HONEST_RUN.md, section 9. Next: the signature, the merge, G6 on the
+release.

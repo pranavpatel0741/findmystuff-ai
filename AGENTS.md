@@ -26,7 +26,7 @@ Read these before changing anything; they are short.
 
 1. [README.md](README.md): "The six promises", "Tests and evals", "Limits".
 2. [docs/DECISIONS.md](docs/DECISIONS.md): why each rule is the way it is
-   (D-01 to D-10). Don't undo a decision without a new reason written there.
+   (D-01 to D-11). Don't undo a decision without a new reason written there.
 3. [lost_and_found_server/eval/README.md](lost_and_found_server/eval/README.md):
    what each eval measures and how results are compared.
 4. [docs/findmystuff.card.md](docs/findmystuff.card.md): the failure modes,
@@ -43,8 +43,8 @@ Read these before changing anything; they are short.
 
 Gates: G0 privacy, G1 honesty, G2 static, G3 offline tests, G4 eval replay, G5 integration, G6 hosted demo
 
-`scripts/verify.sh` runs G0 to G5 in this order and stops at the first
-that fails, with `STOPPED at Gn: reason` and exit code 1. G6 checks the
+`scripts/verify.sh` runs G0 to G4 in this order (G5 too with
+`--with-db`) and stops at the first that fails, with `STOPPED at Gn: reason` and exit code 1. G6 checks the
 hosted demo, not this checkout, so it runs on its own after a release
 (`scripts/check_hosted.sh`); the release workflow runs it too, and fails
 the release if it stops.
@@ -52,14 +52,14 @@ the release if it stops.
 | Gate | Checks | Passes when | When it fails |
 |---|---|---|---|
 | G0 privacy | No secret file tracked or about to be added (`passwords.yaml`, `.env`, `*.local.md`, keys, Objectron images); `.gitignore` still hides the secret files; nothing shaped like an API or private key in the files; no campus email address but the `you@` placeholder; gitleaks over the history when installed | Every check prints nothing wrong | Remove the file or value; never print it. If it was ever committed, stop and tell a person (section 9): the key must be revoked, and history is not rewritten without them |
-| G1 honesty | `scripts/check_claims.dart`: every README "N of M" next to a saved eval result or recording matches that file; every `frictional-run.json` command is the README line it cites; the "Gates:" lines in this file, the card and `verify.sh` are identical; every recording names a live report that exists | `0 wrong` | Fix the doc to match the record, never the record to match the doc. If the record is wrong, rerun what produced it |
+| G1 honesty | `scripts/check_claims.dart`: every "N of M" on a line of the README or the docs that links a saved eval result or recording is a count in one of the results linked on that line (a rule written as a figure, like "two of three", is written in words); every `frictional-run.json` command is the README line it cites; the "Gates:" lines in this file, the card and `verify.sh` are identical; every recording names a live report that exists | `0 wrong` | Fix the doc to match the record, never the record to match the doc. If the record is wrong, rerun what produced it |
 | G2 static | `dart analyze --fatal-infos` (server, adapters), `flutter analyze --fatal-infos` (app), `dart format --set-exit-if-changed` | No issues | Fix the code; `dart format <path>` for formatting. Don't add `ignore:` comments to silence a real problem |
 | G3 offline tests | Server unit tests, adapter tests, app tests (no network, key or database), and that the counts equal the README's "Expected: ..." line | All pass and the counts match | A failing test is a broken promise until shown otherwise: fix the code, not the test. If you added or removed tests on purpose, update the README count |
 | G4 eval replay | The grade, impostor, search, claim and photo comparison evals replayed from `lost_and_found_server/eval/recordings/` | Each says "the same as the live run ... case by case" | "not recorded" means a prompt, rubric, case or model changed: rerun the eval live with a key and `--record` (section 5), or stop and say a key is needed. "DIFFERENT" means the code around the model changed its result: find out why before re-recording |
 | G5 integration | Every server test against PostgreSQL and Redis in Docker (`--with-db` only; CI runs it on every pull request) | All pass | Same as G3. If Docker or `lost_and_found_server/.env` is missing, say so; don't skip the gate silently |
 | G6 hosted demo | `scripts/check_hosted.sh <web address>`, from outside, with no key, password or cloud account: the sealed endpoints it probes are still real methods in this checkout; the web app answers; its `release.json` names the expected commit; `config.json` keeps sign-up closed; the API answers; the one open endpoint (`desks/list`) answers and a made-up one is not found; then each endpoint that returns sealed details refuses a caller who is not signed in, and one with a forged token (401) | `PASSED: G6` | A different commit: the demo is not what was attested; release the attested commit, or say which commit is live, and never change a record to match the demo. A sealed endpoint answering: stop and tell a person (section 9); pausing the demo is their call. No answer: it may be paused; say so instead of reporting a pass |
 
-## 4. Stored tools
+## 4. Primary stored tools
 
 Run from the repository root unless a `cd` is shown. "Key" means
 `GEMINI_API_KEY`; nothing here needs one unless it says so.
@@ -154,7 +154,9 @@ claiming it.
 ## 8. Logging rules
 
 - Every run of `scripts/verify.sh`, `scripts/check_hosted.sh`,
-  `scripts/watch_release.sh` and of an eval appends one row to `RUN_LOG.md` by itself, failed runs included. Don't delete or edit
+  `scripts/check_demo.sh`, `scripts/e2e.sh`, `scripts/watch_release.sh`
+  and of an eval appends one row to `RUN_LOG.md` by itself, failed runs
+  included. Don't delete or edit
   rows.
 - A row written by hand (a run that couldn't log itself, or a
   correction) ends with "(retrospective)" or starts with "(note, by

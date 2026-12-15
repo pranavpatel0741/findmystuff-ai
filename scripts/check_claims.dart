@@ -152,34 +152,44 @@ void _evalFigures(String doc, List<String> lines) {
   final link = RegExp(
     '($_server/eval/(?:results|recordings)/[A-Za-z0-9._-]+\\.json)',
   );
+  // Every "N of M" on a line that links a saved result must be a figure
+  // of one of the results linked on that line.
   for (final (i, line) in lines.indexed) {
-    final file = link.firstMatch(line)?.group(1);
-    final stated = _nOfM.firstMatch(line);
-    if (file == null || stated == null) continue;
-    final what =
-        '$doc:${i + 1} "${stated.group(1)} of ${stated.group(2)}" '
-        'from ${file.split('/').last}';
-    if (!File(file).existsSync()) {
-      _claim(what, 'no such file');
-      continue;
-    }
-    var report = _json(file);
-    if (file.contains('/recordings/')) {
-      final live = (report['about'] as Map<String, dynamic>)['liveReport'];
-      if (live is! String || !File('$_server/$live').existsSync()) {
-        _claim(what, 'the recording names no live report that exists');
-        continue;
+    final files = {for (final m in link.allMatches(line)) m.group(1)!};
+    final stated = _nOfM.allMatches(line).toList();
+    if (files.isEmpty || stated.isEmpty) continue;
+    final figures = <String>{};
+    final read = <String>[];
+    String? problem;
+    for (final file in files) {
+      if (!File(file).existsSync()) {
+        problem = '${file.split('/').last}: no such file';
+        break;
       }
-      report = _json('$_server/$live');
+      var report = _json(file);
+      if (file.contains('/recordings/')) {
+        final live = (report['about'] as Map<String, dynamic>)['liveReport'];
+        if (live is! String || !File('$_server/$live').existsSync()) {
+          problem = '${file.split('/').last} names no live report that exists';
+          break;
+        }
+        report = _json('$_server/$live');
+      }
+      figures.addAll(_figures(report));
+      final (passed, total) = _counts(report);
+      read.add('${file.split('/').last} says $passed of $total');
     }
-    final (passed, total) = _counts(report);
-    _claim(
-      what,
-      _figures(report).contains('${stated.group(1)} of ${stated.group(2)}')
-          ? null
-          : 'the file says $passed of $total, and its cases give no '
-                '"${stated.group(1)} of ${stated.group(2)}"',
-    );
+    for (final s in stated) {
+      final figure = '${s.group(1)} of ${s.group(2)}';
+      final names = files.map((f) => f.split('/').last).join(', ');
+      _claim(
+        '$doc:${i + 1} "$figure" from $names',
+        problem ??
+            (figures.contains(figure)
+                ? null
+                : '${read.join('; ')}, and no case count gives "$figure"'),
+      );
+    }
   }
 }
 

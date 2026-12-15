@@ -10,6 +10,12 @@ the keychain that would prove ownership are public, so an impostor can
 recite them. Or let a busy person judge by eye, with no record of what was
 asked or why the item went to whoever asked for it.
 
+For example: a grey laptop with a NASA sticker reaches the library desk,
+and two students each describe a grey laptop. With a sharp public photo,
+either could describe the sticker. Judged by eye, it may go to whoever
+came first, and the owner loses the laptop and whatever was on it, with
+nobody able to say afterwards why it went to someone else.
+
 ## What I built
 
 A lost-and-found where Gemini does the slow parts and never the deciding
@@ -100,19 +106,21 @@ staff to turn down; a hidden owner's item is worse
 | The eval counts above: live runs saved per case, and replayed with no key by `scripts/verify.sh`, which fails if a single case differs | How real impostors and real owners do: the cases were written by me, not collected in a trial |
 | No model output releases an item: tests fail if anything is released without a signed decision | Whether staff read the evidence before signing |
 | Sealed details never reach owners: only the seal library reads item records, and a test fails if any other file does | Whether the photo reader finds enough details: on 7 everyday items, none reached the target of 3 |
-| Every figure in the README matches its record: gate G1 checks them, and failed when I planted a wrong one | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
+| Every "N of M" next to a saved result in the README and the docs matches it: gate G1 checks them (124 at this commit), and stopped the run when I planted a wrong one ([report](../../reports/verify-2026-12-15T06-02-59Z.md)) | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
 
-Every figure in the README is labelled by where it comes from in
-[docs/ATTESTATION.md](../ATTESTATION.md).
+The README's figures are labelled by where each comes from in
+[docs/ATTESTATION.md](../ATTESTATION.md): a saved record, script output,
+local evidence or an outside source.
 
 ## Failure modes, and the one limitation
 
 The system's card ([docs/findmystuff.card.md](../findmystuff.card.md))
-lists nine: drift (a model or prompt changes), contract violation (a
+lists ten: drift (a model or prompt changes), contract violation (a
 model output treated as a decision), prompt injection, impostor guessing,
 a near-identical item mistaken for the owner's, personal details in a
-photo, Gemini being down, an owner's item hidden, and the docs drifting
-from their records. Each has the check that catches it.
+photo, Gemini being down (tested: an outage says "not available", never
+"nothing found"), an owner's item hidden, the docs drifting from their
+records, and the hosted demo drifting from the commit it should run. Each has the check that catches it.
 
 **The one limitation:** it can't tell a lucky guess, or a near-identical
 item, from a memory. "A phone charger" is a right answer for a bag that
@@ -127,8 +135,7 @@ signs the release, after a possession check when there are lookalikes.
 Compare text, photo and combined search on photos taken apart from the
 desk's (the search mixes them, 70% and 30%, but that mix has never been
 measured; the comparison is built and tested, and waits on the photos); run a supervised trial with real owners and impostors; give
-the photo reader 3–5 photos per item, as desks take; move the hosted
-database onto a private network.
+the photo reader 3–5 photos per item, as desks take.
 
 ## See it
 
@@ -138,4 +145,14 @@ database onto a private network.
   output.
 - Run it yourself: clone the repository, fetch the packages, then
   `scripts/verify.sh` (no key, network or database).
-- The hosted demo on Azure is paused between demos and resumed on request.
+- The hosted demo, up until grades are posted: https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io
+  (sign-up is closed; [DEMO-ACCOUNTS.md](../DEMO-ACCOUNTS.md) lists the
+  accounts' roles and what each holds, and graders get the passwords with
+  the submission).
+- The code: https://github.com/pranavpatel0741/findmystuff-ai, and the
+  pull requests that added the validation:
+  [#26](https://github.com/pranavpatel0741/findmystuff-ai/pull/26) and
+  [#33](https://github.com/pranavpatel0741/findmystuff-ai/pull/33).
+- The video (5 min 48 s) is submitted with the course work;
+  [docs/video-script.md](../video-script.md) says what is in it and how
+  it was made.

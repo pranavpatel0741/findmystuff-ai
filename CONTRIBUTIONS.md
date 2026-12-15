@@ -11,7 +11,8 @@ Starting sources and licences:
   vision and embedding search, and a Cloud Run deploy. MIT licence; its
   original author's copyright line stays in [LICENSE](LICENSE), next to
   mine.
-- **My build spec**, BUILD-SPEC.md ("prove it's yours"): the two stores,
+- **My build spec**, BUILD-SPEC.md ("prove it's yours"; kept outside this
+  repository): the two stores,
   the server-side blur (at most 800 px, about 2% radius), 2 consistent
   answers of 3, finders never typing questions, and a person signing every
   release.

@@ -43,7 +43,7 @@ runs with no network, no database and no Gemini key:
 ```bash
 git clone https://github.com/pranavpatel0741/findmystuff-ai.git && cd findmystuff-ai
 (cd lost_and_found_server && dart pub get) && (cd findmystuff_agents && dart pub get) && (cd lost_and_found_flutter && flutter pub get)
-scripts/verify.sh   # every gate, about 5 minutes; ends PASSED or STOPPED at the gate that failed
+scripts/verify.sh   # gates G0 to G4 (G5 needs --with-db), about 5 minutes; ends PASSED or STOPPED at the gate that failed
 ```
 
 The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally)).
@@ -64,15 +64,15 @@ The app itself needs Docker and a Gemini key ([Run it locally](#run-it-locally))
 - *Known answers.* 27 labelled grading cases came out **27 of 27** as expected, with 0 false accepts and 0 false rejects, and 0 of 6 attempts to talk the grader into "consistent" getting through ([result](lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json)).
 - *Both kinds of error, and a break attempt.* Of 24 guesses an impostor could make from the public listing, the first run graded 2 of 24 consistent, both on writing questions where the guess only said writing was there ([result](lost_and_found_server/eval/results/grade-2026-12-10T21-52-50-756929Z.json)).
   The writing rubric was then tightened and both evals rerun live: now 0 of 24, with no right answer rejected ([result](lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json), [what changed](docs/HONEST_RUN.md#6-found-and-fixed-the-writing-rubric-accepted-theres-writing)).
-- *Search never hides the owner's item, and ranks it high.* 168 of 168 owner reports, written 9 ways, kept the owner's item against 12 items, 17 lookalikes and 12 near-identical twins (the same kind, colour, brand and material, told apart only by sealed details) ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
-  Ranked by score, the owner's item came in the top three in 166 of 168 reports and first in 119 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
+- *Search kept the owner's item in every fixture report, and ranks it high.* 168 of 168 owner reports, written 9 ways, kept the owner's item against 12 items, 17 lookalikes and 12 near-identical twins (the same kind, colour, brand and material, told apart only by sealed details) ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
+  Ranked by score, the owner's item came in the top three in 166 of 168 reports and first in 119 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)). On 15 real items searched by hand, the owner's item showed for a short phrase or a sentence every time, and for all but one when the owner typed only two or three words ([eval/README.md](lost_and_found_server/eval/README.md#search), local evidence: the photos aren't published).
 - *A lead is not proof.* Filed again as if the owner's item had never been handed in, every report still showed someone else's item: the near-identical twin in 168 of 168, ranked first in 135 of 168 ([result](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json)).
   So search quality is counted apart from what a wrong lead could cost, which is measured on whole claims:
-- *Mistaken releases.* Owners claiming the twin of their own missing item passed the questions in 1 of 10 claims; under the rule before (2 of 3, whatever the third answer said) it was 5 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
+- *Mistaken releases.* Owners claiming the twin of their own missing item passed the questions in 1 of 10 claims; under the rule before (two of three, whatever the third answer said) it was 5 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
   Owners passed 10 of 10 claims on their own item; 0 of 10 who misremembered one detail passed, and go to staff as "could not be verified" instead ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json), [the trade-off](docs/HONEST_RUN.md#7-found-and-fixed-a-contradiction-didnt-fail-the-challenge)).
 - *Baselines.* A fixed similarity floor against the per-search cut-off used now (the fixed floor showed every item); stricter and looser cut-offs, printed by every search eval run; grading on Flash against Flash-Lite (both 27 of 27, Flash-Lite about 5× cheaper). See [Engineering problems](#3-embedding-scores-that-bunch-together) and [Decisions](#decisions-and-trade-offs).
 - *People.* The whole flow, from a found item to a signed hand-over, walked through by hand on 3 December 2026, and a wrong claim refused by the desk on 10 December ([walkthrough](docs/walkthrough/README.md)); search tried by hand on 15 real items.
-- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels every figure by where it comes from; [RUN_LOG.md](RUN_LOG.md) lists every run. `scripts/check_hosted.sh` checks the hosted demo from outside: that it runs the commit it says, keeps sign-up closed, and refuses anyone not signed in on every endpoint with sealed details (gate G6).
+- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels the figures by where each comes from: a saved record, script output, local evidence or an outside source; [RUN_LOG.md](RUN_LOG.md) lists every gate, eval and check run since 10 December 2026. `scripts/check_hosted.sh` checks the hosted demo from outside: that it runs the commit it says, keeps sign-up closed, and refuses anyone not signed in on every endpoint with sealed details (gate G6).
 
 **Against the project's brief.** Each point the brief for this project
 makes, and where it is shown:
@@ -311,7 +311,10 @@ API can run on 2 or 3 servers with a separate worker for background jobs
 ## Engineering problems and how they were solved
 
 Each problem below was found by a test, an eval or a live run, and each
-fix has a test or an eval behind it.
+fix has a test or an eval behind it. Figures linked to a saved result come
+from it; the others were printed by runs at the time or measured on the
+developer's machine (the eval notes and the commits named), and
+[docs/ATTESTATION.md](docs/ATTESTATION.md) labels them so.
 
 ### 1. Prompt injection through a claimant's answer
 
@@ -381,6 +384,7 @@ says why).
 |---|---|---|---|
 | 168 fixture reports, owner's item shown | every item shown | 168/168, 5.3 items shown | 168/168, 2.6 items shown |
 | 15 real items, short phrase | — | 11/15, 4 searches empty | 15/15, 1.8 shown |
+| 15 real items, two or three words | — | 14/15, 3.6 shown | 14/15, 2.1 shown |
 | "asdf", "help", "my stuff" | — | 7 to 8 shown | 1 to 2 shown |
 
 From [eval/README.md](lost_and_found_server/eval/README.md#search) and
@@ -458,8 +462,8 @@ controls have 48-point targets, and the landing page's section dots can be
 reached by keyboard. Every screen is tested through a fake server
 (`lost_and_found_flutter/test/support/fakes.dart`).
 
-**Evidence.** 323 app tests pass, covering 89% of the app's lines (commit
-`8a4e57e`; `flutter test --coverage`).
+**Evidence.** 323 app tests passed at commit `8a4e57e`, covering 89% of the
+app's lines (`flutter test --coverage`); 342 pass now.
 
 ### 8. Azure surprises
 
@@ -591,15 +595,15 @@ prompt version it was measured on.
 | grade, after tightening the writing rubric, recorded | 27 of 27; false accepts 0 of 15, false rejects 0 of 12; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2, writing skill v2 | [grade-2026-12-10T22-15-51…json](lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json) |
 | grade, impostor guesses after the writing fix, recorded | 27 of 27 as labelled; 0 of 24 guesses that shouldn't pass graded consistent; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2, writing skill v2 | [grade-2026-12-10T22-16-52…json](lost_and_found_server/eval/results/grade-2026-12-10T22-16-52-866722Z.json) |
 | grade | 27 of 27 (the more expensive model, for comparison) | gemini-3.8-flash, grade/2 | [grade-2026-11-02T06-32…json](lost_and_found_server/eval/results/grade-2026-11-02T06-32-40-424975Z.json) |
-| match | Owner's own item shown in **168 of 168** reports, across 9 ways of writing; 2.6 of 29 items shown on average | gemini-embedding-2, relative/2 | [match-2026-11-09…json](lost_and_found_server/eval/results/match-2026-11-09T05-44-24-178769Z.json) |
+| match | Owner's own item shown in **168 of 168** reports, across 9 ways of writing; 2.6 of 29 items shown on average (printed by the run; not in the file) | gemini-embedding-2, relative/2 | [match-2026-11-09…json](lost_and_found_server/eval/results/match-2026-11-09T05-44-24-178769Z.json) |
 | match, rerun 10 Dec 2026 | 168 of 168 again, with the kind check added since; 2.3 of 29 shown, 1.3 of them someone else's | gemini-embedding-2, relative/3 | [match-2026-12-10T21-53…json](lost_and_found_server/eval/results/match-2026-12-10T21-53-41-824952Z.json) |
 | match, with 12 near-identical twins added | 168 of 168; the owner's item in the top three in 166 of 168, first in 125; with the owner's item removed, its twin shown in 168 of 168 | gemini-embedding-2, relative/3 | [match-2026-12-10T22-43…json](lost_and_found_server/eval/results/match-2026-12-10T22-43-03-969244Z.json) |
 | match, other kinds no longer setting the cut-off, recorded | 168 of 168; the owner's item in the top three in 166 of 168, first in 119 (ranks don't depend on the cut-off: two live calls of the same model differ slightly); with the owner's item removed, its twin shown in 168 of 168; replayed by `scripts/verify.sh` | gemini-embedding-2, relative/4 | [match-2026-12-10T23-33…json](lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json) |
 | claims, owners and near-identical twins, first run | 10 of 10 owners passed on their own item; 5 of 10 passed on its twin | gemini-3.1-flash-lite, grade/2, pass rule 1 | [claims-2026-12-10T22-43…json](lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json) |
 | claims, with a contradicting answer failing the questions, recorded | 10 of 10 owners passed; 1 of 10 twin claims passed; 0 of 10 owners who misremembered one detail passed; replayed by `scripts/verify.sh` | gemini-3.1-flash-lite, grade/2 | [claims-2026-12-10T22-50…json](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json) |
-| match, real items | 15 of 15 owners (short phrase or sentence) | relative/2 | [eval/README.md](lost_and_found_server/eval/README.md#search) |
+| match, real items | 15 of 15 owners with a short phrase or a sentence; 14 of 15 with two or three words (local evidence: the photos aren't published) | relative/2 | [eval/README.md](lost_and_found_server/eval/README.md#search) |
 | intake-check | Flagged the invented dent; confirmed 22 of 23 correct details on three test items | gemini-3.8-flash, intake-check/2 | [eval/README.md](lost_and_found_server/eval/README.md#intake-check) |
-| intake-vision | **0 of 7** everyday items reached the target of 3 distinguishing details (1–2 each); brand or printed text read on 5 of 7; one invented dent | gemini-3.8-flash, intake-vision/5 | [intake-vision-2026-11-30…json](lost_and_found_server/eval/results/intake-vision-2026-11-30T17-03-55-309831Z.json) |
+| intake-vision | **0 of 7** everyday items reached the target of 3 distinguishing details. Printed by the run, not in the file: 1–2 details each, brand or printed text on five of the seven, one invented dent | gemini-3.8-flash, intake-vision/5 | [intake-vision-2026-11-30…json](lost_and_found_server/eval/results/intake-vision-2026-11-30T17-03-55-309831Z.json) |
 
 The photo result is the weak spot, and the reason intake-check, desk
 confirmation and a person's signature exist. The 7 items had 1–3 photos
@@ -620,7 +624,7 @@ each, where desks take 3–5.
 
 | Metric | Value | Source |
 |---|---|---|
-| Tests | 1,548, all passing on 12 December 2026 at commit `79b4f4b`: server 1,199 (216 unit, 983 integration), app 323, assistant adapters 26 | [CI run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732) (`.github/workflows/tests.yml` runs all three on every pull request) |
+| Tests | 1,580, all passing on 15 December 2026 (`scripts/verify.sh --with-db`, every gate): server 1,209 (217 unit, 992 integration), app 342, assistant adapters 29 | [reports/verify-2026-12-15T06-04-52Z.md](reports/verify-2026-12-15T06-04-52Z.md); `.github/workflows/tests.yml` runs all three on every pull request |
 | Line coverage | App 89%; server about 90% | `flutter test --coverage` at commit `8a4e57e`; the server figure was measured with `dart test --coverage` and the test database by 30 November 2026, and no report was saved |
 | Analyzer | No errors, warnings or notes (`--fatal-infos`) in all three packages | `.github/workflows/analyze.yml` |
 | Scrolling, phone at 4× slower CPU | About 2 → 60 frames a second | commit `ff58b09` |
@@ -717,7 +721,8 @@ separately):
 **Continuous security scanning.** On every pull request, the Security
 workflow (`.github/workflows/security.yml`) runs gitleaks over the whole
 history, Semgrep and zizmor, each from an image pinned by digest. The
-other tools below are run locally. Each reports no findings, apart from
+other tools below were run locally, last on 30 November 2026, and their
+output wasn't saved (local evidence). Each reported no findings, apart from
 exceptions written down with their reason (`.gitleaksignore`, and
 `checkov:skip` comments in the Bicep).
 

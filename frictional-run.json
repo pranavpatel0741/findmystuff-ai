@@ -3,53 +3,53 @@
   "setup": [
     {
       "cmd": "cd lost_and_found_server && dart pub get",
-      "source": "README.md:894"
+      "source": "README.md:899"
     },
     {
       "cmd": "cd findmystuff_agents && dart pub get",
-      "source": "README.md:895"
+      "source": "README.md:900"
     },
     {
       "cmd": "cd lost_and_found_flutter && flutter pub get",
-      "source": "README.md:896"
+      "source": "README.md:901"
     }
   ],
   "test": [
     {
       "cmd": "cd lost_and_found_server && dart test test/unit",
-      "source": "README.md:902"
+      "source": "README.md:907"
     },
     {
       "cmd": "cd findmystuff_agents && dart test",
-      "source": "README.md:903"
+      "source": "README.md:908"
     },
     {
       "cmd": "cd lost_and_found_flutter && flutter test --no-pub",
-      "source": "README.md:904"
+      "source": "README.md:909"
     },
     {
       "cmd": "cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json",
-      "source": "README.md:915"
+      "source": "README.md:920"
     },
     {
       "cmd": "cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json",
-      "source": "README.md:916"
+      "source": "README.md:921"
     },
     {
       "cmd": "cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json",
-      "source": "README.md:917"
+      "source": "README.md:922"
     },
     {
       "cmd": "cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json",
-      "source": "README.md:918"
+      "source": "README.md:923"
     },
     {
       "cmd": "cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json",
-      "source": "README.md:919"
+      "source": "README.md:924"
     },
     {
       "cmd": "scripts/verify.sh",
-      "source": "README.md:934"
+      "source": "README.md:939"
     }
   ],
   "timeout_seconds": 1500,

@@ -16,9 +16,15 @@ run. Part 4 is that segment.
   with the audio script of the course's Brutalist explainer pipeline. The
   words are the ones below.
 - **The terminal segment.** The six commands ran for real, on `main` at
-  `ab824a5`, the commit the hosted demo was serving. [VHS](https://github.com/charmbracelet/vhs)
-  typed them from [`terminal-take.tape`](terminal-take.tape) and recorded
-  the terminal in one continuous take. Nothing was cut or sped up. The
+  `ab824a5`, the commit the hosted demo was serving. The working copy also
+  held changes not yet committed, so the rows below say
+  `ab824a5 + uncommitted`; they include the Xcode files that
+  `flutter pub get` rewrites on a Mac. [VHS](https://github.com/charmbracelet/vhs)
+  typed the commands from [`terminal-take.tape`](terminal-take.tape) and
+  recorded the terminal in one continuous take. The tape is committed as
+  it ran, so its comments still name the author's local `submission/`
+  folder, which isn't in the repository. The take was rehearsed before it
+  was recorded (RUN_LOG, 04:03 and 04:17). Nothing was cut or sped up. The
   narration was laid over it afterwards, and the last frame is held for
   1.5 seconds. Each run's row is in [`RUN_LOG.md`](../RUN_LOG.md):
   - `scripts/verify.sh --quick` at 2026-12-15T04:21:47Z;
