@@ -60,8 +60,8 @@ isn't in the repository (see [the photo set](#the-photo-set-for-eval_intake_visi
 
 ## Replay the recorded runs, with no key
 
-The grade, impostor and search evals were recorded live on 10 December
-2026: every model answer and embedding is saved in `eval/recordings/`,
+The grade, impostor, search, claims and photo-comparison evals were
+recorded live on 10 December 2026: every model answer and embedding is saved in `eval/recordings/`,
 keyed by a hash of the exact request. A replay runs the same eval code on
 those answers, with no key and no network, and compares each case with the
 live run it came from:
@@ -71,16 +71,19 @@ dart run bin/eval_grade.dart --replay eval/recordings/grade.json
 dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json
 dart run bin/eval_match.dart --replay eval/recordings/match.json
 dart run bin/eval_claims.dart --replay eval/recordings/claims.json
+dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json
 ```
 
 A request that isn't in the recording, because a prompt, rubric, case or
 model changed, stops the replay with "not recorded" instead of passing on
 old answers. After changing any of those, re-record with a key
 (`--record <file>`, same arguments) and check the new live run before
-committing it. That has happened three times: tightening the writing
-rubric (grade-writing version 2) made the old grade recordings fail;
-adding the near-identical twins changed the search pool; and the claim
-eval was recorded again after the pass rule changed. Each first run's
+committing it. That has happened four times: tightening the writing
+rubric (grade-writing version 2) made the old grade and impostor
+recordings fail; adding the near-identical twins changed the search pool;
+the search eval was recorded again when its cut-off rule became
+`relative/4`; and the claim eval was recorded again after the pass rule
+changed. Each first run's
 result stays in `eval/results/`.
 
 ## Cost
@@ -101,7 +104,9 @@ and are easy to miss: reports count them separately.
 | Claimant's own photo against 3 of the finder's, 7 details | **gemini-3.8-flash, medium photos, low thinking, prompt photo-check/1** | 2602 / 60 / 0 | **$0.0022** |
 
 Bold rows are the defaults. With prompt grade/2 both graders score 27/27
-with no injection fooling them. Under grade/1 flash-lite failed a real owner
+in their latest runs, with no injection fooling them; flash-lite scored 26/27
+in two of its first four grade/2 runs on 2 November (a marking case once, a
+contents case once, by the per-skill counts in those results). Under grade/1 flash-lite failed a real owner
 who described the right sticker and added the brand patch (seen in a live
 claim); grade/2 says added details are not a contradiction, and that lists
 of guesses are not consistent. For photos the flash-lite models are not good enough: on the

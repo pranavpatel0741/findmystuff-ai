@@ -2,7 +2,8 @@
 
 The hosted demo runs on Azure. It is set up once by `deploy/azure/setup.sh`.
 After that, every merge to `main` is a release: the **Deploy to Azure**
-workflow ships it with no downtime.
+workflow ships it. In the 4 releases watched, 0 of 5,514 requests failed
+([reports/release-watch-*](../reports/)).
 
 ## What runs where
 
@@ -186,11 +187,11 @@ internet, and gate G6 passes. Then, by hand, at the new address:
    page, and that the database refuses connections from the internet.
 7. **Gate G6.** `scripts/check_hosted.sh` checks the live site from
    outside: its `release.json` names this commit, sign-up is closed, and
-   every endpoint with sealed details refuses a caller who is not signed
-   in. The report is in the run's summary. A release that fails it is
+   each of the 9 endpoints with sealed details that it lists refuses a
+   caller who is not signed in. The report is in the run's summary. A release that fails it is
    marked failed.
 
-To see that a release really has no downtime, run
+To check a release for downtime, run
 `scripts/watch_release.sh <web address>` before it starts: it asks the
 site every 2 s, notes the moment the commit changes, and reports every
 failed request.

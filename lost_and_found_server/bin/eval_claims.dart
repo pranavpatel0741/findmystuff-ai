@@ -16,7 +16,7 @@
 //
 //   GEMINI_API_KEY=... dart run bin/eval_claims.dart
 //   GEMINI_API_KEY=... dart run bin/eval_claims.dart --record <file>
-//   dart run bin/eval_claims.dart --replay <file>
+//   dart run bin/eval_claims.dart --replay <file> [--show]
 //
 // The cases are test/fixtures/match_pairs.json, match_twins.json,
 // match_lookalikes.json and claim_answers.json. A live run is saved in
@@ -43,7 +43,7 @@ Never _usage([String? problem]) {
   stderr.writeln(
     'Usage: GEMINI_API_KEY=... dart run bin/eval_claims.dart '
     '[--record <file>]\n'
-    '       dart run bin/eval_claims.dart --replay <file>',
+    '       dart run bin/eval_claims.dart --replay <file> [--show]',
   );
   exit(64);
 }

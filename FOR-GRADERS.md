@@ -6,8 +6,9 @@ any check below; section 5 says why and what replaces it. The demo
 accounts' passwords are not in this repository: they are in
 `demo-accounts.md`, uploaded to Canvas with the submission.
 
-Grade the final commit named in the Canvas submission (`main` after pull
-request #33). Every command runs from the repository's root folder.
+Grade the final commit named in the Canvas submission: after cloning,
+`git checkout <final commit>`. Every command runs from the repository's
+root folder.
 
 ## 1. No key, no network, no Docker (about 5 minutes)
 
@@ -25,25 +26,38 @@ It should end `PASSED: G0, G1, G2, G3, G4`:
 | Gate | What it checks |
 |---|---|
 | G0 | No secret, password file or private photo is tracked, in the tree or the history (gitleaks) |
-| G1 | Every "N of M" next to a saved eval result in the docs matches that result; the README's commands match `frictional-run.json`; the gate lists agree |
+| G1 | 128 checks: every "N of M" (109 of them) on a line that links a saved eval result, in README.md, AGENTS.md, docs/findmystuff.card.md, docs/HONEST_RUN.md, docs/ATTESTATION.md and docs/portfolio/case-study.md, matches that result; the README's commands match `frictional-run.json`; the gate lists agree; each recording names its live run |
 | G2 | The analyzers and the formatter, on all three packages |
 | G3 | 219 server unit tests, 29 adapter tests and 342 app tests pass |
 | G4 | The five recorded live evals replay case by case and come out the same as the live run |
 
 Each run writes `reports/verify-<time>.md` and adds a row to
-[RUN_LOG.md](RUN_LOG.md). On a Mac, `flutter pub get` rewrites a few Xcode
-files, so the report's commit says "+ uncommitted"; nothing else changes.
+[RUN_LOG.md](RUN_LOG.md). `flutter pub get` rewrites the committed
+`lost_and_found_flutter/macos/Flutter/GeneratedPluginRegistrant.swift` on
+any machine (and a few Xcode files on a Mac), so the report's commit says
+"+ uncommitted"; nothing else changes.
 The first failing gate stops the run with `STOPPED at Gn` and the lines
 that failed.
 
 ## 2. With Docker
 
-The database tests (gate G5, the 992 integration tests). They use ports
-9090 and 9091 on this machine:
+The database tests (gate G5: all 1,211 server tests, the 992 integration
+tests among them, against a real database). They use ports 9090 and 9091
+on this machine. A fresh clone has no passwords for the test containers,
+so the first line makes throwaway ones, as CI does, into
+`lost_and_found_server/.env` (git ignores it; an existing one is kept),
+and the second hands the test ones to the tests:
 
 ```bash
+(cd lost_and_found_server && [ -f .env ] || (umask 077; for n in DEV_DB DEV_REDIS TEST_DB TEST_REDIS; do echo "${n}_PASSWORD=$(openssl rand -hex 16)"; done > .env))
+export SERVERPOD_PASSWORD_database="$(sed -n 's/^TEST_DB_PASSWORD=//p' lost_and_found_server/.env)" SERVERPOD_PASSWORD_redis="$(sed -n 's/^TEST_REDIS_PASSWORD=//p' lost_and_found_server/.env)"
 scripts/verify.sh --with-db
 ```
+
+These three lines were run on a fresh clone of `6dce25f` on 16 December
+2026 and ended `PASSED: G0, G1, G2, G3, G4, G5`. If the test database was
+first started with other passwords, remove it before making new ones:
+`(cd lost_and_found_server && docker compose down -v)`.
 
 It should end `PASSED: G0, G1, G2, G3, G4, G5`.
 
@@ -86,7 +100,9 @@ scripts/check_demo.sh https://findmystuff-web.icystone-e2255760.northcentralus.a
 
 - `check_hosted.sh` (gate G6) signs in as no one. It checks that the demo
   runs the commit you name, keeps sign-up closed, and refuses anyone not
-  signed in on every endpoint with sealed details. It should end `PASSED`.
+  signed in on each of the 9 endpoints with sealed details that it lists
+  (`sealed=` in the script, checked against this checkout's endpoints). It
+  should end `PASSED`.
 - `check_demo.sh` signs in as each account in the file and checks it
   against docs/DEMO-ACCOUNTS.md: roles, desks and staff, what a student is
   refused, the demo items, and the students' reports and claims. It
@@ -150,7 +166,10 @@ work there.
 
 - Text, photo and combined search are not compared on photos taken apart
   from the desk's yet; the comparison is built and replayed on the desk's
-  stored records only (the README's one limitation).
+  stored records only.
+- The one thing it can't verify is whether the person is the owner: a
+  lucky guess about a common thing is a right answer, so a person signs
+  every release (the README's one limitation).
 - The photo reader found fewer details than its own target of 3 on every
   one of 7 everyday items tried (local evidence).
 - How real owners and real impostors behave is not measured: every case

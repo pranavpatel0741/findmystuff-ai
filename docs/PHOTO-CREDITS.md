@@ -1,6 +1,6 @@
 # Photo credits
 
-The demo's found items use the user's own phone photos, except two items
+The demo's found items use the developer's own phone photos, except two items
 whose photos come from Wikimedia Commons. Those photos are not in this
 repository: `deploy/azure/commons-photos.sh` fetches them by name and
 checks each against its sha1. The app gives the same credits on its own

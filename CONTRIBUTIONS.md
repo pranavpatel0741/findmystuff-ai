@@ -50,7 +50,7 @@ What Claude or another AI contributed (model identifier):
   setup scripts, and the walkthrough and its screenshots.
 - The eval cases themselves (the graded answers, the impostor guesses,
   the near-identical twins and the owners' reports and answers) are
-  mine; Claude typed them into the fixture files, which is why those
+  mine, except the photo comparison's 28 owner reports, which Claude wrote from the owners' photos; Claude typed them into the fixture files, which is why those
   commits carry its co-author line.
 - It asked before every choice that was mine to make, and it found and
   measured the three problems fixed on 10 December (the writing rubric,
@@ -73,8 +73,9 @@ Suggestions I accepted, changed, or rejected:
   intake; several desks; skills, then MCP, then A2A; the relative search
   cut-off ("Yes, fix matching"); downloading Objectron; Azure in North
   Central US; recorded model answers plus the hosted demo; fixing the
-  writing rubric ("Fix it now"); a named kind setting its own cut-off
-  ("Yes, fix it").
+  writing rubric ("Fix it now"); a cut-off that is the lower of two, so
+  items of another kind don't set it for the kind the owner named (D-11,
+  "Yes, fix it").
 
 Other people:
 - My professor: the briefs, and the warning that grading may use an
@@ -87,12 +88,13 @@ What I can explain / what remains unclear:
 - I can explain the seal, why a search result is a lead and not proof, why
   a person signs every release, the desk model, and why each of the three
   10 December fixes has a measured cost.
-- Unclear: how real owners and impostors behave (every case was written by
-  us, not collected), whether Gemini will answer the same way next month,
+- Unclear: how real owners and impostors behave (every case was written for
+  the evals, not collected: by me, except the photo comparison's 28 owner reports, which Claude wrote from the owners' photos), whether Gemini will answer the same way next month,
   and how text, photo and combined search compare on photos taken apart
   from the desk's.
 
 Evidence links and commit references: pull requests
-[#1–#22](https://github.com/pranavpatel0741/findmystuff-ai/pulls?q=is%3Apr+is%3Amerged)
-and [#26](https://github.com/pranavpatel0741/findmystuff-ai/pull/26);
+[#1–#22](https://github.com/pranavpatel0741/findmystuff-ai/pulls?q=is%3Apr+is%3Amerged),
+[#26](https://github.com/pranavpatel0741/findmystuff-ai/pull/26) and
+#28 to [#33](https://github.com/pranavpatel0741/findmystuff-ai/pull/33);
 commit `79b4f4b`; [RUN_LOG.md](RUN_LOG.md); [docs/HONEST_RUN.md](docs/HONEST_RUN.md).
