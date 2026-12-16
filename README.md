@@ -1017,8 +1017,9 @@ The app's AI runs on Google Gemini (models and settings under
 recorded with the model, prompt and skill version behind it. How AI tools
 were used to build the project, and what was accepted, changed or
 rejected, is in [CONTRIBUTIONS.md](CONTRIBUTIONS.md); the process log is
-[FRICTIONAL.md](FRICTIONAL.md). In the explainer video the narration is a
-generated voice (Kokoro, run locally), not the author's. The terminal segment is a
+[FRICTIONAL.md](FRICTIONAL.md). In the explainer video the narration is the
+author's own voice (the first version, of 15 December, used a generated
+one). The terminal segment is a
 real, uncut run of six commands, typed by VHS from
 [docs/terminal-take.tape](docs/terminal-take.tape); how the video was made
 is in [docs/video-script.md](docs/video-script.md).

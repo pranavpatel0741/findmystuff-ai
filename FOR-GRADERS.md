@@ -176,5 +176,5 @@ work there.
   one of 7 everyday items tried (local evidence).
 - How real owners and real impostors behave is not measured: every case
   was written for the evals, not collected.
-- The video's narration is a generated voice, and its terminal segment was
-  typed by VHS from a tape, uncut ([docs/video-script.md](docs/video-script.md)).
+- The video's narration is the developer's own voice; its terminal segment
+  was typed by VHS from a tape, uncut ([docs/video-script.md](docs/video-script.md)).
