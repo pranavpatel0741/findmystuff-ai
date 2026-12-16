@@ -248,8 +248,8 @@ I have read this attestation, checked that the labelled sources say what
 it says they do, and confirm that the gate output above comes from a run
 on my machine.
 
-Name:
+Name: Pranav Patel
 
-Signature:
+Signature: P.P
 
-Date:
+Date:12/16/2026
