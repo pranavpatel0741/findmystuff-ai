@@ -161,6 +161,7 @@ the photo reader 3–5 photos per item, as desks take.
   pull requests that added the validation:
   [#26](https://github.com/pranavpatel0741/findmystuff-ai/pull/26) and
   [#33](https://github.com/pranavpatel0741/findmystuff-ai/pull/33).
-- The video (5 min 48 s) is submitted with the course work;
+- The video (5 min 28 s, in the developer's own voice) is submitted with
+  the course work;
   [docs/video-script.md](../video-script.md) says what is in it and how
   it was made.
