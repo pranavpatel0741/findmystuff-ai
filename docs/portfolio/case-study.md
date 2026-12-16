@@ -114,7 +114,7 @@ staff to turn down; a hidden owner's item is worse
 | The eval counts above: live runs saved per case. The current ones are replayed with no key by `scripts/verify.sh`, which fails if a single case differs; the first runs (5 of 10, and the 2 accepted guesses) are saved but not replayed | How real impostors and real owners do: the cases were written by me, not collected in a trial |
 | No model output releases an item: tests fail if anything is released without a signed decision | Whether staff read the evidence before signing |
 | Sealed details never reach owners: only the seal library reads item records, and a test fails if any other file does | Whether the photo reader finds enough details: on 7 everyday items, none reached the target of 3 |
-| Every "N of M" next to a saved result in the README and the docs matches it: gate G1 checks them (128 checks at `c9de4e4`, 109 of them figures, in six files: README, AGENTS, the card, this case study, the honest run and the attestation), and stopped the run when a wrong one was planted ([report](../../reports/verify-2026-12-15T06-02-59Z.md)) | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
+| Every "N of M" next to a saved result in the README and the docs matches it: gate G1 checks them (128 checks at `3d9eb9e`, 109 of them figures, in six files: README, AGENTS, the card, this case study, the honest run and the attestation), and stopped the run when a wrong one was planted ([report](../../reports/verify-2026-12-15T06-02-59Z.md)) | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
 
 The README's figures are labelled by where each comes from in
 [docs/ATTESTATION.md](../ATTESTATION.md): a saved record, script output,

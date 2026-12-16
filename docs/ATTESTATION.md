@@ -90,7 +90,7 @@ No model is given a password, a pickup code, a decision to make or the record of
 | intake-vision, the same run: 1–2 details per item, brand or printed text on five of the seven, one invented dent | Local evidence | Printed by that run; the saved result holds only the pass count and token totals |
 | Section 3 of "Engineering problems": scores of 0.57–0.80 (unrelated), 0.70–0.92 (lookalikes) and 0.90–0.97 (the owner's item); 5.3 and 2.6 items shown; 11/15 with 4 searches empty, and 14/15 for two or three words; 7 to 8 and 1 to 2 shown for nonsense; every owner's item at least 1.7 deviations above the average | Local evidence | Printed by the November search runs and written up in `lost_and_found_server/eval/README.md#search`; of these, only 168 of 168 is in a saved file (`match-2026-11-09T05-44-24-178769Z.json`) |
 | Section 4 of "Engineering problems": 145 thinking tokens for a 5-token answer; 914 thinking tokens on 3,929 in; lite models found 2 details where Flash found 3 to 5 | Local evidence | Measured in November, written up in `lost_and_found_server/eval/README.md#cost` |
-| 1,582 tests pass (server 1,211: 219 unit and 992 integration; app 342; adapters 29) | Record | `reports/verify-2026-12-15T07-13-28Z.md` (every gate, G0 to G5, on this machine, 15 December 2026, at `c9de4e4` with nothing uncommitted). CI runs the same suites on every pull request (External source) |
+| 1,582 tests pass (server 1,211: 219 unit and 992 integration; app 342; adapters 29) | Record | `reports/verify-2026-12-16T05-30-56Z.md` (every gate, G0 to G5, on this machine, 16 December 2026, at `3d9eb9e` with nothing uncommitted). CI runs the same suites on every pull request (External source) |
 | App line coverage 89%; server about 90% | Local evidence | Measured with `--coverage`; no report saved, as the README says |
 | Scrolling from about 2 to 60 frames a second | Local evidence | Commit `ff58b09` |
 | Gemini cost per call and per item: grading $0.00022 (Flash $0.0012); an item's photos $0.0026 (before: $0.0085); intake check $0.005 to $0.011; photo check $0.0022 | Local evidence × External source | Token counts measured per call in November and written up in `lost_and_found_server/eval/README.md#cost`, at Google's list prices (Nov 2026). The saved eval results hold token totals for their own runs, not these per-call figures |
@@ -124,8 +124,8 @@ No model is given a password, a pickup code, a decision to make or the record of
 | 166 of 168 in the top three | The same run | `lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json` | G4; G1 counts the rows' ranks |
 | 1 of 10 twin claims passed | `dart run bin/eval_claims.dart --record eval/recordings/claims.json` (live, 22:50:07Z) | `lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json` | G4: `--replay eval/recordings/claims.json` |
 | 5 of 10 twin claims passed, rule 1 | The same command, live at 22:43:43Z, before the rule changed | `lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json` | G1 checks the figure against the file; not replayed |
-| 219, 29 and 342 tests pass | `scripts/verify.sh`, gate G3 | `reports/verify-2026-12-15T07-13-28Z.md` | G3 compares the counts with the README's "Expected" line |
-| Every "N of M" next to a saved result agrees with it (at `c9de4e4`, 128 checks, 109 of them "N of M" figures) | `scripts/verify.sh`, gate G1 | `reports/verify-2026-12-15T07-13-28Z.md` | A planted wrong figure made G1 stop the run, twice (`reports/verify-2026-12-15T06-02-59Z.md`, `reports/verify-2026-12-15T07-05-17Z.md`; [HONEST_RUN.md](HONEST_RUN.md), section 3) |
+| 219, 29 and 342 tests pass | `scripts/verify.sh`, gate G3 | `reports/verify-2026-12-16T05-30-56Z.md` | G3 compares the counts with the README's "Expected" line |
+| Every "N of M" next to a saved result agrees with it (at `3d9eb9e`, 128 checks, 109 of them "N of M" figures) | `scripts/verify.sh`, gate G1 | `reports/verify-2026-12-16T05-30-56Z.md` | A planted wrong figure made G1 stop the run, twice (`reports/verify-2026-12-15T06-02-59Z.md`, `reports/verify-2026-12-15T07-05-17Z.md`; [HONEST_RUN.md](HONEST_RUN.md), section 3) |
 
 ## Ethics gate: privacy and honesty
 
@@ -146,7 +146,7 @@ saved result, in README.md, AGENTS.md, the card, HONEST_RUN.md, this file
 and the case study, against the results linked on that line; every
 `frictional-run.json` command against the README line it cites; that the
 gate lists agree; and that each recording names its live run (at
-`c9de4e4`, 128 checks, 109 of them figures). A figure
+`3d9eb9e`, 128 checks, 109 of them figures). A figure
 with no saved result behind it is labelled in the tables above instead
 (local evidence, an outside source, or missing). A wrong figure planted in
 the README on 15 December made G1 stop the run
@@ -168,8 +168,8 @@ detail reads as unverifiable, never as a pass (`challenge_test.dart`,
 released without a signed decision.
 
 Output of both gates, copied from the run with every gate including the
-database tests ([report](../reports/verify-2026-12-15T07-13-28Z.md),
-2026-12-15T07:13:28Z, at commit `c9de4e4` with nothing uncommitted). Only the report's code fences were taken out. "(no
+database tests ([report](../reports/verify-2026-12-16T05-30-56Z.md),
+2026-12-16T05:30:56Z, at commit `3d9eb9e` with nothing uncommitted). Only the report's code fences were taken out. "(no
 output)" means the check printed nothing, which for G0 means nothing was
 found. The report keeps the last 25 lines of each step, and every FAIL line
 before them;
@@ -213,23 +213,23 @@ ignored: deploy/azure/demo-accounts.local.md
 `dart scripts/check_claims.dart` exited 0 after 0 s
 
 (the last 25 of 129 lines; run the command for the rest)
-ok    docs/portfolio/case-study.md:72 "1 of 10" from claims-2026-12-10T22-50-07-600313Z.json
-ok    docs/portfolio/case-study.md:78 "166 of 168" from match-2026-12-10T23-33-01-890807Z.json
-ok    docs/portfolio/case-study.md:79 "168 of 168" from match-2026-12-10T23-33-01-890807Z.json
-ok    docs/portfolio/case-study.md:86 "0 of 24" from grade-2026-12-10T22-16-52-866722Z.json
-ok    docs/portfolio/case-study.md:87 "27 of 27" from grade-2026-12-10T22-15-51-028687Z.json
-ok    frictional-run.json setup "(cd lost_and_found_server && dart pub get)" cites README.md:900
-ok    frictional-run.json setup "(cd findmystuff_agents && dart pub get)" cites README.md:901
-ok    frictional-run.json setup "(cd lost_and_found_flutter && flutter pub get)" cites README.md:902
-ok    frictional-run.json test "(cd lost_and_found_server && dart test test/unit)" cites README.md:908
-ok    frictional-run.json test "(cd findmystuff_agents && dart test)" cites README.md:909
-ok    frictional-run.json test "(cd lost_and_found_flutter && flutter test --no-pub)" cites README.md:910
-ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json)" cites README.md:921
-ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json)" cites README.md:922
-ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json)" cites README.md:923
-ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json)" cites README.md:924
-ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json)" cites README.md:925
-ok    frictional-run.json test "scripts/verify.sh" cites README.md:944
+ok    docs/portfolio/case-study.md:79 "1 of 10" from claims-2026-12-10T22-50-07-600313Z.json
+ok    docs/portfolio/case-study.md:85 "166 of 168" from match-2026-12-10T23-33-01-890807Z.json
+ok    docs/portfolio/case-study.md:86 "168 of 168" from match-2026-12-10T23-33-01-890807Z.json
+ok    docs/portfolio/case-study.md:93 "0 of 24" from grade-2026-12-10T22-16-52-866722Z.json
+ok    docs/portfolio/case-study.md:94 "27 of 27" from grade-2026-12-10T22-15-51-028687Z.json
+ok    frictional-run.json setup "(cd lost_and_found_server && dart pub get)" cites README.md:902
+ok    frictional-run.json setup "(cd findmystuff_agents && dart pub get)" cites README.md:903
+ok    frictional-run.json setup "(cd lost_and_found_flutter && flutter pub get)" cites README.md:904
+ok    frictional-run.json test "(cd lost_and_found_server && dart test test/unit)" cites README.md:910
+ok    frictional-run.json test "(cd findmystuff_agents && dart test)" cites README.md:911
+ok    frictional-run.json test "(cd lost_and_found_flutter && flutter test --no-pub)" cites README.md:912
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json)" cites README.md:923
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json)" cites README.md:924
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json)" cites README.md:925
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json)" cites README.md:926
+ok    frictional-run.json test "(cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json)" cites README.md:927
+ok    frictional-run.json test "scripts/verify.sh" cites README.md:946
 ok    docs/findmystuff.card.md lists the same gates as AGENTS.md
 ok    scripts/verify.sh lists the same gates as AGENTS.md
 ok    lost_and_found_server/eval/recordings/impostor.json names its live run

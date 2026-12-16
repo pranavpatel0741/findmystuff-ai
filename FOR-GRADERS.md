@@ -55,7 +55,9 @@ scripts/verify.sh --with-db
 ```
 
 These three lines were run on a fresh clone of `6dce25f` on 16 December
-2026 and ended `PASSED: G0, G1, G2, G3, G4, G5`. If the test database was
+2026, under a separate Compose project name so the developer's own test
+database wasn't touched, and ended `PASSED: G0, G1, G2, G3, G4, G5`
+([report](reports/verify-2026-12-16T05-20-44Z.md)). If the test database was
 first started with other passwords, remove it before making new ones:
 `(cd lost_and_found_server && docker compose down -v)`.
 
