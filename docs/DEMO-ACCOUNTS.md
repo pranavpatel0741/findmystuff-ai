@@ -112,9 +112,9 @@ Two scripts check what this page says, from a clone of the repository.
 Each one writes a report in `reports/` and a row in `RUN_LOG.md`.
 
 **The hosted demo, no account needed** (gate G6). It checks that the
-site runs the commit it says, that sign-up is closed, and that every
-endpoint that returns sealed details refuses a caller with no sign-in or
-a forged token:
+site runs the commit it says, that sign-up is closed, and that each of
+the 9 endpoints that return sealed details, as the script lists them,
+refuses a caller with no sign-in or a forged token:
 
 ```bash
 scripts/check_hosted.sh https://findmystuff-web.icystone-e2255760.northcentralus.azurecontainerapps.io
@@ -169,8 +169,9 @@ scripts/verify.sh
 `scripts/verify.sh` runs the privacy and honesty checks, the analyzers,
 the three test suites and the replays of the recorded model answers.
 It should end with `PASSED: G0, G1, G2, G3, G4` and write a report in
-`reports/`. On a Mac, `flutter pub get` changes a few Xcode files in
-`lost_and_found_flutter/ios` and `macos`, so the report says
+`reports/`. `flutter pub get` rewrites
+`lost_and_found_flutter/macos/Flutter/GeneratedPluginRegistrant.swift` on
+any machine, and a few Xcode files on a Mac, so the report says
 "+ uncommitted". That is expected and changes nothing that's tested.
 
 **3. The whole app.**

@@ -275,7 +275,7 @@ figcaption { color: var(--muted); font-size: .92rem; max-width: 80ch; }
       <article class="tag">
         <div class="name">challenge</div>
         <div class="model">Rule, no AI</div>
-        <p class="job">Picks 3 ownership questions from fixed templates, each tied to one sealed detail. Passing takes 2 consistent answers.</p>
+        <p class="job">Picks 3 ownership questions from fixed templates, each tied to one sealed detail. Passing takes 2 consistent answers and none inconsistent; unclear never counts.</p>
         <p class="never"><b>Never</b>lets a model write the questions.</p>
       </article>
       <article class="tag">
@@ -538,8 +538,8 @@ figcaption { color: var(--muted); font-size: .92rem; max-width: 80ch; }
 <section>
   <h2>Live updates and hosting</h2>
   <p>Each person has an inbox in the app. The server saves every notice, then publishes it through Redis to whichever server holds that person's open connection, so it appears within a second without a refresh. If the connection drops, the app reconnects and checks every minute until it is back. The demo sends no email: its accounts are made ahead of time, and sign-up is closed.</p>
-  <p>It runs on Azure for Students credit in North Central US: the API, Redis, the assistant adapters and the web app as Container Apps, PostgreSQL with 7 days of daily backups, Blob Storage for photos and Key Vault for secrets. That's about $20 a month, or about $1 while paused between demos. No server keeps anything about a person in memory, so the API can run on 2 or 3 servers with a separate worker for background jobs.</p>
-  <h3>Every merge to main is a release, with no downtime</h3>
+  <p>It runs on Azure for Students credit in North Central US: the API, Redis, the assistant adapters and the web app as Container Apps, PostgreSQL with 7 days of daily backups, Blob Storage for photos and Key Vault for secrets. That's about $32 a month, or about $8 while paused between demos (an estimate from Azure's prices, not a bill; the private endpoint is billed even when paused). No server keeps anything about a person in memory, so the API can run on 2 or 3 servers with a separate worker for background jobs.</p>
+  <h3>Every merge to main is a release (0 of 5,514 requests failed across the 4 watched)</h3>
   <ol class="steps">
     <li>GitHub Actions signs in to Azure with a short-lived token; no password is stored.</li>
     <li>It builds the API, assistant and web images, tagged with the commit.</li>
@@ -561,8 +561,8 @@ figcaption { color: var(--muted); font-size: .92rem; max-width: 80ch; }
 </section>
 
 <footer class="status">
-  <span><b>Status, November 2026.</b> Built and tested end to end: 1,146 server tests, 61 app tests and 23 assistant-adapter tests pass.</span>
-  <span>Still to do: the live-model evals and the supervised trial.</span>
+  <span><b>Status, 15 December 2026.</b> Built and tested end to end: 1,211 server tests, 342 app tests and 29 assistant-adapter tests pass, and the live-model evals are recorded and replayed.</span>
+  <span>Still to do: a supervised trial with real owners.</span>
 </footer>
 
 </div>

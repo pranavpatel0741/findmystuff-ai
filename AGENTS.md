@@ -125,6 +125,11 @@ What your work must leave behind:
   `reports/hosted-<UTC>.md` (the address, the expected commit, the result,
   then each check with its exit code, time and output) and one
   `RUN_LOG.md` row.
+- **Each run of `scripts/check_demo.sh`, `scripts/e2e.sh` or
+  `scripts/watch_release.sh`** writes `reports/demo-<UTC>.md`,
+  `reports/e2e-<UTC>.md` or `reports/release-watch-<UTC>.md` (the address,
+  the result, then each check, or for a release watch the failed requests
+  and when the commit changed) and one `RUN_LOG.md` row.
 - **Each eval run** writes `eval/results/<agent>-<UTC>.json` (per-skill
   counts, per-case rows, model, prompt, token use) when live, and one
   `RUN_LOG.md` row either way.

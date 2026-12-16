@@ -54,6 +54,12 @@ Server in Dart (Serverpod) with PostgreSQL and Redis; app in Flutter
 (web, iOS, Android); MCP and A2A adapters for AI assistants, which can
 never release an item; hosted on Azure Container Apps.
 
+Built with Claude Code, which wrote almost all of the code, tests and
+docs. I set the spec and the desk model, tested the app by hand, wrote
+the eval cases, made the calls marked mine in
+[DECISIONS.md](../DECISIONS.md) and signed the attestation
+([CONTRIBUTIONS.md](../../CONTRIBUTIONS.md)).
+
 ## One honest metric
 
 **5 of 10, then 1 of 10: near-identical items passing as someone's lost
@@ -66,9 +72,10 @@ ask about, so their claims go straight to staff; that leaves 10.
 In the first run, 5 of 10 of those claims passed the questions ([result](../../lost_and_found_server/eval/results/claims-2026-12-10T22-43-43-392054Z.json)).
 The twin shares the brand, so that answer was always right, and one vague
 answer ("the corner is peeling") fitted both. In 4 of the 5, another
-answer had contradicted the record, and the rule ignored it. I changed
-the rule so a contradicting answer fails the questions, reran the claims
-live and recorded them.
+answer had contradicted the record, and the rule ignored it. The rule
+was changed so a contradicting answer fails the questions (Claude's
+change, which I accepted: [D-01](../DECISIONS.md)), and the claims were
+rerun live and recorded.
 Now 1 of 10 twin claims pass: a laptop where every vague answer fits both, which only a possession check can settle ([result](../../lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
 The cost is measured too: owners who misremember one detail no longer
 pass the questions (0 of 10, where 10 of 10 did) and go to staff instead.
@@ -107,7 +114,7 @@ staff to turn down; a hidden owner's item is worse
 | The eval counts above: live runs saved per case. The current ones are replayed with no key by `scripts/verify.sh`, which fails if a single case differs; the first runs (5 of 10, and the 2 accepted guesses) are saved but not replayed | How real impostors and real owners do: the cases were written by me, not collected in a trial |
 | No model output releases an item: tests fail if anything is released without a signed decision | Whether staff read the evidence before signing |
 | Sealed details never reach owners: only the seal library reads item records, and a test fails if any other file does | Whether the photo reader finds enough details: on 7 everyday items, none reached the target of 3 |
-| Every "N of M" next to a saved result in the README and the docs matches it: gate G1 checks them (124 at this commit), and stopped the run when I planted a wrong one ([report](../../reports/verify-2026-12-15T06-02-59Z.md)) | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
+| Every "N of M" next to a saved result in the README and the docs matches it: gate G1 checks them (128 checks at `3d9eb9e`, 109 of them figures, in six files: README, AGENTS, the card, this case study, the honest run and the attestation), and stopped the run when a wrong one was planted ([report](../../reports/verify-2026-12-15T06-02-59Z.md)) | Whether tomorrow's Gemini gives today's answers: a recording proves the code, not the model |
 
 The README's figures are labelled by where each comes from in
 [docs/ATTESTATION.md](../ATTESTATION.md): a saved record, script output,

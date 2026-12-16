@@ -5,7 +5,9 @@ evals read was written for them, and lives next to the code that reads
 it.
 
 The eval cases (graded answers, impostor guesses, twins, owners' reports
-and answers) were written by the developer; Claude typed them into the
+and answers) were written by the developer, except the photo
+comparison's 28 owner reports (`lost_and_found_server/eval/photos/database/manifest.json`),
+which Claude wrote from the owners' photos; Claude typed them into the
 fixture files, which is why those commits carry its co-author line.
 
 | Data | Where | What it is |

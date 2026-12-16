@@ -119,6 +119,7 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
       <p>For example: a grey laptop with a NASA sticker reaches the library desk, and two students each describe a grey laptop. With a sharp public photo, either could describe the sticker. Judged by eye, it may go to whoever came first, and the owner loses the laptop and whatever was on it, with nobody able to say afterwards why it went to someone else.</p>
       <p>Here, desk staff take 3 to 5 photos. Gemini reads them into sealed details only that desk can see, and a second model re-reads damage and writing without being told what the first one found. Owners see a blurred copy made on the server. To claim, they answer three questions picked by code from templates; Gemini grades each answer on its own, as consistent, inconsistent or unclear, and nothing else. Code applies two of three, where unclear never counts and a contradiction fails, and a person signs every release.</p>
       <p>Server in Dart (Serverpod) with PostgreSQL and Redis, app in Flutter for web, iOS and Android, MCP and A2A adapters for AI assistants, which can never release an item, hosted on Azure Container Apps.</p>
+      <p>Built with Claude Code, which wrote almost all of the code, tests and docs. I set the spec and the desk model, tested the app by hand, wrote the eval cases, made the calls marked mine in DECISIONS.md and signed the attestation (CONTRIBUTIONS.md).</p>
     </div>
     <div>
       <h2>Verified, and not</h2>
@@ -129,7 +130,7 @@ footer{border-top:1px solid var(--rule);color:var(--soft);font-size:15px}
             <tr><td data-l="Verified">The eval figures: live runs saved case by case, replayed without a key; the replay fails if one case differs</td><td data-l="Not known">How real impostors and owners do: the cases were written by me, not collected in a trial</td></tr>
             <tr><td data-l="Verified">No model output releases an item: tests fail if anything is released without a signed decision</td><td data-l="Not known">Whether staff read the evidence before signing</td></tr>
             <tr><td data-l="Verified">Sealed details never reach owners: only the seal library reads item records, enforced by a test</td><td data-l="Not known">Whether photos yield enough details: on 7 everyday items none reached the target of 3</td></tr>
-            <tr><td data-l="Verified">Every "N of M" next to a saved result matches it: a gate checks them, and stopped the run when I planted a wrong one</td><td data-l="Not known">Whether tomorrow's model gives today's answers: a recording proves the code, not the model</td></tr>
+            <tr><td data-l="Verified">Every "N of M" next to a saved result matches it: a gate checks them, and stopped the run when a wrong one was planted</td><td data-l="Not known">Whether tomorrow's model gives today's answers: a recording proves the code, not the model</td></tr>
           </tbody>
         </table>
       </div>

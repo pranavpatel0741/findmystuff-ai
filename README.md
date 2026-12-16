@@ -53,7 +53,7 @@ The app itself needs Docker; a Gemini key only to read photos and search ([Run i
 |---|---|---|---|
 | Fetch the packages | Yes | No | No |
 | Offline tests, eval replays, `scripts/verify.sh` | No | No | No |
-| `scripts/verify.sh --with-db` (integration tests) | Only to pull the database images once | No | Yes |
+| `scripts/verify.sh --with-db` (every server test, against a database; a fresh clone first makes test passwords: [FOR-GRADERS.md](FOR-GRADERS.md#2-with-docker)) | Only to pull the database images once | No | Yes |
 | Live evals (`--record`) | Yes | Yes | No |
 | Running the app (`deploy/local/up.sh`) | Yes | Only to read photos and search | Yes |
 | The hosted demo ([Status](#status)) | Yes, a browser | No | No |
@@ -71,9 +71,10 @@ The app itself needs Docker; a Gemini key only to read photos and search ([Run i
   So search quality is counted apart from what a wrong lead could cost, which is measured on whole claims:
 - *Mistaken releases.* Owners claiming the twin of their own missing item passed the questions in 1 of 10 claims; under the rule before (two of three, whatever the third answer said) it was 5 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)).
   Owners passed 10 of 10 claims on their own item; 0 of 10 who misremembered one detail passed, and go to staff as "could not be verified" instead ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json), [the trade-off](docs/HONEST_RUN.md#7-found-and-fixed-a-contradiction-didnt-fail-the-challenge)).
-- *Baselines.* A fixed similarity floor against the per-search cut-off used now (the fixed floor showed every item); stricter and looser cut-offs, printed by every search eval run; grading on Flash against Flash-Lite (both 27 of 27, Flash-Lite about 5× cheaper). See [Engineering problems](#3-embedding-scores-that-bunch-together) and [Decisions](#decisions-and-trade-offs).
+- *Baselines.* A fixed similarity floor against the per-search cut-off used now (the fixed floor showed every item); stricter and looser cut-offs, printed by every search eval run; grading on Flash against Flash-Lite (both 27 of 27 in their latest runs, though Flash-Lite got 26 of 27 in two of its first four runs with the same prompt on 2 November; Flash-Lite about 5× cheaper). See [Engineering problems](#3-embedding-scores-that-bunch-together) and [Decisions](#decisions-and-trade-offs).
 - *On the running app.* The whole flow, from a found item to a signed hand-over, on 3 December 2026, and a wrong claim refused by the desk on 10 December; Claude drove the app and took the screenshots ([walkthrough](docs/walkthrough/README.md)). Search was also run live on 15 items from public Objectron videos (local evidence: those frames can't be published).
-- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels the figures by where each comes from: a saved record, script output, local evidence or an outside source; [RUN_LOG.md](RUN_LOG.md) lists every gate, eval and check run since 10 December 2026. `scripts/check_hosted.sh` checks the hosted demo from outside: that it runs the commit it says, keeps sign-up closed, and refuses anyone not signed in on every endpoint with sealed details (gate G6).
+- *Reproduce it.* `scripts/verify.sh` replays each recorded live run and fails if a single case comes out differently. [docs/HONEST_RUN.md](docs/HONEST_RUN.md) has the break attempts with their output and what the system can't know; [docs/ATTESTATION.md](docs/ATTESTATION.md) labels the figures by where each comes from: a saved record, script output, local evidence or an outside source; [RUN_LOG.md](RUN_LOG.md) lists every gate, eval and check run since 10 December 2026. `scripts/check_hosted.sh` checks the hosted demo from outside: that it runs the commit it says, keeps sign-up closed, and refuses anyone not signed in on each of the 9 endpoints with sealed details that it lists (gate G6).
+- *The one limitation it can't verify: whether the person is the owner.* It only sees answers. A lucky guess about a common thing ("a phone charger" for a bag that holds one) is a right answer, and "a NASA sticker on the lid" fits two laptops alike. That's why one question is never enough, "unclear" never counts, a contradiction fails, and a person signs every release, after a possession check when there are lookalikes ([card](docs/findmystuff.card.md), [case study](docs/portfolio/case-study.md#failure-modes-and-the-one-limitation)).
 
 **Against the project's brief.** Each point the brief for this project
 makes, and where it is shown:
@@ -307,7 +308,7 @@ API can run on 2 or 3 servers with a separate worker for background jobs
 | Assistants | MCP for staff assistants, A2A for students' agents (`findmystuff_agents/`) | People can bring their own AI without it getting more power than they have |
 | Containers | Docker images for the API, the adapters and the web app (nginx, unprivileged user), base images pinned by digest | The same images run on one laptop and on Azure |
 | Hosting | Azure Container Apps, PostgreSQL Flexible Server, Blob Storage, Key Vault, Container Registry, Log Analytics; set up by Bicep | Runs on Azure for Students credit |
-| CI and releases | GitHub Actions: analyze, format, test, build images, security scan; deploy to Azure on every merge to `main`, signed in with OIDC | No stored cloud password; a release has no downtime |
+| CI and releases | GitHub Actions: analyze, format, test, build images, security scan; deploy to Azure on every merge to `main`, signed in with OIDC | No stored cloud password; the 4 releases watched failed 0 of 5,514 requests ([reports/release-watch-*](reports/)) |
 
 ## Engineering problems and how they were solved
 
@@ -407,7 +408,8 @@ resolution and low thinking. Every eval report counts thinking tokens
 separately so the cost can't hide.
 
 **Evidence.** Grading: $0.0012 → $0.00022 a call (about 5× cheaper), the
-same 27/27. Photo analysis: $0.0085 → $0.0026 an item (about 3× cheaper)
+same 27/27 in its later runs (26/27 in two of its first four with grade/2,
+one case each time: RUN_LOG, 2 November). Photo analysis: $0.0085 → $0.0026 an item (about 3× cheaper)
 ([eval/README.md](lost_and_found_server/eval/README.md#cost)). Photo
 resolution, not pixel size, sets the token count, so shrinking images
 first saves nothing.
@@ -569,12 +571,12 @@ cap, how long things are kept, the blur, the evidence tiers) are in
 | A person signs every release, even at tier 3 or 4 | Releasing automatically on strong evidence | No score or model output hands an item over (promise 4) | The owner waits for a desk |
 | Questions come from fixed templates | Questions written by a model | A model can't be steered into an easy question, or into giving the detail away | Questions are plainer |
 | The grader gives one of three labels per answer | A score, or one verdict on the whole claim | Nothing to steer and nothing to probe; staff see each answer | Staff weigh the evidence themselves |
-| Search shows the stand-out items by date, with no scores | A ranked list with scores | Scores would let someone probe what makes an item match | The owner scans a short list (2.6 items on average) |
+| Search shows the stand-out items by date, with no scores | A ranked list with scores | Scores would let someone probe what makes an item match | The owner scans a short list (about 3 of 41 items in the search eval: the owner's and 2.3 others on average, [replay](reports/verify-2026-12-15T07-13-28Z.md)) |
 | A cut-off set by each search's own scores | A fixed similarity floor | Scores bunch together (0.57 to 0.97), and short phrases score lower | The eval must be rerun when the embedding model changes |
 | Items of another kind can't raise the cut-off for the kind the owner named | Every item setting the cut-off (`relative/3`) | An owner sure of "sneakers" saw nothing: the cut-off sat just above every shoe, and the one item over it, a laptop, was then left out by kind | When the owner's item isn't at the desk, a search shows the closest items of that kind instead of nothing: more leads for staff to turn down |
 | An answer that contradicts the record fails the questions, however many others agree | 2 consistent of 3, whatever the third says | Owners whose own item wasn't at the desk passed on its near-identical twin in 5 of 10 claims, on the shared brand and one vague answer; with this rule, 1 of 10 ([result](lost_and_found_server/eval/results/claims-2026-12-10T22-50-07-600313Z.json)) | An owner who misremembers a detail goes to staff as "could not be verified" (0 of 10 passed the questions); staff can still release, with a reason |
 | Damage and writing re-read blind, then confirmed by staff | Trusting the photo analysis | A model shown a claim tends to confirm it | Staff tap to clear a false flag |
-| Grading on Flash-Lite, photos on Flash | One model for everything | Grading is about 5× cheaper with the same 27/27; Flash-Lite missed photo details | Two models to keep an eye on |
+| Grading on Flash-Lite, photos on Flash | One model for everything | Grading is about 5× cheaper, 27/27 in its later runs (26/27 twice on 2 November); Flash-Lite missed photo details | Two models to keep an eye on |
 | Only the seal library reads item records | An access check in each endpoint | One place to check, and a test enforces it | Every item read goes through one library |
 | Demo accounts made ahead, sign-up closed | Open sign-up | More accounts would mean more claim attempts | No self-service sign-up in the demo |
 | The apps sign in to the database as `findmystuff_app`, which can't change tables (on Azure since 14 December 2026) | One administrator login for everything | A bug or an injection in the app can't drop or alter tables; only the migrations use the administrator | A second login to make and check (`deploy/db/app-login.sh`) |
@@ -625,7 +627,7 @@ each, where desks take 3–5.
 
 | Metric | Value | Source |
 |---|---|---|
-| Tests | 1,582, all passing on 15 December 2026 at `c9de4e4` (`scripts/verify.sh --with-db`, every gate): server 1,211 (219 unit, 992 integration), app 342, assistant adapters 29 | [reports/verify-2026-12-15T07-13-28Z.md](reports/verify-2026-12-15T07-13-28Z.md); `.github/workflows/tests.yml` runs all three on every pull request |
+| Tests | 1,582, all passing on 16 December 2026 at `3d9eb9e` (`scripts/verify.sh --with-db`, every gate): server 1,211 (219 unit, 992 integration), app 342, assistant adapters 29 | [reports/verify-2026-12-16T05-30-56Z.md](reports/verify-2026-12-16T05-30-56Z.md); `.github/workflows/tests.yml` runs all three on every pull request |
 | Line coverage | App 89%; server about 90% | `flutter test --coverage` at commit `8a4e57e`; the server figure was measured with `dart test --coverage` and the test database by 30 November 2026, and no report was saved |
 | Analyzer | No errors, warnings or notes (`--fatal-infos`) in all three packages | `.github/workflows/analyze.yml` |
 | Scrolling, phone at 4× slower CPU | About 2 → 60 frames a second | commit `ff58b09` |
@@ -817,9 +819,9 @@ fuzzing).
 | `deploy/` | Azure deployment (Container Apps, PostgreSQL, Blob Storage, Key Vault) and the whole app in Docker locally; see [deploy/README.md](deploy/README.md) |
 | `docs/` | Decisions, the card for people, the attestation, the honest run, the walkthrough, the architecture page, screenshots and the presentation |
 | `scripts/` | `verify.sh` (the gates), `check_claims.dart` (gate G1), `check_hosted.sh` (gate G6), `watch_release.sh` (downtime during a release) and `e2e.sh` (the whole flow against a running demo) |
-| `reports/` | One report per run of `scripts/verify.sh`, `check_hosted.sh`, `watch_release.sh` or `e2e.sh`. The other generated output is each eval's saved results, in `lost_and_found_server/eval/results/`; there is no separate `output/` folder |
+| `reports/` | One report per run of `scripts/verify.sh`, `check_hosted.sh`, `check_demo.sh`, `watch_release.sh` or `e2e.sh`. The other generated output is each eval's saved results, in `lost_and_found_server/eval/results/`, next to the recordings the replays compare them with; so there is no separate `output/` folder |
 | `data/` | [What test data there is, and what private data is kept out](data/README.md) |
-| `AGENTS.md`, `RUN_LOG.md` | Instructions for AI agents; one row per gate or eval run |
+| `AGENTS.md`, `RUN_LOG.md` | Instructions for AI agents, at the root rather than in `docs/` because coding agents look for `AGENTS.md` (and `CLAUDE.md`, which points to it) there; the card for people is [docs/findmystuff.card.md](docs/findmystuff.card.md). One row per gate or eval run |
 | `.github/` | CI workflows and Dependabot |
 
 ## Run it locally
@@ -952,7 +954,9 @@ do when one fails.
 The server's integration tests (sealed store, claims, pickup code and the
 rest) need the test database and Redis from `docker compose up -d`, with
 their passwords under `test:` in `config/passwords.yaml` (see
-[Run it locally](#run-it-locally)). Without them the run stops while
+[Run it locally](#run-it-locally)); on a fresh clone without that file,
+[FOR-GRADERS.md](FOR-GRADERS.md#2-with-docker) makes throwaway passwords
+and passes them as `SERVERPOD_PASSWORD_*`, as CI does. Without them the run stops while
 loading those files, so name the folder above rather than using
 `-x integration`. Every test, unit and integration:
 
@@ -977,14 +981,14 @@ published.
 ## Deploy
 
 [deploy/README.md](deploy/README.md): Azure, set up once by
-`deploy/azure/setup.sh`, then every merge to `main` is released with no
-downtime by the Deploy to Azure workflow (about $32 a month).
+`deploy/azure/setup.sh`, then every merge to `main` is released by the Deploy to Azure workflow
+(about $32 a month); the 4 releases watched failed 0 of 5,514 requests ([reports/release-watch-*](reports/)).
 
 ## Status
 
 Built and tested: the server, app and adapter test suites all pass
-([CI run 49016950732](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49016950732),
-12 December 2026), and CI runs every one of them, with the analyzers and
+([Tests run 49487451412](https://github.com/pranavpatel0741/findmystuff-ai/actions/runs/49487451412)
+on `6dce25f`, 15 December 2026), and CI runs every one of them, with the analyzers and
 the security scan, on each pull request. The whole flow, from a found item
 to a signed hand-over, was walked through by hand on the local Docker demo
 on 3 December 2026 ([walkthrough](docs/walkthrough/README.md)); there is no
@@ -997,7 +1001,10 @@ Still to do: a supervised trial in which real owners and impostors try to
 claim items, and more photos per item for the photo eval.
 
 The project's presentation, 15 slides with speaker notes, is
-[docs/presentation/FindMyStuff-AI.pptx](docs/presentation/FindMyStuff-AI.pptx).
+[docs/presentation/FindMyStuff-AI.pptx](docs/presentation/FindMyStuff-AI.pptx),
+as presented on 30 November 2026: its cost, test counts, pass rule and
+private-network status have changed since, and the figures above are the
+current ones.
 A short case study is [docs/portfolio/case-study.md](docs/portfolio/case-study.md)
 (also as a page, [case-study.html](docs/portfolio/case-study.html)), and
 the video's script, with its uncut terminal run, is

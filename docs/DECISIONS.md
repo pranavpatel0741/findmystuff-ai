@@ -216,7 +216,9 @@ Gemini 3.8 Flash reads photos, Gemini 3.1 Flash-Lite grades, and
 `gemini-embedding-2` embeds. I chose them over `claude -p` or a model run
 locally because of cost and photos: they were the cheapest models that
 still read the photos accurately, with the cheaper Flash-Lite kept to
-grading, where it matched Flash on every labelled case. The trade-off:
+grading, where it matched Flash on every labelled case in its later runs
+(26 of 27 in two of its first four runs with the same prompt, on 2
+November). The trade-off:
 the live path needs a key, and a grader has none. So every eval was
 recorded once live and is replayed with no key or network (gate G4), the
 tests use stand-in models, and a model or prompt change means

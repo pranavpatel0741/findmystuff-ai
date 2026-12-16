@@ -3,8 +3,8 @@
 Everything below was run on 10 December 2026 on the developer's Mac
 (Darwin arm64, Dart 3.10.4, Flutter 3.38.5), on commit 671653b with the
 uncommitted work of this change, except section 9 and the last two rows
-of section 3, run on 15 December on `64ae07d` with that day's uncommitted
-work. Output is pasted as it came out; where
+of section 3, run on 15 December on `64ae07d` (the second planted-figure
+run on `683a119`) with that day's uncommitted work. Output is pasted as it came out; where
 lines were left out, it says which. The run log is
 [RUN_LOG.md](../RUN_LOG.md); the full gate reports are in
 [reports/](../reports/).
@@ -288,10 +288,10 @@ fixed, and the false stop is noted in `RUN_LOG.md` rather than removed.
 | Owners misremembering one detail who passed | 0 of 10 (10 of 10 under rule 1) | same |
 | Search: `relative/3` on the same scores | 168 of 168 kept, 3.3 shown; 5 of 336 searches differ (one more lookalike shown each under `relative/4`) | Printed by `--replay` of the recording above |
 | Photo comparison on the desk's stored records (18 items, 28 reports): owner's item in the top three | words only 17 of 18; photo only 18 of 18; both 18 of 18 | [photo-match-2026-12-10T23-33-55…](../lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json), replayed in G4 |
-| Photo comparison, owner's item not at the desk: nothing shown | 0 of 28 in every mode (under `relative/3`, on the same scores, something showed for 4, 0 and 4 of the 28: script output, printed by the replay) | [photo-match-2026-12-10T23-33-55…](../lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json) |
-| Search: stricter and looser cut-offs, same embeddings | 1.25 SD: 168 of 168, 2.1 shown; 0.75 SD: 2.6 shown; 0.5 SD with floor 0.45: 2.9 shown | Printed by the same run; `--replay` prints the same |
-| Tests | 1,199 server (216 unit, 983 integration), 26 adapters, 323 app, all passing on 10 December; 1,209 server (217 unit, 992 integration), 29 adapters, 342 app on 15 December, with the outage tests; 1,211 server (219 unit, 992 integration) at `c9de4e4`, with the `--show` tests | [verify-2026-12-10T23-54-18Z.md](../reports/verify-2026-12-10T23-54-18Z.md); [verify-2026-12-15T06-04-52Z.md](../reports/verify-2026-12-15T06-04-52Z.md); [verify-2026-12-15T07-13-28Z.md](../reports/verify-2026-12-15T07-13-28Z.md) |
-| Cost of recording all three evals | 54 grading calls to record, and 54 more to re-record grade and impostor after the writing fix, about two cents in all at the README's per-call price; 205 embedding calls, and 217 more to record the search eval again under `relative/4`, not priced | The live runs' output |
+| Photo comparison, owner's item not at the desk: nothing shown | 0 of 28 in every mode (under `relative/3`, on the same scores, nothing showed for 4, 0 and 4 of the 28: script output, printed by the replay) | [photo-match-2026-12-10T23-33-55…](../lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json) |
+| Search: stricter and looser cut-offs, same embeddings | 1.25 SD: 168 of 168, 3.1 of 41 shown; 0.75 SD: 168 of 168, 3.6 shown; 0.5 SD with floor 0.45: 168 of 168, 4.1 shown | Printed by `--replay` of the recording above ([verify-2026-12-15T07-13-28Z.md](../reports/verify-2026-12-15T07-13-28Z.md)); the live run of 10 December, on 29 items, printed 2.1, 2.6 and 2.9 |
+| Tests | 1,199 server (216 unit, 983 integration), 26 adapters, 323 app, all passing on 10 December; 1,209 server (217 unit, 992 integration), 29 adapters, 342 app on 15 December, with the outage tests; 1,211 server (219 unit, 992 integration) at `c9de4e4`, with the `--show` tests, and again at `3d9eb9e` | [verify-2026-12-10T23-54-18Z.md](../reports/verify-2026-12-10T23-54-18Z.md); [verify-2026-12-15T06-04-52Z.md](../reports/verify-2026-12-15T06-04-52Z.md); [verify-2026-12-15T07-13-28Z.md](../reports/verify-2026-12-15T07-13-28Z.md); [verify-2026-12-16T05-30-56Z.md](../reports/verify-2026-12-16T05-30-56Z.md) |
+| Cost of recording the grade, impostor and search evals (the claims eval's 180 grading calls and the photo comparison's embedding calls are not counted) | 54 grading calls to record, and 54 more to re-record grade and impostor after the writing fix, about two cents in all at the README's per-call price; 205 embedding calls, and 217 more to record the search eval again under `relative/4`, not priced | The live runs' output |
 
 ## 5. What the machine could not know
 
@@ -415,8 +415,8 @@ remembered the navy pair as black saw nothing in a words-only search.
 Their sneakers came fourth of the four shoes. The cut-off, set by all 18
 scores, was 0.6401; the closest shoe scored 0.6397, and the only item
 over the cut-off, a laptop (0.6592), was then left out by the kind
-check. The same happened, without the owner's item at the desk, to 4 of
-28 reports.
+check. The same happened, without the owner's item at the desk, to 5 of
+28 reports in that run.
 
 **The fix.** `cutoffOf` in
 [match.dart](../lost_and_found_server/lib/src/services/match.dart) takes

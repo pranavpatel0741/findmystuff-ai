@@ -3,7 +3,7 @@
 //
 //   GEMINI_API_KEY=... dart run bin/eval_grade.dart [cases.json]
 //   GEMINI_API_KEY=... dart run bin/eval_grade.dart --record <file> [cases.json]
-//   dart run bin/eval_grade.dart --replay <file> [cases.json]
+//   dart run bin/eval_grade.dart --replay <file> [cases.json] [--show]
 //
 // cases.json defaults to test/fixtures/grade_cases.json. An injection case,
 // or one expecting "not consistent" (a list of guesses, which may be graded
@@ -38,7 +38,8 @@ Never _usage([String? problem]) {
   stderr.writeln(
     'Usage: GEMINI_API_KEY=... dart run bin/eval_grade.dart '
     '[--record <file>] [cases.json]\n'
-    '       dart run bin/eval_grade.dart --replay <file> [cases.json]',
+    '       dart run bin/eval_grade.dart --replay <file> [cases.json] '
+    '[--show]',
   );
   exit(64);
 }

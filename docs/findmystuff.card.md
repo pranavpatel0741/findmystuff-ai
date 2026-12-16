@@ -70,8 +70,9 @@ scripts/check_hosted.sh <web address of the hosted demo>
 
 G6, the hosted demo checked from outside, with no key, password or cloud
 account. Passes only if the live web app says it was built from this
-checkout's commit (its `release.json`), sign-up is closed, and every
-endpoint that returns sealed details refuses a caller who is not signed
+checkout's commit (its `release.json`), sign-up is closed, and each of
+the 9 endpoints that return sealed details, as listed in the script,
+refuses a caller who is not signed
 in or has a forged token, while the one open endpoint answers. The
 release workflow runs it after each release and fails the release if it
 stops. Writes a report in `reports/` and a row in
@@ -167,7 +168,8 @@ server for each item. `add-account.sh` adds one demo account (or
 - For staff: the sealed details, each claim's answers with one verdict
   each, the evidence tier, and a release they sign.
 - For whoever checks the system: `reports/verify-*.md`,
-  `reports/hosted-*.md`, `RUN_LOG.md`,
+  `reports/hosted-*.md`, `reports/demo-*.md`, `reports/e2e-*.md`,
+  `reports/release-watch-*.md`, `RUN_LOG.md`,
   `lost_and_found_server/eval/results/*.json`, and the hosted demo's
   `release.json` (the commit it runs).
 

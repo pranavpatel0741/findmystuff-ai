@@ -18,6 +18,10 @@ Each step says who does the work:
 - **Rule**: plain code decides;
 - **Person**: a human decides.
 
+Claude drove the app in both roles, as the desk and as the owner, and
+took the screenshots; "Person" marks the steps where the app waits for a
+human's decision.
+
 ```mermaid
 flowchart LR
   A[Desk logs 3 photos] --> B[intake-vision<br/>AI reads them]
