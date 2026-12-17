@@ -3,53 +3,53 @@
   "setup": [
     {
       "cmd": "(cd lost_and_found_server && dart pub get)",
-      "source": "README.md:902"
+      "source": "README.md:1085"
     },
     {
       "cmd": "(cd findmystuff_agents && dart pub get)",
-      "source": "README.md:903"
+      "source": "README.md:1086"
     },
     {
       "cmd": "(cd lost_and_found_flutter && flutter pub get)",
-      "source": "README.md:904"
+      "source": "README.md:1087"
     }
   ],
   "test": [
     {
       "cmd": "(cd lost_and_found_server && dart test test/unit)",
-      "source": "README.md:910"
+      "source": "README.md:1093"
     },
     {
       "cmd": "(cd findmystuff_agents && dart test)",
-      "source": "README.md:911"
+      "source": "README.md:1094"
     },
     {
       "cmd": "(cd lost_and_found_flutter && flutter test --no-pub)",
-      "source": "README.md:912"
+      "source": "README.md:1095"
     },
     {
       "cmd": "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/grade.json)",
-      "source": "README.md:923"
+      "source": "README.md:1106"
     },
     {
       "cmd": "(cd lost_and_found_server && dart run bin/eval_grade.dart --replay eval/recordings/impostor.json test/fixtures/impostor_cases.json)",
-      "source": "README.md:924"
+      "source": "README.md:1107"
     },
     {
       "cmd": "(cd lost_and_found_server && dart run bin/eval_match.dart --replay eval/recordings/match.json)",
-      "source": "README.md:925"
+      "source": "README.md:1108"
     },
     {
       "cmd": "(cd lost_and_found_server && dart run bin/eval_claims.dart --replay eval/recordings/claims.json)",
-      "source": "README.md:926"
+      "source": "README.md:1109"
     },
     {
       "cmd": "(cd lost_and_found_server && dart run bin/eval_photo_match.dart --replay eval/recordings/photo-match-database.json eval/photos/database/manifest.json)",
-      "source": "README.md:927"
+      "source": "README.md:1110"
     },
     {
       "cmd": "scripts/verify.sh",
-      "source": "README.md:946"
+      "source": "README.md:1129"
     }
   ],
   "timeout_seconds": 1500,
