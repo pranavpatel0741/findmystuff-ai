@@ -193,6 +193,8 @@ scripts/check_demo.sh http://localhost:3080
 
 Step by step, with what each step should print:
 [docs/DEMO-ACCOUNTS.md](docs/DEMO-ACCOUNTS.md#run-it-on-your-own-machine).
+[deploy/README.md](deploy/README.md) also says how to fill the desks with
+demo items and run the whole flow end to end (`scripts/e2e.sh`).
 Running the API and the app separately, for development:
 [docs/TECHNICAL.md](docs/TECHNICAL.md#development-setup).
 
@@ -252,9 +254,16 @@ the replays; `--with-db` adds the server's integration tests, which need
 Docker and test passwords ([FOR-GRADERS.md](FOR-GRADERS.md#2-with-docker)).
 [AGENTS.md](AGENTS.md) says what each gate checks and what to do when one
 fails, and [frictional-run.json](frictional-run.json) lists the commands
-above with their lines here. The live evals against Gemini, which need a
-key, are in
-[lost_and_found_server/eval/README.md](lost_and_found_server/eval/README.md).
+above with their lines here, so they can be run in a clean container. It
+has no run or serve command: the app needs Docker Compose (PostgreSQL,
+Redis) and a Gemini key, which that container doesn't have.
+
+The live evals against Gemini need a key
+([lost_and_found_server/eval/README.md](lost_and_found_server/eval/README.md)).
+Each live run is saved per skill in `lost_and_found_server/eval/results/`
+and compared with the last; `--record <file>` also keeps Gemini's answers
+for `--replay`. The photo eval has no recording: its photos are not
+published.
 
 ## Repository
 
@@ -266,9 +275,11 @@ key, are in
 | `findmystuff_agents/` | MCP and A2A adapters for AI assistants |
 | `deploy/` | Azure, and the whole app in Docker locally ([deploy/README.md](deploy/README.md)) |
 | `scripts/` | `verify.sh` (the gates), `check_claims.dart` (G1), `check_hosted.sh` (G6), `check_demo.sh`, `watch_release.sh`, `e2e.sh` |
-| `reports/` | One report per gate, check or release watch; each eval's saved results are in `lost_and_found_server/eval/results/` |
+| `reports/` | One report per gate, check or release watch. The other generated output is each eval's saved results, in `lost_and_found_server/eval/results/`, next to the recordings the replays compare them with, so there is no separate `output/` folder |
 | `docs/` | The write-up, decisions, the card, the attestation, the honest run, the walkthrough, the video and the case study |
 | `data/` | [What test data there is, and what private data is kept out](data/README.md) |
+| `AGENTS.md`, `RUN_LOG.md` | Instructions for AI agents, at the root because coding agents look for `AGENTS.md` (and `CLAUDE.md`, which points to it) there; one row per gate or eval run |
+| `.github/` | CI workflows and Dependabot |
 
 ## Documentation
 
