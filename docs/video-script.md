@@ -85,10 +85,10 @@ The words below are the video's subtitle track.
 | 168 reports: the right item every time, top three in 166, first in 119; with it removed, a lookalike every time, first in 135; 3.3 of 41 items shown per report | [match result](../lost_and_found_server/eval/results/match-2026-12-10T23-33-01-890807Z.json) |
 | "2.5 wrong leads per search" (on screen) | The same match result gives 2.55 on average, about 2.6: the video rounds down |
 | Photo search put all 18 stored items first; 16 of the pairs came from the same videos | [photo comparison](../lost_and_found_server/eval/results/photo-match-2026-12-10T23-33-55-895405Z.json), [HONEST_RUN §8](HONEST_RUN.md#8-found-and-fixed-other-kinds-crowded-out-the-kind-the-owner-named) |
-| None of seven everyday items gave three distinctive details; a second check caught an invented dent and confirmed 22 of 23 correct details | The README's [Metrics](../README.md#metrics) (the photos are local evidence) |
+| None of seven everyday items gave three distinctive details; a second check caught an invented dent and confirmed 22 of 23 correct details | The technical write-up's [Metrics](TECHNICAL.md#metrics) (the photos are local evidence) |
 | 27 labelled cases right; none of six manipulation attempts worked | [grade result](../lost_and_found_server/eval/results/grade-2026-12-10T22-15-51-028687Z.json) |
 | 1,582 tests in the later full run | [reports/verify-2026-12-16T05-30-56Z.md](../reports/verify-2026-12-16T05-30-56Z.md): 1,211 server, 342 app, 29 adapters |
-| $8 to $14 per 1,000 found items; about 70 cents per 1,000 claims | The README's [Cost](../README.md#cost-of-running-it) |
+| $8 to $14 per 1,000 found items; about 70 cents per 1,000 claims | The technical write-up's [Cost](TECHNICAL.md#cost-of-running-it) |
 
 ## The 5-minute-28 version (16 December 2026)
 
@@ -221,7 +221,7 @@ Recorded on the local demo on 10 December, item #7 and claim #15: both answers g
 > read photos, check details, search and grade. Four are rules in code.
 > None can release an item.
 
-On screen, not spoken: grading a whole claim costs under a tenth of a cent (the README's "Gemini, a call" table: token counts × Google's list prices).
+On screen, not spoken: grading a whole claim costs under a tenth of a cent (the "Gemini, a call" table, now in [docs/TECHNICAL.md](TECHNICAL.md#gemini-a-call): token counts × Google's list prices).
 
 **2:27.0, slide 12**. *Saved answers, replayed.*
 

@@ -4,7 +4,8 @@
 //   dart scripts/check_claims.dart [--tests server=N,agents=N,app=N]
 //
 // Checks:
-// - every line of the README and the docs below that links a saved eval
+// - every line of the README, the technical write-up moved out of it
+//   (docs/TECHNICAL.md) and the docs below that links a saved eval
 //   result or recording and states "N of M" agrees with that file: its
 //   pass count, or a count its per-case rows give (false accepts, false
 //   rejects, injections leaked; reports that showed only the owner's item
@@ -33,6 +34,7 @@ const _docs = [
   'docs/HONEST_RUN.md',
   'docs/ATTESTATION.md',
   'docs/portfolio/case-study.md',
+  'docs/TECHNICAL.md',
 ];
 const _gateFiles = [
   'AGENTS.md',

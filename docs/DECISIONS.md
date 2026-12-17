@@ -3,7 +3,7 @@
 Why the system is built the way it is. Each entry follows one form: what
 was chosen, over what, because of which constraint, and what it costs. The
 main trade-offs are also in the README's
-[Decisions and trade-offs](../README.md#decisions-and-trade-offs) table;
+[Decisions and trade-offs](TECHNICAL.md#decisions-and-trade-offs) table;
 these are the smaller rules behind it. "Checked by" names the test that
 enforces a rule; it does not show the rule is the best choice.
 
