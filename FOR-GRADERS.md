@@ -176,5 +176,7 @@ work there.
   one of 7 everyday items tried (local evidence).
 - How real owners and real impostors behave is not measured: every case
   was written for the evals, not collected.
-- The video's narration is the developer's own voice; its terminal segment
-  was typed by VHS from a tape, uncut ([docs/video-script.md](docs/video-script.md)).
+- The video ([docs/video/](docs/video/FindMyStuff-AI-Who-Gets-the-Watch.mp4),
+  5 min 54 s) is narrated by a generated voice, except its terminal
+  segment, which keeps the developer's own voice; that segment was typed
+  by VHS from a tape, uncut ([docs/video-script.md](docs/video-script.md)).

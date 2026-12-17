@@ -1,0 +1,527 @@
+WEBVTT
+
+1
+00:00:00.120 --> 00:00:02.240
+It's closing time at the campus gym.
+
+2
+00:00:02.270 --> 00:00:04.728
+Someone finds a silver watch by the sinks.
+
+3
+00:00:05.320 --> 00:00:07.850
+Two students have reported
+a silver watch missing.
+
+4
+00:00:07.880 --> 00:00:10.310
+Same building. Same metal band.
+
+5
+00:00:10.340 --> 00:00:11.561
+Who gets the watch?
+
+6
+00:00:12.087 --> 00:00:14.107
+The answer is hiding on the clasp.
+
+7
+00:00:14.137 --> 00:00:17.120
+Post a clear photo, and
+you've just given it away.
+
+8
+00:00:17.520 --> 00:00:20.930
+That's the problem FindMyStuff AI solves.
+
+9
+00:00:20.960 --> 00:00:23.440
+Students search every campus desk at once,
+
+10
+00:00:23.470 --> 00:00:25.931
+without seeing the details
+that prove ownership.
+
+11
+00:00:26.220 --> 00:00:29.060
+At the Marino Center,
+staff open the inventory.
+
+12
+00:00:29.090 --> 00:00:30.740
+Here's item number two.
+
+13
+00:00:30.770 --> 00:00:34.062
+The desk took three photos,
+including the back of the watch.
+
+14
+00:00:34.320 --> 00:00:36.890
+Gemini reads the dial and the engraving.
+
+15
+00:00:36.920 --> 00:00:39.240
+A second pass checks the photos again.
+
+16
+00:00:39.270 --> 00:00:41.230
+Six details are confirmed,
+
+17
+00:00:41.260 --> 00:00:43.134
+including the word AlphaTauri.
+
+18
+00:00:43.487 --> 00:00:45.117
+Now switch to Priya's side.
+
+19
+00:00:45.147 --> 00:00:47.797
+She reports a silver
+Casio with a metal strap,
+
+20
+00:00:47.827 --> 00:00:49.429
+lost in the locker room.
+
+21
+00:00:49.653 --> 00:00:53.183
+One report searches by meaning,
+not just exact words.
+
+22
+00:00:53.213 --> 00:00:56.648
+Priya recognizes the blurred
+watch and taps “This is mine.”
+
+23
+00:00:57.020 --> 00:01:00.040
+That opens three questions,
+picked from fixed templates.
+
+24
+00:01:00.070 --> 00:01:01.560
+Priya gets one try.
+
+25
+00:01:01.590 --> 00:01:03.262
+What's engraved on the clasp?
+
+26
+00:01:03.587 --> 00:01:05.797
+She remembers the AlphaTauri logo.
+
+27
+00:01:05.827 --> 00:01:07.687
+Notice how specific that is.
+
+28
+00:01:07.717 --> 00:01:09.636
+The public photo never showed it.
+
+29
+00:01:09.853 --> 00:01:12.613
+Staff can compare every answer
+with the sealed record.
+
+30
+00:01:12.643 --> 00:01:15.853
+Two answers have to agree,
+and none can contradict it.
+
+31
+00:01:15.883 --> 00:01:17.478
+Priya gets all three.
+
+32
+00:01:17.820 --> 00:01:19.820
+Only staff can approve the release.
+
+33
+00:01:19.850 --> 00:01:22.060
+Priya gets a one-time pickup code
+
+34
+00:01:22.090 --> 00:01:24.854
+to show with her student
+ID at the right desk.
+
+35
+00:01:25.320 --> 00:01:27.570
+Here's a different claim
+from the local demo.
+
+36
+00:01:27.600 --> 00:01:31.600
+A student remembers a carabiner
+and a Hydro Flask logo.
+
+37
+00:01:31.630 --> 00:01:34.405
+Both answers contradict
+the bottle on file.
+
+38
+00:01:34.687 --> 00:01:36.967
+The desk rejects the claim with a reason.
+
+39
+00:01:36.997 --> 00:01:39.247
+The student sees “Could not be verified.”
+
+40
+00:01:39.277 --> 00:01:41.163
+No clues for a second guess.
+
+41
+00:01:41.587 --> 00:01:42.497
+How does it work?
+
+42
+00:01:42.527 --> 00:01:45.917
+The Flutter app talks to
+a Serverpod API on Azure.
+
+43
+00:01:45.947 --> 00:01:48.497
+Only the server can reach
+the private photos,
+
+44
+00:01:48.527 --> 00:01:50.340
+the database, and Gemini.
+
+45
+00:01:50.587 --> 00:01:53.407
+There are eight agents.
+Four handle intake.
+
+46
+00:01:53.437 --> 00:01:56.427
+One reads the photos,
+one checks the details,
+
+47
+00:01:56.457 --> 00:01:58.007
+one creates search vectors,
+
+48
+00:01:58.037 --> 00:02:00.163
+and one makes the blurred public copy.
+
+49
+00:02:00.353 --> 00:02:02.543
+Four more handle matching and claims.
+
+50
+00:02:02.573 --> 00:02:05.163
+They shortlist items, select questions,
+
+51
+00:02:05.193 --> 00:02:06.393
+grade each answer,
+
+52
+00:02:06.423 --> 00:02:08.533
+and optionally compare an old photo.
+
+53
+00:02:08.563 --> 00:02:10.595
+None can authorize a handover.
+
+54
+00:02:11.053 --> 00:02:12.293
+So how do we test it?
+
+55
+00:02:12.323 --> 00:02:15.893
+Save the model responses,
+then replay the exact inputs.
+
+56
+00:02:15.923 --> 00:02:19.154
+Change even one character and
+the replay should refuse.
+
+57
+00:02:19.520 --> 00:02:23.400
+Here's the original terminal
+recording, in one continuous take.
+
+58
+00:02:23.430 --> 00:02:26.041
+Watch for that deliberate
+failure at the end.
+
+59
+00:02:30.843 --> 00:02:33.563
+This one script runs
+every check, in order.
+
+60
+00:02:33.583 --> 00:02:37.803
+Gate zero: nothing secret
+in the code or its history.
+
+61
+00:02:37.813 --> 00:02:42.933
+Gate one: every figure in the main docs
+that cites a saved result must match it.
+
+62
+00:02:45.843 --> 00:02:48.833
+Then 217 unit tests,
+
+63
+00:02:48.853 --> 00:02:52.353
+and five evaluations replayed
+from saved Gemini answers.
+
+64
+00:02:52.833 --> 00:02:57.503
+If any step fails, the run stops,
+and the result goes in the run log.
+
+65
+00:02:59.553 --> 00:03:02.303
+All passed, with no API key.
+
+66
+00:03:02.333 --> 00:03:04.293
+Next, the live site.
+
+67
+00:03:05.923 --> 00:03:08.643
+The live site is running this exact code.
+
+68
+00:03:08.663 --> 00:03:12.053
+Sign-up is closed, and the
+private endpoints it checks
+
+69
+00:03:12.073 --> 00:03:14.933
+refuse a missing or forged sign-in.
+
+70
+00:03:18.593 --> 00:03:22.483
+27 guesses an impostor could
+make from the public listing.
+
+71
+00:03:22.503 --> 00:03:25.253
+None of the 24 wrong ones passes.
+
+72
+00:03:25.273 --> 00:03:29.703
+The first version let two through,
+so the grading rules were tightened.
+
+73
+00:03:32.673 --> 00:03:35.753
+Now whole claims, against
+a near-identical twin.
+
+74
+00:03:35.773 --> 00:03:38.783
+Under the old rule,
+five of ten twins passed.
+
+75
+00:03:38.803 --> 00:03:40.583
+Now it's one of ten.
+
+76
+00:03:44.813 --> 00:03:47.033
+The cost is on screen too:
+
+77
+00:03:47.043 --> 00:03:52.363
+an owner who misremembers one detail now
+goes to a person instead of passing.
+
+78
+00:03:54.673 --> 00:03:58.533
+One character changed in one
+test, and the replay refuses.
+
+79
+00:03:58.553 --> 00:04:01.303
+It can't pass on old answers.
+
+80
+00:04:03.583 --> 00:04:07.633
+And every run, that failure
+included, is logged.
+
+81
+00:04:09.487 --> 00:04:10.697
+Start with search.
+
+82
+00:04:10.727 --> 00:04:12.977
+In 168 test reports,
+
+83
+00:04:13.007 --> 00:04:15.157
+the right item appeared every time.
+
+84
+00:04:15.187 --> 00:04:18.157
+It ranked in the top three in 166,
+
+85
+00:04:18.187 --> 00:04:20.136
+and first in 119.
+
+86
+00:04:20.320 --> 00:04:22.040
+Now remove the right item.
+
+87
+00:04:22.070 --> 00:04:24.380
+A lookalike still appeared every time.
+
+88
+00:04:24.410 --> 00:04:27.471
+That's why finding a match can
+never be enough to release it.
+
+89
+00:04:27.953 --> 00:04:32.113
+On eighteen stored items, photo
+search ranked all eighteen first.
+
+90
+00:04:32.143 --> 00:04:35.253
+But sixteen photo pairs
+came from the same videos.
+
+91
+00:04:35.283 --> 00:04:37.877
+An independent comparison
+is still missing.
+
+92
+00:04:38.320 --> 00:04:40.450
+Photo intake was the weak point.
+
+93
+00:04:40.480 --> 00:04:44.490
+None of seven everyday items
+yielded three distinctive details.
+
+94
+00:04:44.520 --> 00:04:46.930
+A second check caught an invented dent,
+
+95
+00:04:46.960 --> 00:04:50.285
+and confirmed 22 of 23 correct details.
+
+96
+00:04:50.653 --> 00:04:53.648
+The grader got all 27 labeled cases right.
+
+97
+00:04:53.678 --> 00:04:56.203
+None of six attempts to
+manipulate it worked.
+
+98
+00:04:56.233 --> 00:04:58.643
+Tightening the writing
+rule brought false accepts
+
+99
+00:04:58.673 --> 00:05:01.041
+on wrong guesses from two to zero.
+
+100
+00:05:01.353 --> 00:05:04.023
+On whole claims, all ten owners passed.
+
+101
+00:05:04.053 --> 00:05:08.333
+Requiring no contradictions cut
+lookalike passes from five to one.
+
+102
+00:05:08.363 --> 00:05:11.223
+But all ten owners who
+misremembered one detail
+
+103
+00:05:11.253 --> 00:05:13.071
+now needed human review.
+
+104
+00:05:13.453 --> 00:05:18.053
+The later full test run passed 1,582 tests
+
+105
+00:05:18.083 --> 00:05:19.723
+across the server, app, and adapters.
+
+106
+00:05:19.753 --> 00:05:22.307
+That's broader than the quick
+check in the recording.
+
+107
+00:05:22.520 --> 00:05:24.410
+At the project's recorded prices,
+
+108
+00:05:24.440 --> 00:05:26.800
+processing a thousand found items
+
+109
+00:05:26.830 --> 00:05:28.820
+costs about eight to fourteen dollars.
+
+110
+00:05:28.850 --> 00:05:30.990
+Grading a thousand three-answer claims
+
+111
+00:05:31.020 --> 00:05:32.760
+costs about seventy cents.
+
+112
+00:05:33.220 --> 00:05:35.925
+The most useful lesson
+came from a wrong answer.
+
+113
+00:05:35.955 --> 00:05:37.860
+“There's an engraving” used to count.
+
+114
+00:05:37.890 --> 00:05:40.370
+Now the claimant has to say what it reads.
+
+115
+00:05:40.687 --> 00:05:43.217
+Even a perfect answer
+can be a lucky guess.
+
+116
+00:05:43.247 --> 00:05:45.727
+The system can check what Priya remembers.
+
+117
+00:05:45.757 --> 00:05:48.368
+Only a person can decide
+to hand her the watch.
+
+118
+00:05:48.887 --> 00:05:50.457
+FindMyStuff AI.
+
+119
+00:05:50.487 --> 00:05:52.955
+Keep the proof private,
+and the decision human.
