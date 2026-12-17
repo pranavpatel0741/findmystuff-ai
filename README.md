@@ -23,6 +23,8 @@
   <a href="docs/portfolio/case-study.md">Case study</a>
 </p>
 
+## Overview
+
 ![One item, start to finish, in five screenshots of the app: 1, the desk photographs it; 2, the owner sees it blurred; 3, questions only the owner could answer; 4, the desk reads the evidence and decides; 5, a one-time pickup code](docs/images/story-strip.jpg)
 
 1. **The desk photographs** what was handed in, and the AI describes it.
@@ -98,7 +100,7 @@ enough, "unclear" never counts, a contradiction fails, and a person signs
 every release, after a possession check when there are lookalikes
 ([card](docs/findmystuff.card.md), [case study](docs/portfolio/case-study.md#failure-modes-and-the-one-limitation)).
 
-## Watch the video
+## Demo: watch the video
 
 <a href="https://pranavpatel0741.github.io/findmystuff-ai/video/"><img src="docs/video/poster.jpg" width="480" alt="Play the video: Who gets the watch? 5 minutes 54 seconds"></a>
 
@@ -196,6 +198,8 @@ Running the API and the app separately, for development:
 
 ## Tests and evals
 
+### Install
+
 Get the packages once (this step needs the internet):
 
 ```bash
@@ -203,6 +207,8 @@ Get the packages once (this step needs the internet):
 (cd findmystuff_agents && dart pub get)
 (cd lost_and_found_flutter && flutter pub get)
 ```
+
+### Run the tests and replays
 
 These tests then need no network, database or Gemini key:
 
