@@ -27,12 +27,13 @@ whole project in plain words, with screenshots of the app.
 
 ### Watch the video
 
-<a href="https://raw.githubusercontent.com/pranavpatel0741/findmystuff-ai/main/docs/video/FindMyStuff-AI-Who-Gets-the-Watch.mp4"><img src="docs/video/poster.jpg" width="560" alt="Play the video: Who gets the watch? 5 minutes 54 seconds"></a>
+<a href="https://pranavpatel0741.github.io/findmystuff-ai/video/"><img src="docs/video/poster.jpg" width="560" alt="Play the video: Who gets the watch? 5 minutes 54 seconds"></a>
 
 **"Who Gets the Watch?"** (5 min 54 s): one watch, two students who say
 it's theirs, and how the app decides, with an uncut run of the project's
-checks in the middle. Click the picture to play it in your browser, or
-[open it on GitHub](docs/video/FindMyStuff-AI-Who-Gets-the-Watch.mp4);
+checks in the middle. Click the picture to play it in your browser, with
+captions ([https://pranavpatel0741.github.io/findmystuff-ai/video/](https://pranavpatel0741.github.io/findmystuff-ai/video/)), or download it from
+[GitHub](docs/video/FindMyStuff-AI-Who-Gets-the-Watch.mp4) (46.5 MB);
 [docs/video-script.md](docs/video-script.md) has its words, how it was
 made, and where each figure in it comes from.
 

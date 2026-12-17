@@ -4,8 +4,12 @@ The submitted video is **"Who Gets the Watch?"**, 5 minutes 54 seconds,
 1920×1080 at 30 frames a second, with English subtitles. It is in the
 repository: [docs/video/FindMyStuff-AI-Who-Gets-the-Watch.mp4](video/FindMyStuff-AI-Who-Gets-the-Watch.mp4)
 (46.5 MB; SHA-256 `83f1b17ee0c80f29b3e6415072e9af82505b043e5d6e9a26f5e2b63bb1efb01f`).
-The brief asks for 3–6 minutes, including an uncut segment of a live
-terminal run; the segment from 2:26 to 4:09 is that run.
+It plays in the browser, with captions, at
+https://pranavpatel0741.github.io/findmystuff-ai/video/ (GitHub Pages,
+from [video/index.html](video/index.html); the captions are
+[video/captions.vtt](video/captions.vtt), the same words as the subtitle
+track). The brief asks for 3–6 minutes, including an uncut segment of a
+live terminal run; the segment from 2:26 to 4:09 is that run.
 
 Two earlier versions are described below it: the 5-minute-28 version in
 the developer's own voice (16 December), and the first video (15 December).
