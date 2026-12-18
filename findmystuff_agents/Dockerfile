@@ -6,7 +6,7 @@
 # (how callers reach this service), FINDMYSTUFF_APP_URL (the app, for links),
 # AGENTS_ALLOWED_ORIGINS.
 
-FROM dart:3.10.4@sha256:e3e80caac67fd6cd94a64e42025a67a747eba5a634055d087c8bd0971b3e12d9 AS build
+FROM dart:3.14.3@sha256:31b42c0bb0560957418577584c6f4d58f18dd418732a44e44e37b87799e67222 AS build
 WORKDIR /src
 COPY lost_and_found_client/ lost_and_found_client/
 COPY findmystuff_agents/ findmystuff_agents/
