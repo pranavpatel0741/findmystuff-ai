@@ -10,12 +10,12 @@
 # Secrets come from SERVERPOD_PASSWORD_<name> environment variables; the
 # passwords file is never copied in (.dockerignore).
 
-FROM dart:3.10.4@sha256:e3e80caac67fd6cd94a64e42025a67a747eba5a634055d087c8bd0971b3e12d9 AS build
+FROM dart:3.14.4@sha256:a13cce24105ed39b6d44637815dada6c8ac9e8cb977f91597a18c28ed6c7efd8 AS build
 WORKDIR /app
 COPY . .
 RUN dart pub get && dart compile exe bin/main.dart -o /app/server
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 WORKDIR /app
 # Debian's security updates replace exact package versions, so the base
 # image is pinned by digest instead of the package.
